@@ -18,6 +18,7 @@ export { compileQuery } from "./data/postgres-query.js";
 import { z, ZodError } from "zod";
 import {
   querySchema,
+  chartQueryInputSchema,
   connectionInputSchema as connectionInput,
   datasetInputSchema as datasetInput,
   inputSchemaNameSchema,
@@ -40,9 +41,6 @@ const connectionUpdateInput = connectionInput
     (value) => Object.keys(value).length > 0,
     "Provide name or connectionString",
   );
-const chartRequest = z
-  .object({ filters: z.array(filterSchema).max(30).optional() })
-  .strict();
 interface Claims {
   v: 1;
   dashboardId: string;
@@ -786,7 +784,7 @@ export async function createServer(
             saved.charts.find(
               (c) => c.id === decodeURIComponent(dashMatch[2]!),
             ) ?? fail(404, "NOT_FOUND", "Chart not found");
-          const input = chartRequest.parse(await body(req));
+          const input = chartQueryInputSchema.parse(await body(req));
           for (const filter of input.filters ?? [])
             if (!(saved.filters ?? []).some((f) => f.field === filter.field))
               fail(
@@ -797,10 +795,15 @@ export async function createServer(
           json(
             res,
             200,
-            await execute(chart.query, [
-              ...(input.filters ?? []),
-              ...(claims?.rowFilters ?? []),
-            ]),
+            await execute(
+              querySchema.parse({
+                ...chart.query,
+                offset:
+                  (chart.query.offset ?? 0) +
+                  (input.page ?? 0) * (chart.query.limit ?? 1000),
+              }),
+              [...(input.filters ?? []), ...(claims?.rowFilters ?? [])],
+            ),
           );
           return;
         }

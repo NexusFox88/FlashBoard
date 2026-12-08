@@ -338,7 +338,23 @@ try {
     await input("dashboard", {
       title: "Installed CLI",
       filters: [{ field: "country", label: "Country", type: "text" }],
-      charts: [{ id: "total", title: "Revenue", type: "metric", query }],
+      charts: [
+        { id: "total", title: "Revenue", type: "metric", query },
+        {
+          id: "pages",
+          title: "Rows",
+          type: "table",
+          query: {
+            datasetId: ds.id,
+            dimensions: ["country", "revenue"],
+            orderBy: [
+              { field: "revenue", direction: "asc" },
+              { field: "country", direction: "asc" },
+            ],
+            limit: 1,
+          },
+        },
+      ],
     }),
   ]);
   const { id: dashboardId, createdAt, updatedAt, ...definition } = dashboard;
@@ -382,6 +398,21 @@ try {
     FLASHBOARD_TOKEN: session.token,
     FLASHBOARD_ORIGIN: "http://localhost:4173",
   };
+  const paged = await cli(
+    [
+      "chart",
+      "page",
+      dashboard.id,
+      "pages",
+      "1",
+      await input("page-filters", [
+        { field: "country", op: "eq", value: "US" },
+      ]),
+    ],
+    scoped,
+  );
+  assert.equal(Number(paged.rows[0].revenue), 1800);
+  assert.equal(paged.truncated, false);
   assert.equal(
     Number(
       (await cli(["chart", "query", dashboard.id, "total"], scoped)).rows[0]
@@ -572,6 +603,7 @@ try {
         "compiled server rejects invalid deployment settings before creating state",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
+        "installed CLI table pagination preserves tenant and interactive filters",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",

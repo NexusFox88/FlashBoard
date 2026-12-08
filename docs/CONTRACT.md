@@ -177,3 +177,11 @@ Already authorized in-flight requests may finish, and already displayed/download
 | `[null]`        | Non-NULL values only                 |
 
 The compiler binds non-NULL values and emits explicit IS NULL/IS NOT NULL branches. Identifiers stay registered and quoted. Row restrictions still apply before aggregation; aggregate exclusions refer only to metric aliases. Combining filters remains AND, so a viewer cannot override a signed exclusion. An empty signed exclusion excludes nothing; it is not a tenant allowlist. This change adds an API/agent query operation; the existing single-value renderer filter controls are unchanged.
+
+### Ordered pagination
+
+Query accepts optional integer offset (0–100000); positive offsets require nonempty orderBy. Limit remains 1–1000, with one extra probe row for truncated. Built-in connector descriptors advertise pagination; custom declared capabilities must explicitly opt in. Use a unique combination of ordering fields for stable page boundaries. Offset pagination is not a cross-request snapshot: concurrent source updates can shift rows, and high offsets can be expensive.
+
+Chart query body is strict `{filters?: Filter[], page?: number}`; page is a zero-based integer. The server computes offset = saved query offset + page \* saved query limit (default limit 1000), validates the resulting offset, and always ANDs signed row policies and interactive filters. It accepts no client dataset, SQL, limit or sort overrides. `schema chartQuery` publishes this input for agents. SDK queryChart/exportChart accept a fourth `{page}` argument. CLI `chart page DASHBOARD_ID CHART_ID PAGE [FILTERS_FILE|-]` works with admin or scoped credentials.
+
+Ordered table charts show Previous/Next controls and page numbers. Filter, dashboard-definition or credential changes reset to page one and discard stale responses. Empty/error pages retain backward navigation. UI CSV exports only the visible page, with the page number in its filename; SDK export defaults to page zero unless specified. Plot/metric data details remain the same bounded result as the plot, without separate pagination.

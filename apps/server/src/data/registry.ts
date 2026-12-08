@@ -29,6 +29,7 @@ const standardCapabilities: ConnectorCapabilities = {
   timeGrains: ["hour", "day", "week", "month", "quarter", "year"],
   filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"],
   maxRows: 1000,
+  pagination: true,
   nullOrdering: true,
   aggregateFiltering: true,
 };
@@ -140,12 +141,15 @@ export class RoutingExecutor implements DataExecutor {
     ]
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
+    const unsupportedPagination =
+      (query.offset ?? 0) > 0 && !capabilities.pagination;
     const unsupportedNullOrdering =
       !!query.orderBy?.some((order) => order.nulls) &&
       !capabilities.nullOrdering;
     const unsupportedAggregateFiltering =
       !!query.aggregateFilters?.length && !capabilities.aggregateFiltering;
     if (
+      unsupportedPagination ||
       unsupportedAggregateFiltering ||
       unsupportedNullOrdering ||
       unsupportedAggregates.length ||
@@ -158,6 +162,7 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "Query exceeds the connector's declared capabilities; inspect its descriptor",
         {
+          unsupportedPagination,
           unsupportedAggregateFiltering,
           unsupportedNullOrdering,
           unsupportedAggregates,

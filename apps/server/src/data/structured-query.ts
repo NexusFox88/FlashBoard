@@ -182,8 +182,20 @@ export function compileQuery(
     (dialect === "mysql" && query.orderBy?.some((o) => o.nulls))
       ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : select;
+  const pageLimit =
+    dialect === "postgres" || dialect === "duckdb"
+      ? bind(limit + 1)
+      : String(limit + 1);
+  const offset = query.offset ?? 0;
+  const skip = offset
+    ? ` OFFSET ${dialect === "postgres" || dialect === "duckdb" ? bind(offset) : String(offset)}`
+    : "";
+  const page =
+    dialect === "trino"
+      ? `${skip} LIMIT ${pageLimit}`
+      : ` LIMIT ${pageLimit}${skip}`;
   return {
-    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" || dialect === "clickhouse" || dialect === "trino" || dialect === "sqlite" ? String(limit + 1) : bind(limit + 1)}`,
+    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""}${page}`,
     values,
     limit,
   };

@@ -16,7 +16,13 @@ const numberText = (value: number) =>
     maximumFractionDigits: 2,
     notation: Math.abs(value) >= 1e6 ? "compact" : "standard",
   }).format(value);
-function DataTable({ data }: { data: QueryResult }) {
+function DataTable({
+  data,
+  paginated = false,
+}: {
+  data: QueryResult;
+  paginated?: boolean;
+}) {
   return (
     <div className="fb-table-scroll">
       <table className="fb-table">
@@ -39,7 +45,9 @@ function DataTable({ data }: { data: QueryResult }) {
       </table>
       {data.truncated && (
         <p className="fb-note">
-          Result limit reached. Narrow your filters to see more specific data.
+          {paginated
+            ? "More rows are available on the next page."
+            : "Result limit reached. Narrow your filters to see more specific data."}
         </p>
       )}
     </div>
@@ -171,10 +179,14 @@ function ChartPanel({
   const [details, setDetails] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
-  const request = useMemo(
-    () => ({}),
-    [client, dashboardId, chart, filters, retry],
-  );
+  const context = useMemo(() => ({}), [client, dashboardId, chart, filters]);
+  const [paging, setPaging] = useState({ context, page: 0 });
+  const page = paging.context === context ? paging.page : 0;
+  const paginated = chart.type === "table" && !!chart.query.orderBy?.length;
+  const canAdvance =
+    (chart.query.offset ?? 0) + (page + 1) * (chart.query.limit ?? 1000) <=
+    100000;
+  const request = useMemo(() => ({}), [context, page, retry]);
   // Never render/export a result from an earlier credential or filter selection.
   const state =
     result.request === request
@@ -189,15 +201,17 @@ function ChartPanel({
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${chart.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80) || "chart"}.csv`;
+      link.download = `${chart.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80) || "chart"}${paginated ? `-page-${page + 1}` : ""}.csv`;
       document.body.append(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setExportStatus(
-        state.data.truncated
-          ? "Download started: limited result only. Narrow filters for more specific data."
-          : `Download started: ${state.data.rowCount} ${state.data.rowCount === 1 ? "row" : "rows"}.`,
+        paginated
+          ? `Download started: page ${page + 1}, ${state.data.rowCount} ${state.data.rowCount === 1 ? "row" : "rows"}.`
+          : state.data.truncated
+            ? "Download started: limited result only. Narrow filters for more specific data."
+            : `Download started: ${state.data.rowCount} ${state.data.rowCount === 1 ? "row" : "rows"}.`,
       );
     } catch {
       setExportStatus(
@@ -210,7 +224,7 @@ function ChartPanel({
     setResult({ request, loading: true });
     setExportStatus("");
     client
-      .queryChart(dashboardId, chart.id, filters)
+      .queryChart(dashboardId, chart.id, filters, { page })
       .then((data) => {
         if (active) setResult({ request, loading: false, data });
       })
@@ -225,7 +239,7 @@ function ChartPanel({
     return () => {
       active = false;
     };
-  }, [client, dashboardId, chart, filters, retry, request]);
+  }, [client, dashboardId, chart, filters, retry, request, page]);
   return (
     <article className={`fb-chart fb-chart-${chart.type}`}>
       <header className="fb-chart-head">
@@ -239,7 +253,7 @@ function ChartPanel({
           </span>
           <h3>{chart.title}</h3>
         </div>
-        {state.data && (
+        {state.data && chart.type !== "table" && (
           <button
             type="button"
             className="fb-small-button"
@@ -280,7 +294,7 @@ function ChartPanel({
                   )}
             </div>
           ) : chart.type === "table" ? (
-            <DataTable data={state.data} />
+            <DataTable data={state.data} paginated={paginated && canAdvance} />
           ) : (
             <Plot
               chart={chart}
@@ -303,7 +317,12 @@ function ChartPanel({
           <footer className="fb-chart-footer">
             <span>
               {state.data.rowCount} {state.data.rowCount === 1 ? "row" : "rows"}{" "}
-              returned{state.data.truncated ? " · Result limit reached" : ""}
+              returned
+              {state.data.truncated
+                ? paginated && canAdvance
+                  ? " · More rows available"
+                  : " · Result limit reached"
+                : ""}
             </span>
             <button
               type="button"
@@ -311,7 +330,11 @@ function ChartPanel({
               aria-label={`Download CSV for ${chart.title}`}
               onClick={downloadCsv}
             >
-              {state.data.truncated ? "Download limited CSV" : "Download CSV"}{" "}
+              {paginated
+                ? "Download page CSV"
+                : state.data.truncated
+                  ? "Download limited CSV"
+                  : "Download CSV"}{" "}
               <span aria-hidden="true">↓</span>
             </button>
           </footer>
@@ -319,6 +342,34 @@ function ChartPanel({
             {exportStatus}
           </p>
         </>
+      )}
+      {paginated && (
+        <nav className="fb-pagination" aria-label={`${chart.title} pagination`}>
+          <button
+            type="button"
+            className="fb-small-button"
+            disabled={page === 0 || state.loading}
+            onClick={() => setPaging({ context, page: page - 1 })}
+          >
+            ← Previous
+          </button>
+          <span role="status" aria-live="polite">
+            Page {page + 1}
+          </span>
+          <button
+            type="button"
+            className="fb-small-button"
+            disabled={
+              state.loading ||
+              !!state.error ||
+              !state.data?.truncated ||
+              !canAdvance
+            }
+            onClick={() => setPaging({ context, page: page + 1 })}
+          >
+            Next →
+          </button>
+        </nav>
       )}
     </article>
   );

@@ -63,3 +63,5 @@ Reissue a session only when the host's authorization policy still permits access
 ### Excluding filter values
 
 Inspect the connector's filterOperators before using `{"field":"country","op":"not_in","value":["US",null]}`. `not_in` accepts an array of at most 100 scalars and works for source filters, metric-alias aggregate filters, signed row filters and exposed interactive fields. It excludes the listed values: NULL is excluded only when explicitly present, and an empty array excludes nothing. Do not assume SQL NOT IN's NULL behavior. Signed filters are always ANDed with viewer filters; do not use a denylist as a substitute for the host's tenant authorization policy.
+
+For table pagination, save an explicit orderBy with a unique tie-breaker and a limit for page size. Use `flashboard schema chartQuery` and `flashboard chart page DASHBOARD_ID CHART_ID ZERO_BASED_PAGE [FILTERS_FILE]` to inspect later pages with the same scoped credentials. The iframe renders Previous/Next automatically for ordered table charts. CSV download exports the visible page only. Offset pagination does not hold a snapshot across database changes.

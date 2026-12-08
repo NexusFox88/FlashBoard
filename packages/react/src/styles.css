@@ -245,3 +245,19 @@
 .fb-export-status:empty {
   display: none;
 }
+
+.fb-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--fb-border, #e2e0d8);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.fb-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
