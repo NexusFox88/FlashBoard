@@ -10,7 +10,7 @@ import type { DataExecutor } from "../apps/server/src/data/executor.js";
 import { createServer } from "../apps/server/src/index.js";
 import { createClient, ApiError } from "@flashboard/client";
 import type { Filter } from "@flashboard/schema";
-import { compileQuery } from "../apps/server/src/data/postgres-query.js";
+import { compileQuery } from "../apps/server/src/data/structured-query.js";
 
 test("HTTP dashboard lifecycle delegates data execution and preserves signed restrictions without PostgreSQL", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-executor-"));

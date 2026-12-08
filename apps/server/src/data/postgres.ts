@@ -9,7 +9,7 @@ import type {
   QueryResult,
 } from "@flashboard/schema";
 import type { DataExecutor } from "./executor.js";
-import { compileQuery } from "./postgres-query.js";
+import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class PostgresExecutor implements DataExecutor {

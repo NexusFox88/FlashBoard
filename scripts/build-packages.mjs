@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cp, chmod } from "node:fs/promises";
+import { cp, chmod, rm } from "node:fs/promises";
 for (const name of ["schema", "client", "react", "cli"]) {
   const file = name === "react" ? "index.tsx" : "index.ts";
   const result = spawnSync(
@@ -32,6 +32,7 @@ for (const name of ["schema", "client", "react", "cli"]) {
   if (name === "cli") await chmod("packages/cli/dist/index.js", 0o755);
 }
 
+await rm("apps/server/dist", { recursive: true, force: true });
 const server = spawnSync(
   process.execPath,
   [
@@ -46,6 +47,7 @@ const server = spawnSync(
     "--strict",
     "--skipLibCheck",
     "--esModuleInterop",
+    "--declaration",
     "--rootDir",
     "apps/server/src",
     "--outDir",

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
-import { compileQuery } from "../apps/server/src/data/postgres-query.js";
+import { compileQuery } from "../apps/server/src/data/structured-query.js";
 import { querySchema } from "@flashboard/schema";
 import { createClient } from "@flashboard/client";
 

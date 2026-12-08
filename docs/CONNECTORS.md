@@ -17,7 +17,7 @@ Run `flashboard connectors` or admin `GET /api/connectors` to discover adapters 
 
 DuckDB opens an existing file on the **server filesystem**, read-only, with external access and extension auto-install/load disabled. This adapter does not expose Parquet/CSV URLs, arbitrary SQL, extension configuration or remote MotherDuck connections. Concurrent access to files owned by external writers follows DuckDB's own file-lock rules; use stable read-only snapshots when needed. Each operation closes its connection and instance. Limits: two engine threads, 256 MB engine memory per operation, a five-second interruption timer after connection establishment, and the common 1,000-row query limit. These are resource controls, not an isolated process sandbox. JSON-safe driver conversion preserves decimal and large integer values as strings; timestamp buckets use UTC and the driver's timestamp string representation.
 
-The PostgreSQL, DuckDB, MySQL, MariaDB, ClickHouse, Trino, SQLite and SQL Server adapters share the structured query builder but use explicit dialect branches for timestamp bucketing. A new engine must supply its own dialect/parameter semantics; do not run PostgreSQL SQL against another engine based only on wire-protocol resemblance.
+The PostgreSQL, DuckDB, MySQL, MariaDB, ClickHouse, Trino, SQLite and SQL Server adapters share the structured query builder and use separate SqlDialect strategies for syntax. A new engine must supply its own dialect/parameter semantics; do not run PostgreSQL SQL against another engine based only on wire-protocol resemblance.
 
 MySQL uses mysql2 and the `mysql://user:password@host/database` URI. TLS certificate and hostname verification are enabled by default. Private certificate authorities can be supplied through Node's NODE_EXTRA_CA_CERTS deployment configuration. `?tls=disabled` explicitly selects plaintext transport; it is appropriate only within a trusted local transport. For caching_sha2_password over such a transport, provide a trusted, URL-encoded PEM `serverPublicKey` parameter; automatic network public-key retrieval stays disabled. A pinned authentication key does not encrypt query data. Arbitrary driver URL options, duplicate options and multiple statements are rejected.
 
@@ -31,9 +31,40 @@ Server integrations can call `createServer(config, {adapters: [{id, schemes, exe
 
 Adapters are trusted server code installed by the operator. HTTP requests cannot upload code, load modules or select npm packages. Each adapter must bind values, allowlist and quote identifiers, AND signed row restrictions, enforce read-only access, bound execution/resources and return normalized JSON-safe QueryResult values. Validation must be synchronous and side-effect-free; network operations belong to test/catalog/execute. Database exceptions are redacted by the HTTP boundary. Backend selection applies to both authoring-time validation and execution.
 
+### Reuse the structured compiler
+
+The server entry point exports `compileQuery`, `sqlDialects`, and the types `SqlDialect`, `DataExecutor` and `DataAdapter`. This is a source/server extension interface, not a separately published connector SDK. A custom executor can use an existing strategy or pass its own trusted strategy object as compileQuery's fourth argument:
+
+```ts
+import {
+  compileQuery,
+  sqlDialects,
+  type SqlDialect,
+} from "./apps/server/dist/index.js";
+
+const namedParameters: SqlDialect = {
+  ...sqlDialects.sqlite,
+  parameter: (index) => `@value${index}`,
+};
+// Inside execute(), after resolving the dataset and its credential:
+const compiled = compileQuery(
+  query,
+  dataset,
+  authorizationFilters,
+  namedParameters,
+);
+// Bind compiled.values through the driver's API; do not substitute them into SQL text.
+```
+
+A dialect owns identifier quoting, placeholder syntax, constant predicates, UTC time buckets, aggregate spellings, floating-point promotion, null ordering, grouping mode, source qualification, projection requirements and ORDER BY/pagination. Callbacks receive already compiled expressions and validated enum values. `page` receives limit+1 so executors can detect truncation; use compiled.limit to trim the probe. Placeholder indices are one-based. A dialect hook that adds a value must use the provided bind callback so its placeholder and the separate values array remain aligned. For anonymous placeholders, avoid repeating bound expressions in GROUP BY: use ordinal grouping when supported, or implement time expressions without repeated binds. Built-in strategies are immutable; spread one into a new object to customize it.
+
+The shared compiler retains registered-column validation, structured query parsing, signed-filter validation, AND composition of row restrictions, metric-local CASE expressions, ratio layers, output-alias checks and bounded pagination inputs. It has no database-name branches. Adding syntax does not register a connector or advertise capabilities; the executor still owns credentials, transport binding, read-only grants, cancellation, catalog discovery, limits and result conversion. Only declare capabilities that the complete adapter supports. This interface does not make arbitrary third-party code safe to load from an HTTP request.
+
+The custom-dialect integration test uses named parameters against real SQLite through the HTTP dashboard/embed interface, including conditional totals, ratios, signed tenant restrictions, paging, injection-like values and CSV. It proves compiler extensibility, not support for a ninth database system.
+
 ## Coverage work still required
 
-Remaining families include MySQL-wire analytic systems (Doris, StarRocks, TiDB), Presto and independently certified lakehouse catalogs, remote SQLite-compatible services, SQL Server, Snowflake, BigQuery, Databricks, Redshift and other analytic systems. These entries are **not implemented or certified support**. Reuse official or maintained open-source drivers, then verify authentication/TLS, catalog permissions, identifier rules, parameter types, timestamp/decimal/null semantics, cancellation, tenant restrictions and the full embedded-dashboard path against the actual engine. Protocol reuse can reduce transport work but does not establish semantic compatibility.
+Remaining families include MySQL-wire analytic systems (Doris, StarRocks, TiDB), Presto and independently certified lakehouse catalogs, remote SQLite-compatible services, Snowflake, BigQuery, Databricks, Redshift and other analytic systems. These entries are **not implemented or certified support**. Reuse official or maintained open-source drivers, then verify authentication/TLS, catalog permissions, identifier rules, parameter types, timestamp/decimal/null semantics, cancellation, tenant restrictions and the full embedded-dashboard path against the actual engine. Protocol reuse can reduce transport work but does not establish semantic compatibility.
 
 Upstream driver references: [DuckDB Node client](https://duckdb.org/docs/stable/clients/node_neo/overview), [node-postgres](https://node-postgres.com/). Dependency licenses stay in their distributed packages; the npm lockfile pins the resolved versions.
 
@@ -41,13 +72,13 @@ Upstream driver references: [DuckDB Node client](https://duckdb.org/docs/stable/
 
 Connector descriptors returned by `flashboard connectors` include `capabilities: {aggregates, timeGrains, filterOperators, maxRows}`. Existing connections can be inspected with `flashboard connections connector CONNECTION_ID`, client `getConnectionConnector(id)`, or admin `GET /api/connections/:id/connector`. This returns the registered descriptor, never the source URI, path, password or key, and performs no database query. Embed credentials cannot access either discovery endpoint.
 
-An agent should inspect the connection's descriptor, then its catalog, before authoring a query. Capabilities describe adapter operations; source-column types and permissions still determine whether a particular query succeeds. A descriptor is not a certification of every database product sharing a wire protocol. The six built-in adapters declare the currently implemented six aggregates, six UTC time grains, eight filter operators and maximum 1,000 rows.
+An agent should inspect the connection's descriptor, then its catalog, before authoring a query. Capabilities describe adapter operations; source-column types and permissions still determine whether a particular query succeeds. A descriptor is not a certification of every database product sharing a wire protocol. The eight built-in adapters declare the currently implemented six aggregates, six UTC time grains, eight filter operators and maximum 1,000 rows.
 
 Custom adapters may declare a `capabilities` object at registration. The registry validates and snapshots it. Unsupported aggregate/time/filter operations, including signed authorization filters, are rejected before database execution with 400 UNSUPPORTED_QUERY and structured details `{unsupportedAggregates,unsupportedTimeGrains,unsupportedFilters,maxRows}`. A custom adapter with a lower row limit requires an explicit query.limit at or below that limit; an omitted query limit means the service default of 1,000. No requested filter is silently dropped and no results are silently broadened.
 
 For backward compatibility an adapter without a declaration, or the legacy single executor override, reports `capabilities: null`, meaning unknown. Agents must not infer full support from null; consult that adapter's operator contract. Its executor remains responsible for validating every operation. Capability checks complement, rather than replace, the trusted executor's security obligations.
 
-The built-in PostgreSQL, DuckDB, MySQL, ClickHouse and Trino adapters also declare `nullOrdering: true`. Agent-authored portable rankings should explicitly set `orderBy[].nulls` rather than rely on differing native defaults. Declared custom adapters lacking this flag reject explicit null placement. Real-engine tests cover both directions and placements, aggregate aliases overlapping source names, timestamp buckets and LIMIT selection. This does not standardize string collations or ties between equal values across engines.
+All built-in adapters also declare `nullOrdering: true`. Agent-authored portable rankings should explicitly set `orderBy[].nulls` rather than rely on differing native defaults. Declared custom adapters lacking this flag reject explicit null placement. Real-engine tests cover both directions and placements, aggregate aliases overlapping source names, timestamp buckets and LIMIT selection. This does not standardize string collations or ties between equal values across engines.
 
 Built-in adapters advertise `count_distinct` and `aggregateFiltering: true`. Their real-engine tests cover NULL exclusion, empty-input counts, grouping, alias/source-name overlap, sorting/limits, and tenant isolation before aggregation. Aggregate predicates refer to metric aliases and use the same supported filter operators; an adapter without aggregateFiltering rejects them rather than treating them as source filters.
 
