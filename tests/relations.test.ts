@@ -268,9 +268,9 @@ test(
   },
 );
 
-test("joined field maps reject ambiguous or unexposed inputs and public schemas remain closed", () => {
+test("joined field maps reject ambiguous or unexposed inputs and public dataset schema accepts joins but query overrides remain closed", () => {
   const { id: _id, ...input } = dataset;
-  assert.equal(datasetInputSchema.safeParse(input).success, false);
+  assert.equal(datasetInputSchema.safeParse(input).success, true);
   const { joins: _joins, ...singleTable } = input;
   assert.equal(datasetInputSchema.safeParse(singleTable).success, true);
   assert.equal(

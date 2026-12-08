@@ -1,24 +1,23 @@
 import { z } from "zod";
 import {
   dashboardInputSchema,
+  datasetInputSchema,
   queryOutputFields,
   expressionFilters,
   type Dashboard,
 } from "@flashboard/schema";
-export const CURRENT_METADATA_VERSION = 1 as const;
+export const CURRENT_METADATA_VERSION = 2 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
-  if (
-    (value as { schemaVersion: unknown }).schemaVersion !==
-    CURRENT_METADATA_VERSION
-  )
+  const version = (value as { schemaVersion: unknown }).schemaVersion;
+  if (version !== 1 && version !== CURRENT_METADATA_VERSION)
     throw new Error("Unsupported metadata version");
-  return CURRENT_METADATA_VERSION;
+  return version;
 }
 const id = z.string().min(1).max(128);
 const connection = z
@@ -31,16 +30,7 @@ const connection = z
       .refine((v) => Buffer.from(v, "base64").length > 28),
   })
   .strict();
-const dataset = z
-  .object({
-    id,
-    name: z.string().min(1).max(200),
-    connectionId: id,
-    schema: id,
-    table: id,
-    columns: z.array(id).min(1).max(200),
-  })
-  .strict();
+const dataset = datasetInputSchema.safeExtend({ id });
 const storedDashboard = z.unknown().transform((value, ctx) => {
   try {
     const {
@@ -79,12 +69,21 @@ export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
 export function parseMetadata(value: unknown): State {
   try {
     const version = metadataVersion(value);
-    // The only historical migration adds the version marker; identifiers,
-    // revisions, definitions and encrypted credentials remain unchanged.
+    // Older formats never contained joins. Do not reinterpret an unversioned/v1
+    // extension as a new relationship; owners must register it explicitly.
+    const historical = value as { datasets?: unknown };
+    if (
+      version !== CURRENT_METADATA_VERSION &&
+      Array.isArray(historical.datasets) &&
+      historical.datasets.some(
+        (d) => d && typeof d === "object" && Object.hasOwn(d, "joins"),
+      )
+    )
+      throw new Error("Joins require metadata version 2");
     const normalized =
-      version === 0
-        ? { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION }
-        : value;
+      version === CURRENT_METADATA_VERSION
+        ? value
+        : { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION };
     const state = stateSchema.parse(normalized);
     for (const items of [state.connections, state.datasets, state.dashboards])
       if (new Set(items.map((x) => x.id)).size !== items.length)

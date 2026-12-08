@@ -304,6 +304,91 @@ try {
     }),
   ]);
   assert.equal((await cli(["datasets", "check", ds.id])).status, "ok");
+  const joined = await cli([
+    "datasets",
+    "create",
+    await input("joined-dataset", {
+      name: "Joined sales",
+      connectionId: connected.connection.id,
+      schema: "public",
+      table: "sales",
+      columns: ["tenant_id", "revenue", "market"],
+      joins: [
+        {
+          type: "left",
+          schema: "public",
+          table: "sales",
+          on: [
+            { base: "id", joined: "id" },
+            { base: "tenant_id", joined: "tenant_id" },
+          ],
+          columns: [{ field: "country", as: "market" }],
+        },
+      ],
+    }),
+  ]);
+  assert.equal(
+    (await cli(["datasets", "check", joined.id])).relations.length,
+    2,
+  );
+  const joinedDashboard = await cli([
+    "dashboard",
+    "create",
+    await input("joined-dashboard", {
+      title: "Joined markets",
+      filters: [{ field: "market", label: "Market", type: "text" }],
+      charts: [
+        {
+          id: "markets",
+          title: "Revenue",
+          type: "bar",
+          x: "market",
+          y: "total",
+          query: {
+            datasetId: joined.id,
+            dimensions: ["market"],
+            metrics: [{ op: "sum", field: "revenue", as: "total" }],
+            orderBy: [{ field: "market", direction: "asc" }],
+          },
+        },
+      ],
+    }),
+  ]);
+  const joinedSession = await cli([
+    "embed",
+    joinedDashboard.id,
+    await input("joined-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const joinedScope = {
+    FLASHBOARD_ADMIN_TOKEN: "",
+    FLASHBOARD_TOKEN: joinedSession.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  const joinedResult = await cli(
+    [
+      "chart",
+      "query",
+      joinedDashboard.id,
+      "markets",
+      await input("joined-filter", [
+        { field: "market", op: "eq", value: "US" },
+      ]),
+    ],
+    joinedScope,
+  );
+  assert.deepEqual(
+    joinedResult.rows.map((r) => [r.market, Number(r.total)]),
+    [["US", 3000]],
+  );
+  assert.equal(
+    new URL(joinedSession.url).pathname,
+    `/embed/${joinedDashboard.id}`,
+  );
+  await cli(["dashboard", "delete", joinedDashboard.id]);
+  await cli(["datasets", "delete", joined.id]);
   const invalidQueryFile = await input("invalid-type-query", {
     datasetId: ds.id,
     metrics: [{ field: "country", op: "sum", as: "total" }],
@@ -845,6 +930,7 @@ try {
         "setup generates independent secrets and refuses overwrite",
         "compiled server rejects invalid deployment settings before creating state",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
+        "installed CLI joined dataset/catalog diagnostics/dashboard/scoped filtering and iframe URL",
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "installed CLI table pagination preserves tenant and interactive filters",
         "installed CLI ratio preflight and scoped averages 1350/1500",

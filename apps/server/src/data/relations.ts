@@ -1,37 +1,7 @@
-import { z } from "zod";
-import type { Dataset } from "@flashboard/schema";
+import { datasetJoinsSchema, type Dataset } from "@flashboard/schema";
 import type { SqlDialect } from "./sql-dialect.js";
 import { fail } from "../errors.js";
-
-const identifier = z
-  .string()
-  .min(1)
-  .max(128)
-  .refine((v) => !v.includes("\0"));
-/** Internal groundwork. Public dataset schemas do not yet accept joins. */
-const joinsSchema = z
-  .array(
-    z
-      .object({
-        type: z.enum(["left", "inner"]),
-        schema: identifier,
-        table: identifier,
-        on: z
-          .array(z.object({ base: identifier, joined: identifier }).strict())
-          .min(1)
-          .max(5),
-        columns: z
-          .array(z.object({ field: identifier, as: identifier }).strict())
-          .min(1)
-          .max(200),
-      })
-      .strict(),
-  )
-  .max(3);
-export type RelationalDataset = Dataset & {
-  joins?: z.infer<typeof joinsSchema>;
-};
-
+export type RelationalDataset = Dataset;
 export type DatasetRelations = Pick<
   RelationalDataset,
   "schema" | "table" | "columns" | "joins"
@@ -39,7 +9,7 @@ export type DatasetRelations = Pick<
 
 /** A single physical dependency map shared by SQL compilation and catalog checks. */
 export function resolveDatasetRelations(dataset: DatasetRelations) {
-  const joins = joinsSchema.parse(
+  const joins = datasetJoinsSchema.parse(
     dataset.joins === undefined ? [] : dataset.joins,
   );
   const allowed = new Set(dataset.columns);

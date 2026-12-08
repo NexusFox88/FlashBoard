@@ -56,6 +56,8 @@ export class ClickHouseExecutor implements DataExecutor {
       log: { level: ClickHouseLogLevel.OFF },
       clickhouse_settings: {
         readonly: "2",
+        join_use_nulls: 1,
+        join_default_strictness: "ALL",
         max_execution_time: 5,
         max_memory_usage: "268435456",
         max_threads: 2,

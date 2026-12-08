@@ -332,6 +332,7 @@ export type Dataset = {
   schema: string;
   table: string;
   columns: string[];
+  joins?: z.infer<typeof datasetJoinsSchema>;
 };
 export type Catalog = {
   tables: {
@@ -376,6 +377,7 @@ export const connectorCapabilitiesSchema = z
     pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),
     aggregateFiltering: z.boolean().optional(),
+    joins: z.boolean().optional(),
   })
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;
@@ -391,6 +393,33 @@ export const connectionInputSchema = z
     connectionString: z.string().min(1).max(8192),
   })
   .strict();
+const joinIdentifier = identifier.refine(
+  (value) => !value.includes("\0"),
+  "Identifiers must not contain NUL",
+);
+export const datasetJoinsSchema = z
+  .array(
+    z
+      .object({
+        type: z.enum(["left", "inner"]),
+        schema: joinIdentifier,
+        table: joinIdentifier,
+        on: z
+          .array(
+            z.object({ base: joinIdentifier, joined: joinIdentifier }).strict(),
+          )
+          .min(1)
+          .max(5),
+        columns: z
+          .array(
+            z.object({ field: joinIdentifier, as: joinIdentifier }).strict(),
+          )
+          .min(1)
+          .max(200),
+      })
+      .strict(),
+  )
+  .max(3);
 export const datasetInputSchema = z
   .object({
     name: z.string().min(1).max(200),
@@ -398,8 +427,23 @@ export const datasetInputSchema = z
     schema: identifier,
     table: identifier,
     columns: z.array(identifier).min(1).max(200),
+    joins: datasetJoinsSchema.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((dataset, ctx) => {
+    const aliases = new Set<string>();
+    dataset.joins?.forEach((join, i) =>
+      join.columns.forEach((column, j) => {
+        if (!dataset.columns.includes(column.as) || aliases.has(column.as))
+          ctx.addIssue({
+            code: "custom",
+            path: ["joins", i, "columns", j, "as"],
+            message: "Joined fields must have unique registered aliases",
+          });
+        aliases.add(column.as);
+      }),
+    );
+  });
 export const inputSchemaNameSchema = z.enum([
   "query",
   "chartQuery",
@@ -451,6 +495,13 @@ export interface DatasetCheck {
   missingColumns: string[];
   availableColumns: { name: string; type: string }[];
   unregisteredColumns: string[];
+  relations?: {
+    relation: number;
+    schema: string;
+    table: string;
+    relationAvailable: boolean;
+    missingColumns: string[];
+  }[];
   dependentDashboards: { id: string; title: string; chartIds: string[] }[];
 }
 
