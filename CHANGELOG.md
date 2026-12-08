@@ -47,3 +47,4 @@ Added offline connection-key rotation into a new private directory, preserving t
 - Add safe database failure reasons and retry hints, validated SDK diagnostics and agent recovery instructions; preserve DATABASE_ERROR compatibility and raw driver error redaction.
 - Add deployment-wide EMBED_PARENT_ORIGINS browser framing policy for embedded pages, deny studio framing, and document distinct host/renderer origins with browser and container checks.
 - Add admin dashboard-wide embed revocation through API, SDK and CLI; persist revision changes without editing dashboard content and verify restart, isolation and fresh-session recovery.
+- Add portable not_in filters with explicit NULL/complement semantics across all five built-in adapters, signed row policies and aggregate filters; extend real-engine and installed CLI coverage.
