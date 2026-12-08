@@ -1,3 +1,4 @@
+import { readJsonBody } from "./request-body.js";
 import { loadConfig, type ServerConfig } from "./config.js";
 export { loadConfig, type ServerConfig } from "./config.js";
 import { failureDetails } from "./data/failure.js";
@@ -60,24 +61,6 @@ function equal(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-async function body(req: IncomingMessage) {
-  let length = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    length += chunk.length;
-    if (length > 1024 * 1024) {
-      req.resume();
-      fail(413, "BODY_TOO_LARGE", "JSON body exceeds 1MB");
-    }
-    chunks.push(chunk);
-  }
-  if (!length) return {};
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch {
-    fail(400, "INVALID_JSON", "Request body must be valid JSON");
-  }
-}
 function json(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -108,6 +91,8 @@ export async function createServer(
   const executor = dependencies.executor ?? routing;
   const config = loadConfig(overrides),
     key = Buffer.from(config.connectionKey, "base64");
+  const body = (req: IncomingMessage) =>
+    readJsonBody(req, config.bodyTimeoutMs);
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
     : undefined;
@@ -254,7 +239,37 @@ export async function createServer(
     if (closed && activeRequests === 0) store.close();
   };
   const server = http.createServer(async (req, res) => {
+    const closeAfterResponse = () => {
+      res.setHeader("Connection", "close");
+      res.once("finish", () => req.destroy());
+    };
+    if (activeRequests >= config.maxHttpRequests) {
+      closeAfterResponse();
+      res.setHeader("Retry-After", "1");
+      json(res, 429, {
+        error: {
+          code: "SERVER_BUSY",
+          message: "HTTP capacity is busy; retry shortly",
+        },
+      });
+      return;
+    }
     activeRequests++;
+    let handlerDone = false,
+      responseDone = false,
+      released = false;
+    const release = () => {
+      if (!handlerDone || !responseDone || released) return;
+      released = true;
+      activeRequests--;
+      releaseWhenDrained();
+    };
+    const responseEnded = () => {
+      responseDone = true;
+      release();
+    };
+    res.once("finish", responseEnded);
+    res.once("close", responseEnded);
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname;
@@ -878,6 +893,13 @@ export async function createServer(
         res.end();
         return;
       }
+      if (
+        error instanceof ApiError &&
+        ["BODY_TOO_LARGE", "BODY_TIMEOUT", "REQUEST_ABORTED"].includes(
+          error.code,
+        )
+      )
+        closeAfterResponse();
       if (error instanceof ZodError) {
         json(res, 400, {
           error: {
@@ -900,8 +922,9 @@ export async function createServer(
         });
       }
     } finally {
-      activeRequests--;
-      releaseWhenDrained();
+      handlerDone = true;
+      responseDone ||= res.writableFinished || res.destroyed;
+      release();
     }
   });
   server.once("close", () => {
@@ -925,6 +948,7 @@ export async function createServer(
       return Reflect.apply(listen, server, args);
     },
   });
+  server.maxConnections = config.maxHttpConnections;
   server.requestTimeout = 15000;
   server.headersTimeout = 10000;
   return server;

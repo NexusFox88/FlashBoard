@@ -75,3 +75,5 @@ Added bounded all/any filter-expression trees for source rows, conditional metri
 - Unified API/CLI validation diagnostics with typed SDK access, machine-readable issue codes and JSON Pointers, precise nested semantic error locations, bounded output and unknown-key redaction. Added repair-loop and installed-package regression coverage.
 
 - Added case-sensitive literal contains predicates across built-in SQL dialects, scoped query/metric/aggregate filters and text controls, with explicit custom-adapter capability gating and tests for wildcard literals, NULL and authorization boundaries.
+
+- Added bounded HTTP handler/response and socket admission, configurable upload deadlines, immediate capacity rejection, early/chunked body-size enforcement and resource retention for aborted unfinished work.
