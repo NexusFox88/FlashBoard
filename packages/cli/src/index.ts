@@ -31,6 +31,7 @@ const usage = {
     "catalog <connection-id>",
     "connectors",
     "datasets list",
+    "datasets check <id>",
     "datasets create <file|->",
     "datasets update <id> <file|->",
     "query <file|->",
@@ -214,6 +215,8 @@ async function main() {
       return client.catalog(required(action, "connection ID"));
     case "datasets":
     case "dataset":
+      if (action === "check")
+        return client.checkDataset(required(arg, "dataset ID"));
       if (action === "update")
         return client.updateDataset(
           required(arg, "dataset ID"),

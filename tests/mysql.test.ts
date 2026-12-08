@@ -64,6 +64,7 @@ test(
         table: "events",
         columns: ["country", "amount", "occurred_at", "tenant"],
       });
+      assert.equal((await client.checkDataset(dataset.id)).status, "ok");
       await assertNullOrdering(client, dataset.id);
       await assertAggregates(client, baseUrl, dataset.id, "tenant", {
         sum: 3050,

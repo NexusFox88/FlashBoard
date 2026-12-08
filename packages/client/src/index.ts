@@ -11,6 +11,7 @@ import type {
   Dashboard,
   DashboardInput,
   Dataset,
+  DatasetCheck,
   EmbedInput,
   EmbedSession,
   Filter,
@@ -150,6 +151,8 @@ export function createClient(options: ClientOptions) {
       request<Dataset>("POST", "/datasets", input),
     updateDataset: (id: string, input: DatasetInput) =>
       request<Dataset>("PUT", `/datasets/${segment(id)}`, input),
+    checkDataset: (id: string) =>
+      request<DatasetCheck>("POST", `/datasets/${segment(id)}/check`),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
     query: (input: Query) => request<QueryResult>("POST", "/query", input),
     createDashboard: (input: DashboardInput) =>

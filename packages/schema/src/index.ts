@@ -256,3 +256,14 @@ export interface DashboardValidation {
   charts: { id: string; datasetId: string; outputFields: string[] }[];
   databaseExecuted: false;
 }
+
+export interface DatasetCheck {
+  datasetId: string;
+  checkedAt: string;
+  status: "ok" | "drifted";
+  relationAvailable: boolean;
+  missingColumns: string[];
+  availableColumns: { name: string; type: string }[];
+  unregisteredColumns: string[];
+  dependentDashboards: { id: string; title: string; chartIds: string[] }[];
+}
