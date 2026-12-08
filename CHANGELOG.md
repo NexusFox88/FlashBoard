@@ -16,3 +16,5 @@ Known limits include single-process metadata, shared administrative credentials,
 Connection maintenance: admin API, typed client and CLI now support renaming and validated credential replacement. Replacement preserves dataset/dashboard identifiers and revokes affected embed sessions; incompatible catalog changes are rejected atomically.
 
 Single-writer deployment protection: exclusive metadata directory ownership, graceful executable shutdown, handler-drain-aware release and fail-closed crash recovery. Tests cover a competing process, abrupt termination, lifecycle failures and disconnected clients with pending writes.
+
+Added dataset updates with saved-dashboard dependency validation and embed-session revocation; registered multi-backend routing, connector discovery, generic CLI connection configuration, and a real DuckDB adapter using the upstream MIT-licensed Node driver.

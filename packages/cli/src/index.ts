@@ -27,8 +27,10 @@ const usage = {
     "connections test <id>",
     "connections update <id> <file|->",
     "catalog <connection-id>",
+    "connectors",
     "datasets list",
     "datasets create <file|->",
+    "datasets update <id> <file|->",
     "query <file|->",
     "dashboard validate <file|->",
     "dashboard create <file|->",
@@ -43,7 +45,8 @@ const usage = {
   ],
   environment: {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
-    PG_CONNECTION_STRING: "Used by connect; never output",
+    FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
+    PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
       "Optional scoped token for chart query; set FLASHBOARD_ORIGIN",
     ADMIN_TOKEN: "Required for admin API commands; never stored by CLI",
@@ -126,8 +129,9 @@ async function main() {
       const connection = await client.createConnection({
         name: required(action, "connection name"),
         connectionString: required(
-          process.env.PG_CONNECTION_STRING,
-          "PG_CONNECTION_STRING",
+          process.env.FLASHBOARD_CONNECTION_STRING ??
+            process.env.PG_CONNECTION_STRING,
+          "FLASHBOARD_CONNECTION_STRING",
         ),
       });
       await client.testConnection(connection.id);
@@ -178,6 +182,8 @@ async function main() {
             : [],
         );
       break;
+    case "connectors":
+      return client.listConnectors();
     case "connections":
       if (action === "update")
         return client.updateConnection(
@@ -196,6 +202,11 @@ async function main() {
       return client.catalog(required(action, "connection ID"));
     case "datasets":
     case "dataset":
+      if (action === "update")
+        return client.updateDataset(
+          required(arg, "dataset ID"),
+          (await json(extra)) as DatasetInput,
+        );
       if (action === "delete")
         return client.deleteDataset(required(arg, "dataset ID"));
       if (action === "list") return client.listDatasets();

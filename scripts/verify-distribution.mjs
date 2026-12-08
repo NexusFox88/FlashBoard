@@ -133,6 +133,21 @@ try {
       columns: ["country", "revenue", "tenant_id"],
     }),
   ]);
+  const { id: datasetId, ...datasetDefinition } = ds;
+  assert.equal(
+    (
+      await cli([
+        "datasets",
+        "update",
+        datasetId,
+        await input("dataset-update", {
+          ...datasetDefinition,
+          name: "Updated sales",
+        }),
+      ])
+    ).id,
+    datasetId,
+  );
   const query = {
     datasetId: ds.id,
     metrics: [{ field: "revenue", op: "sum", as: "revenue" }],

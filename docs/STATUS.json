@@ -9,14 +9,15 @@
     "react": "implemented_and_verified",
     "agent_tools": "implemented_and_verified",
     "postgres_integration": "implemented_and_verified",
-    "browser_verification": "implemented_and_verified"
+    "browser_verification": "implemented_and_verified",
+    "duckdb_integration": "implemented_and_verified"
   },
   "validation": {
     "build": "passed",
-    "tests": 30,
+    "tests": 37,
     "failed": 0,
     "skipped": 0,
-    "database": "isolated actual PostgreSQL 17 with synthetic records",
+    "database": "isolated actual PostgreSQL 17 and temporary file-backed DuckDB with synthetic records",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 13 check groups, no fixture config dependencies",
@@ -28,10 +29,11 @@
     "csv_export": "formatter and scoped client tests passed; installed CLI exported actual PostgreSQL result with private permissions and overwrite refusal",
     "browser_csv": "captured and parsed actual iframe details CSV: 2 alpha/US rows, total 3000; metric CSV 3000",
     "backup_restore": "passed: encrypted connection restoration, checksum rejection, overwrite refusal and metadata migration",
-    "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed"
+    "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed",
+    "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
-  "architecture": "API separated from trusted data executor and PostgreSQL compiler",
+  "architecture": "API and renderer separated from registered database adapters; PostgreSQL and DuckDB implemented",
   "deployment": "single Node API + built frontend; container not verified"
 }
