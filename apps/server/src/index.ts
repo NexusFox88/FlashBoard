@@ -455,7 +455,7 @@ export async function createServer(
           res,
           200,
           dependencies.executor
-            ? [{ id: "custom", schemes: [] }]
+            ? [{ id: "custom", schemes: [], capabilities: null }]
             : routing.list(),
         );
         return;
@@ -544,8 +544,19 @@ export async function createServer(
         return;
       }
       const connMatch = path.match(
-        /^\/api\/connections\/([^/]+)\/(test|catalog)$/,
+        /^\/api\/connections\/([^/]+)\/(test|catalog|connector)$/,
       );
+      if (connMatch && method === "GET" && connMatch[2] === "connector") {
+        const stored = connection(decodeURIComponent(connMatch[1]!));
+        json(
+          res,
+          200,
+          dependencies.executor
+            ? { id: "custom", schemes: [], capabilities: null }
+            : routing.describe(decrypt(stored.secret, key)),
+        );
+        return;
+      }
       if (connMatch && method === "POST" && connMatch[2] === "test") {
         await database(decodeURIComponent(connMatch[1]!), (credential) =>
           executor.test(credential),

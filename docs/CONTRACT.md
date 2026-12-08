@@ -77,3 +77,5 @@ Source, relation or ordered-column changes revoke all affected dashboard embed s
 ### Connector discovery and routing
 
 Admin GET /api/connectors and client listConnectors return `{id,schemes}[]`. CLI `connectors` exposes the same list. `connect NAME` reads FLASHBOARD_CONNECTION_STRING, falling back to PG_CONNECTION_STRING for existing integrations. See CONNECTORS.md for registered adapter contracts, actual backend coverage and limitations.
+
+Connector discovery descriptors now include `capabilities: {aggregates,timeGrains,filterOperators,maxRows} | null`, with shared ConnectorDescriptor and ConnectorCapabilities types. Admin `GET /api/connections/:id/connector`, client getConnectionConnector(id), and CLI `connections connector ID` identify an existing connection without exposing its encrypted source configuration. UNSUPPORTED_QUERY indicates that a declared adapter capability was exceeded; see CONNECTORS.md for details and legacy null semantics.

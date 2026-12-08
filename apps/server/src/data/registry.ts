@@ -1,26 +1,44 @@
-import type { Dataset, Filter, Query } from "@flashboard/schema";
+import {
+  connectorCapabilitiesSchema,
+  type ConnectorCapabilities,
+  type ConnectorDescriptor,
+  type Dataset,
+  type Filter,
+  type Query,
+} from "@flashboard/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
 import { MySQLExecutor } from "./mysql.js";
 import { DuckDBExecutor } from "./duckdb.js";
-import { fail } from "../errors.js";
+import { ApiError, fail } from "../errors.js";
 
 export interface DataAdapter {
   id: string;
   schemes: string[];
   executor: DataExecutor;
+  capabilities?: ConnectorCapabilities;
 }
 
 /** Server-owned adapters, never code supplied over HTTP by an agent. */
+const standardCapabilities: ConnectorCapabilities = {
+  aggregates: ["count", "sum", "avg", "min", "max"],
+  timeGrains: ["hour", "day", "week", "month", "quarter", "year"],
+  filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in"],
+  maxRows: 1000,
+};
+
 export class RoutingExecutor implements DataExecutor {
-  private readonly routes = new Map<string, DataExecutor>();
-  private readonly descriptions: { id: string; schemes: string[] }[] = [];
+  private readonly routes = new Map<
+    string,
+    { executor: DataExecutor; descriptor: ConnectorDescriptor }
+  >();
+  private readonly descriptions: ConnectorDescriptor[] = [];
   constructor(
     private readonly credentialFor: (dataset: Dataset) => string,
     adapters: DataAdapter[] = [],
   ) {
     const ids = new Set<string>();
-    for (const adapter of [
+    const builtins: DataAdapter[] = [
       {
         id: "postgres",
         schemes: ["postgres", "postgresql"],
@@ -28,6 +46,9 @@ export class RoutingExecutor implements DataExecutor {
       },
       { id: "duckdb", schemes: ["duckdb"], executor: new DuckDBExecutor() },
       { id: "mysql", schemes: ["mysql"], executor: new MySQLExecutor() },
+    ];
+    for (const adapter of [
+      ...builtins.map((a) => ({ ...a, capabilities: standardCapabilities })),
       ...adapters,
     ]) {
       if (
@@ -39,20 +60,27 @@ export class RoutingExecutor implements DataExecutor {
           "Connector IDs must be unique and each connector needs URI schemes",
         );
       ids.add(adapter.id);
+      const descriptor: ConnectorDescriptor = {
+        id: adapter.id,
+        schemes: [...adapter.schemes],
+        capabilities: adapter.capabilities
+          ? connectorCapabilitiesSchema.parse(adapter.capabilities)
+          : null,
+      };
       for (const scheme of adapter.schemes) {
         if (!/^[a-z][a-z0-9+.-]*$/.test(scheme) || this.routes.has(scheme))
           throw new Error(
             "Connector schemes must be valid, lowercase and unique",
           );
-        this.routes.set(scheme, adapter.executor);
+        this.routes.set(scheme, { executor: adapter.executor, descriptor });
       }
-      this.descriptions.push({ id: adapter.id, schemes: [...adapter.schemes] });
+      this.descriptions.push(descriptor);
     }
   }
   list() {
-    return this.descriptions.map((d) => ({ ...d, schemes: [...d.schemes] }));
+    return structuredClone(this.descriptions);
   }
-  private resolve(credential: string): DataExecutor {
+  private resolve(credential: string) {
     let scheme: string;
     try {
       scheme = new URL(credential).protocol.slice(0, -1).toLowerCase();
@@ -72,21 +100,55 @@ export class RoutingExecutor implements DataExecutor {
       )
     );
   }
+  describe(credential: string): ConnectorDescriptor {
+    return structuredClone(this.resolve(credential).descriptor);
+  }
+  private check(
+    query: Query,
+    filters: Filter[],
+    capabilities: ConnectorCapabilities | null,
+  ) {
+    if (!capabilities) return;
+    const unsupportedAggregates = (query.metrics ?? [])
+      .map((m) => m.op)
+      .filter((op) => !capabilities.aggregates.includes(op));
+    const unsupportedTimeGrains = (query.timeDimensions ?? [])
+      .map((t) => t.grain)
+      .filter((grain) => !capabilities.timeGrains.includes(grain));
+    const unsupportedFilters = [...(query.filters ?? []), ...filters]
+      .map((f) => f.op)
+      .filter((op) => !capabilities.filterOperators.includes(op));
+    if (
+      unsupportedAggregates.length ||
+      unsupportedTimeGrains.length ||
+      unsupportedFilters.length ||
+      (query.limit ?? 1000) > capabilities.maxRows
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "Query exceeds the connector's declared capabilities; inspect its descriptor",
+        {
+          unsupportedAggregates,
+          unsupportedTimeGrains,
+          unsupportedFilters,
+          maxRows: capabilities.maxRows,
+        },
+      );
+  }
   validateConnection(credential: string) {
-    this.resolve(credential).validateConnection(credential);
+    this.resolve(credential).executor.validateConnection(credential);
   }
   validateQuery(query: Query, dataset: Dataset, filters: Filter[] = []) {
-    this.resolve(this.credentialFor(dataset)).validateQuery(
-      query,
-      dataset,
-      filters,
-    );
+    const route = this.resolve(this.credentialFor(dataset));
+    this.check(query, filters, route.descriptor.capabilities);
+    route.executor.validateQuery(query, dataset, filters);
   }
   test(credential: string) {
-    return this.resolve(credential).test(credential);
+    return this.resolve(credential).executor.test(credential);
   }
   catalog(credential: string) {
-    return this.resolve(credential).catalog(credential);
+    return this.resolve(credential).executor.catalog(credential);
   }
   execute(
     credential: string,
@@ -94,11 +156,8 @@ export class RoutingExecutor implements DataExecutor {
     dataset: Dataset,
     filters: Filter[],
   ) {
-    return this.resolve(credential).execute(
-      credential,
-      query,
-      dataset,
-      filters,
-    );
+    const route = this.resolve(credential);
+    this.check(query, filters, route.descriptor.capabilities);
+    return route.executor.execute(credential, query, dataset, filters);
   }
 }

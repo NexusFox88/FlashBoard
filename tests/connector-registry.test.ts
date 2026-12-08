@@ -62,3 +62,83 @@ test("registered adapters route validation and execution by connection and rejec
       String(error).includes("No connector"),
   );
 });
+
+test("capability declarations are immutable snapshots and enforced before adapter execution", async () => {
+  let calls = 0;
+  const executor: DataExecutor = {
+    validateConnection() {},
+    validateQuery() {
+      calls++;
+    },
+    async test() {},
+    async catalog() {
+      return { tables: [] };
+    },
+    async execute() {
+      calls++;
+      return { columns: [], rows: [], rowCount: 0, truncated: false };
+    },
+  };
+  const capabilities = {
+    aggregates: ["count" as const],
+    timeGrains: [],
+    filterOperators: ["eq" as const],
+    maxRows: 50,
+  };
+  const router = new RoutingExecutor(
+    () => "limited://secret",
+    [{ id: "limited", schemes: ["limited"], executor, capabilities }],
+  );
+  capabilities.maxRows = 1000;
+  const copy = router.describe("limited://secret");
+  copy.capabilities!.maxRows = 1000;
+  assert.equal(router.describe("limited://secret").capabilities!.maxRows, 50);
+  const ds = {
+    id: "d",
+    name: "D",
+    connectionId: "c",
+    schema: "s",
+    table: "t",
+    columns: ["amount", "tenant", "date"],
+  };
+  for (const query of [
+    { datasetId: ds.id },
+    { datasetId: ds.id, limit: 51 },
+    {
+      datasetId: ds.id,
+      limit: 50,
+      metrics: [{ field: "amount", op: "sum" as const, as: "total" }],
+    },
+    {
+      datasetId: ds.id,
+      limit: 50,
+      timeDimensions: [
+        { field: "date", grain: "month" as const, as: "period" },
+      ],
+    },
+  ])
+    assert.throws(
+      () => router.validateQuery(query, ds),
+      /declared capabilities/,
+    );
+  assert.throws(
+    () =>
+      router.execute("limited://secret", { datasetId: ds.id, limit: 50 }, ds, [
+        { field: "tenant", op: "in", value: ["a"] },
+      ]),
+    /declared capabilities/,
+  );
+  assert.equal(calls, 0);
+  await router.execute(
+    "limited://secret",
+    { datasetId: ds.id, limit: 50 },
+    ds,
+    [{ field: "tenant", op: "eq", value: "a" }],
+  );
+  assert.equal(calls, 1);
+  const legacy = new RoutingExecutor(
+    () => "legacy://secret",
+    [{ id: "legacy", schemes: ["legacy"], executor }],
+  );
+  assert.equal(legacy.describe("legacy://secret").capabilities, null);
+});

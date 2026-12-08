@@ -25,6 +25,7 @@ const usage = {
     "connections list",
     "connections create <file|->",
     "connections test <id>",
+    "connections connector <id>",
     "connections update <id> <file|->",
     "catalog <connection-id>",
     "connectors",
@@ -185,6 +186,8 @@ async function main() {
     case "connectors":
       return client.listConnectors();
     case "connections":
+      if (action === "connector")
+        return client.getConnectionConnector(required(arg, "connection ID"));
       if (action === "update")
         return client.updateConnection(
           required(arg, "connection ID"),

@@ -2,6 +2,7 @@ import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
   Catalog,
+  ConnectorDescriptor,
   Connection,
   Dashboard,
   DashboardInput,
@@ -120,8 +121,12 @@ export function createClient(options: ClientOptions) {
       request<Connection>("POST", "/connections", input),
     updateConnection: (id: string, input: Partial<ConnectionInput>) =>
       request<Connection>("PUT", `/connections/${segment(id)}`, input),
-    listConnectors: () =>
-      request<{ id: string; schemes: string[] }[]>("GET", "/connectors"),
+    listConnectors: () => request<ConnectorDescriptor[]>("GET", "/connectors"),
+    getConnectionConnector: (id: string) =>
+      request<ConnectorDescriptor>(
+        "GET",
+        `/connections/${segment(id)}/connector`,
+      ),
     listConnections: () => request<Connection[]>("GET", "/connections"),
     testConnection: (id: string) =>
       request<{ ok: true }>("POST", `/connections/${segment(id)}/test`),

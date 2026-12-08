@@ -166,3 +166,19 @@ export function queryOutputFields(
       ? dimensions
       : datasetColumns;
 }
+
+/** Declared adapter features, not a claim that every source column supports every operation. */
+export const connectorCapabilitiesSchema = z
+  .object({
+    aggregates: z.array(metricSchema.shape.op),
+    timeGrains: z.array(timeDimensionSchema.shape.grain),
+    filterOperators: z.array(filterSchema.shape.op),
+    maxRows: z.number().int().min(1).max(1000),
+  })
+  .strict();
+export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;
+export interface ConnectorDescriptor {
+  id: string;
+  schemes: string[];
+  capabilities: ConnectorCapabilities | null;
+}

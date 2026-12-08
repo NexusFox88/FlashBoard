@@ -97,6 +97,7 @@ test("resource lifecycle: dependencies, embed denial, deletion persistence and i
       },
     });
     for (const action of [
+      () => viewer.getConnectionConnector(conn.id),
       () => viewer.deleteConnection(conn.id),
       () => viewer.deleteDataset(ds.id),
       () => viewer.deleteDashboard(dashboard.id),
