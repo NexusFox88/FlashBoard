@@ -71,3 +71,5 @@ Added multi-series grouped bars and lines with up to eight named/color-configure
 Added bounded all/any filter-expression trees for source rows, conditional metrics and aggregate/ratio outputs. The shared compiler preserves separate signed/viewer AND restrictions and dialect parameter binding; capability gates inspect every nested operator and metadata tracks expression dependencies. Agent JSON schemas share repeated definitions through $defs/$ref.
 
 - Added a distinct TiDB connector using the existing mysql2 driver, with verified-by-default TLS, UTC sessions, prepared parameters, bounded execution/results and mandatory SELECT-only database grants. Added real TiDB SQL-engine CI fixtures and common BI/installed-CLI coverage; verification status is tracked in docs/STATUS.json.
+
+- Unified API/CLI validation diagnostics with typed SDK access, machine-readable issue codes and JSON Pointers, precise nested semantic error locations, bounded output and unknown-key redaction. Added repair-loop and installed-package regression coverage.

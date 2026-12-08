@@ -88,7 +88,7 @@ try {
   );
   assert.match(
     await readFile(join(dir, "host", "AGENTS.md"), "utf8"),
-    /chart query/,
+    /chart query[\s\S]*validationIssues/,
   );
   const rejected = await run(
     process.execPath,
@@ -157,6 +157,38 @@ try {
     await writeFile(file, JSON.stringify(data));
     return file;
   };
+  const invalidAuthoring = await input("invalid-authoring", {
+    title: "Fixable",
+    charts: [
+      {
+        id: "metric",
+        title: "Metric",
+        type: "metric",
+        query: { datasetId: "d", metrics: [{ op: "sum", as: "total" }] },
+      },
+    ],
+    "never-return-secret-key": "never-return-secret-value",
+  });
+  const authoringFailure = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "dashboard",
+      "validate",
+      invalidAuthoring,
+    ],
+    env,
+    dir,
+    1,
+  );
+  const authoringError = JSON.parse(authoringFailure.err).error;
+  assert.equal(authoringError.code, "VALIDATION_ERROR");
+  assert.ok(
+    authoringError.details.some(
+      (issue) => issue.pointer === "/charts/0/query/metrics/0/field",
+    ),
+  );
+  assert.ok(!authoringFailure.err.includes("never-return-secret"));
   const { default: Database } = await import("better-sqlite3");
   const sqlitePath = join(dir, "distribution.sqlite");
   const sqliteWriter = new Database(sqlitePath);
@@ -778,6 +810,7 @@ try {
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "CLI has no workspace source dependency",
+        "installed CLI returns precise bounded validation diagnostics without unknown keys",
         "installed CLI returns safe actionable database diagnostics",
         "init refuses overwrite",
         "setup generates independent secrets and refuses overwrite",

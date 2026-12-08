@@ -9,6 +9,7 @@ import {
   type DatasetInput,
 } from "@flashboard/client";
 import {
+  validationIssues,
   dashboardInputSchema,
   inputSchemaNameSchema,
   embedInputSchema,
@@ -328,12 +329,7 @@ main()
               error: {
                 code: "VALIDATION_ERROR",
                 message: "Input did not match the expected schema.",
-                details: error.issues.map(
-                  (issue: { path: unknown; message: string }) => ({
-                    path: issue.path,
-                    message: issue.message,
-                  }),
-                ),
+                details: validationIssues(error),
               },
             }
           : {

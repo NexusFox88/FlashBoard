@@ -21,6 +21,7 @@ export type { DataExecutor } from "./data/executor.js";
 export type { DataAdapter } from "./data/registry.js";
 import { z, ZodError } from "zod";
 import {
+  validationIssues,
   querySchema,
   chartQueryInputSchema,
   connectionInputSchema as connectionInput,
@@ -882,10 +883,7 @@ export async function createServer(
           error: {
             code: "VALIDATION_ERROR",
             message: "Invalid request",
-            details: error.issues.map((i) => ({
-              path: i.path,
-              message: i.message,
-            })),
+            details: validationIssues(error),
           },
         });
       } else if (error instanceof ApiError) {
