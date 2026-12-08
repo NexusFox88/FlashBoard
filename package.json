@@ -20,6 +20,7 @@
     "pack:release": "npm run build && node scripts/pack.mjs",
     "test:distribution": "node scripts/verify-distribution.mjs",
     "backup": "node scripts/backup.mjs",
+    "metadata": "node scripts/metadata.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:container": "node scripts/verify-container.mjs",

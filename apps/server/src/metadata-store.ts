@@ -1,7 +1,11 @@
 import * as fs from "node:fs/promises";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { parseMetadata, type State } from "./metadata.js";
+import {
+  CURRENT_METADATA_VERSION,
+  parseMetadata,
+  type State,
+} from "./metadata.js";
 import { acquireDirectoryLease } from "./directory-lease.js";
 import { ApiError } from "./errors.js";
 
@@ -15,7 +19,7 @@ export async function openMetadataStore(
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const release = acquireDirectoryLease(dir);
   let state: State = {
-    schemaVersion: 1,
+    schemaVersion: CURRENT_METADATA_VERSION,
     connections: [],
     datasets: [],
     dashboards: [],

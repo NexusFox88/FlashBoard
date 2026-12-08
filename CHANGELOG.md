@@ -77,3 +77,5 @@ Added bounded all/any filter-expression trees for source rows, conditional metri
 - Added case-sensitive literal contains predicates across built-in SQL dialects, scoped query/metric/aggregate filters and text controls, with explicit custom-adapter capability gating and tests for wildcard literals, NULL and authorization boundaries.
 
 - Added bounded HTTP handler/response and socket admission, configurable upload deadlines, immediate capacity rejection, early/chunked body-size enforcement and resource retention for aborted unfinished work.
+
+- Added offline metadata inspection and authenticated copy upgrade, explicit legacy/current version handling, private durable destinations, refusal of unknown versions/active sources/overwrites, and preserved signed-session cutover and rollback verification. Runtime containers include the maintenance command.
