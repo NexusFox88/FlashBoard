@@ -1,6 +1,7 @@
 import type { Dataset, Filter, Query } from "@flashboard/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
+import { MySQLExecutor } from "./mysql.js";
 import { DuckDBExecutor } from "./duckdb.js";
 import { fail } from "../errors.js";
 
@@ -26,6 +27,7 @@ export class RoutingExecutor implements DataExecutor {
         executor: new PostgresExecutor(),
       },
       { id: "duckdb", schemes: ["duckdb"], executor: new DuckDBExecutor() },
+      { id: "mysql", schemes: ["mysql"], executor: new MySQLExecutor() },
       ...adapters,
     ]) {
       if (

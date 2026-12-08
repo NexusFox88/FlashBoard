@@ -10,14 +10,15 @@
     "agent_tools": "implemented_and_verified",
     "postgres_integration": "implemented_and_verified",
     "browser_verification": "implemented_and_verified",
-    "duckdb_integration": "implemented_and_verified"
+    "duckdb_integration": "implemented_and_verified",
+    "mysql_integration": "implemented_and_locally_verified"
   },
   "validation": {
     "build": "passed",
-    "tests": 37,
+    "tests": 39,
     "failed": 0,
     "skipped": 0,
-    "database": "isolated actual PostgreSQL 17 and temporary file-backed DuckDB with synthetic records",
+    "database": "isolated PostgreSQL 17, MySQL 9.5 and temporary file-backed DuckDB with synthetic records",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 13 check groups, no fixture config dependencies",
@@ -34,6 +35,6 @@
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
-  "architecture": "API and renderer separated from registered database adapters; PostgreSQL and DuckDB implemented",
+  "architecture": "API and renderer separated from registered database adapters; PostgreSQL, DuckDB and MySQL implemented",
   "deployment": "single Node API + built frontend; container not verified"
 }

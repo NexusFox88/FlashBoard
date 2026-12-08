@@ -1,0 +1,151 @@
+import mysql, {
+  type Connection,
+  type RowDataPacket,
+  type ConnectionOptions,
+} from "mysql2/promise";
+import type {
+  Catalog,
+  Dataset,
+  Filter,
+  Query,
+  QueryResult,
+} from "@flashboard/schema";
+import type { DataExecutor } from "./executor.js";
+import { compileQuery } from "./structured-query.js";
+import { fail } from "../errors.js";
+
+export class MySQLExecutor implements DataExecutor {
+  private options(credential: string): ConnectionOptions {
+    try {
+      const url = new URL(credential);
+      const parameters = [...url.searchParams];
+      if (
+        url.protocol !== "mysql:" ||
+        !url.hostname ||
+        !url.username ||
+        url.hash ||
+        new Set(parameters.map(([key]) => key)).size !== parameters.length ||
+        parameters.some(
+          ([k, v]) =>
+            !(
+              (k === "tls" && ["verify", "disabled"].includes(v)) ||
+              (k === "serverPublicKey" &&
+                v.startsWith("-----BEGIN PUBLIC KEY-----"))
+            ),
+        )
+      )
+        throw new Error();
+      const database = decodeURIComponent(url.pathname.slice(1));
+      if (!database || database.includes("/")) throw new Error();
+      return {
+        host: url.hostname.replace(/^\[|\]$/g, ""),
+        port: url.port ? Number(url.port) : 3306,
+        user: decodeURIComponent(url.username),
+        password: decodeURIComponent(url.password),
+        database,
+        serverPublicKey: url.searchParams.get("serverPublicKey") ?? undefined,
+        ssl:
+          url.searchParams.get("tls") === "disabled"
+            ? undefined
+            : { rejectUnauthorized: true, verifyIdentity: true },
+        connectTimeout: 3000,
+        multipleStatements: false,
+        timezone: "Z",
+        dateStrings: true,
+        supportBigNumbers: true,
+        bigNumberStrings: true,
+        decimalNumbers: false,
+      };
+    } catch {
+      return fail(
+        400,
+        "INVALID_CONNECTION",
+        "Use mysql://user:password@host/database with optional tls=verify or tls=disabled",
+      );
+    }
+  }
+  validateConnection(credential: string) {
+    this.options(credential);
+  }
+  validateQuery(query: Query, dataset: Dataset, filters: Filter[] = []) {
+    compileQuery(query, dataset, filters, "mysql");
+  }
+  private async transaction<T>(
+    credential: string,
+    operation: (connection: Connection) => Promise<T>,
+  ): Promise<T> {
+    const connection = await mysql.createConnection(this.options(credential));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // Client timeout bounds the caller; the server limit bounds SELECT execution.
+      const work = async () => {
+        await connection.query("SET SESSION MAX_EXECUTION_TIME = 5000");
+        await connection.query("SET SESSION time_zone = '+00:00'");
+        await connection.query("START TRANSACTION READ ONLY");
+        const result = await operation(connection);
+        await connection.query("COMMIT");
+        return result;
+      };
+      return await Promise.race([
+        work(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            connection.destroy();
+            reject(new Error("Database operation timed out"));
+          }, 6000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      connection.destroy();
+    }
+  }
+  async test(credential: string) {
+    await this.transaction(credential, async (c) => {
+      await c.execute("SELECT 1");
+    });
+  }
+  async catalog(credential: string): Promise<Catalog> {
+    return this.transaction(credential, async (c) => {
+      const [rows] = await c.execute<RowDataPacket[]>(
+        "SELECT TABLE_SCHEMA AS db_schema, TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_TYPE AS data_type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION",
+      );
+      const tables: Catalog["tables"] = [];
+      for (const row of rows) {
+        const schema = String(row.db_schema),
+          name = String(row.table_name);
+        let table = tables.find((t) => t.schema === schema && t.name === name);
+        if (!table) {
+          table = { schema, name, columns: [] };
+          tables.push(table);
+        }
+        table.columns.push({
+          name: String(row.column_name),
+          type: String(row.data_type),
+        });
+      }
+      return { tables };
+    });
+  }
+  async execute(
+    credential: string,
+    query: Query,
+    dataset: Dataset,
+    filters: Filter[],
+  ): Promise<QueryResult> {
+    const compiled = compileQuery(query, dataset, filters, "mysql");
+    return this.transaction(credential, async (c) => {
+      const [all, fields] = await c.execute<RowDataPacket[]>(
+        compiled.text,
+        compiled.values as (string | number | boolean | null)[],
+      );
+      const rows = all.slice(0, compiled.limit);
+      return {
+        columns: fields.map((f) => f.name),
+        rows,
+        rowCount: rows.length,
+        truncated: all.length > compiled.limit,
+      };
+    });
+  }
+}

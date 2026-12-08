@@ -6,14 +6,31 @@ import {
   type Filter,
 } from "@flashboard/schema";
 import { fail } from "../errors.js";
-const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+function mysqlBucket(field: string, grain: string) {
+  const formats: Record<string, string> = {
+    hour: "%Y-%m-%d %H:00:00",
+    day: "%Y-%m-%d 00:00:00",
+    month: "%Y-%m-01 00:00:00",
+  };
+  const expression = formats[grain]
+    ? `DATE_FORMAT(${field}, '${formats[grain]}')`
+    : grain === "week"
+      ? `DATE_SUB(DATE(${field}), INTERVAL WEEKDAY(${field}) DAY)`
+      : grain === "quarter"
+        ? `TIMESTAMPADD(QUARTER, QUARTER(${field}) - 1, MAKEDATE(YEAR(${field}), 1))`
+        : `MAKEDATE(YEAR(${field}), 1)`;
+  return `CAST(${expression} AS DATETIME)`;
+}
 /** Compile only structured, validated queries; every identifier is checked and quoted. */
 export function compileQuery(
   query: Query,
   dataset: Dataset,
   extraFilters: Filter[] = [],
-  dialect: "postgres" | "duckdb" = "postgres",
+  dialect: "postgres" | "duckdb" | "mysql" = "postgres",
 ) {
+  const delimiter = dialect === "mysql" ? "`" : '"';
+  const quote = (value: string) =>
+    delimiter + value.replaceAll(delimiter, delimiter + delimiter) + delimiter;
   const allowed = new Set(dataset.columns);
   const column = (name: string) => {
     if (!allowed.has(name))
@@ -28,14 +45,16 @@ export function compileQuery(
   const values: unknown[] = [];
   const bind = (value: unknown) => {
     values.push(value);
-    return "$" + values.length;
+    return dialect === "mysql" ? "?" : "$" + values.length;
   };
   const groups = [
     ...dims.map(column),
     ...times.map((t) =>
-      dialect === "postgres"
-        ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
-        : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
+      dialect === "mysql"
+        ? mysqlBucket(column(t.field), t.grain)
+        : dialect === "postgres"
+          ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
+          : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
     ),
   ];
   const names = [...dims, ...times.map((t) => t.as)];
@@ -87,7 +106,7 @@ export function compileQuery(
   });
   const limit = query.limit ?? 1000;
   return {
-    text: `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${bind(limit + 1)}`,
+    text: `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" ? String(limit + 1) : bind(limit + 1)}`,
     values,
     limit,
   };

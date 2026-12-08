@@ -18,3 +18,5 @@ Connection maintenance: admin API, typed client and CLI now support renaming and
 Single-writer deployment protection: exclusive metadata directory ownership, graceful executable shutdown, handler-drain-aware release and fail-closed crash recovery. Tests cover a competing process, abrupt termination, lifecycle failures and disconnected clients with pending writes.
 
 Added dataset updates with saved-dashboard dependency validation and embed-session revocation; registered multi-backend routing, connector discovery, generic CLI connection configuration, and a real DuckDB adapter using the upstream MIT-licensed Node driver.
+
+Added the mysql2-backed MySQL adapter, explicit MySQL identifier/parameter/time-grain compilation, verified TLS by default, pinned-key support for explicit plaintext connections, read-only transactions and bounded operations. Real MySQL integration now joins PostgreSQL and DuckDB in the verification suite.
