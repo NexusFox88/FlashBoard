@@ -1,5 +1,11 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim AS build
+FROM node:22-bookworm-slim AS native-build
+# SQLite's native addon is compiled for this image's Node ABI and architecture.
+# Build tools stay in intermediate stages; runtime starts from a fresh slim image.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM native-build AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json ./apps/server/package.json
@@ -12,7 +18,7 @@ RUN npm ci
 COPY . .
 RUN test ! -e .env && test ! -d .git && test ! -d .test-runtime && npm run build
 
-FROM node:22-bookworm-slim AS dependencies
+FROM native-build AS dependencies
 WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/apps/server/package.json ./apps/server/package.json
