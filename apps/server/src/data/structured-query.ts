@@ -85,44 +85,6 @@ export function compileQuery(
       ? "?"
       : "$" + values.length;
   };
-  const groups = [
-    ...dims.map(column),
-    ...times.map((t) =>
-      dialect === "sqlite"
-        ? sqliteBucket(column(t.field), t.grain)
-        : dialect === "mysql"
-          ? mysqlBucket(column(t.field), t.grain)
-          : dialect === "clickhouse"
-            ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
-            : dialect === "trino"
-              ? `date_trunc(${bind(t.grain)}, CAST(${column(t.field)} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')`
-              : dialect === "postgres"
-                ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
-                : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
-    ),
-  ];
-  const names = [...dims, ...times.map((t) => t.as)];
-  const output = queryOutputFields(query, dataset.columns);
-  if (new Set(output).size !== output.length)
-    fail(400, "INVALID_QUERY", "Output columns must be unique");
-  const dimensionSelections = [
-    ...dims.map(column),
-    ...times.map((t, i) => `${groups[dims.length + i]} AS ${quote(t.as)}`),
-  ];
-  const selected = [
-    ...(names.length
-      ? dimensionSelections
-      : metrics.length
-        ? []
-        : dataset.columns.map(column)),
-    ...metrics.map((m) =>
-      dialect === "clickhouse"
-        ? `${m.op === "count_distinct" ? "uniqExact" : m.op === "count" ? "count" : m.op + "OrNull"}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`
-        : m.op === "count_distinct"
-          ? `COUNT(DISTINCT ${column(m.field!)}) AS ${quote(m.as)}`
-          : `${m.op.toUpperCase()}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`,
-    ),
-  ];
   const compileFilters = (
     items: Filter[],
     resolve: (field: string) => string,
@@ -156,6 +118,51 @@ export function compileQuery(
       }
       return `${name} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[f.op]} ${bind(f.value)}`;
     });
+  const groups = [
+    ...dims.map(column),
+    ...times.map((t) =>
+      dialect === "sqlite"
+        ? sqliteBucket(column(t.field), t.grain)
+        : dialect === "mysql"
+          ? mysqlBucket(column(t.field), t.grain)
+          : dialect === "clickhouse"
+            ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
+            : dialect === "trino"
+              ? `date_trunc(${bind(t.grain)}, CAST(${column(t.field)} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')`
+              : dialect === "postgres"
+                ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
+                : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
+    ),
+  ];
+  const names = [...dims, ...times.map((t) => t.as)];
+  const output = queryOutputFields(query, dataset.columns);
+  if (new Set(output).size !== output.length)
+    fail(400, "INVALID_QUERY", "Output columns must be unique");
+  const dimensionSelections = [
+    ...dims.map(column),
+    ...times.map((t, i) => `${groups[dims.length + i]} AS ${quote(t.as)}`),
+  ];
+  const selected = [
+    ...(names.length
+      ? dimensionSelections
+      : metrics.length
+        ? []
+        : dataset.columns.map(column)),
+    ...metrics.map((m) => {
+      const conditions = compileFilters(m.filters ?? [], column);
+      const value = m.field ? column(m.field) : conditions.length ? "1" : "*";
+      const argument = conditions.length
+        ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
+        : value;
+      const aggregate =
+        dialect === "clickhouse"
+          ? `${m.op === "count_distinct" ? "uniqExact" : m.op === "count" ? "count" : m.op + "OrNull"}(${argument})`
+          : m.op === "count_distinct"
+            ? `COUNT(DISTINCT ${argument})`
+            : `${m.op.toUpperCase()}(${argument})`;
+      return `${aggregate} AS ${quote(m.as)}`;
+    }),
+  ];
   const where = compileFilters(filters, column);
   const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
   const order = (query.orderBy ?? []).map((o) => {

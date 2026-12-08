@@ -120,3 +120,7 @@ Local Ego Lite browser verification used a real PostgreSQL iframe: alpha rows 90
 ## Aggregate ratio contracts
 
 Each real-engine aggregate suite runs assertRatios: floating division/scaling, numeric source/output name collisions, signed tenant and interactive filtering before aggregation, zero denominator, empty input, grouped ratio predicates, ordering, time groups, duplicate aliases and CSV output. ratio-schema.test.ts rejects missing operands, cycles, arbitrary expressions and invalid scales and compiles quoted aliases across all dialects. Independent installed CLI verification checks ratio preflight plus PostgreSQL tenant-scoped average revenue 1350, and 1500 with US filtering; this adds one check group (twenty-two with all CI services).
+
+## Conditional aggregate contracts
+
+Every real-engine aggregate suite calls assertConditionalAggregates: all six operations, simultaneous filtered/unfiltered metrics, metric-local versus signed tenant scope, interactive narrowing, ratios, injection values, NULL membership/exclusion, empty input, time-group parameter ordering and CSV. Schema tests bound per-metric filters, reject undeclared custom-driver capabilities/operators before driver invocation, and ensure persisted metric-condition fields cannot outlive dataset registration. Installed CLI verification checks tenant alpha's US subtotal 3000 over total 5400, then 100 percent after interactive US filtering; this adds one distribution group (twenty-three with all CI services).
