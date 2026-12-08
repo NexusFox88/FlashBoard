@@ -10,6 +10,8 @@ export interface SqlDialect {
   readonly quoteIdentifier: (identifier: string) => string;
   /** One-based parameter index. Values stay in the compiler's separate ordered array. */
   readonly parameter: (index: number, value: unknown) => string;
+  /** Literal case-sensitive substring predicate; both inputs are compiled expressions. */
+  readonly contains?: (field: string, parameter: string) => string;
   readonly booleanPredicate: (value: boolean) => string;
   readonly timeBucket: (
     field: string,

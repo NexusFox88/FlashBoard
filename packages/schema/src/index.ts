@@ -15,11 +15,30 @@ const scalar = z.union([
 export const filterSchema = z
   .object({
     field: identifier,
-    op: z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"]),
+    op: z.enum([
+      "eq",
+      "neq",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "in",
+      "not_in",
+      "contains",
+    ]),
     value: z.union([scalar, z.array(scalar).max(100)]),
   })
   .strict()
   .superRefine((f, ctx) => {
+    if (
+      f.op === "contains" &&
+      (typeof f.value !== "string" || f.value.includes("\0"))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["value"],
+        message: "contains requires a string without NUL characters",
+      });
     if (["in", "not_in"].includes(f.op) !== Array.isArray(f.value))
       ctx.addIssue({
         code: "custom",
@@ -240,9 +259,16 @@ export const dashboardInputSchema = z
             field: identifier,
             label: z.string().min(1).max(100),
             type: z.enum(["text", "number"]),
-            op: z.enum(["eq", "gte", "lte"]).optional(),
+            op: z.enum(["eq", "gte", "lte", "contains"]).optional(),
           })
-          .strict(),
+          .strict()
+          .refine(
+            (filter) => filter.op !== "contains" || filter.type === "text",
+            {
+              path: ["op"],
+              message: "contains requires a text filter control",
+            },
+          ),
       )
       .max(20)
       .optional(),

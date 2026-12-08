@@ -73,3 +73,5 @@ Added bounded all/any filter-expression trees for source rows, conditional metri
 - Added a distinct TiDB connector using the existing mysql2 driver, with verified-by-default TLS, UTC sessions, prepared parameters, bounded execution/results and mandatory SELECT-only database grants. Added real TiDB SQL-engine CI fixtures and common BI/installed-CLI coverage; verification status is tracked in docs/STATUS.json.
 
 - Unified API/CLI validation diagnostics with typed SDK access, machine-readable issue codes and JSON Pointers, precise nested semantic error locations, bounded output and unknown-key redaction. Added repair-loop and installed-package regression coverage.
+
+- Added case-sensitive literal contains predicates across built-in SQL dialects, scoped query/metric/aggregate filters and text controls, with explicit custom-adapter capability gating and tests for wildcard literals, NULL and authorization boundaries.
