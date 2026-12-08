@@ -10,6 +10,7 @@ import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
 import { MySQLExecutor } from "./mysql.js";
 import { ClickHouseExecutor } from "./clickhouse.js";
+import { TrinoExecutor } from "./trino.js";
 import { DuckDBExecutor } from "./duckdb.js";
 import { ApiError, fail } from "../errors.js";
 
@@ -42,6 +43,11 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const ids = new Set<string>();
     const builtins: DataAdapter[] = [
+      {
+        id: "trino",
+        schemes: ["trino", "trinos"],
+        executor: new TrinoExecutor(),
+      },
       {
         id: "postgres",
         schemes: ["postgres", "postgresql"],

@@ -48,6 +48,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
+      TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
       TEST_CLICKHOUSE_URL: clickhouse://fixture_reader:clickhouse-fixture-only@127.0.0.1:8123/flashboard_fixture
       TEST_MYSQL_URL: mysql://fixture_reader:mysql-fixture-only@127.0.0.1:3306/flashboard_fixture?tls=disabled
       TEST_MYSQL_PUBLIC_KEY_PATH: .test-runtime/mysql-public-key.pem
@@ -83,6 +84,25 @@ jobs:
         run: node tests/setup-clickhouse.mjs
       - run: npm run format:check
       - run: npm run build
+      - name: Start isolated Trino coordinator
+        run: |
+          docker run -d --name trino-fixture -p 127.0.0.1:8080:8080 \
+            -v "$PWD/tests/trino/flashboard_fixture.properties:/etc/trino/catalog/flashboard_fixture.properties:ro" \
+            -v "$PWD/tests/trino/jvm.config:/etc/trino/jvm.config:ro" \
+            -v "$PWD/tests/trino/access-control.properties:/etc/trino/access-control.properties:ro" \
+            -v "$PWD/tests/trino/access-rules.json:/etc/trino/access-rules.json:ro" \
+            trinodb/trino:484
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/v1/info | jq -e '.starting == false'; then exit 0; fi
+            sleep 2
+          done
+          docker logs trino-fixture
+          exit 1
+      - name: Prepare isolated Trino fixture
+        env:
+          TRINO_FIXTURE_SETUP: "1"
+          TEST_TRINO_ADMIN_URL: trino://fixture_owner@127.0.0.1:8080/flashboard_fixture
+        run: node tests/setup-trino.mjs
       - run: npm test
       - run: node scripts/pack.mjs
       - run: npm run test:distribution

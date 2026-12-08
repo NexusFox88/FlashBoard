@@ -124,7 +124,7 @@ try {
   const adminClient = createClient({ baseUrl, token: admin });
   assert.deepEqual(
     (await adminClient.listConnectors()).map((c) => c.id).sort(),
-    ["clickhouse", "duckdb", "mysql", "postgres"],
+    ["clickhouse", "duckdb", "mysql", "postgres", "trino"],
   );
   const connection = await adminClient.createConnection({
     name: "Container PostgreSQL",
@@ -297,7 +297,7 @@ try {
         "no source/config/dev dependencies in runtime",
         "built frontend and embed routes",
         "unauthorized API denied",
-        "all four adapters discovered",
+        "all five adapters discovered",
         "real PostgreSQL scoped queries 5400/3000",
         "native Linux DuckDB query",
         "graceful shutdown and persisted restart with existing session",
