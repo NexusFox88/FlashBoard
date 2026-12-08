@@ -161,6 +161,7 @@ try {
   const query = {
     datasetId: ds.id,
     metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+    aggregateFilters: [{ field: "revenue", op: "gt", value: 0 }],
   };
   assert.deepEqual(
     (await cli(["query", "validate", await input("query-check", query)]))

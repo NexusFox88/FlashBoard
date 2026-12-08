@@ -152,6 +152,27 @@ test("authoring schema discovery and preflight use live metadata without databas
       }),
       code("UNSUPPORTED_QUERY"),
     );
+    await assert.rejects(
+      client.validateQuery({
+        ...query,
+        aggregateFilters: [{ field: "amount", op: "gt", value: 10 }],
+      }),
+      code("VALIDATION_ERROR"),
+    );
+    await assert.rejects(
+      client.validateQuery({
+        ...query,
+        aggregateFilters: [{ field: "revenue", op: "eq", value: 10 }],
+      }),
+      code("UNSUPPORTED_QUERY"),
+    );
+    await assert.rejects(
+      client.validateQuery({
+        datasetId: dataset.id,
+        metrics: [{ op: "count_distinct", as: "unique" }],
+      }),
+      code("VALIDATION_ERROR"),
+    );
     const invalid = {
       ...dashboard,
       charts: [{ ...dashboard.charts[0], y: "missing" }],

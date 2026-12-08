@@ -15,7 +15,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 41,
+    "tests": 42,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 9.5 and temporary file-backed DuckDB with synthetic records",
@@ -34,7 +34,8 @@
     "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence",
     "connector_capabilities": "typed discovery, immutable declarations, pre-execution restrictions and installed CLI connection inspection passed",
     "authoring_preflight": "live schema discovery, metadata-aware validation, no database calls or writes, embed denial and installed CLI coverage",
-    "null_ordering": "real PostgreSQL, DuckDB and MySQL: asc/desc, nulls first/last, aggregate/source alias collision, time buckets and limited results"
+    "null_ordering": "real PostgreSQL, DuckDB and MySQL: asc/desc, nulls first/last, aggregate/source alias collision, time buckets and limited results",
+    "aggregate_queries": "distinct counts, aggregate-result filters, empty input/null semantics, grouped thresholds and signed tenant isolation verified against three real engines"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

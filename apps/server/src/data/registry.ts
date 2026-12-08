@@ -21,11 +21,12 @@ export interface DataAdapter {
 
 /** Server-owned adapters, never code supplied over HTTP by an agent. */
 const standardCapabilities: ConnectorCapabilities = {
-  aggregates: ["count", "sum", "avg", "min", "max"],
+  aggregates: ["count", "count_distinct", "sum", "avg", "min", "max"],
   timeGrains: ["hour", "day", "week", "month", "quarter", "year"],
   filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in"],
   maxRows: 1000,
   nullOrdering: true,
+  aggregateFiltering: true,
 };
 
 export class RoutingExecutor implements DataExecutor {
@@ -116,13 +117,20 @@ export class RoutingExecutor implements DataExecutor {
     const unsupportedTimeGrains = (query.timeDimensions ?? [])
       .map((t) => t.grain)
       .filter((grain) => !capabilities.timeGrains.includes(grain));
-    const unsupportedFilters = [...(query.filters ?? []), ...filters]
+    const unsupportedFilters = [
+      ...(query.filters ?? []),
+      ...(query.aggregateFilters ?? []),
+      ...filters,
+    ]
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
     const unsupportedNullOrdering =
       !!query.orderBy?.some((order) => order.nulls) &&
       !capabilities.nullOrdering;
+    const unsupportedAggregateFiltering =
+      !!query.aggregateFilters?.length && !capabilities.aggregateFiltering;
     if (
+      unsupportedAggregateFiltering ||
       unsupportedNullOrdering ||
       unsupportedAggregates.length ||
       unsupportedTimeGrains.length ||
@@ -134,6 +142,7 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "Query exceeds the connector's declared capabilities; inspect its descriptor",
         {
+          unsupportedAggregateFiltering,
           unsupportedNullOrdering,
           unsupportedAggregates,
           unsupportedTimeGrains,

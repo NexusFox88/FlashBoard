@@ -71,30 +71,37 @@ export function compileQuery(
       : metrics.length
         ? []
         : dataset.columns.map(column)),
-    ...metrics.map(
-      (m) =>
-        `${m.op.toUpperCase()}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`,
+    ...metrics.map((m) =>
+      m.op === "count_distinct"
+        ? `COUNT(DISTINCT ${column(m.field!)}) AS ${quote(m.as)}`
+        : `${m.op.toUpperCase()}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`,
     ),
   ];
-  const where = filters.map((f) => {
-    const name = column(f.field);
-    if (f.op === "in") {
-      const items = f.value as (string | number | boolean | null)[];
-      if (!items.length) return "FALSE";
-      const nonNull = items.filter((v) => v !== null);
-      const terms = nonNull.length
-        ? [`${name} IN (${nonNull.map(bind).join(", ")})`]
-        : [];
-      if (items.includes(null)) terms.push(`${name} IS NULL`);
-      return "(" + terms.join(" OR ") + ")";
-    }
-    if (f.value === null) {
-      if (f.op === "eq") return `${name} IS NULL`;
-      if (f.op === "neq") return `${name} IS NOT NULL`;
-      fail(400, "INVALID_FILTER", "Null supports only eq, neq or in");
-    }
-    return `${name} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[f.op]} ${bind(f.value)}`;
-  });
+  const compileFilters = (
+    items: Filter[],
+    resolve: (field: string) => string,
+  ) =>
+    items.map((f) => {
+      const name = resolve(f.field);
+      if (f.op === "in") {
+        const items = f.value as (string | number | boolean | null)[];
+        if (!items.length) return "FALSE";
+        const nonNull = items.filter((v) => v !== null);
+        const terms = nonNull.length
+          ? [`${name} IN (${nonNull.map(bind).join(", ")})`]
+          : [];
+        if (items.includes(null)) terms.push(`${name} IS NULL`);
+        return "(" + terms.join(" OR ") + ")";
+      }
+      if (f.value === null) {
+        if (f.op === "eq") return `${name} IS NULL`;
+        if (f.op === "neq") return `${name} IS NOT NULL`;
+        fail(400, "INVALID_FILTER", "Null supports only eq, neq or in");
+      }
+      return `${name} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[f.op]} ${bind(f.value)}`;
+    });
+  const where = compileFilters(filters, column);
+  const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
   const order = (query.orderBy ?? []).map((o) => {
     if (!output.includes(o.field))
       fail(
@@ -113,8 +120,9 @@ export function compileQuery(
   // MySQL cannot safely reference aggregate aliases inside ORDER BY expressions.
   // Sort the projected columns in an outer query, preserving output-name semantics.
   const statement =
-    dialect === "mysql" && query.orderBy?.some((o) => o.nulls)
-      ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}`
+    aggregateWhere.length ||
+    (dialect === "mysql" && query.orderBy?.some((o) => o.nulls))
+      ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : select;
   return {
     text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" ? String(limit + 1) : bind(limit + 1)}`,

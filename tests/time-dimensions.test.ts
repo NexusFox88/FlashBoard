@@ -1,3 +1,4 @@
+import { assertAggregates } from "./assert-aggregates.js";
 import { assertNullOrdering } from "./assert-null-order.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -98,6 +99,10 @@ test(
         columns: ["occurred_at", "amount", "tenant_id"],
       });
       await assertNullOrdering(client, ds.id);
+      await assertAggregates(client, baseUrl, ds.id, "tenant_id", {
+        sum: 105,
+        dates: 4,
+      });
       const dashboard = await client.createDashboard({
         title: "Monthly revenue",
         filters: [

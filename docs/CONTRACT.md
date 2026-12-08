@@ -95,3 +95,26 @@ Each query.orderBy entry accepts optional `nulls: "first" | "last"`, independent
 If nulls is omitted, backend-native behavior is preserved for existing queries. For portable dashboards, explicitly choose null placement. PostgreSQL/DuckDB use native NULLS FIRST/LAST. MySQL sorts the projected result through a derived table so null tests refer to output aliases, including aggregate aliases that overlap source column names. No nulls are converted to zero or an arbitrary sentinel.
 
 Built-in connectors advertise capabilities.nullOrdering=true. A custom adapter with a non-null capability declaration must explicitly declare nullOrdering=true before it accepts this option; otherwise UNSUPPORTED_QUERY includes unsupportedNullOrdering=true. A legacy adapter with capabilities=null retains its own validation responsibilities. Live query/dashboard JSON Schemas include the option automatically.
+
+### Distinct counts and aggregate-result filters
+
+Metrics support `count_distinct` with a required source field: `{field:"customer_id",op:"count_distinct",as:"customers"}`. This counts distinct non-NULL values of one column; it is not an approximate count or a multi-column distinct operation. On empty input it returns zero.
+
+Query optionally accepts `aggregateFilters: Filter[]` (maximum 30), whose fields must be metric output aliases from the same query. These predicates are ANDed after aggregation and before ordering/limiting. Ordinary query filters, user dashboard filters and signed row restrictions remain before aggregation. Example:
+
+```json
+{
+  "datasetId": "orders",
+  "dimensions": ["country"],
+  "metrics": [
+    { "field": "customer_id", "op": "count_distinct", "as": "customers" },
+    { "field": "revenue", "op": "sum", "as": "revenue" }
+  ],
+  "aggregateFilters": [{ "field": "customers", "op": "gte", "value": 10 }],
+  "orderBy": [{ "field": "revenue", "direction": "desc", "nulls": "last" }]
+}
+```
+
+The compiler implements aggregate predicates in an outer query over the aggregated projection, avoiding dialect differences in HAVING alias resolution. Predicate values remain bound parameters. Source columns, dimensions and time aliases cannot be used as aggregate-filter fields unless they are also a valid metric alias; source predicates belong in filters. Empty input without grouping still has SQL aggregate semantics: count/count_distinct return zero, sum/avg/min/max return NULL, and aggregateFilters may retain or remove that aggregate row. Existing null/IN filter rules apply.
+
+Built-in adapters advertise count_distinct in aggregates and aggregateFiltering=true. Declared custom adapters must opt into aggregateFiltering; unsupported use returns UNSUPPORTED_QUERY with unsupportedAggregateFiltering=true. Live schemas and preflight validate the new fields. Aggregate filters are part of the authored, persisted query; embed user-filter requests cannot rewrite them or supply arbitrary aggregate queries.
