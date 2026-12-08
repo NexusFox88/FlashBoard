@@ -846,6 +846,30 @@ export async function createServer(
           return;
         }
       }
+      const revokeMatch = path.match(
+        /^\/api\/dashboards\/([^/]+)\/embed\/revoke$/,
+      );
+      if (revokeMatch && method === "POST") {
+        z.object({})
+          .strict()
+          .parse(await body(req));
+        const id = decodeURIComponent(revokeMatch[1]!);
+        const result = await mutate((next) => {
+          const saved =
+            next.dashboards.find((d) => d.id === id) ??
+            fail(404, "NOT_FOUND", "Dashboard not found");
+          saved.updatedAt = new Date(
+            Math.max(Date.now(), Date.parse(saved.updatedAt) + 1),
+          ).toISOString();
+          return {
+            dashboardId: id,
+            revision: saved.updatedAt,
+            revoked: true as const,
+          };
+        });
+        json(res, 200, result);
+        return;
+      }
       const embedMatch = path.match(/^\/api\/dashboards\/([^/]+)\/embed$/);
       if (embedMatch && method === "POST") {
         const saved = dashboard(decodeURIComponent(embedMatch[1]!));

@@ -15,6 +15,7 @@ import type {
   DatasetCheck,
   EmbedInput,
   EmbedSession,
+  EmbedRevocation,
   Filter,
   Query,
   QueryResult,
@@ -202,6 +203,12 @@ export function createClient(options: ClientOptions) {
         "POST",
         `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
         { filters: filters ?? [] },
+      ),
+    revokeEmbeds: (id: string) =>
+      request<EmbedRevocation>(
+        "POST",
+        `/dashboards/${segment(id)}/embed/revoke`,
+        {},
       ),
     createEmbed: (id: string, input: EmbedInput) =>
       request<EmbedSession>("POST", `/dashboards/${segment(id)}/embed`, input),
