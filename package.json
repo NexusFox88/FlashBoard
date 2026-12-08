@@ -22,7 +22,8 @@
     "backup": "node scripts/backup.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:container": "node scripts/verify-container.mjs"
+    "test:container": "node scripts/verify-container.mjs",
+    "rotate:key": "node scripts/rotate-connection-key.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

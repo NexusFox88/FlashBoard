@@ -17,7 +17,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 49,
+    "tests": 51,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 9.5, ClickHouse 26.9.50.8 and temporary file-backed DuckDB with synthetic records",
@@ -42,7 +42,8 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48130957341 at c8e915a: non-root read-only image, frontend/embed routes, auth denial, all four adapters, real PostgreSQL scoped queries, native Linux DuckDB, graceful persistent restart"
+    "container_runtime": "CI 48130957341 at c8e915a: non-root read-only image, frontend/embed routes, auth denial, all four adapters, real PostgreSQL scoped queries, native Linux DuckDB, graceful persistent restart",
+    "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

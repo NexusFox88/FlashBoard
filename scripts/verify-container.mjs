@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -42,7 +42,8 @@ await writeFile(
   { mode: 0o600 },
 );
 let created = false,
-  volumeCreated = false;
+  volumeCreated = false,
+  rotationCreated = false;
 async function ready() {
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
@@ -64,9 +65,7 @@ async function ready() {
   }
   throw new Error("Container did not become ready");
 }
-try {
-  await docker("volume", "create", volume);
-  volumeCreated = true;
+async function createRuntime(envFile) {
   await docker(
     "create",
     "--name",
@@ -83,9 +82,15 @@ try {
     "--mount",
     `type=volume,source=${volume},target=/data`,
     "--env-file",
-    join(dir, "container.env"),
+    envFile,
     image,
   );
+}
+
+try {
+  await docker("volume", "create", volume);
+  volumeCreated = true;
+  await createRuntime(join(dir, "container.env"));
   created = true;
   await docker("start", name);
   await ready();
@@ -229,6 +234,61 @@ try {
     Number((await scoped.queryChart(dashboard.id, "total")).rows[0].total),
     5400,
   );
+  await docker("stop", "--time", "20", name);
+  const envText = await readFile(join(dir, "container.env"), "utf8");
+  const rotatedKey = randomBytes(32).toString("base64");
+  await writeFile(
+    join(dir, "rotation.env"),
+    envText + `NEW_CONNECTION_KEY=${rotatedKey}\n`,
+    { mode: 0o600 },
+  );
+  await docker(
+    "create",
+    "--name",
+    name + "-rotation",
+    "--network",
+    "none",
+    "--read-only",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges:true",
+    "--mount",
+    `type=volume,source=${volume},target=/data`,
+    "--env-file",
+    join(dir, "rotation.env"),
+    image,
+    "node",
+    "scripts/rotate-connection-key.mjs",
+    "/data",
+    "/data/rotated",
+  );
+  rotationCreated = true;
+  const rotation = JSON.parse(
+    await docker("start", "--attach", name + "-rotation"),
+  );
+  assert.equal(rotation.rotated, true);
+  assert.equal(rotation.connections, 1);
+  await writeFile(
+    join(dir, "rotated.env"),
+    envText.replace(/^CONNECTION_KEY=.*$/m, `CONNECTION_KEY=${rotatedKey}`) +
+      "DATA_DIR=/data/rotated\n",
+    { mode: 0o600 },
+  );
+  await docker("rm", name);
+  created = false;
+  await createRuntime(join(dir, "rotated.env"));
+  created = true;
+  await docker("start", name);
+  await ready();
+  assert.equal(
+    (await adminClient.getDashboard(dashboard.id)).updatedAt,
+    dashboard.updatedAt,
+  );
+  assert.equal(
+    Number((await scoped.queryChart(dashboard.id, "total")).rows[0].total),
+    5400,
+  );
   console.log(
     JSON.stringify({
       passed: true,
@@ -241,12 +301,17 @@ try {
         "real PostgreSQL scoped queries 5400/3000",
         "native Linux DuckDB query",
         "graceful shutdown and persisted restart with existing session",
+        "offline key rotation and original scoped session after directory/key cutover",
       ],
     }),
   );
 } finally {
   try {
-    if (created) await docker("rm", "--force", name);
+    try {
+      if (created) await docker("rm", "--force", name);
+    } finally {
+      if (rotationCreated) await docker("rm", "--force", name + "-rotation");
+    }
   } finally {
     try {
       if (volumeCreated) await docker("volume", "rm", volume);

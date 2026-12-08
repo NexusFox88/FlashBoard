@@ -35,7 +35,7 @@ If your process manager injects environment variables, run `node apps/server/dis
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.
 
-For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore commands are available below; key rotation workflows remain pending.
+For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
 
 ## Integration with a host application
 
@@ -43,7 +43,7 @@ Use the public origin for FLASHBOARD_IFRAME_ORIGIN and an API-reachable URL for 
 
 ## Limits
 
-Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure, production secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, using same-document token updates that preserve filters and expanded panels for an unchanged renderer/dashboard. Keep the service in controlled environments until these match the intended use. Container build/runtime checks run in Linux CI; this does not establish HA, production tenancy or a public registry release.
+Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure and online secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, using same-document token updates that preserve filters and expanded panels for an unchanged renderer/dashboard. Keep the service in controlled environments until these match the intended use. Container build/runtime checks run in Linux CI; this does not establish HA, production tenancy or a public registry release.
 
 ## Verified metadata snapshots
 
@@ -93,3 +93,33 @@ Databases are not included in this Compose stack. Create connections through the
 For an operator-managed environment without Compose, build with `docker build -t flashboard:local .`, then supply ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY and PUBLIC_APP_URL at runtime and mount writable durable storage at /data. Never pass those secrets as build arguments or bake .env into an image. Keep third-party licenses in installed dependencies and the bundled font license with assets.
 
 A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
+
+## Offline connection encryption-key rotation
+
+Use `scripts/rotate-connection-key.mjs` to re-encrypt saved connection credentials into a **new data directory**. The command preserves the source metadata bytes and all connection/dataset/dashboard IDs and revisions. It acquires exclusive ownership of the stopped source and the new destination, authenticates every credential under the old key before creating the destination, writes private files (directory 0700, metadata 0600), and synchronizes the file/directory before reporting success. Keys and plaintext connection strings are never printed or written by the command. No reporting database connection is needed during the migration.
+
+For a source deployment:
+
+1. Stop all writers and disable automatic restarts during maintenance. Back up the original data directory and its existing CONNECTION_KEY. Keep the old directory unchanged for rollback.
+2. Supply CONNECTION_KEY and NEW_CONNECTION_KEY through your secret manager or private environment files. Both must be canonical base64 representations of 32 bytes and must differ. For local setup, create a new private file without printing its value:
+
+   ```sh
+   node --input-type=module -e 'import {randomBytes} from "node:crypto"; import {writeFileSync} from "node:fs"; writeFileSync(".env.rotation", "NEW_CONNECTION_KEY="+randomBytes(32).toString("base64")+"\n", {flag:"wx", mode:0o600});'
+   ```
+
+3. Build first, then rotate from the stopped directory into a path that does not exist:
+
+   ```sh
+   node --env-file=.env --env-file=.env.rotation scripts/rotate-connection-key.mjs ./.data ./.data-rotated
+   ```
+
+   With environment variables supplied externally, the equivalent is `npm run rotate:key -- SOURCE_DIR NEW_DIR`. Never put keys in positional arguments. The command returns a JSON summary with counts, not key values or decrypted credentials.
+
+4. Update DATA_DIR and CONNECTION_KEY **together** in the deployment configuration: use the destination directory and the new key value. Keep TOKEN_SECRET unchanged if existing scoped sessions should remain valid. Start exactly one instance, test its connections and scoped dashboard queries, then enable normal traffic.
+5. If validation fails before accepting new metadata writes, stop the new instance and restore the original directory/key pair. Once the new directory has accepted writes, the old directory is a stale snapshot; switching back would lose those later changes. Retain/retire old snapshots and their keys according to your backup policy.
+
+For Compose, stop the service and inject NEW_CONNECTION_KEY into the maintenance shell through your secret manager, then run `docker compose run --rm --no-deps -e NEW_CONNECTION_KEY flashboard node scripts/rotate-connection-key.mjs /data /data/rotated`. The existing CONNECTION_KEY is inherited from the service configuration. After success, set CONNECTION_KEY to the new value and FLASHBOARD_DATA_DIR=/data/rotated in .env, then run `docker compose up -d --force-recreate`. FLASHBOARD_DATA_DIR overrides the container's metadata path; it must remain on the persistent /data volume. Keep the same volume and never use `down -v` for this operation. The original /data/metadata.json remains available for a rollback before new writes.
+
+SOURCE_UNAVAILABLE means a lock/path/permission problem; stop writers and follow the existing lock-recovery procedure instead of deleting a live lock. CREDENTIAL_DECRYPTION_FAILED rejects a wrong old key or damaged ciphertext without creating a destination. TARGET_EXISTS refuses to overwrite any existing path. Other failures leave source metadata unchanged and attempt destination cleanup; after a crash or failed cleanup, inspect any incomplete destination before retrying with a fresh path. A crash can retain writer locks, requiring the same stopped-process recovery procedure as normal storage.
+
+This is an offline rotation of encryption at rest. It preserves database passwords and signed session revisions. Database-password changes use connection updates; revoking all embed sessions requires rotating TOKEN_SECRET separately. Old backups remain encrypted under their old keys. Online rotation, secure erasure of old snapshots and managed secret-vault integration are not implemented.

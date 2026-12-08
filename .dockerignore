@@ -14,6 +14,7 @@
 !scripts/
 !scripts/build-packages.mjs
 !scripts/backup.mjs
+!scripts/rotate-connection-key.mjs
 **/node_modules
 **/dist
 **/.env
