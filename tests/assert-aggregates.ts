@@ -1,3 +1,4 @@
+import { assertSeries } from "./assert-series.js";
 import { assertConditionalAggregates } from "./assert-conditional-aggregates.js";
 import { assertRatios } from "./assert-ratios.js";
 import assert from "node:assert/strict";
@@ -11,6 +12,7 @@ export async function assertAggregates(
   tenantField: string,
   expected: { sum: number; dates: number },
 ) {
+  await assertSeries(client, baseUrl, datasetId, tenantField);
   await assertRatios(client, baseUrl, datasetId, tenantField);
   await assertConditionalAggregates(client, baseUrl, datasetId, tenantField);
   const query: Query = {

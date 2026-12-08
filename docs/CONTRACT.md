@@ -203,3 +203,13 @@ COUNT without field counts matching rows. COUNT with field and count_distinct ig
 ### Server-side SQL dialect extension
 
 `compileQuery(query, dataset, authorizationFilters, dialect)` accepts a built-in dialect name or a trusted SqlDialect object. It returns `{text, values, limit}`; the SQL requests limit+1 rows to detect truncation. Query and authorization filter shapes and registered fields are validated before execution. Syntax strategies handle backend spelling; common code applies row policies before aggregation and applies aggregate predicates/order/pagination afterward. No new HTTP query field, raw SQL endpoint or client-loaded code is introduced. See CONNECTORS.md for callback responsibilities and executor requirements.
+
+### Multi-series charts
+
+Bar and line charts optionally accept `series: [{field, label?, color?}]` with 1–8 unique output fields. `x` is required when series is present; use either `y` or `series`, never both. Labels are 1–100 characters; colors are six-digit hex values. Metric/table charts reject series. Server preflight, save/update, metadata loading and dataset-change checks require every series field to remain in the query outputs. Series definitions are included in the machine-readable dashboard schema and saved dashboard; no additional database capability is needed.
+
+Example chart fields: `type: "bar", x: "country", series: [{field:"revenue",label:"Revenue"},{field:"qualified_revenue",label:"Qualified",color:"#087f74"}]`. The query must project country and both metric aliases. All indicators come from one scoped query result, so signed and interactive restrictions apply equally.
+
+Bars are grouped by returned category, and lines share a single numeric axis with distinct line patterns and a wrapping legend. Rows retain query order; use orderBy for chronological lines. NULL, missing, blank, boolean and non-finite values are not plotted; line gaps are not bridged. Zero is a real plotted value. Numeric strings are converted only for plotting; SVG geometry is approximate, while tooltips, data details and CSV retain original result values. All series share the same units/axis; separate axes, stacked charts, pivot-generated series and legend visibility toggles are not implemented. Overlapping points may obscure each other visually; the legend, keyboard-focusable points and data table remain available.
+
+Clicking or pressing Enter/Space on a point opens data details and applies its x value only when x is an exposed dashboard filter. This does not add arbitrary source filters. CSV includes all original result columns, not only the plotted series. Existing single-y charts remain valid.

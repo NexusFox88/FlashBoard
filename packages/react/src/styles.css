@@ -118,10 +118,6 @@
 .fb-point {
   cursor: pointer;
 }
-.fb-point:hover rect,
-.fb-point:focus rect {
-  fill: #2042cb;
-}
 .fb-point:focus {
   outline: 2px solid #2e5bff;
 }
@@ -260,4 +256,55 @@
 .fb-pagination button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.fb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 12px;
+  font-size: 11px;
+  color: #535c6b;
+}
+.fb-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+.fb-legend svg {
+  flex-shrink: 0;
+}
+.fb-legend span {
+  overflow-wrap: anywhere;
+}
+.fb-point:hover rect,
+.fb-point:focus rect,
+.fb-point:hover circle,
+.fb-point:focus circle {
+  filter: brightness(0.85);
+  stroke: #18202e;
+  stroke-width: 2;
+}
+
+.fb-chart {
+  container-type: inline-size;
+}
+@container (max-width: 520px) {
+  .fb-axis {
+    font-size: 14px;
+  }
+}
+@container (max-width: 360px) {
+  .fb-axis {
+    font-size: 18px;
+  }
+}
+@container (max-width: 300px) {
+  .fb-axis {
+    font-size: 22px;
+  }
 }

@@ -94,6 +94,7 @@ export function parseMetadata(value: unknown): State {
           [
             chart.x,
             chart.y,
+            ...(chart.series ?? []).map((s) => s.field),
             ...(chart.query.orderBy ?? []).map((o) => o.field),
           ].some((f) => f && !outputs.includes(f))
         )

@@ -1,3 +1,5 @@
+import { Plot } from "./plot.js";
+import { valueText, numberText } from "./format.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient, queryResultToCsv } from "@flashboard/client";
 import type { Chart, Dashboard, Filter, QueryResult } from "@flashboard/schema";
@@ -5,17 +7,6 @@ export type DashboardClient = Pick<
   ReturnType<typeof createClient>,
   "queryChart"
 >;
-const valueText = (value: unknown) =>
-  value == null
-    ? "—"
-    : typeof value === "object"
-      ? JSON.stringify(value)
-      : String(value);
-const numberText = (value: number) =>
-  new Intl.NumberFormat(undefined, {
-    maximumFractionDigits: 2,
-    notation: Math.abs(value) >= 1e6 ? "compact" : "standard",
-  }).format(value);
 function DataTable({
   data,
   paginated = false,
@@ -51,110 +42,6 @@ function DataTable({
         </p>
       )}
     </div>
-  );
-}
-function Plot({
-  chart,
-  data,
-  onSelect,
-}: {
-  chart: Chart;
-  data: QueryResult;
-  onSelect: (field: string, value: unknown) => void;
-}) {
-  const x = chart.x ?? data.columns[0],
-    y = chart.y ?? data.columns.find((c) => c !== x) ?? data.columns[0];
-  const points = data.rows
-    .map((row, i) => ({
-      row,
-      label: valueText(row[x]),
-      value: Number(row[y]),
-      i,
-    }))
-    .filter((p) => Number.isFinite(p.value));
-  if (!points.length)
-    return (
-      <p className="fb-empty">No numeric values available for this chart.</p>
-    );
-  const lo = Math.min(0, ...points.map((p) => p.value)),
-    hi = Math.max(0, ...points.map((p) => p.value)),
-    span = hi - lo || 1;
-  const sy = (v: number) => 190 - ((v - lo) / span) * 155,
-    sx = (i: number) => 60 + ((i + 0.5) * 490) / points.length,
-    zero = sy(0);
-  return (
-    <svg
-      className="fb-plot"
-      viewBox="0 0 580 240"
-      role="img"
-      aria-label={`${chart.title}; ${points.length} data points. Select a point to inspect its data.`}
-    >
-      {[0, 1, 2, 3].map((i) => {
-        const n = lo + (span * i) / 3;
-        return (
-          <g key={i}>
-            <line x1="55" x2="555" y1={sy(n)} y2={sy(n)} stroke="#e1e4e9" />
-            <text x="47" y={sy(n) + 4} textAnchor="end" className="fb-axis">
-              {numberText(n)}
-            </text>
-          </g>
-        );
-      })}
-      {chart.type === "line" && (
-        <polyline
-          fill="none"
-          stroke="#2e5bff"
-          strokeWidth="3"
-          strokeLinejoin="round"
-          points={points.map((p) => `${sx(p.i)},${sy(p.value)}`).join(" ")}
-        />
-      )}
-      {points.map((p) => (
-        <g
-          key={p.i}
-          role="button"
-          tabIndex={0}
-          aria-label={`${p.label}: ${numberText(p.value)}. Inspect data`}
-          onClick={() => onSelect(x, p.row[x])}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onSelect(x, p.row[x]);
-            }
-          }}
-          className="fb-point"
-        >
-          <title>
-            {p.label}: {numberText(p.value)}
-          </title>
-          {chart.type === "bar" ? (
-            <rect
-              x={sx(p.i) - Math.min(24, 190 / points.length)}
-              y={Math.min(zero, sy(p.value))}
-              width={Math.min(48, 380 / points.length)}
-              height={Math.max(2, Math.abs(sy(p.value) - zero))}
-              rx="3"
-              fill="#2e5bff"
-            />
-          ) : (
-            <circle
-              cx={sx(p.i)}
-              cy={sy(p.value)}
-              r="5"
-              fill="#2e5bff"
-              stroke="white"
-              strokeWidth="2"
-            />
-          )}
-          {(points.length <= 10 ||
-            p.i % Math.ceil(points.length / 8) === 0) && (
-            <text x={sx(p.i)} y="214" textAnchor="middle" className="fb-axis">
-              {p.label.length > 14 ? p.label.slice(0, 12) + "…" : p.label}
-            </text>
-          )}
-        </g>
-      ))}
-    </svg>
   );
 }
 function ChartPanel({
