@@ -372,6 +372,21 @@ try {
       charts: [
         { id: "total", title: "Revenue", type: "metric", query },
         {
+          id: "comparison",
+          title: "Revenue comparison",
+          type: "bar",
+          x: "country",
+          series: [
+            { field: "all_revenue", label: "Total" },
+            { field: "us_revenue", label: "US subtotal", color: "#087f74" },
+          ],
+          query: {
+            ...conditionalQuery,
+            dimensions: ["country"],
+            orderBy: [{ field: "country", direction: "asc" }],
+          },
+        },
+        {
           id: "conditional",
           title: "US share",
           type: "metric",
@@ -468,6 +483,22 @@ try {
       ).rows[0].average,
     ),
     1500,
+  );
+  const comparison = await cli(
+    ["chart", "query", dashboard.id, "comparison"],
+    scoped,
+  );
+  assert.equal(
+    comparison.rows.reduce((n, row) => n + Number(row.all_revenue), 0),
+    5400,
+  );
+  assert.equal(
+    comparison.rows.reduce((n, row) => n + Number(row.us_revenue), 0),
+    3000,
+  );
+  assert.equal(
+    dashboard.charts.find((c) => c.id === "comparison").series[1].color,
+    "#087f74",
   );
   const conditional = await cli(
     ["chart", "query", dashboard.id, "conditional"],
@@ -698,6 +729,7 @@ try {
         "installed CLI table pagination preserves tenant and interactive filters",
         "installed CLI ratio preflight and scoped averages 1350/1500",
         "installed CLI conditional aggregation retains tenant policy and interactive scope",
+        "installed CLI saves multi-series charts and queries both scoped metrics",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",

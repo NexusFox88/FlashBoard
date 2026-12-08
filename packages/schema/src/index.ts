@@ -107,6 +107,16 @@ export const chartQueryInputSchema = z
     page: z.number().int().min(0).max(100000).optional(),
   })
   .strict();
+export const chartSeriesSchema = z
+  .object({
+    field: identifier,
+    label: z.string().trim().min(1).max(100).optional(),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Use a six-digit hex color")
+      .optional(),
+  })
+  .strict();
 export const chartSchema = z
   .object({
     id: identifier,
@@ -115,8 +125,36 @@ export const chartSchema = z
     query: querySchema,
     x: identifier.optional(),
     y: identifier.optional(),
+    series: z.array(chartSeriesSchema).min(1).max(8).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((chart, context) => {
+    if (!chart.series) return;
+    if (chart.type !== "bar" && chart.type !== "line")
+      context.addIssue({
+        code: "custom",
+        path: ["series"],
+        message: "Series are supported only by bar and line charts",
+      });
+    if (chart.y !== undefined)
+      context.addIssue({
+        code: "custom",
+        path: ["y"],
+        message: "Choose y or series, not both",
+      });
+    if (!chart.x)
+      context.addIssue({
+        code: "custom",
+        path: ["x"],
+        message: "Multi-series charts require an explicit x field",
+      });
+    if (new Set(chart.series.map((s) => s.field)).size !== chart.series.length)
+      context.addIssue({
+        code: "custom",
+        path: ["series"],
+        message: "Series fields must be unique",
+      });
+  });
 export const dashboardInputSchema = z
   .object({
     title: z.string().min(1).max(200),

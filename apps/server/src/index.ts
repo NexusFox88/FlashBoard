@@ -184,12 +184,16 @@ export async function createServer(
             `Dashboard filter ${f.field} must exist in every chart dataset`,
           );
       const fields = queryOutputFields(chart.query, ds.columns);
-      for (const axis of [chart.x, chart.y])
+      for (const axis of [
+        chart.x,
+        chart.y,
+        ...(chart.series ?? []).map((s) => s.field),
+      ])
         if (axis && !fields.includes(axis))
           fail(
             400,
             "INVALID_COLUMN",
-            `Chart axis ${axis} is not an output column`,
+            `Chart field ${axis} is not an output column`,
           );
     }
   }
