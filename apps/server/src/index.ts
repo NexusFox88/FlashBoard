@@ -1,4 +1,5 @@
 import { parseMetadata, type State } from "./metadata.js";
+import { acquireDirectoryLease } from "./directory-lease.js";
 import { frontend } from "./frontend.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import {
@@ -164,6 +165,7 @@ export async function createServer(
     ? await frontend(config.staticDir)
     : undefined;
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  const releaseLease = acquireDirectoryLease(dirname(file));
   let state: State = {
     schemaVersion: 1,
     connections: [],
@@ -173,10 +175,12 @@ export async function createServer(
   try {
     state = parseMetadata(JSON.parse(await readFile(file, "utf8")));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      releaseLease();
       throw new Error(
         "Cannot load metadata. Check file permissions and restore a verified backup if corrupted.",
       );
+    }
   }
   let pending: Promise<void> = Promise.resolve();
   async function mutate<T>(update: (next: State) => T): Promise<T> {
@@ -326,7 +330,13 @@ export async function createServer(
       fail(403, "FORBIDDEN", "Dashboard changed; mint a new embed token");
     return claims!;
   }
+  let activeRequests = 0;
+  let closed = false;
+  const releaseWhenDrained = () => {
+    if (closed && activeRequests === 0) releaseLease();
+  };
   const server = http.createServer(async (req, res) => {
+    activeRequests++;
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname;
@@ -715,7 +725,31 @@ export async function createServer(
           error: { code: "INTERNAL_ERROR", message: "Internal server error" },
         });
       }
+    } finally {
+      activeRequests--;
+      releaseWhenDrained();
     }
+  });
+  server.once("close", () => {
+    closed = true;
+    releaseWhenDrained();
+  });
+  server.on("error", () => {
+    if (!server.listening) {
+      closed = true;
+      releaseWhenDrained();
+    }
+  });
+  // A closed server's in-memory state cannot safely be reused after another writer.
+  const listen = server.listen;
+  let attemptedListen = false;
+  Object.defineProperty(server, "listen", {
+    value: function (...args: unknown[]) {
+      if (attemptedListen || closed)
+        throw new Error("Create a new server instance before listening again");
+      attemptedListen = true;
+      return Reflect.apply(listen, server, args);
+    },
   });
   server.requestTimeout = 15000;
   server.headersTimeout = 10000;
@@ -738,11 +772,19 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   startServer()
-    .then((s) =>
+    .then((s) => {
+      for (const signal of ["SIGINT", "SIGTERM"] as const) {
+        process.once(signal, () => {
+          s.close(() => {
+            process.exitCode = 0;
+          });
+          s.closeIdleConnections();
+        });
+      }
       console.log(
         `Flashboard API listening on ${(s.address() as import("node:net").AddressInfo).port}`,
-      ),
-    )
+      );
+    })
     .catch((error) => {
       console.error(error.message);
       process.exitCode = 1;

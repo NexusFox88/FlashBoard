@@ -50,3 +50,17 @@ Shared admin credential, single-process file storage, no HA or built-in applicat
 After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Restore with `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations. Backups are private files containing encrypted connection records and dashboard metadata; the encryption key is deliberately excluded and must be backed up separately. Restored directories are private and require the original CONNECTION_KEY. Point DATA_DIR at the restored directory when starting the instance.
 
 Snapshots use a versioned format and SHA-256 integrity check; this detects accidental damage, not malicious modification. Metadata structure and resource references are validated before restore. The API now validates metadata on startup and writes schemaVersion 1; previous unversioned metadata is accepted and upgraded on its next write. Unknown versions and inconsistent references are rejected without overwriting the source. A snapshot reads the atomically replaced metadata file, so it sees a complete committed state, but does not include writes committed afterwards. Stop the instance when making an operational cutover. Source database contents are not included.
+
+## Single-writer directory protection
+
+Each server acquires `DATA_DIR/.writer-lock` with exclusive file creation before loading metadata. A second server using the same directory refuses to start, even on a different port. This is a single-writer guard, not shared storage or high availability. Use a local persistent filesystem with reliable exclusive creation and atomic rename; network/distributed filesystems are unsupported. Older server versions without this guard must also be stopped before starting the current version.
+
+The compiled server handles SIGINT/SIGTERM by stopping HTTP acceptance and draining work, then releasing the lock. Closing the HTTP server retains the lock until active handlers finish, including requests whose clients disconnected during database discovery. Library consumers must call `server.close()` and create a new server instance for each lifecycle; calling listen again on a closed or failed instance is rejected.
+
+SIGKILL, process crashes and host failure can leave `.writer-lock`. Startup deliberately refuses to infer liveness from lock age, hostname or PID. Recovery:
+
+1. Stop the service and all replicas/processes that can access this directory. Disable automatic restarts during inspection. Do not delete the lock while any writer may still be running.
+2. Inspect `.writer-lock` (contains hostname, PID and creation time, no credentials), and back up the metadata directory and encryption key separately.
+3. After confirming every writer is stopped, remove only `DATA_DIR/.writer-lock` and start one service instance. Existing metadata validation still runs; if it fails, restore a verified backup rather than deleting metadata.
+
+An interrupted write may leave a UUID-suffixed `.tmp` file. Metadata loading uses only `metadata.json`; abandoned temporary files can be removed while the service is stopped. The backup tool captures committed metadata, not the writer lock. Never copy a live directory and assume that copying its lock permits concurrent writing.
