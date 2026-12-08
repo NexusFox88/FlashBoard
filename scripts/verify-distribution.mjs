@@ -164,6 +164,7 @@ try {
     "CREATE TABLE events (country TEXT, amount INTEGER, tenant TEXT); INSERT INTO events VALUES ('US',1200,'alpha'),('CN',1800,'alpha'),('US',50,'alpha'),('US',99000,'beta')",
   );
   sqliteWriter.close();
+  const connectorChecks = [];
   for (const [engine, uri, schema] of [
     ["clickhouse", process.env.TEST_CLICKHOUSE_URL, "flashboard_fixture"],
     ["trino", process.env.TEST_TRINO_URL, "default"],
@@ -250,6 +251,9 @@ try {
     await cli(["dashboard", "delete", saved.id]);
     await cli(["datasets", "delete", dataset.id]);
     await cli(["connections", "delete", ch.connection.id]);
+    connectorChecks.push(
+      `installed CLI ${engine} connect/dataset/dashboard/embed/filtered query`,
+    );
   }
   const ds = await cli([
     "datasets",
@@ -558,17 +562,7 @@ try {
     JSON.stringify({
       passed: true,
       checks: [
-        "installed CLI SQLite connect/dataset/dashboard/embed/filtered query",
-        ...(process.env.TEST_TRINO_URL
-          ? [
-              "installed CLI Trino connect/dataset/dashboard/embed/filtered query",
-            ]
-          : []),
-        ...(process.env.TEST_CLICKHOUSE_URL
-          ? [
-              "installed CLI ClickHouse connect/dataset/dashboard/embed/filtered query",
-            ]
-          : []),
+        ...connectorChecks,
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "CLI has no workspace source dependency",
