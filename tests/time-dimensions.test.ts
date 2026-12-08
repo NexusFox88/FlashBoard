@@ -1,3 +1,4 @@
+import { assertNullOrdering } from "./assert-null-order.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -56,7 +57,7 @@ test("time dimensions reject SQL fragments, unregistered fields and duplicate ou
       datasetId: "d",
       timeDimensions: [{ field: "occurred_at", grain: "month", as: "period" }],
       metrics: [{ field: "amount", op: "sum", as: "total" }],
-      orderBy: [{ field: "period", direction: "asc" }],
+      orderBy: [{ field: "period", direction: "asc", nulls: "last" }],
     },
     ds,
   );
@@ -96,6 +97,7 @@ test(
         table: "time_events",
         columns: ["occurred_at", "amount", "tenant_id"],
       });
+      await assertNullOrdering(client, ds.id);
       const dashboard = await client.createDashboard({
         title: "Monthly revenue",
         filters: [
@@ -114,7 +116,7 @@ test(
                 { field: "occurred_at", grain: "month", as: "period" },
               ],
               metrics: [{ field: "amount", op: "sum", as: "total" }],
-              orderBy: [{ field: "period", direction: "asc" }],
+              orderBy: [{ field: "period", direction: "asc", nulls: "last" }],
             },
           },
         ],

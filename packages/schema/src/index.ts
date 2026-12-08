@@ -48,7 +48,11 @@ export const querySchema = z
     orderBy: z
       .array(
         z
-          .object({ field: identifier, direction: z.enum(["asc", "desc"]) })
+          .object({
+            field: identifier,
+            direction: z.enum(["asc", "desc"]),
+            nulls: z.enum(["first", "last"]).optional(),
+          })
           .strict(),
       )
       .max(10)
@@ -174,6 +178,7 @@ export const connectorCapabilitiesSchema = z
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
+    nullOrdering: z.boolean().optional(),
   })
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;

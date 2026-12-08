@@ -102,11 +102,22 @@ export function compileQuery(
         "INVALID_COLUMN",
         `Order field must be an output column: ${o.field}`,
       );
-    return `${quote(o.field)} ${o.direction.toUpperCase()}`;
+    const sorted = `${quote(o.field)} ${o.direction.toUpperCase()}`;
+    if (!o.nulls) return sorted;
+    return dialect === "mysql"
+      ? `(${quote(o.field)} IS NULL) ${o.nulls === "first" ? "DESC" : "ASC"}, ${sorted}`
+      : `${sorted} NULLS ${o.nulls.toUpperCase()}`;
   });
   const limit = query.limit ?? 1000;
+  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}`;
+  // MySQL cannot safely reference aggregate aliases inside ORDER BY expressions.
+  // Sort the projected columns in an outer query, preserving output-name semantics.
+  const statement =
+    dialect === "mysql" && query.orderBy?.some((o) => o.nulls)
+      ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}`
+      : select;
   return {
-    text: `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" ? String(limit + 1) : bind(limit + 1)}`,
+    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" ? String(limit + 1) : bind(limit + 1)}`,
     values,
     limit,
   };

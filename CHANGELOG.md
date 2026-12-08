@@ -24,3 +24,5 @@ Added the mysql2-backed MySQL adapter, explicit MySQL identifier/parameter/time-
 Added typed connector capability discovery for agents and credential-free identification of existing connections. Registered capability limits are enforced before validation/execution, including signed row filters; legacy adapters explicitly report unknown capabilities.
 
 Added live JSON Schema discovery and metadata-aware query/dashboard preflight across API, SDK and CLI. Preflight shares authoring validators without database execution or writes; dashboard filter controls now also check declared adapter operators.
+
+Added explicit first/last null placement for sorting across PostgreSQL, DuckDB and MySQL, including aggregate/time aliases and bounded results. Existing queries retain backend-native defaults; connector declarations gate use of the new option.
