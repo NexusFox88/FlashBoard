@@ -1,0 +1,180 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { randomBytes } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { createServer } from "../apps/server/src/index.js";
+import { compileQuery } from "../apps/server/src/data/structured-query.js";
+import { createClient, ApiError } from "@flashboard/client";
+
+test("authoring schema discovery and preflight use live metadata without database execution or writes", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "flashboard-authoring-"));
+  const token = randomBytes(32).toString("hex");
+  let databaseCalls = 0;
+  const server = await createServer(
+    {
+      dataDir: dir,
+      port: 0,
+      adminToken: token,
+      tokenSecret: randomBytes(32).toString("hex"),
+      connectionKey: randomBytes(32).toString("base64"),
+      publicAppUrl: "http://localhost:4173",
+    },
+    {
+      adapters: [
+        {
+          id: "fixture",
+          schemes: ["fixture"],
+          capabilities: {
+            aggregates: ["sum"],
+            timeGrains: [],
+            filterOperators: ["eq"],
+            maxRows: 1000,
+          },
+          executor: {
+            validateConnection() {},
+            validateQuery(query, dataset, filters) {
+              compileQuery(query, dataset, filters);
+            },
+            async test() {
+              databaseCalls++;
+            },
+            async catalog() {
+              databaseCalls++;
+              return {
+                tables: [
+                  {
+                    schema: "main",
+                    name: "sales",
+                    columns: [
+                      { name: "amount", type: "number" },
+                      { name: "tenant", type: "text" },
+                    ],
+                  },
+                ],
+              };
+            },
+            async execute() {
+              databaseCalls++;
+              throw new Error("Preflight must not execute a query");
+            },
+          },
+        },
+      ],
+    },
+  );
+  try {
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const client = createClient({ baseUrl, token });
+    const connection = await client.createConnection({
+      name: "Source",
+      connectionString: "fixture://private-credential",
+    });
+    const dataset = await client.createDataset({
+      name: "Sales",
+      connectionId: connection.id,
+      schema: "main",
+      table: "sales",
+      columns: ["amount", "tenant"],
+    });
+    const query = {
+      datasetId: dataset.id,
+      metrics: [{ field: "amount", op: "sum" as const, as: "revenue" }],
+    };
+    const dashboard = {
+      title: "Sales",
+      charts: [
+        {
+          id: "total",
+          title: "Revenue",
+          type: "metric" as const,
+          y: "revenue",
+          query,
+        },
+      ],
+    };
+    const saved = await client.createDashboard(dashboard);
+    const session = await client.createEmbed(saved.id, {
+      allowedOrigins: ["http://localhost:4173"],
+    });
+    const before = await readFile(join(dir, "metadata.json"), "utf8");
+    const count = databaseCalls;
+    for (const name of (await client.listInputSchemas()).names) {
+      const document = await client.getInputSchema(name);
+      assert.equal(document.name, name);
+      assert.equal(document.requiresServerValidation, true);
+      assert.equal(document.schema.type, "object");
+      assert.equal(document.schema.additionalProperties, false);
+      assert.ok(!JSON.stringify(document).includes("private-credential"));
+    }
+    assert.deepEqual(await client.validateQuery(query), {
+      valid: true,
+      datasetId: dataset.id,
+      outputFields: ["revenue"],
+      databaseExecuted: false,
+    });
+    assert.deepEqual(await client.validateDashboard(dashboard), {
+      valid: true,
+      charts: [
+        { id: "total", datasetId: dataset.id, outputFields: ["revenue"] },
+      ],
+      databaseExecuted: false,
+    });
+    const code = (expected: string) => (e: unknown) =>
+      e instanceof ApiError && e.code === expected;
+    await assert.rejects(
+      client.validateQuery({ ...query, datasetId: "missing" }),
+      code("NOT_FOUND"),
+    );
+    await assert.rejects(
+      client.validateQuery({
+        ...query,
+        metrics: [{ field: "amount", op: "avg", as: "revenue" }],
+      }),
+      code("UNSUPPORTED_QUERY"),
+    );
+    await assert.rejects(
+      client.validateQuery({
+        datasetId: dataset.id,
+        dimensions: ["unregistered"],
+      }),
+      code("INVALID_COLUMN"),
+    );
+    await assert.rejects(
+      client.validateDashboard({
+        ...dashboard,
+        filters: [
+          { field: "amount", label: "Minimum", type: "number", op: "gte" },
+        ],
+      }),
+      code("UNSUPPORTED_QUERY"),
+    );
+    const invalid = {
+      ...dashboard,
+      charts: [{ ...dashboard.charts[0], y: "missing" }],
+    };
+    await assert.rejects(
+      client.validateDashboard(invalid),
+      code("INVALID_COLUMN"),
+    );
+    await assert.rejects(
+      client.createDashboard(invalid),
+      code("INVALID_COLUMN"),
+    );
+    const viewer = createClient({ baseUrl, token: session.token });
+    await assert.rejects(viewer.getInputSchema("query"), code("FORBIDDEN"));
+    await assert.rejects(viewer.validateQuery(query), code("FORBIDDEN"));
+    await assert.rejects(
+      viewer.validateDashboard(dashboard),
+      code("FORBIDDEN"),
+    );
+    assert.equal(databaseCalls, count);
+    assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -20,6 +20,10 @@ export { compileQuery } from "./data/postgres-query.js";
 import { z, ZodError } from "zod";
 import {
   querySchema,
+  connectionInputSchema as connectionInput,
+  datasetInputSchema as datasetInput,
+  inputSchemaNameSchema,
+  describeInputSchema,
   queryOutputFields,
   dashboardInputSchema,
   embedInputSchema,
@@ -69,28 +73,12 @@ export function loadConfig(
     throw new Error("PUBLIC_APP_URL must be HTTP(S)");
   return config;
 }
-const id = z.string().min(1).max(128);
-const connectionInput = z
-  .object({
-    name: z.string().min(1).max(200),
-    connectionString: z.string().min(1).max(8192),
-  })
-  .strict();
 const connectionUpdateInput = connectionInput
   .partial()
   .refine(
     (value) => Object.keys(value).length > 0,
     "Provide name or connectionString",
   );
-const datasetInput = z
-  .object({
-    name: z.string().min(1).max(200),
-    connectionId: id,
-    schema: id,
-    table: id,
-    columns: z.array(id).min(1).max(200),
-  })
-  .strict();
 const chartRequest = z
   .object({ filters: z.array(filterSchema).max(30).optional() })
   .strict();
@@ -271,7 +259,15 @@ export async function createServer(
   ) {
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
-      executor.validateQuery(chart.query, ds);
+      executor.validateQuery(
+        chart.query,
+        ds,
+        (input.filters ?? []).map((filter) => ({
+          field: filter.field,
+          op: filter.op ?? "eq",
+          value: filter.type === "number" ? 0 : "",
+        })),
+      );
       for (const f of input.filters ?? [])
         if (!ds.columns.includes(f.field))
           fail(
@@ -448,6 +444,21 @@ export async function createServer(
           .strict()
           .parse(await body(req));
         json(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
+        return;
+      }
+      if (path === "/api/schemas" && method === "GET") {
+        json(res, 200, { names: inputSchemaNameSchema.options });
+        return;
+      }
+      const schemaMatch = path.match(/^\/api\/schemas\/([^/]+)$/);
+      if (schemaMatch && method === "GET") {
+        json(
+          res,
+          200,
+          describeInputSchema(
+            inputSchemaNameSchema.parse(decodeURIComponent(schemaMatch[1]!)),
+          ),
+        );
         return;
       }
       if (path === "/api/connectors" && method === "GET") {
@@ -687,6 +698,35 @@ export async function createServer(
               ).toISOString();
         });
         json(res, 200, record);
+        return;
+      }
+      if (path === "/api/query/validate" && method === "POST") {
+        const input = querySchema.parse(await body(req));
+        const ds = dataset(input.datasetId);
+        executor.validateQuery(input, ds);
+        json(res, 200, {
+          valid: true,
+          datasetId: ds.id,
+          outputFields: queryOutputFields(input, ds.columns),
+          databaseExecuted: false,
+        });
+        return;
+      }
+      if (path === "/api/dashboards/validate" && method === "POST") {
+        const input = dashboardInputSchema.parse(await body(req));
+        validateDashboard(input);
+        json(res, 200, {
+          valid: true,
+          databaseExecuted: false,
+          charts: input.charts.map((chart) => ({
+            id: chart.id,
+            datasetId: chart.query.datasetId,
+            outputFields: queryOutputFields(
+              chart.query,
+              dataset(chart.query.datasetId).columns,
+            ),
+          })),
+        });
         return;
       }
       if (path === "/api/query" && method === "POST") {

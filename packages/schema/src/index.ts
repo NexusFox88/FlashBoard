@@ -182,3 +182,59 @@ export interface ConnectorDescriptor {
   schemes: string[];
   capabilities: ConnectorCapabilities | null;
 }
+
+export const connectionInputSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    connectionString: z.string().min(1).max(8192),
+  })
+  .strict();
+export const datasetInputSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    connectionId: identifier,
+    schema: identifier,
+    table: identifier,
+    columns: z.array(identifier).min(1).max(200),
+  })
+  .strict();
+export const inputSchemaNameSchema = z.enum([
+  "query",
+  "dashboard",
+  "connection",
+  "dataset",
+  "embed",
+]);
+export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
+export interface InputSchemaDocument {
+  name: InputSchemaName;
+  schema: Record<string, unknown>;
+  requiresServerValidation: true;
+}
+export function describeInputSchema(
+  name: InputSchemaName,
+): InputSchemaDocument {
+  const definitions = {
+    query: querySchema,
+    dashboard: dashboardInputSchema,
+    connection: connectionInputSchema,
+    dataset: datasetInputSchema,
+    embed: embedInputSchema,
+  };
+  return {
+    name,
+    schema: z.toJSONSchema(definitions[name]),
+    requiresServerValidation: true,
+  };
+}
+export interface QueryValidation {
+  valid: true;
+  datasetId: string;
+  outputFields: string[];
+  databaseExecuted: false;
+}
+export interface DashboardValidation {
+  valid: true;
+  charts: { id: string; datasetId: string; outputFields: string[] }[];
+  databaseExecuted: false;
+}

@@ -157,10 +157,29 @@ try {
     ).id,
     datasetId,
   );
+  assert.equal((await cli(["schema", "query"])).schema.type, "object");
   const query = {
     datasetId: ds.id,
     metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
   };
+  assert.deepEqual(
+    (await cli(["query", "validate", await input("query-check", query)]))
+      .outputFields,
+    ["revenue"],
+  );
+  assert.equal(
+    (
+      await cli([
+        "dashboard",
+        "check",
+        await input("dashboard-check", {
+          title: "Preflight",
+          charts: [{ id: "total", title: "Revenue", type: "metric", query }],
+        }),
+      ])
+    ).databaseExecuted,
+    false,
+  );
   const dashboard = await cli([
     "dashboard",
     "create",

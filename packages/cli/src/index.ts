@@ -10,6 +10,7 @@ import {
 } from "@flashboard/client";
 import {
   dashboardInputSchema,
+  inputSchemaNameSchema,
   embedInputSchema,
   querySchema,
 } from "@flashboard/schema";
@@ -33,6 +34,10 @@ const usage = {
     "datasets create <file|->",
     "datasets update <id> <file|->",
     "query <file|->",
+    "query validate <file|->",
+    "dashboard check <file|->",
+    "schemas",
+    "schema <query|dashboard|connection|dataset|embed>",
     "dashboard validate <file|->",
     "dashboard create <file|->",
     "dashboard update <id> <file|->",
@@ -183,6 +188,10 @@ async function main() {
             : [],
         );
       break;
+    case "schemas":
+      return client.listInputSchemas();
+    case "schema":
+      return client.getInputSchema(inputSchemaNameSchema.parse(action));
     case "connectors":
       return client.listConnectors();
     case "connections":
@@ -217,9 +226,15 @@ async function main() {
         return client.createDataset((await json(arg)) as DatasetInput);
       break;
     case "query":
+      if (action === "validate")
+        return client.validateQuery(querySchema.parse(await json(arg)));
       return client.query(querySchema.parse(await json(action)));
     case "dashboard":
     case "dashboards":
+      if (action === "check")
+        return client.validateDashboard(
+          dashboardInputSchema.parse(await json(arg)),
+        );
       if (action === "delete")
         return client.deleteDashboard(required(arg, "dashboard ID"));
       if (action === "list") return client.listDashboards();

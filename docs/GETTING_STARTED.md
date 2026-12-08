@@ -92,3 +92,5 @@ Origins refer to the document issuing API requests (the iframe renderer for ifra
 ## Export a chart result
 
 Run `npx --no-install flashboard chart export DASHBOARD_ID CHART_ID new-export.csv filters.json` (omit the filters file to use the saved chart filters only). The command prints JSON metadata and writes CSV to a new private file. Check truncated before treating the output as complete. To export as an embedded viewer, set FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN; the same row restrictions apply. React-rendered charts also offer Download CSV for the currently displayed result. A limited-result label appears when the query is truncated.
+
+Agent authoring can inspect live input formats with `flashboard schema query` / `flashboard schema dashboard`, check a query with `flashboard query validate query.json`, and check a dashboard with `flashboard dashboard check dashboard.json`. These checks use metadata without SQL execution or writes; follow with a bounded real query before saving the final dashboard.
