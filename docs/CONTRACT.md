@@ -62,8 +62,18 @@ Admin-only `PUT /api/connections/:id` accepts a nonempty partial `{name, connect
 
 Credential replacement tests connectivity and discovers the new catalog before committing. Every registered dataset must still have its relation and selected columns accessible, otherwise 409 INCOMPATIBLE_CONNECTION includes datasetIds and preserves the old connection. This checks names/access, not type or business-semantic equivalence. DATABASE_ERROR redacts driver errors. Concurrent credential changes or dataset registration against an obsolete connection return 409 CONNECTION_CHANGED; retry after inspecting the new catalog. Concurrent deletion returns 404. Metadata updates are atomic within this server process.
 
-Every credential replacement, even resubmission of the same URI, revokes existing embed sessions for dashboards using that connection by advancing their revisions. Mint fresh sessions afterward. Renaming alone preserves sessions; unrelated dashboards are unchanged. Already running queries and displayed/exported data are not recalled. Updating the stored URI does not rotate credentials in the source database itself. Dataset editing remains unimplemented.
+Every credential replacement, even resubmission of the same URI, revokes existing embed sessions for dashboards using that connection by advancing their revisions. Mint fresh sessions afterward. Renaming alone preserves sessions; unrelated dashboards are unchanged. Already running queries and displayed/exported data are not recalled. Updating the stored URI does not rotate credentials in the source database itself. Dataset maintenance is described below.
 
 ### Server lifecycle
 
 `createServer` owns an exclusive DATA_DIR writer lease from metadata loading until the server closes and all HTTP handlers drain. Duplicate starts fail. A server instance supports one listen attempt; create a new instance after close or startup failure. The executable handles SIGINT/SIGTERM gracefully. Unclean termination leaves a lock requiring explicit operator recovery; see DEPLOYMENT.md. This provides single-writer protection, not multi-process shared metadata.
+
+### Dataset maintenance
+
+Admin `PUT /api/datasets/:id` takes the complete DatasetInput `{name,connectionId,schema,table,columns}` and preserves the dataset ID. Client `updateDataset(id,input)` and CLI `datasets update ID file|-` expose it. Catalog discovery verifies the proposed source, relation and unique columns. Existing saved queries, filter controls and chart axes must remain valid or 409 DATASET_IN_USE returns dashboardIds. Catalog mismatch returns INVALID_DATASET. Concurrent dataset/connection changes return DATASET_CHANGED or CONNECTION_CHANGED; reload and retry. Removing a dataset during the operation returns 404.
+
+Source, relation or ordered-column changes revoke all affected dashboard embed sessions, including sessions whose row-policy-only field was removed. Name-only changes preserve sessions. Fresh sessions must pass row-policy field validation again. Metadata changes do not alter source tables; type and business-semantic equivalence across sources are not inferred. Updates persist across restarts.
+
+### Connector discovery and routing
+
+Admin GET /api/connectors and client listConnectors return `{id,schemes}[]`. CLI `connectors` exposes the same list. `connect NAME` reads FLASHBOARD_CONNECTION_STRING, falling back to PG_CONNECTION_STRING for existing integrations. See CONNECTORS.md for registered adapter contracts, actual backend coverage and limitations.

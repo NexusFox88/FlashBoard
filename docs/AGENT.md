@@ -120,3 +120,5 @@ Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented che
 ## Agent workflow verification
 
 Connection maintenance: use `flashboard connections update ID private-update.json` with a name and/or connectionString. Credential replacement validates existing dataset relations/columns and revokes affected embed sessions. Reissue sessions afterward. See CONTRACT.md for error codes and concurrency behavior.
+
+Discover installed backends with `flashboard connectors` before connecting. Set FLASHBOARD_CONNECTION_STRING for the selected adapter, rather than assuming PostgreSQL. See CONNECTORS.md for actual support. Use `datasets update ID file|-` with a complete DatasetInput to maintain an existing dataset; inspect DATASET_IN_USE dependencies and reissue sessions after source/field changes.

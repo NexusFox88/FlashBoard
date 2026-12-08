@@ -45,3 +45,5 @@ This is an initial implementation with local persisted state and a shared admin 
 ## Agent workflow verification
 
 An independent local Codex CLI session authored a dashboard through the public client and generated an iframe host. Browser verification covered filtering, row restrictions and session refresh using a real PostgreSQL instance with synthetic data. Use the generic CLI starter for your own integration; personal test configuration is not distributed. See [testing instructions](docs/TESTING.md) for reproducible checks.
+
+Database support is adapter-based and is not limited to PostgreSQL. PostgreSQL and DuckDB have real integration tests; see [connector coverage and extension contract](docs/CONNECTORS.md) and run `flashboard connectors` to inspect a running service. Other OLAP systems are planned, not yet claimed as supported.

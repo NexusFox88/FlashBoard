@@ -231,7 +231,7 @@ function Studio() {
                 {tab === "Overview"
                   ? "Turn connected data into a clear, interactive view."
                   : tab === "Data sources"
-                    ? "Connect PostgreSQL and choose the data your dashboards can access."
+                    ? "Connect a data source and choose the data your dashboards can access."
                     : tab === "Dashboard JSON"
                       ? "A portable specification your coding agent can create and maintain."
                       : "Create a scoped, short-lived session for your dashboard."}
@@ -335,7 +335,7 @@ function Studio() {
                     Connect a data source <span>↗</span>
                   </button>
                   <span className="empty-footnote">
-                    PostgreSQL · React · Your coding agent
+                    Your database · React · Your coding agent
                   </span>
                 </section>
               )}
@@ -373,7 +373,7 @@ function Studio() {
             <div className="setup-grid">
               <section className="panel">
                 <div className="panel-number">01 / CONNECTION</div>
-                <h2>Connect PostgreSQL</h2>
+                <h2>Connect a data source</h2>
                 <p className="muted">
                   Credentials are encrypted by the server and never returned by
                   the API.
@@ -411,7 +411,7 @@ function Studio() {
                       autoComplete="off"
                       value={connectionString}
                       onChange={(e) => setConnectionString(e.target.value)}
-                      placeholder="postgresql://user:password@host/database"
+                      placeholder="postgresql://… or duckdb:///path/to/analytics.duckdb"
                       required
                     />
                   </label>

@@ -1,6 +1,6 @@
-# Standard integration: your agent → PostgreSQL → iframe
+# Standard integration: your agent → data source → iframe
 
-Requires Node 22+, npm, and a PostgreSQL role with SELECT access to the reporting tables. No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
+Requires Node 22+, npm, and access to a supported data source. Run `flashboard connectors` against the running service to discover registered adapters. This walkthrough uses PostgreSQL with a SELECT-only role; DuckDB uses an existing file mounted on the server. See [connector coverage](CONNECTORS.md). No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
 
 ## 1. Run a Flashboard instance
 
@@ -15,7 +15,7 @@ npm start
 
 `setup` generates independent secrets in `.env` (mode 0600); it refuses to overwrite existing configuration. Keep CONNECTION_KEY stable and back it up with the metadata: replacing it makes saved database credentials unreadable. `npm start` runs compiled server JavaScript and loads `.env` explicitly.
 
-API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the PostgreSQL URI; localhost in the URI refers to the backend machine.
+API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the selected source; localhost and file paths refer to the backend machine.
 
 Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the development renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
 
@@ -43,7 +43,7 @@ Provide secrets through the agent's execution environment or secret manager. Do 
 
 - FLASHBOARD_URL: API base URL.
 - FLASHBOARD_ADMIN_TOKEN: the instance's ADMIN_TOKEN.
-- PG_CONNECTION_STRING: your dedicated read-only database login URI.
+- FLASHBOARD_CONNECTION_STRING: your dedicated read-only database login URI.
 
 The CLI accepts legacy BASE_URL and ADMIN_TOKEN as fallbacks. It does not auto-load .env files. Use your tool's environment support or Node's `--env-file` when launching the installed CLI. Credentials in a generated host's .env are read only by that backend's `npm start` command.
 

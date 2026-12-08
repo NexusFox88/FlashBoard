@@ -120,6 +120,8 @@ export function createClient(options: ClientOptions) {
       request<Connection>("POST", "/connections", input),
     updateConnection: (id: string, input: Partial<ConnectionInput>) =>
       request<Connection>("PUT", `/connections/${segment(id)}`, input),
+    listConnectors: () =>
+      request<{ id: string; schemes: string[] }[]>("GET", "/connectors"),
     listConnections: () => request<Connection[]>("GET", "/connections"),
     testConnection: (id: string) =>
       request<{ ok: true }>("POST", `/connections/${segment(id)}/test`),
@@ -127,6 +129,8 @@ export function createClient(options: ClientOptions) {
       request<Catalog>("GET", `/connections/${segment(id)}/catalog`),
     createDataset: (input: DatasetInput) =>
       request<Dataset>("POST", "/datasets", input),
+    updateDataset: (id: string, input: DatasetInput) =>
+      request<Dataset>("PUT", `/datasets/${segment(id)}`, input),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
     query: (input: Query) => request<QueryResult>("POST", "/query", input),
     createDashboard: (input: DashboardInput) =>

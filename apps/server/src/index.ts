@@ -14,7 +14,7 @@ import { mkdir, readFile, open, rename } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
-import { PostgresExecutor } from "./data/postgres.js";
+import { RoutingExecutor, type DataAdapter } from "./data/registry.js";
 import type { DataExecutor } from "./data/executor.js";
 export { compileQuery } from "./data/postgres-query.js";
 import { z, ZodError } from "zod";
@@ -155,9 +155,17 @@ function json(res: ServerResponse, status: number, value: unknown) {
 
 export async function createServer(
   overrides: Partial<ServerConfig> = {},
-  dependencies: { executor?: DataExecutor } = {},
+  dependencies: { executor?: DataExecutor; adapters?: DataAdapter[] } = {},
 ): Promise<http.Server> {
-  const executor = dependencies.executor ?? new PostgresExecutor();
+  if (dependencies.executor && dependencies.adapters)
+    throw new Error(
+      "Choose either a single executor override or registered adapters",
+    );
+  const routing = new RoutingExecutor(
+    (ds) => decrypt(connection(ds.connectionId).secret, key),
+    dependencies.adapters,
+  );
+  const executor = dependencies.executor ?? routing;
   const config = loadConfig(overrides),
     key = Buffer.from(config.connectionKey, "base64"),
     file = resolve(config.dataDir, "metadata.json");
@@ -259,9 +267,10 @@ export async function createServer(
   }
   function validateDashboard(
     input: ReturnType<typeof dashboardInputSchema.parse>,
+    resolveDataset: (id: string) => Dataset = dataset,
   ) {
     for (const chart of input.charts) {
-      const ds = dataset(chart.query.datasetId);
+      const ds = resolveDataset(chart.query.datasetId);
       executor.validateQuery(chart.query, ds);
       for (const f of input.filters ?? [])
         if (!ds.columns.includes(f.field))
@@ -441,6 +450,16 @@ export async function createServer(
         json(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
         return;
       }
+      if (path === "/api/connectors" && method === "GET") {
+        json(
+          res,
+          200,
+          dependencies.executor
+            ? [{ id: "custom", schemes: [] }]
+            : routing.list(),
+        );
+        return;
+      }
       if (path === "/api/connections" && method === "GET") {
         json(
           res,
@@ -579,6 +598,84 @@ export async function createServer(
           next.datasets.push(record);
         });
         json(res, 201, record);
+        return;
+      }
+      const datasetUpdate = path.match(/^\/api\/datasets\/([^/]+)$/);
+      if (datasetUpdate && method === "PUT") {
+        const did = decodeURIComponent(datasetUpdate[1]!);
+        const before = dataset(did);
+        const input = datasetInput.parse(await body(req));
+        if (new Set(input.columns).size !== input.columns.length)
+          fail(400, "INVALID_DATASET", "Columns must be unique");
+        const source = connection(input.connectionId);
+        const table = (await catalog(input.connectionId)).tables.find(
+          (t) => t.schema === input.schema && t.name === input.table,
+        );
+        if (
+          !table ||
+          input.columns.some(
+            (column) => !table.columns.some((c) => c.name === column),
+          )
+        )
+          fail(
+            400,
+            "INVALID_DATASET",
+            "Relation or selected columns do not exist or are inaccessible",
+          );
+        const record = { id: did, ...input };
+        await mutate((next) => {
+          const index = next.datasets.findIndex((d) => d.id === did);
+          if (index < 0)
+            fail(404, "NOT_FOUND", "Dataset was removed while updating");
+          if (JSON.stringify(next.datasets[index]) !== JSON.stringify(before))
+            fail(
+              409,
+              "DATASET_CHANGED",
+              "Dataset changed; reload and retry the update",
+            );
+          if (
+            next.connections.find((c) => c.id === input.connectionId)
+              ?.secret !== source.secret
+          )
+            fail(
+              409,
+              "CONNECTION_CHANGED",
+              "Connection changed; retry the dataset update",
+            );
+          const affected = next.dashboards.filter((d) =>
+            d.charts.some((c) => c.query.datasetId === did),
+          );
+          const invalid: string[] = [];
+          for (const saved of affected) {
+            try {
+              validateDashboard(saved, (id) =>
+                id === did ? record : next.datasets.find((d) => d.id === id)!,
+              );
+            } catch (error) {
+              if (!(error instanceof ApiError)) throw error;
+              invalid.push(saved.id);
+            }
+          }
+          if (invalid.length)
+            throw new ApiError(
+              409,
+              "DATASET_IN_USE",
+              "Dataset update would invalidate saved dashboards; update those dashboards first",
+              { dashboardIds: invalid },
+            );
+          const changed =
+            before.connectionId !== input.connectionId ||
+            before.schema !== input.schema ||
+            before.table !== input.table ||
+            JSON.stringify(before.columns) !== JSON.stringify(input.columns);
+          next.datasets[index] = record;
+          if (changed)
+            for (const saved of affected)
+              saved.updatedAt = new Date(
+                Math.max(Date.now(), Date.parse(saved.updatedAt) + 1),
+              ).toISOString();
+        });
+        json(res, 200, record);
         return;
       }
       if (path === "/api/query" && method === "POST") {

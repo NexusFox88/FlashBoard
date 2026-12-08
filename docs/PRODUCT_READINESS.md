@@ -35,6 +35,6 @@ The product's core is a reusable service boundary: PostgreSQL catalog → explic
 
 ## Scope to keep narrow
 
-PostgreSQL first; structured single-table datasets first. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Add other databases and joins after actual user requirements and adapter contracts exist.
+Multi-backend OLAP connectivity is a core product requirement; PostgreSQL is the first verified adapter, not the product boundary. Reuse maintained open-source drivers and implement backend-specific catalog, dialect, parameter and result handling. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Prioritize real integrations across embedded engines, analytic databases, SQL gateways and cloud warehouses. Track joins separately from connector coverage.
 
 The strongest next milestone is that an outside developer can install, connect their own read-only database, let their agent author a useful dashboard, and embed it in an existing authenticated app without assistance. The standard onboarding and clean-install verification implement much of this milestone; deployment packaging and public distribution remain unfinished.
