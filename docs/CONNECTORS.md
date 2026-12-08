@@ -91,3 +91,11 @@ MariaDB has a distinct `mariadb://user:password@host/database` route using mysql
 TLS verification is on by default, with the same explicit `tls=disabled` option for trusted local transport as MySQL. Unknown/duplicate URI options are rejected. Integer and decimal results remain strings when required for precision. The standard connection/catalog/dataset/query/dashboard/embed interfaces apply unchanged; inspect `flashboard connectors` for capabilities.
 
 The CI fixture uses a separate MariaDB 11.4 service and runs the common BI, tenant-policy, injection, exclusion, time-bucket and CSV suite plus exact BIGINT/DECIMAL transport, SELECT-only grant enforcement, timeout/recovery and safe missing-source diagnostics. The installed CLI workflow is also exercised. Check docs/STATUS.json for the last completed run before treating these checks as passed. Other MariaDB versions, ColumnStore, distributed clusters and MySQL-wire analytic products are not certified by this fixture.
+
+## PostgreSQL / MySQL / MariaDB result budgets
+
+These adapters receive SELECT/catalog rows incrementally instead of asking the driver to accumulate the whole result. Per operation they retain at most 10,000 decoded rows and 16 MiB of serialized UTF-8 row/column-name data. Catalog discovery is subject to the same limits and fails instead of returning an incomplete catalog. Normal structured queries still have the lower 1,000-row API limit plus one probe row; the probe counts toward the byte budget.
+
+Exceeding a budget closes the connection and returns `DATABASE_ERROR` with `reason: resource_limit`; partial rows are not returned. PostgreSQL now uses a six-second operation deadline after connection establishment, alongside the five-second server statement limit. MySQL/MariaDB retain the equivalent existing operation deadline and their own server statement settings. A later request gets a fresh connection.
+
+These are retained-result bounds, **not a hard process-memory sandbox**: drivers decode an incoming row before the application can measure it, JSON measurement allocates a temporary string, and protocol/native buffers consume additional memory. Use database column/view design and deployment memory controls for unusually large single cells. Other adapters keep their separately documented limits.

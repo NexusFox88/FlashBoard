@@ -106,3 +106,7 @@ Startup verification at f484fed: [GitHub Actions 48146454197](https://github.com
 ## MariaDB integration
 
 CI starts a disposable MariaDB 11.4 service on port 3307. `MARIADB_FIXTURE_SETUP=1 TEST_MARIADB_ADMIN_URL=... node tests/setup-mariadb.mjs` creates synthetic data and a SELECT-only user; never run it against an application database. Set `TEST_MARIADB_URL=mariadb://fixture_reader:mysql-fixture-only@127.0.0.1:3307/flashboard_fixture?tls=disabled` for tests and independent distribution verification. The MySQL contract test runs separately for MariaDB; mariadb.test.ts additionally checks precision, read-only grants, deadline recovery and route validation. MariaDB adds one installed CLI workflow group (twenty groups with all CI services). Local runs without a MariaDB URI explicitly skip its integration tests.
+
+## Result-budget regression
+
+`result-budget.test.ts` uses real PostgreSQL/MySQL/MariaDB views producing either one heavily escaped text field or many one-megabyte rows. Both must fail with resource_limit, after which fresh queries/catalog discovery succeed. A one-row query remains successful and reports truncation. Unit checks cover UTF-8/JSON escape accounting, metadata and row-count boundaries. PostgreSQL disposable fixture setup additionally applies tests/postgres-result-budget.sql and grants SELECT on its two views; MySQL/MariaDB fixture setup includes the same cases automatically. No large strings are stored in these fixture tables.

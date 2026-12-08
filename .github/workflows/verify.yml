@@ -78,11 +78,12 @@ jobs:
           PGPASSWORD: fixture-owner-ci-only
         run: |
           psql -h 127.0.0.1 -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 -f tests/fixture.sql
+          psql -h 127.0.0.1 -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 -f tests/postgres-result-budget.sql
           psql -h 127.0.0.1 -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE fixture_reader LOGIN PASSWORD 'fixture-reader-ci-only';
           GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
           GRANT USAGE ON SCHEMA public TO fixture_reader;
-          GRANT SELECT ON public.sales, public.time_events TO fixture_reader;
+          GRANT SELECT ON public.sales, public.time_events, public.wide_single, public.wide_many TO fixture_reader;
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - name: Prepare isolated MySQL fixture
