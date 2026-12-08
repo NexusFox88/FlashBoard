@@ -63,6 +63,9 @@ export function compileQuery(
             "UNSUPPORTED_QUERY",
             "This SQL dialect does not implement literal text search",
           );
+        // Empty-needle functions differ across engines (notably SQL Server).
+        // Preserve one public non-NULL contract without invoking those functions.
+        if (f.value === "") return `${name} IS NOT NULL`;
         return contains(name, bind(f.value));
       }
       if (f.op === "in" || f.op === "not_in") {
