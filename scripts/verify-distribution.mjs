@@ -102,6 +102,31 @@ try {
   await run(process.execPath, [join(root, "scripts/setup.mjs")], {}, dir, 1);
   const setup = await readFile(join(dir, ".env"), "utf8");
   assert.match(setup, /CONNECTION_KEY=/);
+  for (const [setting, value] of [
+    [
+      "PUBLIC_APP_URL",
+      "https://operator:never-print-this@example.invalid/?private=yes",
+    ],
+    ["PORT", " "],
+    ["CONNECTION_KEY", randomBytes(32).toString("base64") + "!"],
+  ]) {
+    const invalid = await run(
+      process.execPath,
+      ["--env-file=.env", join(root, "apps/server/dist/index.js")],
+      {
+        ADMIN_TOKEN: admin,
+        TOKEN_SECRET: randomBytes(32).toString("hex"),
+        CONNECTION_KEY: randomBytes(32).toString("base64"),
+        [setting]: value,
+      },
+      dir,
+      1,
+    );
+    assert.ok(invalid.err.includes(setting));
+    assert.ok(!invalid.err.includes(value) || setting === "PORT");
+    assert.ok(!invalid.err.includes("never-print-this"));
+    await assert.rejects(stat(join(dir, ".data")));
+  }
   const connected = await cli(["connect", "Distribution verification"]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
   const connector = await cli([
@@ -617,6 +642,7 @@ try {
         "installed CLI returns safe actionable database diagnostics",
         "init refuses overwrite",
         "setup generates independent secrets and refuses overwrite",
+        "compiled server rejects invalid deployment settings before creating state",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "generated host starts with only its own .env",
