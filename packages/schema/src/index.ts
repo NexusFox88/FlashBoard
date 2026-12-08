@@ -288,3 +288,9 @@ export const databaseFailureSchema = z
   })
   .strict();
 export type DatabaseFailure = z.infer<typeof databaseFailureSchema>;
+
+export type EmbedRevocation = {
+  dashboardId: string;
+  revision: string;
+  revoked: true;
+};

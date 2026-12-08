@@ -53,3 +53,9 @@ Never weaken signed embed policies to resolve a source error. A failed request d
 ### Deploying the iframe
 
 For a publicly hosted integration, have the Flashboard operator set EMBED_PARENT_ORIGINS to a JSON array containing this application's HOST_ORIGIN, and restart the HTML-serving service. This is a server-wide browser framing policy. Token allowedOrigins/FLASHBOARD_IFRAME_ORIGIN still refer to the Flashboard renderer origin, not this host. Never change token origins to work around a frame-ancestors rejection. If the frame is blocked before the app loads, inspect the HTML response CSP and any proxy X-Frame-Options headers; nested embedding requires every ancestor to be allowed. The studio is not embeddable; use `/embed/:id`. For a separately hosted renderer, its own hosting layer must set the policy. Unset parent configuration retains unrestricted framing for older deployments; an empty JSON array denies all framing.
+
+### Revoking embedded access
+
+To invalidate all previously issued sessions for one dashboard, use the administrator command `flashboard dashboard revoke-embeds DASHBOARD_ID` (SDK: revokeEmbeds). The result contains the new revision; dashboard content is preserved. This affects every existing viewer of that dashboard, not one user or one token. Inspect the current revision before retrying an uncertain response, because another revocation also invalidates sessions issued since the first call. Subsequent conditional edits must use the new revision.
+
+Reissue a session only when the host's authorization policy still permits access. This command does not disable the host's session signer or automatic renewal: remove a user's host-side authorization when access should remain terminated. Old requests already authorized may finish and exported data cannot be recalled. Do not try to resolve an intentionally revoked session by weakening row filters or switching credentials.

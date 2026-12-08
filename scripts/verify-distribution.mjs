@@ -545,6 +545,41 @@ try {
     ).status,
     403,
   );
+  const revoked = await cli(["dashboard", "revoke-embeds", dashboard.id]);
+  assert.equal(revoked.revoked, true);
+  const rejectedSession = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "chart",
+      "query",
+      dashboard.id,
+      "total",
+    ],
+    { ...env, ...scoped },
+    dir,
+    1,
+  );
+  assert.equal(JSON.parse(rejectedSession.err).error.code, "FORBIDDEN");
+  const reissued = await cli([
+    "embed",
+    dashboard.id,
+    await input("reissued-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  assert.equal(
+    Number(
+      (
+        await cli(["chart", "query", dashboard.id, "total"], {
+          ...scoped,
+          FLASHBOARD_TOKEN: reissued.token,
+        })
+      ).rows[0].revenue,
+    ),
+    5400,
+  );
   await cli(["dashboard", "delete", dashboard.id]);
   await cli(["datasets", "delete", ds.id]);
   await cli(["connections", "delete", connected.connection.id]);
@@ -575,6 +610,7 @@ try {
         "scoped CLI chart queries 5400 and 3000",
         "generated host starts with only its own .env",
         "host session query succeeds",
+        "installed CLI revokes old embeds and reissues a working scoped session",
         "foreign origin denied",
         "no admin secret in HTML or session",
         "installed CLI exports scoped CSV without overwrite",
