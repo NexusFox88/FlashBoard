@@ -216,15 +216,6 @@ async function main() {
       return client.catalog(required(action, "connection ID"));
     case "datasets":
     case "dataset":
-      if (action === "revoke-embeds") {
-        if (extra !== undefined)
-          throw new ApiError(
-            0,
-            "INVALID_ARGUMENT",
-            "Unexpected revoke-embeds arguments",
-          );
-        return client.revokeEmbeds(required(arg, "dashboard ID"));
-      }
       if (action === "check")
         return client.checkDataset(required(arg, "dataset ID"));
       if (action === "update")
@@ -244,6 +235,15 @@ async function main() {
       return client.query(querySchema.parse(await json(action)));
     case "dashboard":
     case "dashboards":
+      if (action === "revoke-embeds") {
+        if (extra !== undefined)
+          throw new ApiError(
+            0,
+            "INVALID_ARGUMENT",
+            "Unexpected revoke-embeds arguments",
+          );
+        return client.revokeEmbeds(required(arg, "dashboard ID"));
+      }
       if (action === "check")
         return client.validateDashboard(
           dashboardInputSchema.parse(await json(arg)),
