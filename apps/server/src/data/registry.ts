@@ -10,7 +10,7 @@ import {
 } from "@flashboard/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
-import { MySQLExecutor } from "./mysql.js";
+import { MySQLExecutor, MariaDBExecutor } from "./mysql.js";
 import { ClickHouseExecutor } from "./clickhouse.js";
 import { TrinoExecutor } from "./trino.js";
 import { DuckDBExecutor } from "./duckdb.js";
@@ -58,6 +58,7 @@ export class RoutingExecutor implements DataExecutor {
       },
       { id: "duckdb", schemes: ["duckdb"], executor: new DuckDBExecutor() },
       { id: "mysql", schemes: ["mysql"], executor: new MySQLExecutor() },
+      { id: "mariadb", schemes: ["mariadb"], executor: new MariaDBExecutor() },
       {
         id: "clickhouse",
         schemes: ["clickhouse", "clickhouses"],

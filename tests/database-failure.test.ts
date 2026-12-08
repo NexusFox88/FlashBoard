@@ -73,6 +73,7 @@ test("database diagnostics use exact engine codes, redact details and never gues
 for (const [engine, variable, schema] of [
   ["postgres", "TEST_DATABASE_URL", "public"],
   ["mysql", "TEST_MYSQL_URL", "flashboard_fixture"],
+  ["mariadb", "TEST_MARIADB_URL", "flashboard_fixture"],
   ["clickhouse", "TEST_CLICKHOUSE_URL", "flashboard_fixture"],
   ["trino", "TEST_TRINO_URL", "default"],
 ]) {

@@ -167,6 +167,7 @@ try {
   for (const [engine, uri, schema] of [
     ["clickhouse", process.env.TEST_CLICKHOUSE_URL, "flashboard_fixture"],
     ["trino", process.env.TEST_TRINO_URL, "default"],
+    ["mariadb", process.env.TEST_MARIADB_URL, "flashboard_fixture"],
     ["sqlite", "sqlite://" + sqlitePath, "main"],
   ]) {
     if (!uri) continue;
