@@ -32,3 +32,5 @@ Added single-field distinct counts and parameterized post-aggregation metric fil
 Added optional conditional dashboard updates through exact If-Match revisions, SDK expectedRevision and CLI --if-revision. Conflicts are checked atomically at commit and do not mutate metadata or revoke valid sessions. Dashboard responses expose ETag for HTTP clients.
 
 Added live dataset catalog checks through API, SDK and CLI, reporting missing/unregistered columns and dependent dashboards without mutation. Checks distinguish unavailable databases from catalog drift and reject stale results after concurrent metadata changes.
+
+Extracted metadata persistence from HTTP routing. Atomic replacement now advances visible memory before directory durability confirmation; confirmation failure freezes further writes rather than risking overwrite from stale memory. Storage errors are redacted and distinguish failed from uncertain commits. Fault-injection tests cover cleanup, retry, queued-write rejection and restart recovery.

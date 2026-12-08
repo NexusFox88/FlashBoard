@@ -1,5 +1,4 @@
-import { parseMetadata, type State } from "./metadata.js";
-import { acquireDirectoryLease } from "./directory-lease.js";
+import { openMetadataStore } from "./metadata-store.js";
 import { frontend } from "./frontend.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import {
@@ -10,8 +9,7 @@ import {
   createHmac,
   timingSafeEqual,
 } from "node:crypto";
-import { mkdir, readFile, open, rename } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
 import { RoutingExecutor, type DataAdapter } from "./data/registry.js";
@@ -161,64 +159,20 @@ export async function createServer(
   );
   const executor = dependencies.executor ?? routing;
   const config = loadConfig(overrides),
-    key = Buffer.from(config.connectionKey, "base64"),
-    file = resolve(config.dataDir, "metadata.json");
+    key = Buffer.from(config.connectionKey, "base64");
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir)
     : undefined;
-  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
-  const releaseLease = acquireDirectoryLease(dirname(file));
-  let state: State = {
-    schemaVersion: 1,
-    connections: [],
-    datasets: [],
-    dashboards: [],
-  };
-  try {
-    state = parseMetadata(JSON.parse(await readFile(file, "utf8")));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      releaseLease();
-      throw new Error(
-        "Cannot load metadata. Check file permissions and restore a verified backup if corrupted.",
-      );
-    }
-  }
-  let pending: Promise<void> = Promise.resolve();
-  async function mutate<T>(update: (next: State) => T): Promise<T> {
-    let result!: T;
-    const operation = pending.then(async () => {
-      const next = structuredClone(state);
-      result = update(next);
-      const temp = file + "." + randomUUID() + ".tmp";
-      const handle = await open(temp, "wx", 0o600);
-      try {
-        await handle.writeFile(JSON.stringify(next));
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
-      await rename(temp, file);
-      const dir = await open(dirname(file), "r");
-      try {
-        await dir.sync();
-      } finally {
-        await dir.close();
-      }
-      state = next;
-    });
-    pending = operation.catch(() => {});
-    await operation;
-    return result;
-  }
+  const store = await openMetadataStore(config.dataDir);
+  const mutate = store.mutate;
   const connection = (cid: string) =>
-    state.connections.find((c) => c.id === cid) ??
+    store.state.connections.find((c) => c.id === cid) ??
     fail(404, "NOT_FOUND", "Connection not found");
   const dataset = (did: string) =>
-    state.datasets.find((d) => d.id === did) ??
+    store.state.datasets.find((d) => d.id === did) ??
     fail(404, "NOT_FOUND", "Dataset not found");
   const dashboard = (did: string) =>
-    state.dashboards.find((d) => d.id === did) ??
+    store.state.dashboards.find((d) => d.id === did) ??
     fail(404, "NOT_FOUND", "Dashboard not found");
   let activeDatabaseOperations = 0;
   async function database<T>(
@@ -344,7 +298,7 @@ export async function createServer(
   let activeRequests = 0;
   let closed = false;
   const releaseWhenDrained = () => {
-    if (closed && activeRequests === 0) releaseLease();
+    if (closed && activeRequests === 0) store.close();
   };
   const server = http.createServer(async (req, res) => {
     activeRequests++;
@@ -481,7 +435,7 @@ export async function createServer(
         json(
           res,
           200,
-          state.connections.map(({ id, name }) => ({ id, name })),
+          store.state.connections.map(({ id, name }) => ({ id, name })),
         );
         return;
       }
@@ -624,7 +578,7 @@ export async function createServer(
           unregisteredColumns: availableColumns
             .filter((c) => !current.columns.includes(c.name))
             .map((c) => c.name),
-          dependentDashboards: state.dashboards
+          dependentDashboards: store.state.dashboards
             .filter((d) => d.charts.some((c) => c.query.datasetId === did))
             .map((d) => ({
               id: d.id,
@@ -637,7 +591,7 @@ export async function createServer(
         return;
       }
       if (path === "/api/datasets" && method === "GET") {
-        json(res, 200, state.datasets);
+        json(res, 200, store.state.datasets);
         return;
       }
       if (path === "/api/datasets" && method === "POST") {
@@ -791,7 +745,7 @@ export async function createServer(
         return;
       }
       if (path === "/api/dashboards" && method === "GET") {
-        json(res, 200, state.dashboards);
+        json(res, 200, store.state.dashboards);
         return;
       }
       if (path === "/api/dashboards" && method === "POST") {

@@ -15,7 +15,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 44,
+    "tests": 46,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 9.5 and temporary file-backed DuckDB with synthetic records",
@@ -37,7 +37,8 @@
     "null_ordering": "real PostgreSQL, DuckDB and MySQL: asc/desc, nulls first/last, aggregate/source alias collision, time buckets and limited results",
     "aggregate_queries": "distinct counts, aggregate-result filters, empty input/null semantics, grouped thresholds and signed tenant isolation verified against three real engines",
     "conditional_updates": "concurrent writers, stale revisions, conflict persistence/session preservation, source-change invalidation and installed CLI conflict handling verified",
-    "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks"
+    "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
+    "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
