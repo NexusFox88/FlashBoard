@@ -38,7 +38,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const admin = randomBytes(32).toString("hex");
 await writeFile(
   join(dir, "container.env"),
-  `ADMIN_TOKEN=${admin}\nTOKEN_SECRET=${randomBytes(32).toString("hex")}\nCONNECTION_KEY=${randomBytes(32).toString("base64")}\nPORT=${port}\nPUBLIC_APP_URL=${origin}\n`,
+  `ADMIN_TOKEN=${admin}\nTOKEN_SECRET=${randomBytes(32).toString("hex")}\nCONNECTION_KEY=${randomBytes(32).toString("base64")}\nPORT=${port}\nPUBLIC_APP_URL=${origin}\nEMBED_PARENT_ORIGINS=["https://host.example"]\n`,
   { mode: 0o600 },
 );
 let created = false,
@@ -115,7 +115,17 @@ try {
     try {writeFileSync('/app/unexpected','x'); throw Error('Writable code');} catch(e) {if(e.code!=='EROFS' && e.code!=='EACCES') throw e;}
   `,
   );
-  const html = await fetch(baseUrl).then((r) => r.text());
+  const studio = await fetch(baseUrl);
+  assert.equal(
+    studio.headers.get("content-security-policy"),
+    "frame-ancestors 'none'",
+  );
+  const framed = await fetch(baseUrl + "/embed/policy-check");
+  assert.equal(
+    framed.headers.get("content-security-policy"),
+    "frame-ancestors https://host.example",
+  );
+  const html = await studio.text();
   const bundle = html.match(/src="([^"]+\.js)"/);
   assert.ok(bundle);
   assert.equal((await fetch(new URL(bundle[1], baseUrl))).status, 200);
@@ -295,7 +305,7 @@ try {
       checks: [
         "non-root read-only runtime",
         "no source/config/dev dependencies in runtime",
-        "built frontend and embed routes",
+        "built frontend and embed routes with parent framing policy",
         "unauthorized API denied",
         "all five adapters discovered",
         "real PostgreSQL scoped queries 5400/3000",

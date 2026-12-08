@@ -123,3 +123,17 @@ For Compose, stop the service and inject NEW_CONNECTION_KEY into the maintenance
 SOURCE_UNAVAILABLE means a lock/path/permission problem; stop writers and follow the existing lock-recovery procedure instead of deleting a live lock. CREDENTIAL_DECRYPTION_FAILED rejects a wrong old key or damaged ciphertext without creating a destination. TARGET_EXISTS refuses to overwrite any existing path. Other failures leave source metadata unchanged and attempt destination cleanup; after a crash or failed cleanup, inspect any incomplete destination before retrying with a fresh path. A crash can retain writer locks, requiring the same stopped-process recovery procedure as normal storage.
 
 This is an offline rotation of encryption at rest. It preserves database passwords and signed session revisions. Database-password changes use connection updates; revoking all embed sessions requires rotating TOKEN_SECRET separately. Old backups remain encrypted under their old keys. Online rotation, secure erasure of old snapshots and managed secret-vault integration are not implemented.
+
+## Restrict iframe parent websites
+
+When the Node service serves the built frontend (STATIC_DIR configured), set a deployment-wide list of websites allowed to embed `/embed/:id`:
+
+```dotenv
+EMBED_PARENT_ORIGINS='["https://app.example.com","https://portal.example.com"]'
+```
+
+Restart after changing this setting. Node and Compose both pass this JSON array through to the frontend's `Content-Security-Policy: frame-ancestors ...` response header. The configuration accepts up to 50 HTTP(S) origins; it rejects credentials, non-root paths, query strings, fragments, wildcards and extra CSP directives. Origins are normalized and deduplicated; the combined origin list is limited to 4,096 characters. IPv6 literal host sources are not supported by this configuration; use a DNS hostname. `[]` produces `frame-ancestors 'none'` and disallows all framing. Unset or empty retains unrestricted embed framing for compatibility; explicitly configure the list for a public deployment. The studio `/` always sends `frame-ancestors 'none'`.
+
+This list contains the **host application's origin**, such as https://app.example.com. Embed token `allowedOrigins` still contains the **renderer document origin**, such as https://bi.example.com, which calls the API. They serve different purposes; putting the host origin into a token does not enforce parent framing. The policy is shared by every dashboard on this server, not signed per session or per dashboard. All ancestor pages must satisfy the browser's CSP policy when iframes are nested. Direct top-level navigation is not blocked by frame-ancestors; tokens and row restrictions remain necessary.
+
+A reverse proxy must preserve the CSP header and must not inject a conflicting X-Frame-Options or frame-ancestors policy. If the renderer is hosted separately (including the Vite development server), configure the header on that HTML-serving host; setting this API-server variable cannot change another server's response headers. CSP must be an HTTP response header, not an HTML meta tag. See the [browser policy reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors).

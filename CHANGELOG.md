@@ -45,3 +45,4 @@ Added offline connection-key rotation into a new private directory, preserving t
 
 - Add Trino coordinator adapter, bounded/cancellable pagination and lossless numeric decoding; add isolated Trino 484 integration and installed CLI coverage.
 - Add safe database failure reasons and retry hints, validated SDK diagnostics and agent recovery instructions; preserve DATABASE_ERROR compatibility and raw driver error redaction.
+- Add deployment-wide EMBED_PARENT_ORIGINS browser framing policy for embedded pages, deny studio framing, and document distinct host/renderer origins with browser and container checks.

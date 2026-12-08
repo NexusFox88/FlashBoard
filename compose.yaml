@@ -19,6 +19,7 @@ services:
       TOKEN_SECRET: ${TOKEN_SECRET:?Generate .env with node scripts/setup.mjs}
       CONNECTION_KEY: ${CONNECTION_KEY:?Generate .env with node scripts/setup.mjs}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:4170}
+      EMBED_PARENT_ORIGINS: ${EMBED_PARENT_ORIGINS:-}
       PORT: "4170"
       DATA_DIR: ${FLASHBOARD_DATA_DIR:-/data}
       STATIC_DIR: /app/apps/playground/dist

@@ -1,3 +1,4 @@
+import { parseEmbedParents } from "./frame-policy.js";
 import { failureDetails } from "./data/failure.js";
 import {
   encryptCredential as encrypt,
@@ -40,6 +41,7 @@ export interface ServerConfig {
   publicAppUrl: string;
   port: number;
   staticDir?: string;
+  embedParentOrigins?: string[];
 }
 export function loadConfig(
   overrides: Partial<ServerConfig> = {},
@@ -52,6 +54,9 @@ export function loadConfig(
     publicAppUrl: process.env.PUBLIC_APP_URL ?? "http://localhost:4173",
     port: Number(process.env.PORT ?? 4170),
     staticDir: process.env.STATIC_DIR || undefined,
+    embedParentOrigins: parseEmbedParents(
+      process.env.EMBED_PARENT_ORIGINS || undefined,
+    ),
     ...overrides,
   };
   if (
@@ -67,6 +72,7 @@ export function loadConfig(
   const app = new URL(config.publicAppUrl);
   if (!["http:", "https:"].includes(app.protocol))
     throw new Error("PUBLIC_APP_URL must be HTTP(S)");
+  config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
   return config;
 }
 const connectionUpdateInput = connectionInput
@@ -141,7 +147,7 @@ export async function createServer(
   const config = loadConfig(overrides),
     key = Buffer.from(config.connectionKey, "base64");
   const serveFrontend = config.staticDir
-    ? await frontend(config.staticDir)
+    ? await frontend(config.staticDir, config.embedParentOrigins)
     : undefined;
   const store = await openMetadataStore(config.dataDir);
   const mutate = store.mutate;

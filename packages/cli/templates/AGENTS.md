@@ -49,3 +49,7 @@ When a saved dataset stops working or the source schema changes, run `flashboard
 - `unknown` or absent details: report the safe code and affected Flashboard resource ID for operator diagnosis. Do not guess from message text or request raw secrets/logs in a prompt.
 
 Never weaken signed embed policies to resolve a source error. A failed request does not prove a metadata mutation committed or failed; inspect current state before repeating a mutation.
+
+### Deploying the iframe
+
+For a publicly hosted integration, have the Flashboard operator set EMBED_PARENT_ORIGINS to a JSON array containing this application's HOST_ORIGIN, and restart the HTML-serving service. This is a server-wide browser framing policy. Token allowedOrigins/FLASHBOARD_IFRAME_ORIGIN still refer to the Flashboard renderer origin, not this host. Never change token origins to work around a frame-ancestors rejection. If the frame is blocked before the app loads, inspect the HTML response CSP and any proxy X-Frame-Options headers; nested embedding requires every ancestor to be allowed. The studio is not embeddable; use `/embed/:id`. For a separately hosted renderer, its own hosting layer must set the policy. Unset parent configuration retains unrestricted framing for older deployments; an empty JSON array denies all framing.
