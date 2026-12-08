@@ -126,9 +126,14 @@ export function classifyFailure(
   if (error instanceof DataSourceFailure) return error;
   if (!error || typeof error !== "object")
     return new DataSourceFailure("unknown");
-  const fields = error as { code?: unknown; cause?: unknown };
+  const fields = error as { code?: unknown; errno?: unknown; cause?: unknown };
+  // mysql2 names codes using MySQL constants; MariaDB-specific numbers may be unnamed.
+  if (engine === "mariadb" && fields.errno === 1969)
+    return new DataSourceFailure("timeout");
   const code = typeof fields.code === "string" ? fields.code : "";
-  const reason = own(own(rules, engine) ?? {}, code) ?? own(transport, code);
+  const reason =
+    own(own(rules, engine === "mariadb" ? "mysql" : engine) ?? {}, code) ??
+    own(transport, code);
   if (reason) return new DataSourceFailure(reason);
   // Node fetch wraps transport errors. Inspect only one cause and exact codes.
   const cause = fields.cause;

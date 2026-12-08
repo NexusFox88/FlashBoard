@@ -16,12 +16,13 @@ import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class MySQLExecutor implements DataExecutor {
+  constructor(private readonly engine: "mysql" | "mariadb" = "mysql") {}
   private options(credential: string): ConnectionOptions {
     try {
       const url = new URL(credential);
       const parameters = [...url.searchParams];
       if (
-        url.protocol !== "mysql:" ||
+        url.protocol !== `${this.engine}:` ||
         !url.hostname ||
         !url.username ||
         url.hash ||
@@ -61,7 +62,7 @@ export class MySQLExecutor implements DataExecutor {
       return fail(
         400,
         "INVALID_CONNECTION",
-        "Use mysql://user:password@host/database with optional tls=verify or tls=disabled",
+        `Use ${this.engine}://user:password@host/database with optional tls=verify or tls=disabled`,
       );
     }
   }
@@ -80,7 +81,11 @@ export class MySQLExecutor implements DataExecutor {
     try {
       // Client timeout bounds the caller; the server limit bounds SELECT execution.
       const work = async () => {
-        await connection.query("SET SESSION MAX_EXECUTION_TIME = 5000");
+        await connection.query(
+          this.engine === "mariadb"
+            ? "SET SESSION max_statement_time = 5"
+            : "SET SESSION MAX_EXECUTION_TIME = 5000",
+        );
         await connection.query("SET SESSION time_zone = '+00:00'");
         await connection.query("START TRANSACTION READ ONLY");
         const result = await operation(connection);
@@ -148,5 +153,12 @@ export class MySQLExecutor implements DataExecutor {
         truncated: all.length > compiled.limit,
       };
     });
+  }
+}
+
+/** Separate scheme and server timeout; only the tested SQL subset is shared. */
+export class MariaDBExecutor extends MySQLExecutor {
+  constructor() {
+    super("mariadb");
   }
 }

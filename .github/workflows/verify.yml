@@ -34,6 +34,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: mariadb-root-ci-only
+          MARIADB_ROOT_HOST: "%"
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
       clickhouse:
         image: clickhouse/clickhouse-server:26.9.50.8
         env:
@@ -50,6 +62,7 @@ jobs:
     env:
       TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
       TEST_CLICKHOUSE_URL: clickhouse://fixture_reader:clickhouse-fixture-only@127.0.0.1:8123/flashboard_fixture
+      TEST_MARIADB_URL: mariadb://fixture_reader:mysql-fixture-only@127.0.0.1:3307/flashboard_fixture?tls=disabled
       TEST_MYSQL_URL: mysql://fixture_reader:mysql-fixture-only@127.0.0.1:3306/flashboard_fixture?tls=disabled
       TEST_MYSQL_PUBLIC_KEY_PATH: .test-runtime/mysql-public-key.pem
       TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
@@ -77,6 +90,11 @@ jobs:
           MYSQL_FIXTURE_SETUP: "1"
           TEST_MYSQL_ADMIN_URL: mysql://root:mysql-root-ci-only@127.0.0.1:3306/mysql
         run: node tests/setup-mysql.mjs
+      - name: Prepare isolated MariaDB fixture
+        env:
+          MARIADB_FIXTURE_SETUP: "1"
+          TEST_MARIADB_ADMIN_URL: mariadb://root:mariadb-root-ci-only@127.0.0.1:3307/mysql
+        run: node tests/setup-mariadb.mjs
       - name: Prepare isolated ClickHouse fixture
         env:
           CLICKHOUSE_FIXTURE_SETUP: "1"
