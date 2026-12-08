@@ -23,7 +23,7 @@ npm run --silent cli -- health
 npx tsx examples/create-sales-dashboard.ts
 ```
 
-The client exposes typed composable operations through `createClient({ baseUrl, token })`. The CLI accepts JSON files or stdin (`-`), writes JSON to stdout, and reports structured errors on stderr with a nonzero exit status. The UI supports a country filter, bar/line/table/metric charts, and chart-result table drilldown.
+The client exposes typed composable operations through `createClient({ baseUrl, token })`. The CLI accepts JSON files or stdin (`-`), writes JSON to stdout, and reports structured errors on stderr with a nonzero exit status. The UI supports exposed dashboard filters, multi-series grouped bars and lines, table/metric charts, data details and scoped CSV export. Bar/line definitions can use `series: [{field, label?, color?}]` with up to eight query-output fields and an explicit x; omit y when using series. See the [chart contract](docs/CONTRACT.md#multi-series-charts) and [embedded comparison screenshot](docs/multi-series-dashboard.png).
 
 For a source-built container, generate secrets once with `node scripts/setup.mjs`, then run `docker compose up --build -d`. The stack contains Flashboard only; connect an existing supported database. See [container deployment and persistence](docs/DEPLOYMENT.md#container-deployment). No public container registry image is currently published.
 
