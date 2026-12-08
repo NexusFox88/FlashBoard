@@ -134,3 +134,11 @@ The conditional AVG fixture uses DECIMAL(18,2) on MySQL/MariaDB. With their defa
 Coverage includes the shared aggregate/conditional/ratio/exclusion/pagination/null-order contracts, six UTC grains, signed tenant policies, injected values and export, plus precise bigint/decimal output, dotted and quoted columns, real write denial, deadline/recovery, missing-source diagnostics and streaming result budgets. Local runs without a SQL Server URL skip these checks explicitly. No SQL Server browser UI or Azure authentication certification is implied.
 
 Verified in [CI run 48164582392](https://github.com/NexusFox88/FlashBoard/actions/runs/48164582392), implementation commit f6b8382: 88 tests passed, zero failures/skips, 24 independent distribution groups and 10 container groups. The container check discovers all eight adapters but runs live database queries against PostgreSQL, DuckDB and SQLite; SQL Server live queries run in the integration and independent installed-CLI suites.
+
+## SQL dialect extension
+
+`custom-dialect.test.ts` imports the compiled server entry point and its generated declarations, extends the SQLite syntax with named placeholders, and executes against a real SQLite database through the HTTP API. It verifies signed tenant policy, conditional aggregation, ratio composition, ordered chart pages, injection-like values, CSV and rejection of unregistered or non-exposed fields before execution. A separate check rejects invalid authorization predicates and unknown/prototype dialect names and verifies built-in strategy immutability. Build before tests; this intentionally checks the compiled extension boundary.
+
+For the initial extraction, a one-time differential comparison against the pre-refactor compiler checked 217 combinations across seven syntax strategies (MariaDB shares MySQL) with identical SQL and parameter arrays. That comparison is migration evidence, not a substitute for the maintained real-engine integration suite. All eight engine suites remain required for compiler changes.
+
+Dialect extraction verified at 90588cb in [CI run 48167082849](https://github.com/NexusFox88/FlashBoard/actions/runs/48167082849): 90 tests passed with zero failures/skips across all eight engines, 24 independent distribution groups and 10 container groups.

@@ -21,7 +21,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 88,
+    "tests": 90,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -29,7 +29,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 24 check groups including installed CLI workflows for PostgreSQL, SQL Server, ClickHouse, Trino, MariaDB and SQLite; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "f6b8382 passed GitHub Actions run 48164582392: 88 tests, no failures/skips; twenty-four independent distribution groups and ten container groups",
+    "remote_ci": "90588cb passed GitHub Actions run 48167082849: 90 tests, no failures/skips; twenty-four independent distribution groups and ten container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -46,7 +46,7 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48164582392 at f6b8382: non-root read-only image, frontend/embed routes, auth denial, eight adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
+    "container_runtime": "CI 48167082849 at 90588cb: non-root read-only image, frontend/embed routes, auth denial, eight adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
     "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
@@ -60,10 +60,11 @@
     "ordered_pagination": "Eight real engines: ordered raw/aggregate pages, signed tenant and interactive filters, empty/final pages, CSV and invalid requests. Renderer tests cover stale replies, filter/credential reset and empty-page recovery. Installed CLI chart page passed; actual local PostgreSQL iframe verified 900/1200/1500, US filter reset to 1200, last page 1800 and page-only CSV. Offset pages do not preserve a cross-request snapshot.",
     "aggregate_ratios": "Eight real engines: approximate division and scaling over base aggregates, signed tenant and interactive filtering, zero-denominator/empty-input NULLs, source-alias collisions, ratio predicates, grouped/time results and CSV. Schema rejects cycles/SQL/invalid scales; custom capabilities gate execution. Installed CLI preflight and scoped average revenue 1350/1500 passed.",
     "conditional_aggregates": "Eight real engines: all six metric-local conditional aggregates, authorized versus metric-local scope, interactive narrowing, ratio composition, NULL predicates/count semantics, empty input, time groups, injection and CSV; persisted field dependencies and custom capability/operator gates. Installed CLI verified US subtotal 3000 of tenant total 5400 and 100 percent after interactive US filtering. Native MySQL 9.5 additionally verified decimal AVG precision.",
-    "mssql": "SQL Server 2022: catalog, six UTC grains, null ordering, aggregate/conditional/ratio/exclusion/pagination contracts, scoped embedding and CSV, exact BIGINT/DECIMAL and dotted/quoted columns, read-only grants, cancellation/recovery, missing sources and streamed JSON result limits. Independent installed CLI connect/dataset/dashboard/embed/filter workflow passed. SQL authentication only; AVG and ratios approximate."
+    "mssql": "SQL Server 2022: catalog, six UTC grains, null ordering, aggregate/conditional/ratio/exclusion/pagination contracts, scoped embedding and CSV, exact BIGINT/DECIMAL and dotted/quoted columns, read-only grants, cancellation/recovery, missing sources and streamed JSON result limits. Independent installed CLI connect/dataset/dashboard/embed/filter workflow passed. SQL authentication only; AVG and ratios approximate.",
+    "sql_dialect_extension": "Compiled server exports SqlDialect, immutable built-in strategies, generic compiler and executor/adapter types with generated declarations. Custom named-placeholder strategy executed real SQLite over HTTP with signed tenant policy, conditional aggregates, ratios, pagination, injection-like values, CSV and pre-execution field rejection. All eight engine suites passed after extraction; 217 pre/post compiler comparisons preserved SQL and bindings. PostgreSQL-specific forwarding module removed and server builds clean stale outputs."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
-  "architecture": "API and renderer separated from registered database adapters; PostgreSQL, DuckDB, MySQL, MariaDB, ClickHouse, Trino, SQLite and SQL Server implemented",
+  "architecture": "API and renderer separated from registered database executors; generic validated query composition separated from trusted extensible SQL syntax strategies; eight real-engine adapters verified",
   "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished"
 }
