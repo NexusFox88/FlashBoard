@@ -585,6 +585,57 @@ export async function createServer(
         json(res, 200, await catalog(decodeURIComponent(connMatch[1]!)));
         return;
       }
+      const datasetCheck = path.match(/^\/api\/datasets\/([^/]+)\/check$/);
+      if (datasetCheck && method === "POST") {
+        z.object({})
+          .strict()
+          .parse(await body(req));
+        const did = decodeURIComponent(datasetCheck[1]!);
+        const before = dataset(did);
+        const originalSecret = connection(before.connectionId).secret;
+        const discovered = await catalog(before.connectionId);
+        const current = dataset(did);
+        if (JSON.stringify(current) !== JSON.stringify(before))
+          fail(
+            409,
+            "DATASET_CHANGED",
+            "Dataset changed during discovery; reload and retry the check",
+          );
+        if (connection(current.connectionId).secret !== originalSecret)
+          fail(
+            409,
+            "CONNECTION_CHANGED",
+            "Connection changed during discovery; retry the check",
+          );
+        const table = discovered.tables.find(
+          (t) => t.schema === current.schema && t.name === current.table,
+        );
+        const availableColumns = table?.columns ?? [];
+        const missingColumns = current.columns.filter(
+          (column) => !availableColumns.some((c) => c.name === column),
+        );
+        json(res, 200, {
+          datasetId: did,
+          checkedAt: new Date().toISOString(),
+          status: !table || missingColumns.length ? "drifted" : "ok",
+          relationAvailable: !!table,
+          missingColumns,
+          availableColumns,
+          unregisteredColumns: availableColumns
+            .filter((c) => !current.columns.includes(c.name))
+            .map((c) => c.name),
+          dependentDashboards: state.dashboards
+            .filter((d) => d.charts.some((c) => c.query.datasetId === did))
+            .map((d) => ({
+              id: d.id,
+              title: d.title,
+              chartIds: d.charts
+                .filter((c) => c.query.datasetId === did)
+                .map((c) => c.id),
+            })),
+        });
+        return;
+      }
       if (path === "/api/datasets" && method === "GET") {
         json(res, 200, state.datasets);
         return;

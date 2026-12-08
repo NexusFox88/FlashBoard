@@ -30,3 +30,5 @@ Added explicit first/last null placement for sorting across PostgreSQL, DuckDB a
 Added single-field distinct counts and parameterized post-aggregation metric filters across PostgreSQL, DuckDB and MySQL. Query schemas, preflight, persisted metadata validation and connector capabilities cover both; real-engine tests prove tenant restrictions precede aggregation.
 
 Added optional conditional dashboard updates through exact If-Match revisions, SDK expectedRevision and CLI --if-revision. Conflicts are checked atomically at commit and do not mutate metadata or revoke valid sessions. Dashboard responses expose ETag for HTTP clients.
+
+Added live dataset catalog checks through API, SDK and CLI, reporting missing/unregistered columns and dependent dashboards without mutation. Checks distinguish unavailable databases from catalog drift and reject stale results after concurrent metadata changes.

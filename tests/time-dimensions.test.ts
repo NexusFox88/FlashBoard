@@ -98,6 +98,7 @@ test(
         table: "time_events",
         columns: ["occurred_at", "amount", "tenant_id"],
       });
+      assert.equal((await client.checkDataset(ds.id)).status, "ok");
       await assertNullOrdering(client, ds.id);
       await assertAggregates(client, baseUrl, ds.id, "tenant_id", {
         sum: 105,

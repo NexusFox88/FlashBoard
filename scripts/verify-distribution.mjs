@@ -142,6 +142,7 @@ try {
       columns: ["country", "revenue", "tenant_id"],
     }),
   ]);
+  assert.equal((await cli(["datasets", "check", ds.id])).status, "ok");
   const { id: datasetId, ...datasetDefinition } = ds;
   assert.equal(
     (
