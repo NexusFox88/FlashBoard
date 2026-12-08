@@ -1,0 +1,85 @@
+import { parseEmbedParents } from "./frame-policy.js";
+export interface ServerConfig {
+  adminToken: string;
+  tokenSecret: string;
+  connectionKey: string;
+  dataDir: string;
+  publicAppUrl: string;
+  port: number;
+  staticDir?: string;
+  embedParentOrigins?: string[];
+}
+export function loadConfig(
+  overrides: Partial<ServerConfig> = {},
+): ServerConfig {
+  const config = {
+    adminToken: process.env.ADMIN_TOKEN ?? "",
+    tokenSecret: process.env.TOKEN_SECRET ?? "",
+    connectionKey: process.env.CONNECTION_KEY ?? "",
+    dataDir: process.env.DATA_DIR ?? "./data",
+    publicAppUrl: process.env.PUBLIC_APP_URL ?? "http://localhost:4173",
+    port: Number(process.env.PORT ?? 4170),
+    staticDir: process.env.STATIC_DIR || undefined,
+    embedParentOrigins: parseEmbedParents(
+      process.env.EMBED_PARENT_ORIGINS || undefined,
+    ),
+    ...overrides,
+  };
+  if (
+    typeof config.adminToken !== "string" ||
+    !/^[\x21-\x7e]{32,4096}$/.test(config.adminToken) ||
+    typeof config.tokenSecret !== "string" ||
+    config.tokenSecret.length < 32 ||
+    config.tokenSecret.length > 4096 ||
+    typeof config.connectionKey !== "string" ||
+    Buffer.from(config.connectionKey, "base64").length !== 32 ||
+    Buffer.from(config.connectionKey, "base64").toString("base64") !==
+      config.connectionKey
+  )
+    throw new Error(
+      "ADMIN_TOKEN must contain 32–4096 printable ASCII characters without spaces; TOKEN_SECRET must contain 32–4096 characters; CONNECTION_KEY must be canonical base64 encoding of 32 bytes",
+    );
+  if (!Number.isInteger(config.port) || config.port < 0 || config.port > 65535)
+    throw new Error("PORT must be an integer between 0 and 65535");
+  if (
+    overrides.port === undefined &&
+    process.env.PORT !== undefined &&
+    !/^\d+$/.test(process.env.PORT)
+  )
+    throw new Error("PORT must be an integer between 0 and 65535");
+  for (const [name, value] of [
+    ["DATA_DIR", config.dataDir],
+    ["STATIC_DIR", config.staticDir],
+  ] as const) {
+    if (name === "STATIC_DIR" && value === undefined) continue;
+    if (typeof value !== "string" || !value.length || value.includes("\0"))
+      throw new Error(
+        `${name} must be a nonempty filesystem path without NUL characters`,
+      );
+  }
+  try {
+    if (
+      typeof config.publicAppUrl !== "string" ||
+      /[\s\\]/.test(config.publicAppUrl)
+    )
+      throw new Error();
+    const app = new URL(config.publicAppUrl);
+    if (
+      !["http:", "https:"].includes(app.protocol) ||
+      app.username ||
+      app.password ||
+      app.search ||
+      app.hash ||
+      config.publicAppUrl.includes("?") ||
+      config.publicAppUrl.includes("#")
+    )
+      throw new Error();
+    config.publicAppUrl = app.href.replace(/\/$/, "");
+  } catch {
+    throw new Error(
+      "PUBLIC_APP_URL must be an HTTP(S) URL without credentials, query strings, fragments or whitespace; an optional proxy path prefix is allowed",
+    );
+  }
+  config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
+  return config;
+}

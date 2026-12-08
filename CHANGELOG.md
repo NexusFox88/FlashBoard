@@ -48,3 +48,4 @@ Added offline connection-key rotation into a new private directory, preserving t
 - Add deployment-wide EMBED_PARENT_ORIGINS browser framing policy for embedded pages, deny studio framing, and document distinct host/renderer origins with browser and container checks.
 - Add admin dashboard-wide embed revocation through API, SDK and CLI; persist revision changes without editing dashboard content and verify restart, isolation and fresh-session recovery.
 - Add portable not_in filters with explicit NULL/complement semantics across all five built-in adapters, signed row policies and aggregate filters; extend real-engine and installed CLI coverage.
+- Extract deployment configuration validation from HTTP routing; reject malformed connection-key encodings, unsafe public frontend URLs and unusable header/port/path settings before opening metadata, while retaining proxy URL prefixes.

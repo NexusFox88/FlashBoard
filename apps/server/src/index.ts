@@ -1,4 +1,5 @@
-import { parseEmbedParents } from "./frame-policy.js";
+import { loadConfig, type ServerConfig } from "./config.js";
+export { loadConfig, type ServerConfig } from "./config.js";
 import { failureDetails } from "./data/failure.js";
 import {
   encryptCredential as encrypt,
@@ -33,48 +34,6 @@ import {
   type QueryResult,
 } from "@flashboard/schema";
 
-export interface ServerConfig {
-  adminToken: string;
-  tokenSecret: string;
-  connectionKey: string;
-  dataDir: string;
-  publicAppUrl: string;
-  port: number;
-  staticDir?: string;
-  embedParentOrigins?: string[];
-}
-export function loadConfig(
-  overrides: Partial<ServerConfig> = {},
-): ServerConfig {
-  const config = {
-    adminToken: process.env.ADMIN_TOKEN ?? "",
-    tokenSecret: process.env.TOKEN_SECRET ?? "",
-    connectionKey: process.env.CONNECTION_KEY ?? "",
-    dataDir: process.env.DATA_DIR ?? "./data",
-    publicAppUrl: process.env.PUBLIC_APP_URL ?? "http://localhost:4173",
-    port: Number(process.env.PORT ?? 4170),
-    staticDir: process.env.STATIC_DIR || undefined,
-    embedParentOrigins: parseEmbedParents(
-      process.env.EMBED_PARENT_ORIGINS || undefined,
-    ),
-    ...overrides,
-  };
-  if (
-    config.adminToken.length < 32 ||
-    config.tokenSecret.length < 32 ||
-    Buffer.from(config.connectionKey, "base64").length !== 32
-  )
-    throw new Error(
-      "ADMIN_TOKEN and TOKEN_SECRET must each have at least 32 characters; CONNECTION_KEY must be base64 encoding 32 bytes",
-    );
-  if (!Number.isInteger(config.port) || config.port < 0 || config.port > 65535)
-    throw new Error("PORT must be an integer between 0 and 65535");
-  const app = new URL(config.publicAppUrl);
-  if (!["http:", "https:"].includes(app.protocol))
-    throw new Error("PUBLIC_APP_URL must be HTTP(S)");
-  config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
-  return config;
-}
 const connectionUpdateInput = connectionInput
   .partial()
   .refine(
