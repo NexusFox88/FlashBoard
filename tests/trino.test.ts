@@ -72,7 +72,7 @@ test(
           uri!,
           "INSERT INTO default.events VALUES ('US', 1, NULL, 'forbidden')",
         ),
-        /execution limits/,
+        /Database operation failed/,
       );
       const dataset = await client.createDataset({
         name: "Events",

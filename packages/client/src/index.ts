@@ -1,3 +1,4 @@
+import { databaseFailureSchema } from "@flashboard/schema";
 import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
@@ -30,6 +31,11 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+  }
+  get databaseFailure() {
+    if (this.code !== "DATABASE_ERROR") return undefined;
+    const result = databaseFailureSchema.safeParse(this.details);
+    return result.success ? result.data : undefined;
   }
   toJSON() {
     return {

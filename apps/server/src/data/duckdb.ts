@@ -1,3 +1,4 @@
+import { DataSourceFailure } from "./failure.js";
 import type { DuckDBConnection, DuckDBValue } from "@duckdb/node-api";
 import type {
   Catalog,
@@ -59,11 +60,18 @@ export class DuckDBExecutor implements DataExecutor {
     });
     let connection: DuckDBConnection | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let interrupted = false;
     try {
       connection = await instance.connect();
-      timer = setTimeout(() => connection?.interrupt(), 5000);
+      timer = setTimeout(() => {
+        interrupted = true;
+        connection?.interrupt();
+      }, 5000);
       await connection.run("SET TimeZone = 'UTC'");
       return await operation(connection);
+    } catch (error) {
+      if (interrupted) throw new DataSourceFailure("timeout");
+      throw error;
     } finally {
       clearTimeout(timer);
       connection?.closeSync();

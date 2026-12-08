@@ -1,3 +1,4 @@
+import { classifyFailure } from "./failure.js";
 import {
   connectorCapabilitiesSchema,
   type ConnectorCapabilities,
@@ -171,11 +172,23 @@ export class RoutingExecutor implements DataExecutor {
     this.check(query, filters, route.descriptor.capabilities);
     route.executor.validateQuery(query, dataset, filters);
   }
+  private async run<T>(
+    credential: string,
+    operation: (executor: DataExecutor) => Promise<T>,
+  ): Promise<T> {
+    const route = this.resolve(credential);
+    try {
+      return await operation(route.executor);
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw classifyFailure(route.descriptor.id, error);
+    }
+  }
   test(credential: string) {
-    return this.resolve(credential).executor.test(credential);
+    return this.run(credential, (executor) => executor.test(credential));
   }
   catalog(credential: string) {
-    return this.resolve(credential).executor.catalog(credential);
+    return this.run(credential, (executor) => executor.catalog(credential));
   }
   execute(
     credential: string,
@@ -185,6 +198,8 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const route = this.resolve(credential);
     this.check(query, filters, route.descriptor.capabilities);
-    return route.executor.execute(credential, query, dataset, filters);
+    return this.run(credential, (executor) =>
+      executor.execute(credential, query, dataset, filters),
+    );
   }
 }

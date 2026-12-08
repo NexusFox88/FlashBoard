@@ -1,3 +1,4 @@
+import { DataSourceFailure } from "./failure.js";
 import mysql, {
   type Connection,
   type RowDataPacket,
@@ -91,7 +92,7 @@ export class MySQLExecutor implements DataExecutor {
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             connection.destroy();
-            reject(new Error("Database operation timed out"));
+            reject(new DataSourceFailure("timeout"));
           }, 6000);
         }),
       ]);

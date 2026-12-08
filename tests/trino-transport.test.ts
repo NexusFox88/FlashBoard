@@ -57,7 +57,8 @@ test("Trino blocks external continuation, bounds results and cancels redacted fa
         },
       }),
       (e: unknown) =>
-        /execution limits/.test(String(e)) && !String(e).includes("secret"),
+        /Database operation failed/.test(String(e)) &&
+        !String(e).includes("secret"),
     );
     assert.deepEqual(methods, ["POST", "GET", "DELETE"]);
   }
@@ -66,7 +67,7 @@ test("Trino blocks external continuation, bounds results and cancels redacted fa
       maxBytes: 16,
       fetch: async () => new Response("x".repeat(17)),
     }),
-    /execution limits/,
+    /Database operation failed/,
   );
 });
 
@@ -93,13 +94,13 @@ test("Trino actual HTTP deadline cancels a pending query; redirects are denied",
   try {
     await assert.rejects(
       runTrinoStatement(address, "SELECT 1", { timeoutMs: 200 }),
-      /execution limits/,
+      /Database operation failed/,
     );
     assert.equal(cancelled, true);
     mode = "redirect";
     await assert.rejects(
       runTrinoStatement(address, "SELECT 1"),
-      /execution limits/,
+      /Database operation failed/,
     );
   } finally {
     server.closeAllConnections();
@@ -121,4 +122,45 @@ test("Trino URI validation refuses plaintext passwords and arbitrary options", (
       (e) => !String(e).includes("secret"),
     );
   executor.validateConnection("trinos://reader:password@host/catalog");
+});
+
+test("Trino exposes only allowlisted error reasons, never server error text", async () => {
+  const { DataSourceFailure } = await import(
+    "../apps/server/src/data/failure.js"
+  );
+  for (const [status, body, reason] of [
+    [401, null, "authentication"],
+    [403, null, "permission"],
+    [
+      200,
+      {
+        error: {
+          errorName: "TABLE_NOT_FOUND",
+          message: "private table and credentials",
+        },
+      },
+      "source_changed",
+    ],
+    [
+      200,
+      { error: { errorName: "TYPE_MISMATCH", message: "private SQL" } },
+      "invalid_query",
+    ],
+    [
+      200,
+      { error: { errorName: "secret-token", message: "PERMISSION_DENIED" } },
+      "unknown",
+    ],
+  ] as const) {
+    await assert.rejects(
+      runTrinoStatement(uri, "SELECT 1", {
+        fetch: async () => Response.json(body, { status }),
+      }),
+      (e) =>
+        e instanceof DataSourceFailure &&
+        e.reason === reason &&
+        !JSON.stringify(e).includes("private") &&
+        !String(e).includes("secret"),
+    );
+  }
 });

@@ -1,3 +1,4 @@
+import { failureDetails } from "./data/failure.js";
 import {
   encryptCredential as encrypt,
   decryptCredential as decrypt,
@@ -175,6 +176,7 @@ export async function createServer(
         422,
         "DATABASE_ERROR",
         "Database operation failed. Check connection, permissions, field types and database availability.",
+        failureDetails(error),
       );
     } finally {
       activeDatabaseOperations--;

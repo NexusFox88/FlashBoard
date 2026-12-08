@@ -1,3 +1,4 @@
+import { DataSourceFailure, classifyFailure } from "./failure.js";
 import { parse } from "lossless-json";
 import { setTimeout as delay } from "node:timers/promises";
 import type {
@@ -122,7 +123,13 @@ export async function runTrinoStatement(
       }
       if (!response.ok || !response.body) {
         await response.body?.cancel();
-        throw new Error("Coordinator request failed");
+        throw new DataSourceFailure(
+          response.status === 401
+            ? "authentication"
+            : response.status === 403
+              ? "permission"
+              : "unknown",
+        );
       }
       const chunks: Uint8Array[] = [];
       const reader = response.body.getReader();
@@ -132,7 +139,7 @@ export async function runTrinoStatement(
           if (chunk.done) break;
           bytes += chunk.value.length;
           if (bytes > (options.maxBytes ?? 16 * 1024 * 1024))
-            throw new Error("Result byte limit exceeded");
+            throw new DataSourceFailure("resource_limit");
           chunks.push(chunk.value);
         }
       } finally {
@@ -153,7 +160,13 @@ export async function runTrinoStatement(
       const continuation =
         page.nextUri === undefined ? undefined : trusted(page.nextUri);
       if (continuation) next = continuation;
-      if (page.error) throw new Error("Query failed");
+      if (page.error) {
+        const name =
+          typeof page.error === "object" && "errorName" in page.error
+            ? page.error.errorName
+            : undefined;
+        throw classifyFailure("trino", { code: name });
+      }
       if (page.columns) {
         if (
           !Array.isArray(page.columns) ||
@@ -178,7 +191,7 @@ export async function runTrinoStatement(
         )
           throw new Error("Invalid rows");
         rows.push(...page.data);
-        if (rows.length > 10000) throw new Error("Result row limit exceeded");
+        if (rows.length > 10000) throw new DataSourceFailure("resource_limit");
       }
       if (!continuation) {
         next = undefined;
@@ -186,10 +199,10 @@ export async function runTrinoStatement(
       }
       url = continuation;
     }
-    throw new Error("Result page limit exceeded");
-  } catch {
-    // Do not expose coordinator errors, SQL, credentials or response bodies.
-    throw new Error("Trino query failed or exceeded its execution limits");
+    throw new DataSourceFailure("resource_limit");
+  } catch (error) {
+    if (signal.aborted) throw new DataSourceFailure("timeout");
+    throw classifyFailure("", error);
   } finally {
     if (next) {
       try {

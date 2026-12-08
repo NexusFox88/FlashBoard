@@ -305,6 +305,32 @@ try {
     }),
   ]);
   assert.equal((await cli(["datasets", "check", ds.id])).status, "ok");
+  const invalidQueryFile = await input("invalid-type-query", {
+    datasetId: ds.id,
+    metrics: [{ field: "country", op: "sum", as: "total" }],
+  });
+  const failure = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "query",
+      invalidQueryFile,
+    ],
+    env,
+    dir,
+    1,
+  );
+  const diagnostic = JSON.parse(failure.err).error;
+  assert.equal(diagnostic.code, "DATABASE_ERROR");
+  assert.deepEqual(diagnostic.details, {
+    reason: "invalid_query",
+    retryable: false,
+  });
+  assert.ok(
+    !failure.err.includes("sum(character") &&
+      !failure.err.includes(process.env.TEST_DATABASE_URL),
+  );
+
   const { id: datasetId, ...datasetDefinition } = ds;
   assert.equal(
     (
@@ -542,6 +568,7 @@ try {
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "CLI has no workspace source dependency",
+        "installed CLI returns safe actionable database diagnostics",
         "init refuses overwrite",
         "setup generates independent secrets and refuses overwrite",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
