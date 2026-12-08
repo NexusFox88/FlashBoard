@@ -40,7 +40,7 @@ const usage = {
     "schema <query|dashboard|connection|dataset|embed>",
     "dashboard validate <file|->",
     "dashboard create <file|->",
-    "dashboard update <id> <file|->",
+    "dashboard update <id> <file|-> [--if-revision <updatedAt>]",
     "dashboard get <id>",
     "dashboard list",
     "embed <dashboard-id> <file|->",
@@ -244,11 +244,33 @@ async function main() {
         return client.createDashboard(
           dashboardInputSchema.parse(await json(arg)),
         );
-      if (action === "update")
+      if (action === "update") {
+        const flag = process.argv[6];
+        if (flag !== undefined && flag !== "--if-revision")
+          throw new ApiError(
+            0,
+            "INVALID_ARGUMENT",
+            "Expected --if-revision followed by the dashboard updatedAt value",
+          );
+        if (process.argv[8] !== undefined)
+          throw new ApiError(
+            0,
+            "INVALID_ARGUMENT",
+            "Unexpected dashboard update arguments",
+          );
         return client.updateDashboard(
           required(arg, "dashboard ID"),
           dashboardInputSchema.parse(await json(extra)),
+          flag
+            ? {
+                expectedRevision: required(
+                  process.argv[7],
+                  "updatedAt revision",
+                ),
+              }
+            : {},
         );
+      }
       break;
     case "embed":
       return client.createEmbed(
