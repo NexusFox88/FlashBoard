@@ -6,6 +6,9 @@ export interface ServerConfig {
   dataDir: string;
   publicAppUrl: string;
   port: number;
+  maxHttpRequests: number;
+  maxHttpConnections: number;
+  bodyTimeoutMs: number;
   staticDir?: string;
   embedParentOrigins?: string[];
 }
@@ -13,6 +16,9 @@ export function loadConfig(
   overrides: Partial<ServerConfig> = {},
 ): ServerConfig {
   const config = {
+    maxHttpRequests: Number(process.env.MAX_HTTP_REQUESTS ?? 64),
+    maxHttpConnections: Number(process.env.MAX_HTTP_CONNECTIONS ?? 256),
+    bodyTimeoutMs: Number(process.env.BODY_TIMEOUT_MS ?? 5000),
     adminToken: process.env.ADMIN_TOKEN ?? "",
     tokenSecret: process.env.TOKEN_SECRET ?? "",
     connectionKey: process.env.CONNECTION_KEY ?? "",
@@ -47,6 +53,24 @@ export function loadConfig(
     !/^\d+$/.test(process.env.PORT)
   )
     throw new Error("PORT must be an integer between 0 and 65535");
+  for (const [name, key, min, max] of [
+    ["MAX_HTTP_REQUESTS", "maxHttpRequests", 1, 1000],
+    ["MAX_HTTP_CONNECTIONS", "maxHttpConnections", 1, 10000],
+    ["BODY_TIMEOUT_MS", "bodyTimeoutMs", 50, 15000],
+  ] as const) {
+    const value = config[key];
+    if (
+      !Number.isInteger(value) ||
+      value < min ||
+      value > max ||
+      (overrides[key] === undefined &&
+        process.env[name] !== undefined &&
+        !/^\d+$/.test(process.env[name]!))
+    )
+      throw new Error(
+        name + " must be an integer between " + min + " and " + max,
+      );
+  }
   for (const [name, value] of [
     ["DATA_DIR", config.dataDir],
     ["STATIC_DIR", config.staticDir],
