@@ -22,7 +22,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 111,
+    "tests": 114,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -30,7 +30,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 26 check groups including installed CLI workflows for PostgreSQL, SQL Server, ClickHouse, Trino, MariaDB and SQLite; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "96000df passed GitHub Actions run 48183201252: 111 tests, no failures/skips; twenty-nine independent distribution groups and ten container groups",
+    "remote_ci": "5aec335 passed GitHub Actions run 48185153035: 114 tests, no failures/skips; twenty-nine independent distribution groups and eleven container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -47,7 +47,7 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48183201252 at 96000df: non-root read-only image, frontend/embed routes, auth denial, nine adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
+    "container_runtime": "CI 48185153035 at 5aec335: non-root read-only image, frontend/embed routes, auth denial, nine adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover; offline authenticated metadata inspection/copy upgrade and preserved scoped-session startup",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
     "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
@@ -70,7 +70,8 @@
     "validation_diagnostics": "Shared API and offline CLI diagnostics provide code/path/escaped JSON Pointer/message; SDK validates the shape. Specific paths for missing metric fields, nested aggregate expression references, duplicate chart IDs and series fields. Tests repair the identified fields and revalidate, redact unknown-property names, cap 50 issues plus a truncation marker, escape pointers, reject malformed/legacy SDK details and preserve API no-execution/no-write/authorization boundaries. Clean-installed CLI and generated agent instructions verified.",
     "literal_text_search": "Nine real engines passed case-sensitive contains for literal punctuation, empty needles, NULL aggregate results, nested expressions, metric conditions, signed policy, interactive narrowing, preflight and CSV. Empty needles explicitly compile to IS NOT NULL after SQL Server native CHARINDEX differed. SQLite additionally verifies positive punctuation/Unicode matches. Custom capability/dialect refusal and non-string/NUL/control validation tested. Installed CLI returns scoped US revenue 3000 for U and no rows for percent.",
     "literal_text_search_browser": "Local Ego Lite, real PostgreSQL and separate-origin iframe: U matched US, data details and actual CSV contained 3000.00/1800.00; percent returned no matches in both charts; clear restored CN 2400.00/1500.00 and US 3000.00/1800.00 within alpha. Temporary task space and services closed. Existing control visuals reused.",
-    "http_capacity": "Per-process configurable HTTP handler/response slots (64), sockets (256) and body-read deadline (5000 ms). Real TCP/HTTP tests verify admission rejection/recovery, Retry-After, aborted caller retaining unfinished database capacity, slow-body 408, declared/chunked oversized-body 413, malformed/aborted input without metadata changes, and connection rejection before headers. Startup budgets reject out-of-range/malformed values; compiled distribution checks rejection before metadata creation. Existing shutdown/directory-lease and nine-engine tests passed. Not per-user rate limiting or distributed quotas."
+    "http_capacity": "Per-process configurable HTTP handler/response slots (64), sockets (256) and body-read deadline (5000 ms). Real TCP/HTTP tests verify admission rejection/recovery, Retry-After, aborted caller retaining unfinished database capacity, slow-body 408, declared/chunked oversized-body 413, malformed/aborted input without metadata changes, and connection rejection before headers. Startup budgets reject out-of-range/malformed values; compiled distribution checks rejection before metadata creation. Existing shutdown/directory-lease and nine-engine tests passed. Not per-user rate limiting or distributed quotas.",
+    "metadata_upgrade": "Explicit current version 1 and legacy unversioned normalization share the server/backup parser. Offline inspect reports source hash/version/counts without secrets, with optional key authentication; upgrade requires key authentication and creates only a new private fsynced directory under exclusive leases. Unknown/malformed formats, wrong keys, active sources and existing destinations fail closed. Real PostgreSQL cutover and source rollback preserve encrypted credentials, IDs, revisions and pre-upgrade scoped session revenue 5400. Container image includes maintenance commands; actual offline inspection/copy, unchanged source hash, startup from copy and subsequent original-source key rotation passed. Future version transformations are not implemented speculatively."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
