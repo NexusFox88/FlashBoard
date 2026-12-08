@@ -332,6 +332,16 @@ try {
     ).databaseExecuted,
     false,
   );
+  const ratioQuery = {
+    ...query,
+    metrics: [...query.metrics, { op: "count", as: "rows" }],
+    ratios: [{ numerator: "revenue", denominator: "rows", as: "average" }],
+  };
+  assert.deepEqual(
+    (await cli(["query", "validate", await input("ratio-check", ratioQuery)]))
+      .outputFields,
+    ["revenue", "rows", "average"],
+  );
   const dashboard = await cli([
     "dashboard",
     "create",
@@ -340,6 +350,13 @@ try {
       filters: [{ field: "country", label: "Country", type: "text" }],
       charts: [
         { id: "total", title: "Revenue", type: "metric", query },
+        {
+          id: "ratio",
+          title: "Average revenue",
+          type: "metric",
+          y: "average",
+          query: ratioQuery,
+        },
         {
           id: "pages",
           title: "Rows",
@@ -398,6 +415,32 @@ try {
     FLASHBOARD_TOKEN: session.token,
     FLASHBOARD_ORIGIN: "http://localhost:4173",
   };
+  assert.equal(
+    Number(
+      (await cli(["chart", "query", dashboard.id, "ratio"], scoped)).rows[0]
+        .average,
+    ),
+    1350,
+  );
+  assert.equal(
+    Number(
+      (
+        await cli(
+          [
+            "chart",
+            "query",
+            dashboard.id,
+            "ratio",
+            await input("ratio-filters", [
+              { field: "country", op: "eq", value: "US" },
+            ]),
+          ],
+          scoped,
+        )
+      ).rows[0].average,
+    ),
+    1500,
+  );
   const paged = await cli(
     [
       "chart",
@@ -604,6 +647,7 @@ try {
         "actual PostgreSQL connect/catalog/dataset/dashboard",
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "installed CLI table pagination preserves tenant and interactive filters",
+        "installed CLI ratio preflight and scoped averages 1350/1500",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",
