@@ -14,7 +14,14 @@ const mime: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
 };
 /** Resolve only the build's public routes; never expose the working directory. */
-export async function frontend(directory: string) {
+export async function frontend(
+  directory: string,
+  embedParentOrigins?: string[],
+) {
+  const embedPolicy =
+    embedParentOrigins === undefined
+      ? undefined
+      : `frame-ancestors ${embedParentOrigins.length ? embedParentOrigins.join(" ") : "'none'"}`;
   const root = await realpath(directory);
   const entry = await realpath(resolve(root, "index.html"));
   if (!entry.startsWith(root + sep) || !(await stat(entry)).isFile())
@@ -68,7 +75,14 @@ export async function frontend(directory: string) {
       if (!target.startsWith(root + sep) || !(await stat(target)).isFile())
         return error(404);
       const data = await readFile(target);
+      const framePolicy =
+        decoded === "/"
+          ? "frame-ancestors 'none'"
+          : isPage
+            ? embedPolicy
+            : undefined;
       res.writeHead(200, {
+        ...(framePolicy ? { "Content-Security-Policy": framePolicy } : {}),
         "Content-Type": contentType,
         "Content-Length": data.length,
         "X-Content-Type-Options": "nosniff",
