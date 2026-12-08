@@ -22,7 +22,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 102,
+    "tests": 105,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -30,7 +30,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 26 check groups including installed CLI workflows for PostgreSQL, SQL Server, ClickHouse, Trino, MariaDB and SQLite; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "b0028f9 passed GitHub Actions run 48176246638: 102 tests, no failures/skips; twenty-seven independent distribution groups and ten container groups",
+    "remote_ci": "3aa1731 passed GitHub Actions run 48178285089: 105 tests, no failures/skips; twenty-eight independent distribution groups and ten container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -47,7 +47,7 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48176246638 at b0028f9: non-root read-only image, frontend/embed routes, auth denial, nine adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
+    "container_runtime": "CI 48178285089 at 3aa1731: non-root read-only image, frontend/embed routes, auth denial, nine adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
     "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
@@ -66,7 +66,8 @@
     "multi_series": "Up to eight named/color-configured output fields for grouped bar/line charts, explicit x and exclusive y/series. All nine real engines passed saved/preflight/scoped-query/filter/export checks. Schema and metadata reject invalid or missing outputs; renderer verifies gaps, null/blank/boolean handling, category positions, grouping, exact tooltips, finite extreme coordinates and keyboard activation. Installed CLI comparison returns scoped totals 5400/3000.",
     "multi_series_browser": "Local Ego Lite with real PostgreSQL and separate-origin iframe: CN keyboard selection returned 2400.00/1500.00 and an actual matching CSV download; native mouse selection of US returned 3000.00/1800.00 and updated monthly results. Desktop and 390px viewport verified, responsive axis text corrected. Synthetic screenshots committed; temporary browser space and services closed.",
     "boolean_expressions": "All nine engines: nested all/any source groups, metric-local expressions, aggregate/ratio output expressions, binding order with time groups, NULL/empty-set semantics, scoped CSV and interactive narrowing. Admin beta branch is effective while alpha embed beta contribution stays zero. Schema bounds four group levels, ten children and one hundred total expression leaves; nested dependencies and capability/operator gates verified. Installed CLI returns scoped 1800 and NULL after contradictory interactive filtering. Shared JSON schema definitions reduce query document from 62198 to 4979 serialized characters.",
-    "tidb": "TiDB 8.5.3 real SQL engine with unistore: catalog, six UTC grains, aggregate/conditional/ratio/expression/exclusion/pagination/multi-series contracts, signed tenant restrictions, injection and CSV. Exact BIGINT/DECIMAL, denied DELETE, expensive aggregation timeout/recovery, oversized single/multi-row result rejection and missing-source diagnostics passed. Installed CLI connect/dataset/dashboard/embed/filter passed. SELECT-only grants required; READ ONLY transaction syntax does not enforce them. Distributed TiKV/TiFlash and cloud deployments not certified."
+    "tidb": "TiDB 8.5.3 real SQL engine with unistore: catalog, six UTC grains, aggregate/conditional/ratio/expression/exclusion/pagination/multi-series contracts, signed tenant restrictions, injection and CSV. Exact BIGINT/DECIMAL, denied DELETE, expensive aggregation timeout/recovery, oversized single/multi-row result rejection and missing-source diagnostics passed. Installed CLI connect/dataset/dashboard/embed/filter passed. SELECT-only grants required; READ ONLY transaction syntax does not enforce them. Distributed TiKV/TiFlash and cloud deployments not certified.",
+    "validation_diagnostics": "Shared API and offline CLI diagnostics provide code/path/escaped JSON Pointer/message; SDK validates the shape. Specific paths for missing metric fields, nested aggregate expression references, duplicate chart IDs and series fields. Tests repair the identified fields and revalidate, redact unknown-property names, cap 50 issues plus a truncation marker, escape pointers, reject malformed/legacy SDK details and preserve API no-execution/no-write/authorization boundaries. Clean-installed CLI and generated agent instructions verified."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
