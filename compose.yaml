@@ -20,7 +20,7 @@ services:
       CONNECTION_KEY: ${CONNECTION_KEY:?Generate .env with node scripts/setup.mjs}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:4170}
       PORT: "4170"
-      DATA_DIR: /data
+      DATA_DIR: ${FLASHBOARD_DATA_DIR:-/data}
       STATIC_DIR: /app/apps/playground/dist
     volumes:
       - metadata:/data

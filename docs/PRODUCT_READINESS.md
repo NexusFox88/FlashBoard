@@ -21,14 +21,14 @@ The product's core is a reusable service boundary: Database catalog → explicit
 
 1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; the canonical GitHub Actions workflow has passed build, real PostgreSQL integration and packed-distribution tests. Keep requiring it for subsequent changes.
 2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs are currently available; no registry release has occurred.
-3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Public image publication, key rotation and multi-process persistence remain pending.
+3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Offline connection-key rotation is implemented as a copy migration with rollback evidence. Public image publication, online rotation and multi-process persistence remain pending.
 4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
 5. Convert browser filtering/session renewal checks into a repeatable CI suite.
 
 ## Before production multi-user deployments
 
 - User/service identities and scoped administration instead of one shared administrator token; explicit tenant/dataset authorization boundaries.
-- Robust metadata persistence with migrations, concurrent process semantics and key rotation (backup/restore tests are implemented); current local JSON store is single-process with exclusive directory ownership and documented crash recovery.
+- Robust metadata persistence with migrations, concurrent process semantics and online key rotation (backup/restore and offline copy rotation are implemented); current local JSON store is single-process with exclusive directory ownership and documented crash recovery.
 - Parent framing policy, token revocation/rotation, audit logging, request throttling, bounded request sizes and deployment/network controls for database connection targets.
 - The generated host renews sessions with bounded retries and preserves filters/expanded panels for same-document token changes; reusable SDK events, acknowledgements to host applications and operational metrics remain pending.
 - Integration testing for data types, null/decimal/date behavior, large datasets and query plans; pooling and connection-cost measurements.

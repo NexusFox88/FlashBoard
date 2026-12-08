@@ -1,14 +1,11 @@
+import {
+  encryptCredential as encrypt,
+  decryptCredential as decrypt,
+} from "./credential-crypto.js";
 import { openMetadataStore } from "./metadata-store.js";
 import { frontend } from "./frontend.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
-import {
-  randomUUID,
-  randomBytes,
-  createCipheriv,
-  createDecipheriv,
-  createHmac,
-  timingSafeEqual,
-} from "node:crypto";
+import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
@@ -92,24 +89,6 @@ function equal(a: string, b: string) {
   const x = Buffer.from(a),
     y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
-}
-function encrypt(value: string, key: Buffer) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(value, "utf8"),
-    cipher.final(),
-  ]);
-  return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64");
-}
-function decrypt(value: string, key: Buffer) {
-  const bytes = Buffer.from(value, "base64");
-  const cipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12));
-  cipher.setAuthTag(bytes.subarray(12, 28));
-  return Buffer.concat([
-    cipher.update(bytes.subarray(28)),
-    cipher.final(),
-  ]).toString("utf8");
 }
 
 async function body(req: IncomingMessage) {

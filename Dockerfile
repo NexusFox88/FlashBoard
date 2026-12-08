@@ -35,7 +35,7 @@ COPY --from=build /app/packages/react/dist ./packages/react/dist
 COPY --from=build /app/packages/cli/dist ./packages/cli/dist
 COPY --from=build /app/packages/cli/templates ./packages/cli/templates
 COPY LICENSE ./LICENSE
-COPY scripts/backup.mjs ./scripts/backup.mjs
+COPY scripts/backup.mjs scripts/rotate-connection-key.mjs ./scripts/
 RUN mkdir /data && chown node:node /data && chmod 700 /data
 USER node
 EXPOSE 4170
