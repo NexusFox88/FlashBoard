@@ -1,3 +1,4 @@
+import { assertNullOrdering } from "./assert-null-order.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -15,7 +16,7 @@ test("real DuckDB catalog, aggregates, time buckets and scoped embedding use def
   const instance = await DuckDBInstance.create(path);
   const writer = await instance.connect();
   await writer.run(
-    "CREATE TABLE events (country VARCHAR, amount DECIMAL(18,2), occurred_at TIMESTAMP, tenant VARCHAR); INSERT INTO events VALUES ('US',1200,'2026-01-01','alpha'),('CN',1800,'2026-02-01','alpha'),('US',99000,'2026-02-01','beta')",
+    "CREATE TABLE events (country VARCHAR, amount DECIMAL(18,2), occurred_at TIMESTAMP, tenant VARCHAR); INSERT INTO events VALUES ('US',1200,'2026-01-01','alpha'),('CN',1800,'2026-02-01','alpha'),('US',99000,'2026-02-01','beta'),('US',0,NULL,'alpha')",
   );
   writer.closeSync();
   instance.closeSync();
@@ -62,6 +63,7 @@ test("real DuckDB catalog, aggregates, time buckets and scoped embedding use def
       table: "events",
       columns: ["country", "amount", "occurred_at", "tenant"],
     });
+    await assertNullOrdering(client, dataset.id);
     const saved = await client.createDashboard({
       title: "Revenue",
       filters: [{ field: "country", type: "text", label: "Country" }],
@@ -77,8 +79,9 @@ test("real DuckDB catalog, aggregates, time buckets and scoped embedding use def
             timeDimensions: [
               { field: "occurred_at", grain: "month", as: "period" },
             ],
+            filters: [{ field: "occurred_at", op: "neq", value: null }],
             metrics: [{ field: "amount", op: "sum", as: "total" }],
-            orderBy: [{ field: "period", direction: "asc" }],
+            orderBy: [{ field: "period", direction: "asc", nulls: "last" }],
           },
         },
       ],

@@ -33,7 +33,8 @@
     "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed",
     "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence",
     "connector_capabilities": "typed discovery, immutable declarations, pre-execution restrictions and installed CLI connection inspection passed",
-    "authoring_preflight": "live schema discovery, metadata-aware validation, no database calls or writes, embed denial and installed CLI coverage"
+    "authoring_preflight": "live schema discovery, metadata-aware validation, no database calls or writes, embed denial and installed CLI coverage",
+    "null_ordering": "real PostgreSQL, DuckDB and MySQL: asc/desc, nulls first/last, aggregate/source alias collision, time buckets and limited results"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

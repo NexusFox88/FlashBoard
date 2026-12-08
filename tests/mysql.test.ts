@@ -1,3 +1,4 @@
+import { assertNullOrdering } from "./assert-null-order.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -62,6 +63,7 @@ test(
         table: "events",
         columns: ["country", "amount", "occurred_at", "tenant"],
       });
+      await assertNullOrdering(client, dataset.id);
       const saved = await client.createDashboard({
         title: "Revenue",
         filters: [{ field: "country", type: "text", label: "Country" }],
@@ -79,7 +81,7 @@ test(
               ],
               filters: [{ field: "occurred_at", op: "neq", value: null }],
               metrics: [{ field: "amount", op: "sum", as: "total" }],
-              orderBy: [{ field: "period", direction: "asc" }],
+              orderBy: [{ field: "period", direction: "asc", nulls: "last" }],
             },
           },
         ],
@@ -131,7 +133,7 @@ test(
             { field: "tenant", op: "eq", value: "alpha" },
             { field: "occurred_at", op: "neq", value: null },
           ],
-          orderBy: [{ field: "period", direction: "asc" }],
+          orderBy: [{ field: "period", direction: "asc", nulls: "last" }],
         });
         assert.equal(grouped.rows[0].period, expected);
         assert.equal(
