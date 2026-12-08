@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   dashboardInputSchema,
   queryOutputFields,
+  expressionFilters,
   type Dashboard,
 } from "@flashboard/schema";
 const id = z.string().min(1).max(128);
@@ -83,8 +84,10 @@ export function parseMetadata(value: unknown): State {
           ...(chart.query.metrics ?? []).flatMap((m) => [
             ...(m.field ? [m.field] : []),
             ...(m.filters ?? []).map((f) => f.field),
+            ...expressionFilters(m.where).map((f) => f.field),
           ]),
           ...(chart.query.filters ?? []).map((f) => f.field),
+          ...expressionFilters(chart.query.where).map((f) => f.field),
           ...(dash.filters ?? []).map((f) => f.field),
         ];
         if (fields.some((f) => !ds.columns.includes(f))) throw new Error();

@@ -10,6 +10,7 @@ import {
   type Query,
   type Dataset,
   type Filter,
+  type FilterExpression,
 } from "@flashboard/schema";
 import { fail } from "../errors.js";
 /** Compile only structured, validated queries; every identifier is checked and quoted. */
@@ -81,6 +82,20 @@ export function compileQuery(
       }
       return `${name} ${{ eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" }[f.op]} ${bind(f.value)}`;
     });
+  const compileExpression = (
+    expression: FilterExpression,
+    resolve: (field: string) => string,
+  ): string => {
+    if ("field" in expression) return compileFilters([expression], resolve)[0];
+    const items = "all" in expression ? expression.all : expression.any;
+    return (
+      "(" +
+      items
+        .map((item) => compileExpression(item, resolve))
+        .join("all" in expression ? " AND " : " OR ") +
+      ")"
+    );
+  };
   const groups = [
     ...dims.map(column),
     ...times.map((t) => syntax.timeBucket(column(t.field), t.grain, bind)),
@@ -101,6 +116,7 @@ export function compileQuery(
         : dataset.columns.map(column)),
     ...metrics.map((m) => {
       const conditions = compileFilters(m.filters ?? [], column);
+      if (m.where) conditions.push(compileExpression(m.where, column));
       const value = m.field ? column(m.field) : conditions.length ? "1" : "*";
       const argument = conditions.length
         ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
@@ -110,7 +126,10 @@ export function compileQuery(
     }),
   ];
   const where = compileFilters(filters, column);
+  if (query.where) where.push(compileExpression(query.where, column));
   const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
+  if (query.aggregateWhere)
+    aggregateWhere.push(compileExpression(query.aggregateWhere, quote));
   const order = (query.orderBy ?? []).map((o) => {
     if (!output.includes(o.field))
       fail(

@@ -3,6 +3,7 @@ import { SQLiteExecutor } from "./sqlite.js";
 import { classifyFailure } from "./failure.js";
 import {
   connectorCapabilitiesSchema,
+  expressionFilters,
   type ConnectorCapabilities,
   type ConnectorDescriptor,
   type Dataset,
@@ -31,6 +32,7 @@ const standardCapabilities: ConnectorCapabilities = {
   filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"],
   maxRows: 1000,
   conditionalAggregates: true,
+  filterExpressions: true,
   ratioMetrics: true,
   pagination: true,
   nullOrdering: true,
@@ -140,6 +142,9 @@ export class RoutingExecutor implements DataExecutor {
       .filter((grain) => !capabilities.timeGrains.includes(grain));
     const unsupportedFilters = [
       ...(query.filters ?? []),
+      ...expressionFilters(query.where),
+      ...expressionFilters(query.aggregateWhere),
+      ...(query.metrics ?? []).flatMap((m) => expressionFilters(m.where)),
       ...(query.aggregateFilters ?? []),
       ...(query.metrics ?? []).flatMap((m) => m.filters ?? []),
       ...filters,
@@ -147,8 +152,14 @@ export class RoutingExecutor implements DataExecutor {
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
     const unsupportedConditionalAggregates =
-      !!query.metrics?.some((m) => m.filters?.length) &&
+      !!query.metrics?.some((m) => m.filters?.length || m.where) &&
       !capabilities.conditionalAggregates;
+    const unsupportedFilterExpressions =
+      !!(
+        query.where ||
+        query.aggregateWhere ||
+        query.metrics?.some((m) => m.where)
+      ) && !capabilities.filterExpressions;
     const unsupportedRatioMetrics =
       !!query.ratios?.length && !capabilities.ratioMetrics;
     const unsupportedPagination =
@@ -157,8 +168,10 @@ export class RoutingExecutor implements DataExecutor {
       !!query.orderBy?.some((order) => order.nulls) &&
       !capabilities.nullOrdering;
     const unsupportedAggregateFiltering =
-      !!query.aggregateFilters?.length && !capabilities.aggregateFiltering;
+      !!(query.aggregateFilters?.length || query.aggregateWhere) &&
+      !capabilities.aggregateFiltering;
     if (
+      unsupportedFilterExpressions ||
       unsupportedConditionalAggregates ||
       unsupportedRatioMetrics ||
       unsupportedPagination ||
@@ -175,6 +188,7 @@ export class RoutingExecutor implements DataExecutor {
         "Query exceeds the connector's declared capabilities; inspect its descriptor",
         {
           unsupportedConditionalAggregates,
+          unsupportedFilterExpressions,
           unsupportedRatioMetrics,
           unsupportedPagination,
           unsupportedAggregateFiltering,
