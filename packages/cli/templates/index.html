@@ -82,42 +82,54 @@
       <p id="status" role="status" aria-live="polite">正在创建嵌入会话…</p>
       <iframe
         id="dashboard"
-        title="Alpha 收入交互看板"
+        title="Embedded analytics dashboard"
         referrerpolicy="no-referrer"
       ></iframe>
     </main>
     <script type="module">
+      import { createSessionController } from "/session.mjs";
       const button = document.querySelector("#refresh");
       const status = document.querySelector("#status");
       let frame = document.querySelector("#dashboard");
-      async function refresh() {
-        button.disabled = true;
-        status.className = "";
-        status.textContent = "正在创建嵌入会话…";
-        try {
+      const controller = createSessionController({
+        async issue() {
           const response = await fetch("/api/session", {
             method: "POST",
             cache: "no-store",
+            signal: AbortSignal.timeout(10000),
           });
-          const session = await response.json();
-          if (!response.ok)
-            throw new Error(session.error?.message || "无法创建会话");
-          // A fragment-only URL change does not reload the embed application.
-          // Replace the browsing context so it captures the newly minted token.
+          if (!response.ok) throw new Error("Session request failed");
+          return response.json();
+        },
+        onSession(session) {
+          // Remount: changing only the hash would keep the old token in memory.
           const nextFrame = frame.cloneNode(false);
           nextFrame.src = session.url;
           frame.replaceWith(nextFrame);
           frame = nextFrame;
-          status.textContent = `会话已签发 · 到期时间 ${new Date(session.expiresAt).toLocaleString()} · 到期或重新加载 iframe 时请刷新会话`;
-        } catch (error) {
-          status.className = "error";
-          status.textContent = error.message;
-        } finally {
-          button.disabled = false;
-        }
-      }
-      button.addEventListener("click", refresh);
-      refresh();
+        },
+        onStatus(event) {
+          button.disabled = event.state === "renewing";
+          status.className = event.state === "error" ? "error" : "";
+          status.textContent =
+            event.state === "renewing"
+              ? "正在更新嵌入会话…"
+              : event.state === "ready"
+                ? `会话已连接 · 到期时间 ${new Date(event.expiresAt).toLocaleString()} · 将自动续签（重新加载看板）`
+                : event.retryIn !== null
+                  ? `暂时无法续签 · ${event.retryIn / 1000} 秒后重试`
+                  : "无法续签。请检查服务连接，然后点击刷新会话重试。";
+        },
+      });
+      button.addEventListener("click", () => controller.retry());
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) void controller.resume();
+      });
+      window.addEventListener("pagehide", () => controller.stop());
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) window.location.reload();
+      });
+      void controller.refresh();
     </script>
   </body>
 </html>

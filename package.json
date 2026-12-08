@@ -11,7 +11,7 @@
     "dev": "vite --config apps/playground/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "build": "npm run build:packages && tsc --noEmit && vite build --config apps/playground/vite.config.ts",
-    "test": "tsx --test tests/*.test.ts packages/client/src/*.test.ts",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs packages/client/src/*.test.ts",
     "cli": "tsx packages/cli/src/index.ts",
     "example": "tsx examples/create-sales-dashboard.ts",
     "build:packages": "node scripts/build-packages.mjs",

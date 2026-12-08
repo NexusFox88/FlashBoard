@@ -11,4 +11,4 @@
 - Single Node service for the built frontend and API.
 - Unit, real PostgreSQL integration and installed-distribution checks.
 
-Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration, no automatic embed renewal and no verified container distribution. See docs/PRODUCT_READINESS.md.
+Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration, no seamless state-preserving embed renewal and no verified container distribution. See docs/PRODUCT_READINESS.md.
