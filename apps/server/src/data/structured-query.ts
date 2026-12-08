@@ -8,15 +8,15 @@ import {
   filterSchema,
   queryOutputFields,
   type Query,
-  type Dataset,
   type Filter,
   type FilterExpression,
 } from "@flashboard/schema";
 import { fail } from "../errors.js";
+import { compileRelations, type RelationalDataset } from "./relations.js";
 /** Compile only structured, validated queries; every identifier is checked and quoted. */
 export function compileQuery(
   query: Query,
-  dataset: Dataset,
+  dataset: RelationalDataset,
   extraFilters: Filter[] = [],
   dialect: BuiltinSqlDialect | SqlDialect = "postgres",
 ) {
@@ -28,14 +28,8 @@ export function compileQuery(
       : dialect;
   if (!syntax) throw new Error("Unknown SQL dialect");
   const quote = syntax.quoteIdentifier;
-  const allowed = new Set(dataset.columns);
-  const column = (name: string) => {
-    if (!allowed.has(name))
-      fail(400, "INVALID_COLUMN", `Column is not registered: ${name}`);
-    return syntax.sourceAlias
-      ? `${quote(syntax.sourceAlias)}.${quote(name)}`
-      : quote(name);
-  };
+  const relation = compileRelations(dataset, syntax);
+  const column = relation.column;
   query = querySchema.parse(query);
   const dims = query.dimensions ?? [],
     times = query.timeDimensions ?? [],
@@ -118,7 +112,7 @@ export function compileQuery(
   if (new Set(output).size !== output.length)
     fail(400, "INVALID_QUERY", "Output columns must be unique");
   const dimensionSelections = [
-    ...dims.map(column),
+    ...dims.map(relation.select),
     ...times.map((t, i) => `${groups[dims.length + i]} AS ${quote(t.as)}`),
   ];
   const selected = [
@@ -126,7 +120,7 @@ export function compileQuery(
       ? dimensionSelections
       : metrics.length
         ? []
-        : dataset.columns.map(column)),
+        : dataset.columns.map(relation.select)),
     ...metrics.map((m) => {
       const conditions = compileFilters(m.filters ?? [], column);
       if (m.where) conditions.push(compileExpression(m.where, column));
@@ -153,7 +147,7 @@ export function compileQuery(
     return syntax.order(quote(o.field), o.direction, o.nulls);
   });
   const limit = query.limit ?? 1000;
-  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${syntax.sourceAlias ? " AS " + quote(syntax.sourceAlias) : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (syntax.groupBy === "ordinal" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
+  const select = `SELECT ${selected.join(", ")} FROM ${relation.from}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (syntax.groupBy === "ordinal" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
   const float = (alias: string) => syntax.float(quote(alias));
   // Derive ratios after aggregation, then filter/order/page the resulting outputs.
   // Scale is a bounded finite number validated by querySchema, never user SQL.
@@ -166,6 +160,7 @@ export function compileQuery(
     : select;
   // Some dialects require sorting projected aliases in a separate query scope.
   const statement =
+    relation.joined ||
     syntax.projection === "always" ||
     aggregateWhere.length ||
     (syntax.projection === "when-null-sorted" &&
