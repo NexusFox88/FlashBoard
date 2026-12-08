@@ -17,7 +17,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 48,
+    "tests": 49,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 9.5, ClickHouse 26.9.50.8 and temporary file-backed DuckDB with synthetic records",
@@ -32,7 +32,7 @@
     "csv_export": "formatter and scoped client tests passed; installed CLI exported actual PostgreSQL result with private permissions and overwrite refusal",
     "browser_csv": "captured and parsed actual iframe details CSV: 2 alpha/US rows, total 3000; metric CSV 3000",
     "backup_restore": "passed: encrypted connection restoration, checksum rejection, overwrite refusal and metadata migration",
-    "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed",
+    "session_renewal": "component race/error/state tests plus local browser: same iframe across 10-second renewal, US filter/details preserved, invalid-token recovery and signed policy change 3000→99000→3000",
     "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence",
     "connector_capabilities": "typed discovery, immutable declarations, pre-execution restrictions and installed CLI connection inspection passed",
     "authoring_preflight": "live schema discovery, metadata-aware validation, no database calls or writes, embed denial and installed CLI coverage",

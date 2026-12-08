@@ -404,7 +404,6 @@ try {
   assert.equal(controller.status, 200);
   assert.match(await controller.text(), /createSessionController/);
   assert.ok(!html.includes(admin));
-  assert.match(html, /replaceWith/);
   const response = await fetch(origin + "/api/session", {
     method: "POST",
     headers: { Origin: origin },

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@flashboard/client";
 import { DashboardView, EmbeddedDashboard } from "@flashboard/react";
@@ -801,35 +801,33 @@ function Studio() {
   );
 }
 const embedMatch = window.location.pathname.match(/^\/embed\/([^/]+)$/);
-let embedToken = "";
-if (embedMatch) {
-  embedToken =
+function consumeEmbedToken() {
+  const token =
     new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
   window.history.replaceState(
-    null,
+    window.history.state,
     "",
     window.location.pathname + window.location.search,
+  );
+  return token;
+}
+const initialEmbedToken = embedMatch ? consumeEmbedToken() : "";
+function EmbedPage({ dashboardId }: { dashboardId: string }) {
+  const [token, setToken] = useState(initialEmbedToken);
+  useEffect(() => {
+    const refresh = () => setToken(consumeEmbedToken());
+    window.addEventListener("hashchange", refresh);
+    return () => window.removeEventListener("hashchange", refresh);
+  }, []);
+  return (
+    <main className="embed-page">
+      <EmbeddedDashboard dashboardId={dashboardId} baseUrl="" token={token} />
+    </main>
   );
 }
 createRoot(document.getElementById("root")!).render(
   embedMatch ? (
-    <main className="embed-page">
-      {embedToken ? (
-        <EmbeddedDashboard
-          dashboardId={decodeURIComponent(embedMatch[1])}
-          baseUrl=""
-          token={embedToken}
-        />
-      ) : (
-        <div className="fb-error" role="alert">
-          <h2>Embed token required</h2>
-          <p>
-            Open a fresh embed link from the dashboard owner. Tokens are cleared
-            from the address bar after opening.
-          </p>
-        </div>
-      )}
-    </main>
+    <EmbedPage dashboardId={decodeURIComponent(embedMatch[1])} />
   ) : (
     <Studio />
   ),

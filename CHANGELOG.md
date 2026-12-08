@@ -11,7 +11,7 @@
 - Single Node service for the built frontend and API.
 - Unit, real PostgreSQL integration and installed-distribution checks.
 
-Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration, no seamless state-preserving embed renewal and no verified container distribution. See docs/PRODUCT_READINESS.md.
+Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration and no published registry artifacts. See docs/PRODUCT_READINESS.md.
 
 Connection maintenance: admin API, typed client and CLI now support renaming and validated credential replacement. Replacement preserves dataset/dashboard identifiers and revokes affected embed sessions; incompatible catalog changes are rejected atomically.
 
@@ -38,3 +38,5 @@ Extracted metadata persistence from HTTP routing. Atomic replacement now advance
 Added ClickHouse through its official Apache-2.0 Node driver, typed parameters, catalog discovery, explicit UTC and aggregate semantics, precision-preserving JSON, resource limits and TLS/plaintext URI selection. Real ClickHouse tests cover the agent API to scoped chart/export path; CI provisions its own disposable service. Updated entry-point documentation to describe the multi-database product scope.
 
 Added a multi-stage Node container and single-service Compose deployment with non-root/read-only runtime, persistent metadata volume and independent runtime secrets. Linux CI builds the actual image and exercises static serving, scoped PostgreSQL queries, native DuckDB and graceful persistent restart. No prebuilt image publication is claimed.
+
+Same-document iframe session renewal now preserves filter values and expanded panels; the React component supports token-prop refresh too. New credentials are verified before use, prior content is hidden during validation/failure, chart results are tied to their request identity and late old results are discarded. Updated generated hosts keep the iframe stable. Component regression tests cover preservation, invalid-token recovery, dashboard switching and in-flight query races.
