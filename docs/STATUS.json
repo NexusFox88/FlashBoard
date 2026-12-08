@@ -11,8 +11,9 @@
     "postgres_integration": "implemented_and_verified",
     "browser_verification": "implemented_and_verified",
     "duckdb_integration": "implemented_and_verified",
-    "mysql_integration": "implemented_and_locally_verified",
-    "clickhouse_integration": "implemented_and_locally_verified"
+    "mysql_integration": "implemented_and_verified",
+    "clickhouse_integration": "implemented_and_verified",
+    "container_deployment": "implemented_and_verified_in_linux_amd64_ci"
   },
   "validation": {
     "build": "passed",
@@ -24,7 +25,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 14 check groups with PostgreSQL and ClickHouse, no fixture config dependencies",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "Initial preview d403546 passed GitHub Actions run 48106417621; subsequent changes require their own run",
+    "remote_ci": "c8e915a passed GitHub Actions run 48130957341, including four-engine tests, independent package installation and actual container build/runtime; later commits need their own run",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -40,10 +41,11 @@
     "conditional_updates": "concurrent writers, stale revisions, conflict persistence/session preservation, source-change invalidation and installed CLI conflict handling verified",
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
-    "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial"
+    "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
+    "container_runtime": "CI 48130957341 at c8e915a: non-root read-only image, frontend/embed routes, auth denial, all four adapters, real PostgreSQL scoped queries, native Linux DuckDB, graceful persistent restart"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
   "architecture": "API and renderer separated from registered database adapters; PostgreSQL, DuckDB, MySQL and ClickHouse implemented",
-  "deployment": "single Node API + built frontend; container not verified"
+  "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished"
 }
