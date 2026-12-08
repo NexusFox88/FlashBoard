@@ -134,7 +134,7 @@ try {
   const adminClient = createClient({ baseUrl, token: admin });
   assert.deepEqual(
     (await adminClient.listConnectors()).map((c) => c.id).sort(),
-    ["clickhouse", "duckdb", "mysql", "postgres", "trino"],
+    ["clickhouse", "duckdb", "mysql", "postgres", "sqlite", "trino"],
   );
   const connection = await adminClient.createConnection({
     name: "Container PostgreSQL",
@@ -232,6 +232,41 @@ try {
   );
   await adminClient.deleteDataset(duckDataset.id);
   await adminClient.deleteConnection(duck.id);
+  await docker(
+    "exec",
+    name,
+    "node",
+    "--input-type=module",
+    "-e",
+    `
+    import Database from 'better-sqlite3';
+    const db=new Database('/tmp/fixture.sqlite'); db.exec('CREATE TABLE events (amount INTEGER); INSERT INTO events VALUES (7),(11)');db.close();
+  `,
+  );
+  const sqlite = await adminClient.createConnection({
+    name: "Native Linux SQLite",
+    connectionString: "sqlite:///tmp/fixture.sqlite",
+  });
+  const sqliteDataset = await adminClient.createDataset({
+    name: "Native",
+    connectionId: sqlite.id,
+    schema: "main",
+    table: "events",
+    columns: ["amount"],
+  });
+  assert.equal(
+    Number(
+      (
+        await adminClient.query({
+          datasetId: sqliteDataset.id,
+          metrics: [{ field: "amount", op: "sum", as: "total" }],
+        })
+      ).rows[0].total,
+    ),
+    18,
+  );
+  await adminClient.deleteDataset(sqliteDataset.id);
+  await adminClient.deleteConnection(sqlite.id);
   await docker("stop", "--time", "20", name);
   assert.equal(
     await docker("inspect", "--format", "{{.State.ExitCode}}", name),
@@ -307,9 +342,10 @@ try {
         "no source/config/dev dependencies in runtime",
         "built frontend and embed routes with parent framing policy",
         "unauthorized API denied",
-        "all five adapters discovered",
+        "all six adapters discovered",
         "real PostgreSQL scoped queries 5400/3000",
         "native Linux DuckDB query",
+        "native Linux SQLite isolated-process query",
         "graceful shutdown and persisted restart with existing session",
         "offline key rotation and original scoped session after directory/key cutover",
       ],

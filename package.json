@@ -26,6 +26,7 @@
     "rotate:key": "node scripts/rotate-connection-key.mjs"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "@types/react": "^19.0.0",
@@ -39,6 +40,7 @@
   "dependencies": {
     "@clickhouse/client": "1.25.0",
     "@duckdb/node-api": "2.0.1-r.1",
+    "better-sqlite3": "13.2.0",
     "lossless-json": "4.3.4",
     "mysql2": "3.26.1",
     "pg": "^8.13.0",

@@ -157,21 +157,33 @@ try {
     await writeFile(file, JSON.stringify(data));
     return file;
   };
-  if (process.env.TEST_CLICKHOUSE_URL) {
-    const ch = await cli(["connect", "ClickHouse installed CLI"], {
-      FLASHBOARD_CONNECTION_STRING: process.env.TEST_CLICKHOUSE_URL,
+  const { default: Database } = await import("better-sqlite3");
+  const sqlitePath = join(dir, "distribution.sqlite");
+  const sqliteWriter = new Database(sqlitePath);
+  sqliteWriter.exec(
+    "CREATE TABLE events (country TEXT, amount INTEGER, tenant TEXT); INSERT INTO events VALUES ('US',1200,'alpha'),('CN',1800,'alpha'),('US',50,'alpha'),('US',99000,'beta')",
+  );
+  sqliteWriter.close();
+  for (const [engine, uri, schema] of [
+    ["clickhouse", process.env.TEST_CLICKHOUSE_URL, "flashboard_fixture"],
+    ["trino", process.env.TEST_TRINO_URL, "default"],
+    ["sqlite", "sqlite://" + sqlitePath, "main"],
+  ]) {
+    if (!uri) continue;
+    const ch = await cli(["connect", `${engine} installed CLI`], {
+      FLASHBOARD_CONNECTION_STRING: uri,
     });
     assert.equal(
       (await cli(["connections", "connector", ch.connection.id])).id,
-      "clickhouse",
+      engine,
     );
     const dataset = await cli([
       "datasets",
       "create",
-      await input("clickhouse-dataset", {
+      await input(`${engine}-dataset`, {
         name: "Events",
         connectionId: ch.connection.id,
-        schema: "flashboard_fixture",
+        schema,
         table: "events",
         columns: ["country", "amount", "tenant"],
       }),
@@ -179,8 +191,8 @@ try {
     const saved = await cli([
       "dashboard",
       "create",
-      await input("clickhouse-dashboard", {
-        title: "ClickHouse",
+      await input(`${engine}-dashboard`, {
+        title: engine,
         filters: [{ field: "country", label: "Country", type: "text" }],
         charts: [
           {
@@ -199,7 +211,7 @@ try {
     const session = await cli([
       "embed",
       saved.id,
-      await input("clickhouse-policy", {
+      await input(`${engine}-policy`, {
         allowedOrigins: ["http://localhost:4173"],
         rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
       }),
@@ -224,88 +236,7 @@ try {
               "query",
               saved.id,
               "total",
-              await input("clickhouse-filter", [
-                { field: "country", op: "eq", value: "US" },
-              ]),
-            ],
-            scoped,
-          )
-        ).rows[0].total,
-      ),
-      1250,
-    );
-    await cli(["dashboard", "delete", saved.id]);
-    await cli(["datasets", "delete", dataset.id]);
-    await cli(["connections", "delete", ch.connection.id]);
-  }
-  if (process.env.TEST_TRINO_URL) {
-    const ch = await cli(["connect", "Trino installed CLI"], {
-      FLASHBOARD_CONNECTION_STRING: process.env.TEST_TRINO_URL,
-    });
-    assert.equal(
-      (await cli(["connections", "connector", ch.connection.id])).id,
-      "trino",
-    );
-    const dataset = await cli([
-      "datasets",
-      "create",
-      await input("trino-dataset", {
-        name: "Events",
-        connectionId: ch.connection.id,
-        schema: "default",
-        table: "events",
-        columns: ["country", "amount", "tenant"],
-      }),
-    ]);
-    const saved = await cli([
-      "dashboard",
-      "create",
-      await input("trino-dashboard", {
-        title: "Trino",
-        filters: [{ field: "country", label: "Country", type: "text" }],
-        charts: [
-          {
-            id: "total",
-            title: "Total",
-            type: "metric",
-            y: "total",
-            query: {
-              datasetId: dataset.id,
-              metrics: [{ field: "amount", op: "sum", as: "total" }],
-            },
-          },
-        ],
-      }),
-    ]);
-    const session = await cli([
-      "embed",
-      saved.id,
-      await input("trino-policy", {
-        allowedOrigins: ["http://localhost:4173"],
-        rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
-      }),
-    ]);
-    const scoped = {
-      FLASHBOARD_TOKEN: session.token,
-      FLASHBOARD_ORIGIN: "http://localhost:4173",
-    };
-    assert.equal(
-      Number(
-        (await cli(["chart", "query", saved.id, "total"], scoped)).rows[0]
-          .total,
-      ),
-      3050,
-    );
-    assert.equal(
-      Number(
-        (
-          await cli(
-            [
-              "chart",
-              "query",
-              saved.id,
-              "total",
-              await input("trino-filter", [
+              await input(`${engine}-filter`, [
                 { field: "country", op: "eq", value: "US" },
               ]),
             ],
@@ -626,6 +557,7 @@ try {
     JSON.stringify({
       passed: true,
       checks: [
+        "installed CLI SQLite connect/dataset/dashboard/embed/filtered query",
         ...(process.env.TEST_TRINO_URL
           ? [
               "installed CLI Trino connect/dataset/dashboard/embed/filtered query",

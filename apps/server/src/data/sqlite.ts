@@ -1,0 +1,120 @@
+import { fork } from "node:child_process";
+import { stat } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import type {
+  Catalog,
+  Dataset,
+  Filter,
+  Query,
+  QueryResult,
+} from "@flashboard/schema";
+import type { SQLiteJob, SQLiteReply } from "./sqlite-worker.js";
+import type { DataExecutor } from "./executor.js";
+import { DataSourceFailure } from "./failure.js";
+import { fail } from "../errors.js";
+import { compileQuery } from "./structured-query.js";
+
+/** Internal trusted worker boundary, not a raw SQL API. */
+export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
+  if (!(await stat(job.path)).isFile())
+    throw new DataSourceFailure("connection");
+  return new Promise<
+    Catalog | { columns: string[]; rows: Record<string, unknown>[] }
+  >((resolve, reject) => {
+    const child = fork(
+      new URL("../../dist/data/sqlite-worker.js", import.meta.url),
+      [],
+      {
+        execArgv: ["--max-old-space-size=128"],
+        stdio: ["ignore", "ignore", "ignore", "ipc"],
+      },
+    );
+    let reply: SQLiteReply | undefined,
+      timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.once("message", (message) => {
+      reply = message as SQLiteReply;
+    });
+    child.once("error", () => {
+      clearTimeout(timer);
+      reject(new DataSourceFailure("unknown"));
+    });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      if (timedOut) return reject(new DataSourceFailure("timeout"));
+      if (code !== 0 || !reply) return reject(new DataSourceFailure("unknown"));
+      if (!reply.ok) return reject(new DataSourceFailure(reply.reason));
+      resolve(reply.result);
+    });
+    child.send(job, (error) => {
+      if (error) child.kill("SIGKILL");
+    });
+  });
+}
+export class SQLiteExecutor implements DataExecutor {
+  private path(credential: string) {
+    try {
+      const url = new URL(credential);
+      if (
+        url.protocol !== "sqlite:" ||
+        url.host ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash ||
+        !url.pathname.startsWith("/")
+      )
+        throw new Error();
+      return fileURLToPath(new URL("file://" + url.pathname));
+    } catch {
+      return fail(
+        400,
+        "INVALID_CONNECTION",
+        "Use sqlite:///absolute/path/to/existing.db without URL options",
+      );
+    }
+  }
+  validateConnection(credential: string) {
+    this.path(credential);
+  }
+  validateQuery(query: Query, dataset: Dataset, filters: Filter[] = []) {
+    compileQuery(query, dataset, filters, "sqlite");
+  }
+  async test(credential: string) {
+    await runSQLite({
+      path: this.path(credential),
+      kind: "query",
+      text: "SELECT 1",
+    });
+  }
+  async catalog(credential: string): Promise<Catalog> {
+    return (await runSQLite({
+      path: this.path(credential),
+      kind: "catalog",
+    })) as Catalog;
+  }
+  async execute(
+    credential: string,
+    query: Query,
+    dataset: Dataset,
+    filters: Filter[],
+  ): Promise<QueryResult> {
+    const compiled = compileQuery(query, dataset, filters, "sqlite");
+    const result = (await runSQLite({
+      path: this.path(credential),
+      kind: "query",
+      text: compiled.text,
+      values: compiled.values,
+    })) as { columns: string[]; rows: Record<string, unknown>[] };
+    const rows = result.rows.slice(0, compiled.limit);
+    return {
+      columns: result.columns,
+      rows,
+      rowCount: rows.length,
+      truncated: result.rows.length > compiled.limit,
+    };
+  }
+}
