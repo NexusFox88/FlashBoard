@@ -190,6 +190,35 @@ try {
       charts: [{ id: "total", title: "Revenue", type: "metric", query }],
     }),
   ]);
+  const { id: dashboardId, createdAt, updatedAt, ...definition } = dashboard;
+  const revisionFile = await input("conditional-dashboard", {
+    ...definition,
+    title: "Conditional update",
+  });
+  await cli([
+    "dashboard",
+    "update",
+    dashboardId,
+    revisionFile,
+    "--if-revision",
+    updatedAt,
+  ]);
+  const conflict = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "dashboard",
+      "update",
+      dashboardId,
+      revisionFile,
+      "--if-revision",
+      updatedAt,
+    ],
+    env,
+    dir,
+    1,
+  );
+  assert.equal(JSON.parse(conflict.err).error.code, "REVISION_CONFLICT");
   const session = await cli([
     "embed",
     dashboard.id,

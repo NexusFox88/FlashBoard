@@ -30,3 +30,5 @@ Use `flashboard schema query` and `flashboard schema dashboard` to fetch the run
 For rankings and time series intended to work across databases, inspect nullOrdering and explicitly set `orderBy[].nulls` to first or last. Add a stable tie-breaker where equal sort keys affect limited results. Native null order is retained when the option is omitted.
 
 Use count_distinct with a field for unique entity counts. Use aggregateFilters on metric aliases for thresholds after grouping; keep row selection in filters. Inspect the adapter’s aggregateFiltering flag and aggregate list first. Never move signed tenant restrictions into aggregateFilters; row authorization must apply before aggregation.
+
+When editing an existing dashboard, read its current definition and updatedAt, then pass `--if-revision UPDATED_AT` to dashboard update. On REVISION_CONFLICT, reload and merge changes deliberately; never retry the old full document with a freshly substituted revision. Keep id/createdAt/updatedAt out of the input definition.

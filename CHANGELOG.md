@@ -28,3 +28,5 @@ Added live JSON Schema discovery and metadata-aware query/dashboard preflight ac
 Added explicit first/last null placement for sorting across PostgreSQL, DuckDB and MySQL, including aggregate/time aliases and bounded results. Existing queries retain backend-native defaults; connector declarations gate use of the new option.
 
 Added single-field distinct counts and parameterized post-aggregation metric filters across PostgreSQL, DuckDB and MySQL. Query schemas, preflight, persisted metadata validation and connector capabilities cover both; real-engine tests prove tenant restrictions precede aggregation.
+
+Added optional conditional dashboard updates through exact If-Match revisions, SDK expectedRevision and CLI --if-revision. Conflicts are checked atomically at commit and do not mutate metadata or revoke valid sessions. Dashboard responses expose ETag for HTTP clients.

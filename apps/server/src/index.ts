@@ -141,6 +141,12 @@ function json(res: ServerResponse, status: number, value: unknown) {
   res.end(JSON.stringify(value));
 }
 
+function jsonDashboard(res: ServerResponse, status: number, value: Dashboard) {
+  res.setHeader("ETag", JSON.stringify(value.updatedAt));
+  res.setHeader("Access-Control-Expose-Headers", "ETag");
+  json(res, status, value);
+}
+
 export async function createServer(
   overrides: Partial<ServerConfig> = {},
   dependencies: { executor?: DataExecutor; adapters?: DataAdapter[] } = {},
@@ -356,7 +362,7 @@ export async function createServer(
         res.writeHead(204, {
           "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-          "Access-Control-Allow-Headers": "Authorization,Content-Type",
+          "Access-Control-Allow-Headers": "Authorization,Content-Type,If-Match",
           "Access-Control-Max-Age": "300",
         });
         res.end();
@@ -443,7 +449,7 @@ export async function createServer(
         z.object({})
           .strict()
           .parse(await body(req));
-        json(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
+        jsonDashboard(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
         return;
       }
       if (path === "/api/schemas" && method === "GET") {
@@ -751,17 +757,42 @@ export async function createServer(
           validateDashboard(input);
           next.dashboards.push(record);
         });
-        json(res, 201, record);
+        jsonDashboard(res, 201, record);
         return;
       }
       if (dashMatch) {
         const did = decodeURIComponent(dashMatch[1]!);
         const saved = dashboard(did);
         if (method === "GET" && !dashMatch[2]) {
-          json(res, 200, saved);
+          jsonDashboard(res, 200, saved);
           return;
         }
         if (method === "PUT" && !dashMatch[2]) {
+          const condition = req.headers["if-match"];
+          let expectedRevision: string | undefined;
+          if (condition !== undefined) {
+            if (
+              typeof condition !== "string" ||
+              !condition.startsWith('"') ||
+              !condition.endsWith('"')
+            )
+              fail(
+                400,
+                "INVALID_PRECONDITION",
+                "If-Match must contain one quoted updatedAt revision",
+              );
+            const parsed = z
+              .string()
+              .datetime()
+              .safeParse((condition as string).slice(1, -1));
+            if (!parsed.success)
+              fail(
+                400,
+                "INVALID_PRECONDITION",
+                "If-Match must contain one quoted updatedAt revision",
+              );
+            expectedRevision = parsed.data;
+          }
           const input = dashboardInputSchema.parse(await body(req));
           validateDashboard(input);
           const record = {
@@ -776,6 +807,17 @@ export async function createServer(
             const index = next.dashboards.findIndex((d) => d.id === did);
             if (index < 0)
               fail(404, "NOT_FOUND", "Dashboard was removed while updating");
+            const currentRevision = next.dashboards[index]!.updatedAt;
+            if (
+              expectedRevision !== undefined &&
+              currentRevision !== expectedRevision
+            )
+              throw new ApiError(
+                412,
+                "REVISION_CONFLICT",
+                "Dashboard changed. Reload it and merge your changes before retrying.",
+                { currentRevision },
+              );
             validateDashboard(input);
             record.updatedAt = new Date(
               Math.max(
@@ -785,7 +827,7 @@ export async function createServer(
             ).toISOString();
             next.dashboards[index] = record;
           });
-          json(res, 200, record);
+          jsonDashboard(res, 200, record);
           return;
         }
         if (method === "POST" && dashMatch[2]) {

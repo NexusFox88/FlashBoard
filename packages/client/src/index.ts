@@ -55,6 +55,7 @@ export function createClient(options: ClientOptions) {
     method: string,
     path: string,
     body?: unknown,
+    headers: Record<string, string> = {},
   ): Promise<T> {
     const token =
       typeof options.token === "function" ? options.token() : options.token;
@@ -63,6 +64,7 @@ export function createClient(options: ClientOptions) {
       response = await transport(`${baseUrl}/api${path}`, {
         method,
         headers: {
+          ...headers,
           Authorization: `Bearer ${token}`,
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
@@ -155,8 +157,19 @@ export function createClient(options: ClientOptions) {
     listDashboards: () => request<Dashboard[]>("GET", "/dashboards"),
     getDashboard: (id: string) =>
       request<Dashboard>("POST", `/dashboards/${segment(id)}/read`),
-    updateDashboard: (id: string, input: DashboardInput) =>
-      request<Dashboard>("PUT", `/dashboards/${segment(id)}`, input),
+    updateDashboard: (
+      id: string,
+      input: DashboardInput,
+      options: { expectedRevision?: string } = {},
+    ) =>
+      request<Dashboard>(
+        "PUT",
+        `/dashboards/${segment(id)}`,
+        input,
+        options.expectedRevision === undefined
+          ? {}
+          : { "If-Match": JSON.stringify(options.expectedRevision) },
+      ),
     exportChart: async (
       id: string,
       chartId: string,
