@@ -28,7 +28,7 @@ The product's core is a reusable service boundary: Database catalog → explicit
 ## Before production multi-user deployments
 
 - User/service identities and scoped administration instead of one shared administrator token; explicit tenant/dataset authorization boundaries.
-- Robust metadata persistence with migrations, concurrent process semantics and online key rotation (backup/restore and offline copy rotation are implemented); current local JSON store is single-process with exclusive directory ownership and documented crash recovery.
+- Robust metadata persistence with versioned migrations beyond the implemented legacy-to-v1/current-copy workflow, concurrent process semantics and online key rotation (backup/restore and offline copy rotation are implemented); current local JSON store is single-process with exclusive directory ownership and documented crash recovery.
 - Per-dashboard parent policy (deployment-wide framing allowlists are implemented), individual-token revocation and signing-key rotation (dashboard-wide session revocation is implemented), audit logging, identity-aware request rate limits and deployment/network controls for database connection targets.
 - The generated host renews sessions with bounded retries and preserves filters/expanded panels for same-document token changes; reusable SDK events, acknowledgements to host applications and operational metrics remain pending.
 - Per-process HTTP handler/socket admission and bounded body uploads are implemented; multi-user quotas, distributed admission and proxy-level traffic controls remain separate work.
