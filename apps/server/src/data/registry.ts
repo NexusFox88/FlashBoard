@@ -47,6 +47,7 @@ const standardCapabilities: ConnectorCapabilities = {
   pagination: true,
   nullOrdering: true,
   aggregateFiltering: true,
+  joins: true,
 };
 
 export class RoutingExecutor implements DataExecutor {
@@ -143,7 +144,15 @@ export class RoutingExecutor implements DataExecutor {
     query: Query,
     filters: Filter[],
     capabilities: ConnectorCapabilities | null,
+    dataset: Dataset,
   ) {
+    if (dataset.joins?.length && !capabilities?.joins)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared join support",
+        { unsupportedJoins: true },
+      );
     if (!capabilities) return;
     const unsupportedAggregates = (query.metrics ?? [])
       .map((m) => m.op)
@@ -216,7 +225,7 @@ export class RoutingExecutor implements DataExecutor {
   }
   validateQuery(query: Query, dataset: Dataset, filters: Filter[] = []) {
     const route = this.resolve(this.credentialFor(dataset));
-    this.check(query, filters, route.descriptor.capabilities);
+    this.check(query, filters, route.descriptor.capabilities, dataset);
     route.executor.validateQuery(query, dataset, filters);
   }
   private async run<T>(
@@ -244,7 +253,7 @@ export class RoutingExecutor implements DataExecutor {
     filters: Filter[],
   ) {
     const route = this.resolve(credential);
-    this.check(query, filters, route.descriptor.capabilities);
+    this.check(query, filters, route.descriptor.capabilities, dataset);
     return this.run(credential, (executor) =>
       executor.execute(credential, query, dataset, filters),
     );

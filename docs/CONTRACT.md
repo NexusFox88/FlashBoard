@@ -246,4 +246,40 @@ MAX_HTTP_REQUESTS (64), MAX_HTTP_CONNECTIONS (256) and BODY_TIMEOUT_MS (5000) co
 
 ### Metadata version boundary
 
-CURRENT_METADATA_VERSION is the single persisted-format constant (currently 1). The parser accepts version 1 and the original unversioned envelope, normalizing the latter in memory without writing it during reads. Explicit 0, unknown versions and malformed envelopes are rejected. Resource/reference validation applies after normalization. Offline `metadata inspect` reports source version 0 for unversioned files; `metadata upgrade` authenticates credentials and writes a separate current-format directory under exclusive ownership. It preserves dashboard revision/signature semantics. See DEPLOYMENT.md for cutover, rollback and credential-verification limits. The backup archive's version is a separate envelope version and is not changed by this metadata normalization.
+CURRENT_METADATA_VERSION is the single persisted-format constant (currently 2). The parser accepts versions 2 and 1 and the original unversioned envelope, normalizing older formats in memory without writing it during reads. Explicit 0, unknown versions and malformed envelopes are rejected. Version 2 adds registered joins; older envelopes containing a joins property are rejected rather than silently reinterpreted. Resource/reference validation applies after normalization. Offline `metadata inspect` reports source version 0 for unversioned files; `metadata upgrade` authenticates credentials and writes a separate current-format directory under exclusive ownership. It preserves dashboard revision/signature semantics. See DEPLOYMENT.md for cutover, rollback and credential-verification limits. The backup archive's version is a separate envelope version and is not changed by this metadata normalization.
+
+### Registered joins
+
+DatasetInput optionally accepts `joins` (at most 3): `{type: "left" | "inner", schema, table, on: [{base, joined}], columns: [{field, as}]}`. Every joined relation uses the dataset's connection. ON contains 1–5 equality pairs from root physical columns to that join's physical columns; joins cannot reference earlier joins. Each joined relation projects 1–200 mappings, within the dataset's total 200 exposed fields. Root `columns` lists every exposed name, including each joined alias. Unmapped names resolve to physical root columns. Joined aliases must be unique and included in root columns. ON keys are catalog-validated dependencies, never implicitly exposed. All identifiers are quoted, and query values remain bound.
+
+Example DatasetInput:
+
+```json
+{
+  "name": "Orders by customer",
+  "connectionId": "YOUR_CONNECTION_ID",
+  "schema": "reporting",
+  "table": "orders",
+  "columns": ["tenant_id", "revenue", "customer_name"],
+  "joins": [
+    {
+      "type": "left",
+      "schema": "reporting",
+      "table": "customers",
+      "on": [
+        { "base": "customer_id", "joined": "id" },
+        { "base": "tenant_id", "joined": "tenant_id" }
+      ],
+      "columns": [{ "field": "name", "as": "customer_name" }]
+    }
+  ]
+}
+```
+
+Inspect the actual catalog before selecting these names. Queries, saved charts, interactive controls and signed row policies refer to the exposed names such as customer_name. A query/embed request cannot override the join. Root restrictions remain ANDed with authored source expressions and viewer restrictions. If IDs repeat across tenants, include tenant equality in ON: a root policy does not fix an incorrect relationship. Repeated matches multiply rows and aggregates; the system does not infer uniqueness or deduplicate. LEFT unmatched fields are NULL, and a WHERE predicate on joined fields can remove unmatched rows. Cross-connection joins, arbitrary SQL ON expressions, chained joins and semantic cardinality enforcement are not implemented.
+
+Built-in adapters declare `joins: true`; registered custom adapters must explicitly declare support (including previously unknown/null declarations). A directly injected legacy executor is trusted server code and remains responsible for honoring the entire dataset definition. Public registration/update preflights joined definitions before commit. Connection replacement refuses joined datasets when the new registered adapter lacks join support. Source name/access checks do not prove type compatibility or business-semantic equivalence.
+
+Dataset checks for joined definitions include `relations: [{relation,schema,table,relationAvailable,missingColumns}]`, where root is index 0 and joins follow from 1. Here missingColumns names physical dependencies, including non-exposed keys. Top-level missingColumns names missing exposed fields, availableColumns contains available exposed aliases/types, relationAvailable requires all relations, and unregisteredColumns is empty for joined definitions. A missing key can therefore yield status drifted with no missing exposed columns. Single-table checks retain their original shape. Checking does not mutate metadata or test key uniqueness.
+
+Changing join definitions through PUT preserves the dataset ID but revokes old sessions for dependent dashboards by advancing their revisions. Renaming alone preserves sessions. Incompatible or raced updates do not commit. Metadata version 2 validates joins on restart; offline upgrade normalizes legacy/version-1 single-table state into version 2 without changing encrypted credentials or dashboard revisions. Keep a pre-upgrade copy before accepting writes: older binaries cannot read version-2 metadata.

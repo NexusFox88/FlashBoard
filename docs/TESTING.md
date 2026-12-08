@@ -27,7 +27,7 @@ Browser checks used the running studio on localhost:4173 and a separate host app
 
 ## Current limits
 
-Registered PostgreSQL, MySQL, MariaDB, DuckDB, ClickHouse, Trino, SQLite and SQL Server adapters (per-engine evidence below and in STATUS.json); single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over one registered table per dataset; no joins or arbitrary SQL. A maximum of 8 concurrent database operations, backend-specific read-only execution, database grants and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
+Registered PostgreSQL, MySQL, MariaDB, DuckDB, ClickHouse, Trino, SQLite and SQL Server adapters (per-engine evidence below and in STATUS.json); single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over registered root tables with bounded same-connection LEFT/INNER joins; no arbitrary SQL. A maximum of 8 concurrent database operations, backend-specific read-only execution, database grants and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
 
 ## Packed standard integration — 2026-12-09
 

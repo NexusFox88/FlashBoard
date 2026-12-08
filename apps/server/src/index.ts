@@ -451,7 +451,12 @@ export async function createServer(
               (d) => d.connectionId === cid,
             );
             const incompatible = affected.filter(
-              (d) => inspectDatasetCatalog(d, discovered!).status === "drifted",
+              (d) =>
+                inspectDatasetCatalog(d, discovered!).status === "drifted" ||
+                (!!d.joins?.length &&
+                  executor instanceof RoutingExecutor &&
+                  !executor.describe(input.connectionString!).capabilities
+                    ?.joins),
             );
             if (incompatible.length)
               throw new ApiError(
@@ -558,6 +563,8 @@ export async function createServer(
             "Relation or selected columns do not exist or are inaccessible",
           );
         const record = { id: randomUUID(), ...input };
+        if (record.joins?.length)
+          executor.validateQuery({ datasetId: record.id, limit: 1 }, record);
         await mutate((next) => {
           if (!next.connections.some((c) => c.id === input.connectionId))
             fail(
@@ -597,6 +604,8 @@ export async function createServer(
             "Relation or selected columns do not exist or are inaccessible",
           );
         const record = { id: did, ...input };
+        if (record.joins?.length)
+          executor.validateQuery({ datasetId: record.id, limit: 1 }, record);
         await mutate((next) => {
           const index = next.datasets.findIndex((d) => d.id === did);
           if (index < 0)
@@ -641,7 +650,9 @@ export async function createServer(
             before.connectionId !== input.connectionId ||
             before.schema !== input.schema ||
             before.table !== input.table ||
-            JSON.stringify(before.columns) !== JSON.stringify(input.columns);
+            JSON.stringify(before.columns) !== JSON.stringify(input.columns) ||
+            JSON.stringify(before.joins ?? []) !==
+              JSON.stringify(input.joins ?? []);
           next.datasets[index] = record;
           if (changed)
             for (const saved of affected)

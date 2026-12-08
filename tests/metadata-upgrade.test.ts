@@ -27,13 +27,14 @@ const script = resolve("scripts/metadata.mjs");
 const empty = { connections: [], datasets: [], dashboards: [] };
 
 test("metadata versions are explicit, pure and fail closed for unknown envelopes", () => {
-  assert.equal(CURRENT_METADATA_VERSION, 1);
+  assert.equal(CURRENT_METADATA_VERSION, 2);
   assert.equal(metadataVersion(empty), 0);
-  assert.equal(parseMetadata(empty).schemaVersion, 1);
+  assert.equal(parseMetadata({ ...empty, schemaVersion: 1 }).schemaVersion, 2);
+  assert.equal(parseMetadata(empty).schemaVersion, 2);
   assert.ok(!Object.hasOwn(empty, "schemaVersion"));
   for (const version of [
     0,
-    2,
+    3,
     -1,
     null,
     undefined,
@@ -69,7 +70,7 @@ test("offline inspection and copy upgrade reject unsupported metadata and invali
   };
   try {
     const destination = join(dir, "destination");
-    for (const schemaVersion of [2, "private-version-value"]) {
+    for (const schemaVersion of [3, "private-version-value"]) {
       const original = JSON.stringify({ ...empty, schemaVersion });
       await writeFile(join(source, "metadata.json"), original);
       await failed(["upgrade", source, destination], "UNSUPPORTED_METADATA");
@@ -91,8 +92,31 @@ test("offline inspection and copy upgrade reject unsupported metadata and invali
         })
       ).stdout,
     );
-    assert.equal(current.formatChangeRequired, false);
+    assert.equal(current.formatChangeRequired, true);
     assert.equal(current.credentialsVerified, false);
+    const versionOneCopy = join(dir, "v1-copy");
+    const copied = JSON.parse(
+      (
+        await run(
+          process.execPath,
+          [script, "upgrade", source, versionOneCopy],
+          { env },
+        )
+      ).stdout,
+    );
+    assert.equal(copied.sourceVersion, 1);
+    assert.equal(copied.targetVersion, 2);
+    assert.equal(copied.formatChangeRequired, true);
+    assert.equal(
+      JSON.parse(await readFile(join(source, "metadata.json"), "utf8"))
+        .schemaVersion,
+      1,
+    );
+    assert.deepEqual(
+      JSON.parse(await readFile(join(versionOneCopy, "metadata.json"), "utf8")),
+      { ...empty, schemaVersion: 2 },
+    );
+
     await failed(["inspect", source, "--unknown"], "INVALID_ARGUMENTS");
     await failed(
       ["upgrade", source, destination, "unexpected"],
@@ -214,7 +238,7 @@ test(
       const result = JSON.parse(output);
       assert.equal(result.sourceSha256, inspection.sourceSha256);
       assert.equal(result.upgradedCopyCreated, true);
-      assert.equal(result.targetVersion, 1);
+      assert.equal(result.targetVersion, 2);
       assert.ok(
         !output.includes(uri!) && !output.includes(config.connectionKey),
       );
@@ -225,7 +249,7 @@ test(
       const upgraded = JSON.parse(
         await readFile(join(target, "metadata.json"), "utf8"),
       );
-      assert.deepEqual(upgraded, { ...legacy, schemaVersion: 1 });
+      assert.deepEqual(upgraded, { ...legacy, schemaVersion: 2 });
       assert.equal((await stat(target)).mode & 0o777, 0o700);
       assert.equal(
         (await stat(join(target, "metadata.json"))).mode & 0o777,

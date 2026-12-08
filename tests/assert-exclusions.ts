@@ -1,3 +1,4 @@
+import { assertJoins } from "./assert-joins.js";
 import { assertTextSearch } from "./assert-text-search.js";
 import assert from "node:assert/strict";
 import { createClient, ApiError } from "@flashboard/client";
@@ -10,6 +11,7 @@ export async function assertExclusions(
   tenant: string,
 ) {
   await assertTextSearch(client, baseUrl, datasetId, tenant);
+  await assertJoins(client, baseUrl, datasetId, tenant);
   const all = await client.query({ datasetId });
 
   // Amount sets avoid backend-dependent timestamp input parsing; nullable dates use NULL sets.
