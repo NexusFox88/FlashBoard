@@ -1,4 +1,6 @@
 import pg from "pg";
+import { ResultBudget } from "./result-budget.js";
+import { DataSourceFailure } from "./failure.js";
 import type {
   Catalog,
   Dataset,
@@ -32,20 +34,72 @@ export class PostgresExecutor implements DataExecutor {
       connectionString: credential,
       connectionTimeoutMillis: 3000,
       statement_timeout: 5000,
-      query_timeout: 6000,
       application_name: "flashboard",
     });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    client.on("error", () => {});
     try {
       await client.connect();
-      await client.query("BEGIN READ ONLY");
-      await client.query("SET LOCAL TIME ZONE 'UTC'");
-      await client.query("SET LOCAL statement_timeout = '5s'");
-      const result = await run(client);
-      await client.query("COMMIT");
-      return result;
+      const work = async () => {
+        await client.query("BEGIN READ ONLY");
+        await client.query("SET LOCAL TIME ZONE 'UTC'");
+        await client.query("SET LOCAL statement_timeout = '5s'");
+        const result = await run(client);
+        await client.query("COMMIT");
+        return result;
+      };
+      return await Promise.race([
+        work(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new DataSourceFailure("timeout"));
+            void client.end().catch(() => {});
+          }, 6000);
+        }),
+      ]);
     } finally {
+      clearTimeout(timer);
       await client.end().catch(() => {});
     }
+  }
+  private collect(client: pg.Client, text: string, values: unknown[] = []) {
+    return new Promise<{ rows: Record<string, unknown>[]; columns: string[] }>(
+      (resolve, reject) => {
+        const budget = new ResultBudget();
+        const rows: Record<string, unknown>[] = [];
+        let stopped = false;
+        const abort = (error: unknown) => {
+          if (stopped) return;
+          stopped = true;
+          reject(error);
+          void client.end().catch(() => {});
+        };
+        // Use row events without callback/query_timeout, which enable driver accumulation.
+        const statement = new pg.Query({ text, values });
+        statement.on("error", abort);
+        statement.on("row", (row) => {
+          if (stopped) return;
+          try {
+            budget.row(row);
+            rows.push(row);
+          } catch (error) {
+            abort(error);
+          }
+        });
+        statement.on("end", (result) => {
+          if (stopped) return;
+          try {
+            const columns = result.fields.map((f) => f.name);
+            budget.account(columns);
+            stopped = true;
+            resolve({ rows, columns });
+          } catch (error) {
+            abort(error);
+          }
+        });
+        client.query(statement);
+      },
+    );
   }
   async test(credential: string) {
     await this.transaction(credential, async (client) => {
@@ -54,16 +108,18 @@ export class PostgresExecutor implements DataExecutor {
   }
   async catalog(credential: string): Promise<Catalog> {
     return this.transaction(credential, async (client) => {
-      const result = await client.query<{
-        schema: string;
-        name: string;
-        column: string;
-        type: string;
-      }>(
+      const result = await this.collect(
+        client,
         `SELECT c.table_schema AS schema,c.table_name AS name,c.column_name AS column,c.data_type AS type FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema=c.table_schema AND t.table_name=c.table_name WHERE c.table_schema NOT IN ('pg_catalog','information_schema') AND c.table_schema NOT LIKE 'pg_%' AND t.table_type IN ('BASE TABLE','VIEW') ORDER BY c.table_schema,c.table_name,c.ordinal_position`,
       );
       const tables: Catalog["tables"] = [];
-      for (const row of result.rows) {
+      for (const entry of result.rows) {
+        const row = entry as {
+          schema: string;
+          name: string;
+          column: string;
+          type: string;
+        };
         let table = tables.find(
           (t) => t.schema === row.schema && t.name === row.name,
         );
@@ -84,10 +140,10 @@ export class PostgresExecutor implements DataExecutor {
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters);
     return this.transaction(credential, async (client) => {
-      const result = await client.query(compiled.text, compiled.values);
+      const result = await this.collect(client, compiled.text, compiled.values);
       const rows = result.rows.slice(0, compiled.limit);
       return {
-        columns: result.fields.map((f) => f.name),
+        columns: result.columns,
         rows,
         rowCount: rows.length,
         truncated: result.rows.length > compiled.limit,

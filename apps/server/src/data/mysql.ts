@@ -1,9 +1,11 @@
+import { ResultBudget } from "./result-budget.js";
 import { DataSourceFailure } from "./failure.js";
 import mysql, {
   type Connection,
   type RowDataPacket,
+  type FieldPacket,
   type ConnectionOptions,
-} from "mysql2/promise";
+} from "mysql2";
 import type {
   Catalog,
   Dataset,
@@ -76,20 +78,24 @@ export class MySQLExecutor implements DataExecutor {
     credential: string,
     operation: (connection: Connection) => Promise<T>,
   ): Promise<T> {
-    const connection = await mysql.createConnection(this.options(credential));
+    const connection = mysql.createConnection(this.options(credential));
+    connection.on("error", () => {});
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      await connection.promise().connect();
       // Client timeout bounds the caller; the server limit bounds SELECT execution.
       const work = async () => {
-        await connection.query(
-          this.engine === "mariadb"
-            ? "SET SESSION max_statement_time = 5"
-            : "SET SESSION MAX_EXECUTION_TIME = 5000",
-        );
-        await connection.query("SET SESSION time_zone = '+00:00'");
-        await connection.query("START TRANSACTION READ ONLY");
+        await connection
+          .promise()
+          .query(
+            this.engine === "mariadb"
+              ? "SET SESSION max_statement_time = 5"
+              : "SET SESSION MAX_EXECUTION_TIME = 5000",
+          );
+        await connection.promise().query("SET SESSION time_zone = '+00:00'");
+        await connection.promise().query("START TRANSACTION READ ONLY");
         const result = await operation(connection);
-        await connection.query("COMMIT");
+        await connection.promise().query("COMMIT");
         return result;
       };
       return await Promise.race([
@@ -106,14 +112,63 @@ export class MySQLExecutor implements DataExecutor {
       connection.destroy();
     }
   }
+  private collect(
+    connection: Connection,
+    text: string,
+    values: (string | number | boolean | null)[] = [],
+  ) {
+    return new Promise<{ rows: RowDataPacket[]; columns: string[] }>(
+      (resolve, reject) => {
+        const budget = new ResultBudget();
+        const rows: RowDataPacket[] = [];
+        let columns: string[] = [],
+          stopped = false;
+        const abort = (error: unknown) => {
+          if (stopped) return;
+          stopped = true;
+          reject(error);
+          connection.destroy();
+        };
+        // No callback: mysql2 emits rows instead of retaining the complete result.
+        const statement = connection.execute(text, values);
+        statement.on("error", abort);
+        statement.on("fields", (fields: unknown) => {
+          if (stopped) return;
+          try {
+            // mysql2 emits FieldPacket[]; its event declaration incorrectly says FieldPacket.
+            columns = (fields as FieldPacket[]).map((f) => f.name);
+            budget.account(columns);
+          } catch (error) {
+            abort(error);
+          }
+        });
+        statement.on("result", (row) => {
+          if (stopped) return;
+          try {
+            budget.row(row);
+            rows.push(row as RowDataPacket);
+          } catch (error) {
+            abort(error);
+          }
+        });
+        statement.on("end", () => {
+          if (!stopped) {
+            stopped = true;
+            resolve({ rows, columns });
+          }
+        });
+      },
+    );
+  }
   async test(credential: string) {
     await this.transaction(credential, async (c) => {
-      await c.execute("SELECT 1");
+      await this.collect(c, "SELECT 1");
     });
   }
   async catalog(credential: string): Promise<Catalog> {
     return this.transaction(credential, async (c) => {
-      const [rows] = await c.execute<RowDataPacket[]>(
+      const { rows } = await this.collect(
+        c,
         "SELECT TABLE_SCHEMA AS db_schema, TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_TYPE AS data_type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION",
       );
       const tables: Catalog["tables"] = [];
@@ -141,13 +196,14 @@ export class MySQLExecutor implements DataExecutor {
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "mysql");
     return this.transaction(credential, async (c) => {
-      const [all, fields] = await c.execute<RowDataPacket[]>(
+      const { rows: all, columns } = await this.collect(
+        c,
         compiled.text,
         compiled.values as (string | number | boolean | null)[],
       );
       const rows = all.slice(0, compiled.limit);
       return {
-        columns: fields.map((f) => f.name),
+        columns,
         rows,
         rowCount: rows.length,
         truncated: all.length > compiled.limit,
