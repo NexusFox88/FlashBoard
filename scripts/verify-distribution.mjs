@@ -342,6 +342,26 @@ try {
       .outputFields,
     ["revenue", "rows", "average"],
   );
+  const conditionalQuery = {
+    datasetId: ds.id,
+    metrics: [
+      { op: "sum", field: "revenue", as: "all_revenue" },
+      {
+        op: "sum",
+        field: "revenue",
+        as: "us_revenue",
+        filters: [{ field: "country", op: "eq", value: "US" }],
+      },
+    ],
+    ratios: [
+      {
+        numerator: "us_revenue",
+        denominator: "all_revenue",
+        as: "us_share",
+        scale: 100,
+      },
+    ],
+  };
   const dashboard = await cli([
     "dashboard",
     "create",
@@ -350,6 +370,13 @@ try {
       filters: [{ field: "country", label: "Country", type: "text" }],
       charts: [
         { id: "total", title: "Revenue", type: "metric", query },
+        {
+          id: "conditional",
+          title: "US share",
+          type: "metric",
+          y: "us_share",
+          query: conditionalQuery,
+        },
         {
           id: "ratio",
           title: "Average revenue",
@@ -441,6 +468,27 @@ try {
     ),
     1500,
   );
+  const conditional = await cli(
+    ["chart", "query", dashboard.id, "conditional"],
+    scoped,
+  );
+  assert.equal(Number(conditional.rows[0].us_revenue), 3000);
+  assert.ok(
+    Math.abs(Number(conditional.rows[0].us_share) - (100 * 3000) / 5400) < 1e-8,
+  );
+  const filteredConditional = await cli(
+    [
+      "chart",
+      "query",
+      dashboard.id,
+      "conditional",
+      await input("conditional-filters", [
+        { field: "country", op: "eq", value: "US" },
+      ]),
+    ],
+    scoped,
+  );
+  assert.equal(Number(filteredConditional.rows[0].us_share), 100);
   const paged = await cli(
     [
       "chart",
@@ -648,6 +696,7 @@ try {
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "installed CLI table pagination preserves tenant and interactive filters",
         "installed CLI ratio preflight and scoped averages 1350/1500",
+        "installed CLI conditional aggregation retains tenant policy and interactive scope",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",

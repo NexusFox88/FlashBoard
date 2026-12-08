@@ -29,6 +29,7 @@ const standardCapabilities: ConnectorCapabilities = {
   timeGrains: ["hour", "day", "week", "month", "quarter", "year"],
   filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"],
   maxRows: 1000,
+  conditionalAggregates: true,
   ratioMetrics: true,
   pagination: true,
   nullOrdering: true,
@@ -138,10 +139,14 @@ export class RoutingExecutor implements DataExecutor {
     const unsupportedFilters = [
       ...(query.filters ?? []),
       ...(query.aggregateFilters ?? []),
+      ...(query.metrics ?? []).flatMap((m) => m.filters ?? []),
       ...filters,
     ]
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
+    const unsupportedConditionalAggregates =
+      !!query.metrics?.some((m) => m.filters?.length) &&
+      !capabilities.conditionalAggregates;
     const unsupportedRatioMetrics =
       !!query.ratios?.length && !capabilities.ratioMetrics;
     const unsupportedPagination =
@@ -152,6 +157,7 @@ export class RoutingExecutor implements DataExecutor {
     const unsupportedAggregateFiltering =
       !!query.aggregateFilters?.length && !capabilities.aggregateFiltering;
     if (
+      unsupportedConditionalAggregates ||
       unsupportedRatioMetrics ||
       unsupportedPagination ||
       unsupportedAggregateFiltering ||
@@ -166,6 +172,7 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "Query exceeds the connector's declared capabilities; inspect its descriptor",
         {
+          unsupportedConditionalAggregates,
           unsupportedRatioMetrics,
           unsupportedPagination,
           unsupportedAggregateFiltering,

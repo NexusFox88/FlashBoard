@@ -27,6 +27,7 @@ export const metricSchema = z
     field: identifier.optional(),
     op: z.enum(["count", "count_distinct", "sum", "avg", "min", "max"]),
     as: identifier,
+    filters: z.array(filterSchema).max(10).optional(),
   })
   .strict()
   .refine((m) => m.op === "count" || !!m.field, {
@@ -228,6 +229,7 @@ export const connectorCapabilitiesSchema = z
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
+    conditionalAggregates: z.boolean().optional(),
     ratioMetrics: z.boolean().optional(),
     pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),

@@ -80,9 +80,10 @@ export function parseMetadata(value: unknown): State {
         const fields = [
           ...(chart.query.dimensions ?? []),
           ...(chart.query.timeDimensions ?? []).map((t) => t.field),
-          ...(chart.query.metrics ?? []).flatMap((m) =>
-            m.field ? [m.field] : [],
-          ),
+          ...(chart.query.metrics ?? []).flatMap((m) => [
+            ...(m.field ? [m.field] : []),
+            ...(m.filters ?? []).map((f) => f.field),
+          ]),
           ...(chart.query.filters ?? []).map((f) => f.field),
           ...(dash.filters ?? []).map((f) => f.field),
         ];
