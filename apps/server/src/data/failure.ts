@@ -158,8 +158,13 @@ export function classifyFailure(
     return new DataSourceFailure(own(rules.mssql, String(fields.number))!);
   const code = typeof fields.code === "string" ? fields.code : "";
   const reason =
-    own(own(rules, engine === "mariadb" ? "mysql" : engine) ?? {}, code) ??
-    own(transport, code);
+    own(
+      own(
+        rules,
+        engine === "mariadb" || engine === "tidb" ? "mysql" : engine,
+      ) ?? {},
+      code,
+    ) ?? own(transport, code);
   if (reason) return new DataSourceFailure(reason);
   // Node fetch wraps transport errors. Inspect only one cause and exact codes.
   const cause = fields.cause;

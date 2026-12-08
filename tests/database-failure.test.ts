@@ -75,6 +75,7 @@ for (const [engine, variable, schema] of [
   ["mssql", "TEST_MSSQL_URL", "dbo"],
   ["mysql", "TEST_MYSQL_URL", "flashboard_fixture"],
   ["mariadb", "TEST_MARIADB_URL", "flashboard_fixture"],
+  ["tidb", "TEST_TIDB_URL", "flashboard_fixture"],
   ["clickhouse", "TEST_CLICKHOUSE_URL", "flashboard_fixture"],
   ["trino", "TEST_TRINO_URL", "default"],
 ]) {

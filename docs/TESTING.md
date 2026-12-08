@@ -158,3 +158,9 @@ The shared eight-engine suite exercises nested source all/any groups, metric con
 Machine-readable schemas now share repeated shapes via standard $defs/$ref. The compact query schema is approximately 5 KB instead of the initial 62 KB inline expansion; cross-field/depth/total-leaf rules are enforced at runtime and exposed by preflight. No interactive condition-tree editor or new browser behavior is claimed for this authoring/API extension.
 
 Boolean expressions verified at d87eb54 in [CI run 48173281271](https://github.com/NexusFox88/FlashBoard/actions/runs/48173281271): 97 tests passed with no failures/skips, 26 independent distribution groups and 10 container groups.
+
+## TiDB fixture
+
+CI starts `pingcap/tidb:v8.5.3 --store=unistore --path=""` on loopback port 4000. This is the actual TiDB SQL engine with local storage, not a MySQL substitute or distributed TiKV/TiFlash certification. Setup requires `TIDB_FIXTURE_SETUP=1` and a loopback `TEST_TIDB_ADMIN_URL`; `tests/setup-tidb.mjs` creates synthetic fixtures and a SELECT-only reader. It is intended for a fresh disposable instance and is not idempotent.
+
+Set `TEST_TIDB_URL` to the reader URI when running tests or distribution verification. Without it, real TiDB tests are explicitly skipped. Tests include the shared aggregation/expression/time-series/filter/embed/CSV contract, exact BIGINT/DECIMAL transport, denied direct DELETE, slow-query timeout and subsequent recovery, row/byte budgets and redacted missing-source diagnostics. The installed CLI uses the same reader and workflow as other remote engines.

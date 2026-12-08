@@ -25,6 +25,7 @@ if (uri && process.env.TEST_MYSQL_PUBLIC_KEY_PATH) {
 for (const [engine, connectionUri] of [
   ["mysql", uri],
   ["mariadb", process.env.TEST_MARIADB_URL],
+  ["tidb", process.env.TEST_TIDB_URL],
 ]) {
   test(
     `real ${engine} catalog, time buckets, scoped filtering and export`,

@@ -170,6 +170,7 @@ try {
     ["trino", process.env.TEST_TRINO_URL, "default"],
     ["mssql", process.env.TEST_MSSQL_URL, "dbo"],
     ["mariadb", process.env.TEST_MARIADB_URL, "flashboard_fixture"],
+    ["tidb", process.env.TEST_TIDB_URL, "flashboard_fixture"],
     ["sqlite", "sqlite://" + sqlitePath, "main"],
   ]) {
     if (!uri) continue;

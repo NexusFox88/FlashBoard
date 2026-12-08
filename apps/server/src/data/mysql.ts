@@ -18,7 +18,9 @@ import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class MySQLExecutor implements DataExecutor {
-  constructor(private readonly engine: "mysql" | "mariadb" = "mysql") {}
+  constructor(
+    private readonly engine: "mysql" | "mariadb" | "tidb" = "mysql",
+  ) {}
   private options(credential: string): ConnectionOptions {
     try {
       const url = new URL(credential);
@@ -43,7 +45,11 @@ export class MySQLExecutor implements DataExecutor {
       if (!database || database.includes("/")) throw new Error();
       return {
         host: url.hostname.replace(/^\[|\]$/g, ""),
-        port: url.port ? Number(url.port) : 3306,
+        port: url.port
+          ? Number(url.port)
+          : this.engine === "tidb"
+            ? 4000
+            : 3306,
         user: decodeURIComponent(url.username),
         password: decodeURIComponent(url.password),
         database,
@@ -93,7 +99,15 @@ export class MySQLExecutor implements DataExecutor {
               : "SET SESSION MAX_EXECUTION_TIME = 5000",
           );
         await connection.promise().query("SET SESSION time_zone = '+00:00'");
-        await connection.promise().query("START TRANSACTION READ ONLY");
+        // TiDB parses READ ONLY without enforcing it. Its SELECT-only database
+        // account is the write boundary; do not suggest this mode protects it.
+        await connection
+          .promise()
+          .query(
+            this.engine === "tidb"
+              ? "START TRANSACTION"
+              : "START TRANSACTION READ ONLY",
+          );
         const result = await operation(connection);
         await connection.promise().query("COMMIT");
         return result;
@@ -216,5 +230,12 @@ export class MySQLExecutor implements DataExecutor {
 export class MariaDBExecutor extends MySQLExecutor {
   constructor() {
     super("mariadb");
+  }
+}
+
+/** TiDB uses MySQL transport; grants, not transaction mode, enforce read-only access. */
+export class TiDBExecutor extends MySQLExecutor {
+  constructor() {
+    super("tidb");
   }
 }
