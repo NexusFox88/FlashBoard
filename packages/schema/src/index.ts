@@ -24,7 +24,7 @@ export const filterSchema = z
 export const metricSchema = z
   .object({
     field: identifier.optional(),
-    op: z.enum(["count", "sum", "avg", "min", "max"]),
+    op: z.enum(["count", "count_distinct", "sum", "avg", "min", "max"]),
     as: identifier,
   })
   .strict()
@@ -45,6 +45,7 @@ export const querySchema = z
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     filters: z.array(filterSchema).max(30).optional(),
+    aggregateFilters: z.array(filterSchema).max(30).optional(),
     orderBy: z
       .array(
         z
@@ -59,7 +60,18 @@ export const querySchema = z
       .optional(),
     limit: z.number().int().min(1).max(1000).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((query, context) => {
+    const aliases = new Set((query.metrics ?? []).map((metric) => metric.as));
+    for (const [index, filter] of (query.aggregateFilters ?? []).entries()) {
+      if (!aliases.has(filter.field))
+        context.addIssue({
+          code: "custom",
+          path: ["aggregateFilters", index, "field"],
+          message: "Aggregate filters must reference a metric output alias",
+        });
+    }
+  });
 export const chartSchema = z
   .object({
     id: identifier,
@@ -179,6 +191,7 @@ export const connectorCapabilitiesSchema = z
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     nullOrdering: z.boolean().optional(),
+    aggregateFiltering: z.boolean().optional(),
   })
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;

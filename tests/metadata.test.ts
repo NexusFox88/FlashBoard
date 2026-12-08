@@ -128,3 +128,51 @@ test("backup restores encrypted credentials, refuses overwrite and rejects damag
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("persisted aggregate filters retain metric semantics and reject source-field predicates", () => {
+  const state = {
+    schemaVersion: 1,
+    connections: [
+      { id: "c", name: "C", secret: Buffer.alloc(32).toString("base64") },
+    ],
+    datasets: [
+      {
+        id: "d",
+        name: "D",
+        connectionId: "c",
+        schema: "main",
+        table: "events",
+        columns: ["customer"],
+      },
+    ],
+    dashboards: [
+      {
+        id: "dash",
+        title: "Unique customers",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        charts: [
+          {
+            id: "unique",
+            title: "Unique",
+            type: "metric",
+            query: {
+              datasetId: "d",
+              metrics: [
+                { field: "customer", op: "count_distinct", as: "unique" },
+              ],
+              aggregateFilters: [{ field: "unique", op: "gt", value: 1 }],
+            },
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal(
+    parseMetadata(state).dashboards[0].charts[0].query.aggregateFilters![0]
+      .field,
+    "unique",
+  );
+  state.dashboards[0].charts[0].query.aggregateFilters[0].field = "customer";
+  assert.throws(() => parseMetadata(state), /Invalid or unsupported metadata/);
+});

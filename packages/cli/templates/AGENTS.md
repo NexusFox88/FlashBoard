@@ -28,3 +28,5 @@ Before authoring against an existing connection, run `flashboard connections con
 Use `flashboard schema query` and `flashboard schema dashboard` to fetch the running service’s input formats. After inspecting connector capabilities and catalog, run `query validate query.json` and `dashboard check dashboard.json` before execution/persistence. Fix structured errors, then execute a bounded real query to verify types, access and results. Preflight neither executes SQL nor proves source availability. Offline `dashboard validate` checks the document only.
 
 For rankings and time series intended to work across databases, inspect nullOrdering and explicitly set `orderBy[].nulls` to first or last. Add a stable tie-breaker where equal sort keys affect limited results. Native null order is retained when the option is omitted.
+
+Use count_distinct with a field for unique entity counts. Use aggregateFilters on metric aliases for thresholds after grouping; keep row selection in filters. Inspect the adapter’s aggregateFiltering flag and aggregate list first. Never move signed tenant restrictions into aggregateFilters; row authorization must apply before aggregation.

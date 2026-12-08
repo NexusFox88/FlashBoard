@@ -107,6 +107,12 @@ test("capability declarations are immutable snapshots and enforced before adapte
     {
       datasetId: ds.id,
       limit: 50,
+      metrics: [{ op: "count" as const, as: "n" }],
+      aggregateFilters: [{ field: "n", op: "eq" as const, value: 1 }],
+    },
+    {
+      datasetId: ds.id,
+      limit: 50,
       orderBy: [
         { field: "amount", direction: "asc" as const, nulls: "last" as const },
       ],

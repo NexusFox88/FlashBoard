@@ -26,3 +26,5 @@ Added typed connector capability discovery for agents and credential-free identi
 Added live JSON Schema discovery and metadata-aware query/dashboard preflight across API, SDK and CLI. Preflight shares authoring validators without database execution or writes; dashboard filter controls now also check declared adapter operators.
 
 Added explicit first/last null placement for sorting across PostgreSQL, DuckDB and MySQL, including aggregate/time aliases and bounded results. Existing queries retain backend-native defaults; connector declarations gate use of the new option.
+
+Added single-field distinct counts and parameterized post-aggregation metric filters across PostgreSQL, DuckDB and MySQL. Query schemas, preflight, persisted metadata validation and connector capabilities cover both; real-engine tests prove tenant restrictions precede aggregation.
