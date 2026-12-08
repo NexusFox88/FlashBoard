@@ -25,6 +25,8 @@ npx tsx examples/create-sales-dashboard.ts
 
 The client exposes typed composable operations through `createClient({ baseUrl, token })`. The CLI accepts JSON files or stdin (`-`), writes JSON to stdout, and reports structured errors on stderr with a nonzero exit status. The UI supports a country filter, bar/line/table/metric charts, and chart-result table drilldown.
 
+For a source-built container, generate secrets once with `node scripts/setup.mjs`, then run `docker compose up --build -d`. The stack contains Flashboard only; connect an existing supported database. See [container deployment and persistence](docs/DEPLOYMENT.md#container-deployment). No public container registry image is currently published.
+
 ## Packages
 
 - `@flashboard/schema`: shared strict JSON schemas and TypeScript types.

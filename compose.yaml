@@ -1,0 +1,28 @@
+services:
+  flashboard:
+    build: .
+    image: flashboard:local
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${FLASHBOARD_PORT:-4170}:4170"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?Generate .env with node scripts/setup.mjs}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Generate .env with node scripts/setup.mjs}
+      CONNECTION_KEY: ${CONNECTION_KEY:?Generate .env with node scripts/setup.mjs}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:4170}
+      PORT: "4170"
+      DATA_DIR: /data
+      STATIC_DIR: /app/apps/playground/dist
+    volumes:
+      - metadata:/data
+volumes:
+  metadata:

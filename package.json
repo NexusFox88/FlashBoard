@@ -21,7 +21,8 @@
     "test:distribution": "node scripts/verify-distribution.mjs",
     "backup": "node scripts/backup.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:container": "node scripts/verify-container.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

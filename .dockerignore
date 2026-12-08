@@ -1,0 +1,23 @@
+# Only product build inputs enter the context; no local state, secrets or Git history.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!LICENSE
+!apps/
+!apps/**
+!packages/
+!packages/**
+!tests/
+!tests/**
+!scripts/
+!scripts/build-packages.mjs
+!scripts/backup.mjs
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store
+!packages/cli/templates/.env.example
