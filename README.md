@@ -12,7 +12,7 @@ Start with [GETTING_STARTED.md](docs/GETTING_STARTED.md) for independent instanc
 
 ## Quick start
 
-Requires Node 22+, Python 3 and a C++ build toolchain (Xcode Command Line Tools on macOS; `python3 make g++` on Debian/Ubuntu) for the native SQLite dependency, and a supported database (PostgreSQL, MySQL, MariaDB, DuckDB, ClickHouse, Trino, SQLite or SQL Server 2022+). Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
+Requires Node 22+, Python 3 and a C++ build toolchain (Xcode Command Line Tools on macOS; `python3 make g++` on Debian/Ubuntu) for the native SQLite dependency, and a supported database (PostgreSQL, MySQL, MariaDB, DuckDB, ClickHouse, Trino, SQLite or SQL Server 2022). Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
 
 The [agent guide](docs/AGENT.md) includes exact setup commands, a synthetic SQL fixture, catalog discovery, query and dashboard creation, and backend-minted iframe/React examples. Start there for the complete working flow. The [API contract](docs/CONTRACT.md) documents request and response shapes.
 
