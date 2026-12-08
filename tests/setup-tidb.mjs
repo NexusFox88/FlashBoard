@@ -35,7 +35,12 @@ try {
     USE flashboard_fixture;
     CREATE TABLE exact_values (id BIGINT, amount DECIMAL(38,9));
     INSERT INTO exact_values VALUES (9007199254740993,12345678901234567890.123456789);
-    CREATE SQL SECURITY INVOKER VIEW slow_query AS SELECT SLEEP(10) AS value;
+    CREATE SQL SECURITY INVOKER VIEW slow_query AS
+      SELECT SUM(RAND()) AS value
+      FROM events a CROSS JOIN events b CROSS JOIN events c CROSS JOIN events d
+      CROSS JOIN events e CROSS JOIN events f CROSS JOIN events g CROSS JOIN events h
+      CROSS JOIN events i CROSS JOIN events j CROSS JOIN events k CROSS JOIN events l
+      CROSS JOIN events m CROSS JOIN events n;
   `);
 } finally {
   await connection.end();
