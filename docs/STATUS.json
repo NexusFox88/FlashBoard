@@ -22,7 +22,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 118,
+    "tests": 123,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -30,7 +30,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 29 check groups including installed CLI workflows for PostgreSQL, SQL Server, ClickHouse, Trino, MariaDB, TiDB and SQLite; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "b9636f3 passed GitHub Actions run 48187752136: 118 tests, no failures/skips; twenty-nine independent distribution groups and eleven container groups",
+    "remote_ci": "15ac9a9 passed GitHub Actions run 48189177084: 123 tests, no failures/skips; twenty-nine independent distribution groups and eleven container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -72,7 +72,8 @@
     "literal_text_search_browser": "Local Ego Lite, real PostgreSQL and separate-origin iframe: U matched US, data details and actual CSV contained 3000.00/1800.00; percent returned no matches in both charts; clear restored CN 2400.00/1500.00 and US 3000.00/1800.00 within alpha. Temporary task space and services closed. Existing control visuals reused.",
     "http_capacity": "Per-process configurable HTTP handler/response slots (64), sockets (256) and body-read deadline (5000 ms). Real TCP/HTTP tests verify admission rejection/recovery, Retry-After, aborted caller retaining unfinished database capacity, slow-body 408, declared/chunked oversized-body 413, malformed/aborted input without metadata changes, and connection rejection before headers. Startup budgets reject out-of-range/malformed values; compiled distribution checks rejection before metadata creation. Existing shutdown/directory-lease and nine-engine tests passed. Not per-user rate limiting or distributed quotas.",
     "metadata_upgrade": "Explicit current version 1 and legacy unversioned normalization share the server/backup parser. Offline inspect reports source hash/version/counts without secrets, with optional key authentication; upgrade requires key authentication and creates only a new private fsynced directory under exclusive leases. Unknown/malformed formats, wrong keys, active sources and existing destinations fail closed. Real PostgreSQL cutover and source rollback preserve encrypted credentials, IDs, revisions and pre-upgrade scoped session revenue 5400. Container image includes maintenance commands; actual offline inspection/copy, unchanged source hash, startup from copy and subsequent original-source key rotation passed. Future version transformations are not implemented speculatively.",
-    "relational_compiler": "internal groundwork only: real SQLite/DuckDB composite LEFT/INNER joins, mapped fields, aggregates, conditional ratios, paging, bound values and separate tenant restrictions; PostgreSQL scoped self-join projection. Public dataset/metadata schemas still reject joins. Other-engine JOIN semantics and complete registration/lifecycle integration remain pending."
+    "relational_compiler": "internal groundwork only: real SQLite/DuckDB composite LEFT/INNER joins, mapped fields, aggregates, conditional ratios, paging, bound values and separate tenant restrictions; PostgreSQL scoped self-join projection. Public dataset/metadata schemas still reject joins. Other-engine JOIN semantics and complete registration/lifecycle integration remain pending.",
+    "relational_catalog": "Shared physical dependency map now drives compilation and catalog inspection. Dataset create/update, connection replacement and drift checks use the inspector. Tests cover hidden key loss, joined aliases, missing/wrong-schema relations, repeated relations and unchanged single-table diagnostics; public joined dataset schema/persistence still pending."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
