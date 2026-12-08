@@ -1,3 +1,9 @@
+export {
+  validationIssues,
+  validationIssueSchema,
+  validationIssuesSchema,
+  type ValidationIssue,
+} from "./validation.js";
 import { z } from "zod";
 const identifier = z.string().min(1).max(128);
 const scalar = z.union([
@@ -57,6 +63,7 @@ export const metricSchema = z
   .strict()
   .refine((m) => m.op === "count" || !!m.field, {
     message: "Aggregation requires a field",
+    path: ["field"],
   });
 export const ratioMetricSchema = z
   .object({
@@ -131,15 +138,29 @@ export const querySchema = z
       }
     }
     for (const ratio of query.ratios ?? []) aliases.add(ratio.as);
-    for (const filter of expressionFilters(query.aggregateWhere)) {
+    const checkAggregateExpression = (
+      expression: FilterExpression,
+      path: (string | number)[],
+    ) => {
+      if (!("field" in expression)) {
+        const key = "all" in expression ? "all" : "any";
+        const children = "all" in expression ? expression.all : expression.any;
+        children.forEach((child, index) =>
+          checkAggregateExpression(child, [...path, key, index]),
+        );
+        return;
+      }
+      const filter = expression;
       if (!aliases.has(filter.field))
         context.addIssue({
           code: "custom",
-          path: ["aggregateWhere"],
+          path: [...path, "field"],
           message:
             "Aggregate expressions must reference metric or ratio output aliases",
         });
-    }
+    };
+    if (query.aggregateWhere)
+      checkAggregateExpression(query.aggregateWhere, ["aggregateWhere"]);
     for (const [index, filter] of (query.aggregateFilters ?? []).entries()) {
       if (!aliases.has(filter.field))
         context.addIssue({
@@ -196,12 +217,16 @@ export const chartSchema = z
         path: ["x"],
         message: "Multi-series charts require an explicit x field",
       });
-    if (new Set(chart.series.map((s) => s.field)).size !== chart.series.length)
-      context.addIssue({
-        code: "custom",
-        path: ["series"],
-        message: "Series fields must be unique",
-      });
+    const seen = new Set<string>();
+    chart.series.forEach((series, index) => {
+      if (seen.has(series.field))
+        context.addIssue({
+          code: "custom",
+          path: ["series", index, "field"],
+          message: "Series fields must be unique",
+        });
+      seen.add(series.field);
+    });
   });
 export const dashboardInputSchema = z
   .object({
@@ -224,12 +249,16 @@ export const dashboardInputSchema = z
   })
   .strict()
   .superRefine((d, c) => {
-    if (new Set(d.charts.map((x) => x.id)).size !== d.charts.length)
-      c.addIssue({
-        code: "custom",
-        message: "Chart IDs must be unique",
-        path: ["charts"],
-      });
+    const seen = new Set<string>();
+    d.charts.forEach((chart, index) => {
+      if (seen.has(chart.id))
+        c.addIssue({
+          code: "custom",
+          message: "Chart IDs must be unique",
+          path: ["charts", index, "id"],
+        });
+      seen.add(chart.id);
+    });
   });
 export const embedInputSchema = z
   .object({

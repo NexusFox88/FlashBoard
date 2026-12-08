@@ -173,6 +173,33 @@ test("authoring schema discovery and preflight use live metadata without databas
       }),
       code("VALIDATION_ERROR"),
     );
+    await assert.rejects(
+      client.validateQuery({
+        datasetId: dataset.id,
+        metrics: [{ op: "sum", as: "missing" }],
+      }),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.validationIssues?.[0].pointer === "/metrics/0/field",
+    );
+    const badShape = await fetch(baseUrl + "/api/query/validate", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        datasetId: dataset.id,
+        "never-return-secret-key": "never-return-secret-value",
+      }),
+    });
+    assert.equal(badShape.status, 400);
+    const badBody = await badShape.text();
+    assert.ok(!badBody.includes("never-return-secret"));
+    assert.equal(
+      JSON.parse(badBody).error.details[0].code,
+      "unrecognized_keys",
+    );
     const invalid = {
       ...dashboard,
       charts: [{ ...dashboard.charts[0], y: "missing" }],
