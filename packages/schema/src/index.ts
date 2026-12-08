@@ -32,6 +32,14 @@ export const metricSchema = z
   .refine((m) => m.op === "count" || !!m.field, {
     message: "Aggregation requires a field",
   });
+export const ratioMetricSchema = z
+  .object({
+    numerator: identifier,
+    denominator: identifier,
+    as: identifier,
+    scale: z.number().finite().min(0).max(1000000).optional(),
+  })
+  .strict();
 export const timeDimensionSchema = z
   .object({
     field: identifier,
@@ -45,6 +53,7 @@ export const querySchema = z
     dimensions: z.array(identifier).max(20).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
+    ratios: z.array(ratioMetricSchema).max(20).optional(),
     filters: z.array(filterSchema).max(30).optional(),
     aggregateFilters: z.array(filterSchema).max(30).optional(),
     orderBy: z
@@ -71,6 +80,17 @@ export const querySchema = z
         message: "Pagination requires explicit ordering",
       });
     const aliases = new Set((query.metrics ?? []).map((metric) => metric.as));
+    for (const [index, ratio] of (query.ratios ?? []).entries()) {
+      for (const field of ["numerator", "denominator"] as const) {
+        if (!aliases.has(ratio[field]))
+          context.addIssue({
+            code: "custom",
+            path: ["ratios", index, field],
+            message: "Ratio operands must reference base metric aliases",
+          });
+      }
+    }
+    for (const ratio of query.ratios ?? []) aliases.add(ratio.as);
     for (const [index, filter] of (query.aggregateFilters ?? []).entries()) {
       if (!aliases.has(filter.field))
         context.addIssue({
@@ -191,7 +211,11 @@ export function queryOutputFields(
     ...(query.timeDimensions ?? []).map((t) => t.as),
   ];
   return query.metrics?.length
-    ? [...dimensions, ...query.metrics.map((m) => m.as)]
+    ? [
+        ...dimensions,
+        ...query.metrics.map((m) => m.as),
+        ...(query.ratios ?? []).map((r) => r.as),
+      ]
     : dimensions.length
       ? dimensions
       : datasetColumns;
@@ -204,6 +228,7 @@ export const connectorCapabilitiesSchema = z
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
+    ratioMetrics: z.boolean().optional(),
     pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),
     aggregateFiltering: z.boolean().optional(),

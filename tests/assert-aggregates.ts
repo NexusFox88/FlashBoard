@@ -1,3 +1,4 @@
+import { assertRatios } from "./assert-ratios.js";
 import assert from "node:assert/strict";
 import { createClient } from "@flashboard/client";
 import type { Query } from "@flashboard/schema";
@@ -9,6 +10,7 @@ export async function assertAggregates(
   tenantField: string,
   expected: { sum: number; dates: number },
 ) {
+  await assertRatios(client, baseUrl, datasetId, tenantField);
   const query: Query = {
     datasetId,
     metrics: [

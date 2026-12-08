@@ -173,6 +173,21 @@ export function compileQuery(
   });
   const limit = query.limit ?? 1000;
   const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${dialect === "clickhouse" ? " AS " + quote("flashboard_source") : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (dialect === "trino" || dialect === "sqlite" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
+  const float = (alias: string) => {
+    const name = quote(alias);
+    if (dialect === "mysql") return `(${name} + 0e0)`;
+    if (dialect === "clickhouse") return `toFloat64(${name})`;
+    return `CAST(${name} AS ${dialect === "postgres" ? "DOUBLE PRECISION" : dialect === "sqlite" ? "REAL" : "DOUBLE"})`;
+  };
+  // Derive ratios after aggregation, then filter/order/page the resulting outputs.
+  // Scale is a bounded finite number validated by querySchema, never user SQL.
+  const ratios = (query.ratios ?? []).map(
+    (r) =>
+      `(${float(r.numerator)} / NULLIF(${float(r.denominator)}, 0)) * ${String(r.scale ?? 1)} AS ${quote(r.as)}`,
+  );
+  const projected = ratios.length
+    ? `SELECT *, ${ratios.join(", ")} FROM (${select}) AS ${quote("flashboard_aggregates")}`
+    : select;
   // MySQL cannot safely reference aggregate aliases inside ORDER BY expressions.
   // ClickHouse also resolves source/alias collisions differently from PostgreSQL.
   // Sort the projected columns in an outer query, preserving output-name semantics.
@@ -180,8 +195,8 @@ export function compileQuery(
     dialect === "clickhouse" ||
     aggregateWhere.length ||
     (dialect === "mysql" && query.orderBy?.some((o) => o.nulls))
-      ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
-      : select;
+      ? `SELECT * FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
+      : projected;
   const pageLimit =
     dialect === "postgres" || dialect === "duckdb"
       ? bind(limit + 1)
