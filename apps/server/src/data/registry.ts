@@ -1,3 +1,4 @@
+import { MSSQLExecutor } from "./mssql.js";
 import { SQLiteExecutor } from "./sqlite.js";
 import { classifyFailure } from "./failure.js";
 import {
@@ -48,6 +49,7 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const ids = new Set<string>();
     const builtins: DataAdapter[] = [
+      { id: "mssql", schemes: ["mssql"], executor: new MSSQLExecutor() },
       { id: "sqlite", schemes: ["sqlite"], executor: new SQLiteExecutor() },
       {
         id: "trino",

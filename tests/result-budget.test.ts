@@ -19,6 +19,7 @@ test("result budgets count serialized UTF-8, metadata and aggregate rows", () =>
 });
 for (const [engine, variable, schema] of [
   ["postgres", "TEST_DATABASE_URL", "public"],
+  ["mssql", "TEST_MSSQL_URL", "dbo"],
   ["mysql", "TEST_MYSQL_URL", "flashboard_fixture"],
   ["mariadb", "TEST_MARIADB_URL", "flashboard_fixture"],
 ]) {

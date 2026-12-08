@@ -13,6 +13,21 @@ const rules: Record<
   string,
   Partial<Record<string, DatabaseFailure["reason"]>>
 > = {
+  mssql: {
+    ELOGIN: "authentication",
+    ETIMEOUT: "timeout",
+    ECANCEL: "cancelled",
+    ESOCKET: "unavailable",
+    "208": "source_changed",
+    "207": "source_changed",
+    "229": "permission",
+    "230": "permission",
+    "102": "invalid_query",
+    "245": "invalid_query",
+    "8114": "invalid_query",
+    "8115": "invalid_query",
+    "8134": "invalid_query",
+  },
   clickhouse: {
     "516": "authentication",
     "192": "authentication",
@@ -126,10 +141,21 @@ export function classifyFailure(
   if (error instanceof DataSourceFailure) return error;
   if (!error || typeof error !== "object")
     return new DataSourceFailure("unknown");
-  const fields = error as { code?: unknown; errno?: unknown; cause?: unknown };
+  const fields = error as {
+    code?: unknown;
+    errno?: unknown;
+    number?: unknown;
+    cause?: unknown;
+  };
   // mysql2 names codes using MySQL constants; MariaDB-specific numbers may be unnamed.
   if (engine === "mariadb" && fields.errno === 1969)
     return new DataSourceFailure("timeout");
+  if (
+    engine === "mssql" &&
+    typeof fields.number === "number" &&
+    own(rules.mssql, String(fields.number))
+  )
+    return new DataSourceFailure(own(rules.mssql, String(fields.number))!);
   const code = typeof fields.code === "string" ? fields.code : "";
   const reason =
     own(own(rules, engine === "mariadb" ? "mysql" : engine) ?? {}, code) ??

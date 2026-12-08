@@ -44,7 +44,8 @@ export function compileQuery(
     | "mysql"
     | "clickhouse"
     | "sqlite"
-    | "trino" = "postgres",
+    | "trino"
+    | "mssql" = "postgres",
 ) {
   const delimiter = dialect === "mysql" ? "`" : '"';
   const quote = (value: string) =>
@@ -81,6 +82,7 @@ export function compileQuery(
             : "String";
       return `{p${values.length}:${type}}`;
     }
+    if (dialect === "mssql") return "@p" + values.length;
     return dialect === "mysql" || dialect === "trino" || dialect === "sqlite"
       ? "?"
       : "$" + values.length;
@@ -93,7 +95,14 @@ export function compileQuery(
       const name = resolve(f.field);
       if (f.op === "in" || f.op === "not_in") {
         const items = f.value as (string | number | boolean | null)[];
-        if (!items.length) return f.op === "in" ? "FALSE" : "TRUE";
+        if (!items.length)
+          return dialect === "mssql"
+            ? f.op === "in"
+              ? "1=0"
+              : "1=1"
+            : f.op === "in"
+              ? "FALSE"
+              : "TRUE";
         const nonNull = items.filter((v) => v !== null);
         if (f.op === "not_in") {
           const excluded = nonNull.length
@@ -121,17 +130,19 @@ export function compileQuery(
   const groups = [
     ...dims.map(column),
     ...times.map((t) =>
-      dialect === "sqlite"
-        ? sqliteBucket(column(t.field), t.grain)
-        : dialect === "mysql"
-          ? mysqlBucket(column(t.field), t.grain)
-          : dialect === "clickhouse"
-            ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
-            : dialect === "trino"
-              ? `date_trunc(${bind(t.grain)}, CAST(${column(t.field)} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')`
-              : dialect === "postgres"
-                ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
-                : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
+      dialect === "mssql"
+        ? `DATETRUNC(${t.grain === "week" ? "iso_week" : t.grain}, CAST(SWITCHOFFSET(CAST(${column(t.field)} AS datetimeoffset), '+00:00') AS datetime2))`
+        : dialect === "sqlite"
+          ? sqliteBucket(column(t.field), t.grain)
+          : dialect === "mysql"
+            ? mysqlBucket(column(t.field), t.grain)
+            : dialect === "clickhouse"
+              ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
+              : dialect === "trino"
+                ? `date_trunc(${bind(t.grain)}, CAST(${column(t.field)} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')`
+                : dialect === "postgres"
+                  ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
+                  : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
     ),
   ];
   const names = [...dims, ...times.map((t) => t.as)];
@@ -155,11 +166,19 @@ export function compileQuery(
         ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
         : value;
       const aggregate =
-        dialect === "clickhouse"
-          ? `${m.op === "count_distinct" ? "uniqExact" : m.op === "count" ? "count" : m.op + "OrNull"}(${argument})`
-          : m.op === "count_distinct"
-            ? `COUNT(DISTINCT ${argument})`
-            : `${m.op.toUpperCase()}(${argument})`;
+        dialect === "mssql"
+          ? m.op === "count_distinct"
+            ? `COUNT_BIG(DISTINCT ${argument})`
+            : m.op === "count"
+              ? `COUNT_BIG(${argument})`
+              : m.op === "avg"
+                ? `AVG(CAST(${argument} AS FLOAT))`
+                : `${m.op.toUpperCase()}(${argument})`
+          : dialect === "clickhouse"
+            ? `${m.op === "count_distinct" ? "uniqExact" : m.op === "count" ? "count" : m.op + "OrNull"}(${argument})`
+            : m.op === "count_distinct"
+              ? `COUNT(DISTINCT ${argument})`
+              : `${m.op.toUpperCase()}(${argument})`;
       return `${aggregate} AS ${quote(m.as)}`;
     }),
   ];
@@ -174,9 +193,11 @@ export function compileQuery(
       );
     const sorted = `${quote(o.field)} ${o.direction.toUpperCase()}`;
     if (!o.nulls) return sorted;
-    return dialect === "mysql"
-      ? `(${quote(o.field)} IS NULL) ${o.nulls === "first" ? "DESC" : "ASC"}, ${sorted}`
-      : `${sorted} NULLS ${o.nulls.toUpperCase()}`;
+    return dialect === "mssql"
+      ? `CASE WHEN ${quote(o.field)} IS NULL THEN 0 ELSE 1 END ${o.nulls === "first" ? "ASC" : "DESC"}, ${sorted}`
+      : dialect === "mysql"
+        ? `(${quote(o.field)} IS NULL) ${o.nulls === "first" ? "DESC" : "ASC"}, ${sorted}`
+        : `${sorted} NULLS ${o.nulls.toUpperCase()}`;
   });
   const limit = query.limit ?? 1000;
   const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${dialect === "clickhouse" ? " AS " + quote("flashboard_source") : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (dialect === "trino" || dialect === "sqlite" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
@@ -184,7 +205,7 @@ export function compileQuery(
     const name = quote(alias);
     if (dialect === "mysql") return `(${name} + 0e0)`;
     if (dialect === "clickhouse") return `toFloat64(${name})`;
-    return `CAST(${name} AS ${dialect === "postgres" ? "DOUBLE PRECISION" : dialect === "sqlite" ? "REAL" : "DOUBLE"})`;
+    return `CAST(${name} AS ${dialect === "postgres" ? "DOUBLE PRECISION" : dialect === "sqlite" ? "REAL" : dialect === "mssql" ? "FLOAT" : "DOUBLE"})`;
   };
   // Derive ratios after aggregation, then filter/order/page the resulting outputs.
   // Scale is a bounded finite number validated by querySchema, never user SQL.
@@ -201,7 +222,8 @@ export function compileQuery(
   const statement =
     dialect === "clickhouse" ||
     aggregateWhere.length ||
-    (dialect === "mysql" && query.orderBy?.some((o) => o.nulls))
+    ((dialect === "mysql" || dialect === "mssql") &&
+      query.orderBy?.some((o) => o.nulls))
       ? `SELECT * FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : projected;
   const pageLimit =
@@ -213,11 +235,13 @@ export function compileQuery(
     ? ` OFFSET ${dialect === "postgres" || dialect === "duckdb" ? bind(offset) : String(offset)}`
     : "";
   const page =
-    dialect === "trino"
-      ? `${skip} LIMIT ${pageLimit}`
-      : ` LIMIT ${pageLimit}${skip}`;
+    dialect === "mssql"
+      ? ` OFFSET ${offset} ROWS FETCH NEXT ${pageLimit} ROWS ONLY`
+      : dialect === "trino"
+        ? `${skip} LIMIT ${pageLimit}`
+        : ` LIMIT ${pageLimit}${skip}`;
   return {
-    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""}${page}`,
+    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : dialect === "mssql" ? " ORDER BY (SELECT NULL)" : ""}${page}`,
     values,
     limit,
   };
