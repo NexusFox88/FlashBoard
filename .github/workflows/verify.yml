@@ -86,3 +86,12 @@ jobs:
       - run: npm test
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
+      - name: Build standalone container
+        run: |
+          node scripts/setup.mjs
+          docker compose config --quiet
+          docker build --tag flashboard:verify .
+      - name: Verify standalone container
+        env:
+          TEST_CONTAINER_IMAGE: flashboard:verify
+        run: node scripts/verify-container.mjs

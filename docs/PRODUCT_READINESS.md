@@ -6,7 +6,7 @@ Assessment based on the implemented repository and local verification, not marke
 
 The scope and architecture are sufficient to evolve as an independent product and distribute a clearly labelled developer preview. They are not yet sufficient to claim a production-ready multi-tenant BI service or a published stable release.
 
-The product's core is a reusable service boundary: PostgreSQL catalog → explicit dataset → structured query → versioned-by-update dashboard → scoped renderer. Agent integration works through a machine-readable CLI and typed API with no internal model runtime. User-facing outputs are a renderer and standard iframe/React integration. The remaining work should deepen this path instead of restoring unrelated full BI platform modules.
+The product's core is a reusable service boundary: Database catalog → explicit dataset → structured query → versioned-by-update dashboard → scoped renderer. Agent integration works through a machine-readable CLI and typed API with no internal model runtime. User-facing outputs are a renderer and standard iframe/React integration. The remaining work should deepen this path instead of restoring unrelated full BI platform modules.
 
 ## Existing foundation
 
@@ -21,7 +21,7 @@ The product's core is a reusable service boundary: PostgreSQL catalog → explic
 
 1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; the canonical GitHub Actions workflow has passed build, real PostgreSQL integration and packed-distribution tests. Keep requiring it for subsequent changes.
 2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs are currently available; no registry release has occurred.
-3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving and Node instructions are now implemented and tested locally; container distribution and key rotation and multi-process persistence remain pending.
+3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Public image publication, key rotation and multi-process persistence remain pending.
 4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
 5. Convert browser filtering/session renewal checks into a repeatable CI suite.
 

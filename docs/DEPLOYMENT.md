@@ -1,6 +1,6 @@
 # Single-service Node deployment
 
-Flashboard serves its compiled frontend and API from one Node process. Requires Node 22+ and access from the server to a PostgreSQL reporting database. This document covers source deployment; no container image or public registry release is claimed.
+Flashboard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+ and access from the server to a supported reporting database. A source-built container and Compose configuration are also provided below. No prebuilt public registry image or stable release is claimed.
 
 ## Build and run
 
@@ -43,7 +43,7 @@ Use the public origin for FLASHBOARD_IFRAME_ORIGIN and an API-reachable URL for 
 
 ## Limits
 
-Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure, production secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, with iframe remounts. Keep the service in controlled environments until these match the intended use. Container builds have not been verified in the current environment.
+Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure, production secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, with iframe remounts. Keep the service in controlled environments until these match the intended use. Container build/runtime checks run in Linux CI; this does not establish HA, production tenancy or a public registry release.
 
 ## Verified metadata snapshots
 
@@ -70,3 +70,26 @@ An interrupted write may leave a UUID-suffixed `.tmp` file. Metadata loading use
 The metadata store serializes updates, synchronizes the private temporary file, atomically replaces `metadata.json`, then synchronizes its directory before acknowledging success. `METADATA_WRITE_FAILED` (HTTP 503) means replacement did not complete; memory remains unchanged and temporary-file cleanup is attempted. Repair storage availability/permissions before retrying.
 
 `METADATA_COMMIT_UNCERTAIN` (HTTP 503) means replacement completed but its durability confirmation failed. Reads use the replacement state, and all subsequent writes return `METADATA_UNAVAILABLE` without executing their mutations. Do not blindly retry creates: the original operation may already be visible. Stop the service, inspect the storage failure, back up and read back the saved resources, then restart one instance after recovery. A power loss may still lose an unconfirmed replacement. This is not a rollback or a guarantee that a failed request made no change. `/api/health` remains process liveness, not storage readiness.
+
+## Container deployment
+
+Build from this repository using Docker Engine and the Compose plugin:
+
+```sh
+# Generate .env once. Requires only Node; npm dependencies are unnecessary for setup.
+node scripts/setup.mjs
+# Review PUBLIC_APP_URL in .env; use your externally reachable renderer origin.
+docker compose up --build -d
+```
+
+If .env already exists, keep its keys; setup deliberately refuses to overwrite it. Open http://localhost:4170 for the default local deployment. Compose maps only the three secrets and PUBLIC_APP_URL from your configuration, and sets the correct container paths itself. Host DATA_DIR/STATIC_DIR from source setup are not reused inside the container. FLASHBOARD_PORT changes the loopback host port; update PUBLIC_APP_URL to match. For remote access, place your TLS ingress in front and configure its access to the container or host loopback port. Do not expose the shared administrator token in the consuming application.
+
+The Dockerfile builds packages and the frontend in one stage and installs only production dependencies in a separate stage. Runtime includes compiled packages, CLI templates, the built UI, licenses and the backup command; TypeScript sources, development dependencies, Git history, local test state and .env are excluded. It uses Node 22 on Debian/glibc, runs as UID/GID 1000 (`node`) and directly executes the server so shutdown signals reach it. Compose drops capabilities, enables no-new-privileges, makes the root filesystem read-only and supplies a temporary /tmp mount. The health check reports HTTP process liveness, not database/storage readiness. The CI suite exercises Linux amd64; other platforms are not yet verified.
+
+The named `metadata` volume is mounted at /data and persists across rebuilds and ordinary `docker compose down`. **Do not use `docker compose down -v` to upgrade: it deletes persisted metadata.** Keep the same CONNECTION_KEY and TOKEN_SECRET across upgrades. Use one replica per volume. A bind mount must already be writable by UID/GID 1000; don't make the whole image run as root to work around permissions. Graceful stop drains handlers and releases the metadata writer lock; forced termination follows the documented lock recovery procedure above. Restart policy does not automatically repair a stale lock.
+
+Databases are not included in this Compose stack. Create connections through the same CLI/API using an address reachable **from the container**. `localhost` in a connection URI addresses that container, not the host database. On Docker Desktop, host.docker.internal is commonly available; on Linux, configure your Docker network or an explicit host-gateway mapping. This is deployment networking, not a PostgreSQL dependency. For DuckDB, mount the existing database file or snapshot read-only at a stable container path and register a duckdb:/// URI for that path. /tmp is ephemeral and is not appropriate for reporting data or metadata.
+
+For an operator-managed environment without Compose, build with `docker build -t flashboard:local .`, then supply ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY and PUBLIC_APP_URL at runtime and mount writable durable storage at /data. Never pass those secrets as build arguments or bake .env into an image. Keep third-party licenses in installed dependencies and the bundled font license with assets.
+
+A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
