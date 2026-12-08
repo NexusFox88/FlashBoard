@@ -372,6 +372,45 @@ try {
       charts: [
         { id: "total", title: "Revenue", type: "metric", query },
         {
+          id: "expression",
+          title: "Scoped OR",
+          type: "metric",
+          y: "selected",
+          query: {
+            datasetId: ds.id,
+            where: {
+              any: [
+                { field: "tenant_id", op: "eq", value: "beta" },
+                {
+                  all: [
+                    { field: "country", op: "eq", value: "US" },
+                    { field: "revenue", op: "gte", value: 1500 },
+                  ],
+                },
+              ],
+            },
+            metrics: [
+              {
+                op: "sum",
+                field: "revenue",
+                as: "selected",
+                where: {
+                  any: [
+                    { field: "country", op: "eq", value: "US" },
+                    { field: "country", op: "eq", value: "CN" },
+                  ],
+                },
+              },
+            ],
+            aggregateWhere: {
+              any: [
+                { field: "selected", op: "gt", value: 0 },
+                { field: "selected", op: "eq", value: null },
+              ],
+            },
+          },
+        },
+        {
           id: "comparison",
           title: "Revenue comparison",
           type: "bar",
@@ -500,6 +539,24 @@ try {
     dashboard.charts.find((c) => c.id === "comparison").series[1].color,
     "#087f74",
   );
+  const expression = await cli(
+    ["chart", "query", dashboard.id, "expression"],
+    scoped,
+  );
+  assert.equal(Number(expression.rows[0].selected), 1800);
+  const expressionEmpty = await cli(
+    [
+      "chart",
+      "query",
+      dashboard.id,
+      "expression",
+      await input("expression-filter", [
+        { field: "country", op: "eq", value: "CN" },
+      ]),
+    ],
+    scoped,
+  );
+  assert.equal(expressionEmpty.rows[0].selected, null);
   const conditional = await cli(
     ["chart", "query", dashboard.id, "conditional"],
     scoped,
@@ -730,6 +787,7 @@ try {
         "installed CLI ratio preflight and scoped averages 1350/1500",
         "installed CLI conditional aggregation retains tenant policy and interactive scope",
         "installed CLI saves multi-series charts and queries both scoped metrics",
+        "installed CLI OR expressions preserve signed tenant and interactive restrictions",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",

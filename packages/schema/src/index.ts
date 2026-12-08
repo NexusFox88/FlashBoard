@@ -22,12 +22,37 @@ export const filterSchema = z
         path: ["value"],
       });
   });
+export type FilterExpression =
+  | z.infer<typeof filterSchema>
+  | { all: FilterExpression[] }
+  | { any: FilterExpression[] };
+function expressionSchema(depth: number): z.ZodType<FilterExpression> {
+  if (!depth) return filterSchema;
+  const child = expressionSchema(depth - 1);
+  return z.union([
+    filterSchema,
+    z.object({ all: z.array(child).min(1).max(10) }).strict(),
+    z.object({ any: z.array(child).min(1).max(10) }).strict(),
+  ]);
+}
+/** Finite schema, so over-depth untrusted JSON cannot recurse indefinitely. */
+export const filterExpressionSchema = expressionSchema(4);
+export function expressionFilters(
+  expression?: FilterExpression,
+): z.infer<typeof filterSchema>[] {
+  if (!expression) return [];
+  if ("field" in expression) return [expression];
+  return ("all" in expression ? expression.all : expression.any).flatMap(
+    expressionFilters,
+  );
+}
 export const metricSchema = z
   .object({
     field: identifier.optional(),
     op: z.enum(["count", "count_distinct", "sum", "avg", "min", "max"]),
     as: identifier,
     filters: z.array(filterSchema).max(10).optional(),
+    where: filterExpressionSchema.optional(),
   })
   .strict()
   .refine((m) => m.op === "count" || !!m.field, {
@@ -56,6 +81,8 @@ export const querySchema = z
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
     filters: z.array(filterSchema).max(30).optional(),
+    where: filterExpressionSchema.optional(),
+    aggregateWhere: filterExpressionSchema.optional(),
     aggregateFilters: z.array(filterSchema).max(30).optional(),
     orderBy: z
       .array(
@@ -74,6 +101,18 @@ export const querySchema = z
   })
   .strict()
   .superRefine((query, context) => {
+    const expressionLeaves = [
+      ...expressionFilters(query.where),
+      ...expressionFilters(query.aggregateWhere),
+      ...(query.metrics ?? []).flatMap((m) => expressionFilters(m.where)),
+    ];
+    if (expressionLeaves.length > 100)
+      context.addIssue({
+        code: "custom",
+        path: ["where"],
+        message:
+          "A query supports at most 100 expression predicates across all scopes",
+      });
     if ((query.offset ?? 0) > 0 && !query.orderBy?.length)
       context.addIssue({
         code: "custom",
@@ -92,6 +131,15 @@ export const querySchema = z
       }
     }
     for (const ratio of query.ratios ?? []) aliases.add(ratio.as);
+    for (const filter of expressionFilters(query.aggregateWhere)) {
+      if (!aliases.has(filter.field))
+        context.addIssue({
+          code: "custom",
+          path: ["aggregateWhere"],
+          message:
+            "Aggregate expressions must reference metric or ratio output aliases",
+        });
+    }
     for (const [index, filter] of (query.aggregateFilters ?? []).entries()) {
       if (!aliases.has(filter.field))
         context.addIssue({
@@ -268,6 +316,7 @@ export const connectorCapabilitiesSchema = z
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),
+    filterExpressions: z.boolean().optional(),
     ratioMetrics: z.boolean().optional(),
     pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),
@@ -323,7 +372,7 @@ export function describeInputSchema(
   };
   return {
     name,
-    schema: z.toJSONSchema(definitions[name]),
+    schema: z.toJSONSchema(definitions[name], { reused: "ref" }),
     requiresServerValidation: true,
   };
 }
