@@ -90,3 +90,5 @@ Revocation verification: [GitHub Actions 48143487902](https://github.com/NexusFo
 ## Cross-engine exclusions
 
 The shared assert-exclusions suite runs through real PostgreSQL, DuckDB, MySQL, ClickHouse and Trino integrations. It checks that in/not_in partition the same rows, empty sets, NULL membership, injection values, NULL-valued aggregates, signed tenant exclusions, interactive exclusions and scoped CSV. Schema/compiler tests cover bounded-array validation and bound values in all dialects; capability tests reject exclusions for a declared adapter lacking not_in. The independently installed CLI discovers not_in and executes an exclusion against the PostgreSQL fixture, yielding the scoped CN total 2400 after excluding US. No new renderer selection widget is claimed.
+
+Exclusion verification at 82410d2: [GitHub Actions 48145099081](https://github.com/NexusFox88/FlashBoard/actions/runs/48145099081) passed 65 tests (zero failures/skips), seventeen distribution groups and nine container groups. The same exclusion contract executed in all five real-engine integration suites.

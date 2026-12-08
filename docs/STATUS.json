@@ -18,7 +18,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 64,
+    "tests": 65,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, ClickHouse 26.9.50.8, Trino 484 memory catalog and temporary file-backed DuckDB in CI; additional local MySQL 9.5 evidence",
@@ -26,7 +26,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 17 check groups with PostgreSQL, ClickHouse and Trino, including safe diagnostics and revoke/reissue lifecycle",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "4f4fa91 passed GitHub Actions run 48143487902: 64 tests, no failures/skips; seventeen independent distribution groups and nine container groups",
+    "remote_ci": "82410d2 passed GitHub Actions run 48145099081: 65 tests, no failures/skips; seventeen independent distribution groups and nine container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -48,7 +48,8 @@
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
     "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
     "parent_framing": "Configured/empty/unset policy HTTP checks, normalized origins and invalid config rejection; actual container environment/header checks; local Ego Lite browser verified allowed host loads renderer, denied host and outer ancestor block, studio always blocks framing",
-    "embed_revocation": "Persistent dashboard-wide revocation: old read/query/export denied, content preserved, unrelated dashboards unaffected, conditional edit conflict, concurrent monotonic revisions and restart; installed CLI with real PostgreSQL revoked old access and reissued tenant-scoped 5400 query"
+    "embed_revocation": "Persistent dashboard-wide revocation: old read/query/export denied, content preserved, unrelated dashboards unaffected, conditional edit conflict, concurrent monotonic revisions and restart; installed CLI with real PostgreSQL revoked old access and reissued tenant-scoped 5400 query",
+    "exclusion_filters": "Five real engines: in/not_in complement, empty sets, NULL membership, NULL aggregates, injection values, signed tenant restriction, interactive exclusion and scoped export; installed CLI excluded US and returned tenant-scoped 2400"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
