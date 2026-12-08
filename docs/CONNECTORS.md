@@ -24,6 +24,8 @@ The MySQL adapter discovers tables/columns in the selected database only and use
 
 MySQL has been exercised locally against an isolated MySQL 9.5 instance. CI additionally runs an isolated MySQL 8.4 service. Tests cover catalog discovery, all six time grains, null dates, aggregates, row policies, filters, injection values, bounded results and CSV export. See the latest CI result before treating the declared CI matrix as passed.
 
+SQL Server 2022 is also verified; use `mssql://`. Its authentication, numeric and resource-control boundaries are documented below.
+
 ## Register an adapter
 
 Server integrations can call `createServer(config, {adapters: [{id, schemes, executor}]})`. Each executor implements DataExecutor from apps/server/src/data/executor.ts: connection validation, query validation, connectivity test, catalog and execution. Schemes and adapter IDs must be unique. Built-in adapters remain available. The older `{executor}` override remains for single-executor integrations and cannot be combined with adapters. Its discovery result uses id custom and no advertised schemes.
@@ -108,7 +110,7 @@ Built-in adapters advertise `pagination: true`. Structured offset pagination is 
 
 Built-in adapters advertise ratioMetrics. Base aggregation and its tenant/row filters run before ratio calculation. Division promotes operands to an approximate numeric type per dialect and guards zero with NULLIF; scale is validated and bounded. Source/output alias collisions are resolved through an aggregate subquery, and ratio predicates run in a subsequent query layer. Original base metric values keep the driver's existing numeric transport semantics. Custom adapters with declared capabilities must opt in. See CONTRACT.md for the structured ratios input and precision limits.
 
-## SQL Server (integration verification pending)
+## SQL Server
 
 The `mssql://user:password@host:1433/database` adapter uses MIT-licensed [tedious 20.4.3](https://github.com/tediousjs/tedious). SQL authentication and SQL Server 2022+ are the initial target. Encryption and certificate verification are enabled by default; `tls=trust` explicitly allows an unverified server certificate for isolated environments. Unknown/duplicate options are rejected. Use deployment-level NODE_EXTRA_CA_CERTS for private authorities. Integrated authentication, Azure AD and older SQL Server versions are not implemented or certified.
 
@@ -118,4 +120,20 @@ Parameters use the TDS binding interface. Pagination uses OFFSET/FETCH; UTC time
 
 Results use [FOR JSON AUTO](https://learn.microsoft.com/en-us/sql/relational-databases/json/format-json-output-automatically-with-auto-mode-sql-server), preserving dotted aliases as literal keys and including nulls. The adapter reads JSON chunks directly from tedious, checks a 16 MiB UTF-8 budget before concatenation, then parses with lossless-json. Catalogs additionally have a 10,000-row limit; queries retain the common 1,000-row limit plus probe. This is not a total process-memory limit: parsing, decoded objects and protocol buffers also allocate memory. Binary values use SQL Server's base64 JSON representation; specialized unsupported SQL types may fail rather than silently stringify.
 
-The new isolated CI fixture exercises standard BI, scoped dashboard queries/export, installed CLI workflow, exact values, special column names, missing sources, oversized responses, SELECT-only grants and cancellation/recovery. Check STATUS.json for completed evidence before treating this adapter as verified. This does not certify Synapse, Fabric, Azure authentication or every SQL Server-compatible endpoint.
+[CI run 48164582392](https://github.com/NexusFox88/FlashBoard/actions/runs/48164582392) at f6b8382 passed the SQL Server 2022 isolated fixture. It exercises standard BI, scoped dashboard queries/export, installed CLI workflow, exact values, special column names, missing sources, oversized responses, SELECT-only grants and cancellation/recovery. All 88 tests passed with no skips, along with 24 independent distribution groups and 10 container groups. This does not certify Synapse, Fabric, Azure authentication or every SQL Server-compatible endpoint.
+
+## Coverage expansion
+
+The product target is the broad range of systems used for OLAP workloads. A shared wire protocol is a starting point for adapter reuse, not evidence of interchangeable SQL or security semantics. Future coverage is tracked separately from the verified adapters above:
+
+| Family                        | Candidate systems                             | Integration approach and verification needed                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL wire               | Redshift, Greenplum, TimescaleDB, CockroachDB | Reuse pg transport; check catalog differences, time expressions, aggregate types, resource controls and transactions against each real engine.                                               |
+| MySQL wire                    | Doris, StarRocks, TiDB, SingleStore           | Reuse mysql2; implement each system's query timeout, TLS and read-only/grant behavior, then run the common BI and scoped-embedding suite.                                                    |
+| Distributed SQL gateways      | Presto, Spark SQL, Databricks SQL             | Reuse maintained HTTP/JDBC/Thrift clients where appropriate; account for authentication, query handles, cancellation and result pagination. Trino coverage does not certify these endpoints. |
+| Cloud warehouses              | BigQuery, Snowflake                           | Use official maintained SDKs; model job lifecycle, credentials, polling/cancellation, billed execution limits and exact nested/numeric result types explicitly.                              |
+| Analytic HTTP systems         | Druid, Pinot, Elasticsearch, OpenSearch       | Evaluate SQL endpoints and native query APIs; declare actual capabilities instead of emulating unsupported operations silently.                                                              |
+| Other relational engines      | Oracle, Db2                                   | Reuse maintained drivers; isolate native deployment requirements, dialect, catalog and numeric/temporal conversion behind the executor boundary.                                             |
+| File/object-storage analytics | Parquet, Arrow, Iceberg, Delta                | Prefer an explicitly configured query engine or gateway; do not enable arbitrary external file/network access in the current file-only DuckDB/SQLite adapters.                               |
+
+Each adapter must pass discovery, explicit dataset registration, structured query, persisted dashboard, signed tenant restriction, interactive filters, export and installed CLI checks before being described as supported. Authentication modes, versions, deployment topology and special data types need their own coverage statements. Keep driver licenses/notices with distributed dependencies. A future connector process or gateway must preserve the same authorization and bounded-execution contract; it must not turn agent-supplied SQL or executable plugins into trusted server code.

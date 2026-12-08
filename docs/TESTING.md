@@ -27,7 +27,7 @@ Browser checks used the running studio on localhost:4173 and a separate host app
 
 ## Current limits
 
-Registered PostgreSQL, MySQL, DuckDB and ClickHouse adapters; single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over one registered table per dataset; no joins or arbitrary SQL. A maximum of 8 concurrent database operations, read-only transactions and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
+Registered PostgreSQL, MySQL, MariaDB, DuckDB, ClickHouse, Trino, SQLite and SQL Server adapters (per-engine evidence below and in STATUS.json); single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over one registered table per dataset; no joins or arbitrary SQL. A maximum of 8 concurrent database operations, backend-specific read-only execution, database grants and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
 
 ## Packed standard integration — 2026-12-09
 
@@ -126,3 +126,11 @@ Each real-engine aggregate suite runs assertRatios: floating division/scaling, n
 Every real-engine aggregate suite calls assertConditionalAggregates: all six operations, simultaneous filtered/unfiltered metrics, metric-local versus signed tenant scope, interactive narrowing, ratios, injection values, NULL membership/exclusion, empty input, time-group parameter ordering and CSV. Schema tests bound per-metric filters, reject undeclared custom-driver capabilities/operators before driver invocation, and ensure persisted metric-condition fields cannot outlive dataset registration. Installed CLI verification checks tenant alpha's US subtotal 3000 over total 5400, then 100 percent after interactive US filtering; this adds one distribution group (twenty-three with all CI services).
 
 The conditional AVG fixture uses DECIMAL(18,2) on MySQL/MariaDB. With their default div_precision_increment=4, AVG is returned with six fractional digits (local MySQL 9.5 returned the exact string 1016.666667 for 3050/3). The cross-engine comparison uses a 1e-6 tolerance for this fixture; the adapter preserves the returned decimal string rather than pretending the backend produced more digits.
+
+## SQL Server fixture
+
+`TEST_MSSQL_URL` enables the SQL Server 2022 real-engine suite and installed CLI workflow. CI starts a dedicated Developer-edition container, then runs `tests/setup-mssql.mjs` with `MSSQL_FIXTURE_SETUP=1` and a loopback-only `TEST_MSSQL_ADMIN_URL`. The setup creates a new synthetic database and a SELECT-only login; it is not an application migration. The reader URI uses `tls=trust` only for this isolated self-signed fixture.
+
+Coverage includes the shared aggregate/conditional/ratio/exclusion/pagination/null-order contracts, six UTC grains, signed tenant policies, injected values and export, plus precise bigint/decimal output, dotted and quoted columns, real write denial, deadline/recovery, missing-source diagnostics and streaming result budgets. Local runs without a SQL Server URL skip these checks explicitly. No SQL Server browser UI or Azure authentication certification is implied.
+
+Verified in [CI run 48164582392](https://github.com/NexusFox88/FlashBoard/actions/runs/48164582392), implementation commit f6b8382: 88 tests passed, zero failures/skips, 24 independent distribution groups and 10 container groups. The container check discovers all eight adapters but runs live database queries against PostgreSQL, DuckDB and SQLite; SQL Server live queries run in the integration and independent installed-CLI suites.
