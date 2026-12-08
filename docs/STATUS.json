@@ -20,7 +20,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 73,
+    "tests": 77,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, ClickHouse 26.9.50.8, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -28,7 +28,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 20 check groups with PostgreSQL, ClickHouse, Trino, MariaDB and SQLite; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "da3ce1e passed GitHub Actions run 48152136537: 73 tests, no failures/skips; twenty independent distribution groups and ten container groups",
+    "remote_ci": "c187b70 passed GitHub Actions run 48154203080: 77 tests, no failures/skips; twenty independent distribution groups and ten container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -45,7 +45,7 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48152136537 at da3ce1e: non-root read-only image, frontend/embed routes, auth denial, seven adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
+    "container_runtime": "CI 48154203080 at c187b70: non-root read-only image, frontend/embed routes, auth denial, seven adapters, real PostgreSQL scoped queries, native Linux DuckDB and isolated-process SQLite, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
     "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
@@ -54,7 +54,8 @@
     "exclusion_filters": "Five real engines: in/not_in complement, empty sets, NULL membership, NULL aggregates, injection values, signed tenant restriction, interactive exclusion and scoped export; installed CLI excluded US and returned tenant-scoped 2400",
     "startup_configuration": "Canonical key validation matches rotation; public URLs normalize and preserve proxy prefixes while rejecting credentials/query/fragment/control characters; invalid config fails before store creation, including actual compiled process verification",
     "sqlite": "Real file-backed SQLite: catalog, six UTC grains, aggregate/exclusion/null ordering, signed tenant filtering and export; safe integer/non-finite transport, missing-file and write denial, row/byte bounds, native query termination without blocking API; installed CLI and Linux container native workflow passed",
-    "mariadb": "MariaDB 11.4: real catalog, six UTC grains, null ordering, aggregate/exclusion filters, tenant isolation, injection, truncation/CSV, exact BIGINT/DECIMAL transport, write denial, deadline recovery and missing-source diagnostics; installed CLI connect/dataset/dashboard/embed/filtered queries passed"
+    "mariadb": "MariaDB 11.4: real catalog, six UTC grains, null ordering, aggregate/exclusion filters, tenant isolation, injection, truncation/CSV, exact BIGINT/DECIMAL transport, write denial, deadline recovery and missing-source diagnostics; installed CLI connect/dataset/dashboard/embed/filtered queries passed",
+    "result_budgets": "Real PostgreSQL/MySQL/MariaDB: single escaped-field and cumulative multi-row oversize rejection with resource_limit; fresh query/catalog recovery and bounded successful truncation. Incremental row handling, 16 MiB serialized retained-data budget and 10,000 decoded rows; not a process/native buffer memory sandbox."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
