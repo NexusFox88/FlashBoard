@@ -64,3 +64,9 @@ SIGKILL, process crashes and host failure can leave `.writer-lock`. Startup deli
 3. After confirming every writer is stopped, remove only `DATA_DIR/.writer-lock` and start one service instance. Existing metadata validation still runs; if it fails, restore a verified backup rather than deleting metadata.
 
 An interrupted write may leave a UUID-suffixed `.tmp` file. Metadata loading uses only `metadata.json`; abandoned temporary files can be removed while the service is stopped. The backup tool captures committed metadata, not the writer lock. Never copy a live directory and assume that copying its lock permits concurrent writing.
+
+## Metadata write failures
+
+The metadata store serializes updates, synchronizes the private temporary file, atomically replaces `metadata.json`, then synchronizes its directory before acknowledging success. `METADATA_WRITE_FAILED` (HTTP 503) means replacement did not complete; memory remains unchanged and temporary-file cleanup is attempted. Repair storage availability/permissions before retrying.
+
+`METADATA_COMMIT_UNCERTAIN` (HTTP 503) means replacement completed but its durability confirmation failed. Reads use the replacement state, and all subsequent writes return `METADATA_UNAVAILABLE` without executing their mutations. Do not blindly retry creates: the original operation may already be visible. Stop the service, inspect the storage failure, back up and read back the saved resources, then restart one instance after recovery. A power loss may still lose an unconfirmed replacement. This is not a rollback or a guarantee that a failed request made no change. `/api/health` remains process liveness, not storage readiness.
