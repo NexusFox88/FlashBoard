@@ -78,3 +78,5 @@ Diagnostics verification: [GitHub Actions 48140334340](https://github.com/NexusF
 ## Parent framing policy
 
 Frontend HTTP tests cover default compatibility, studio denial, configured/empty parent lists, canonicalization, malformed origins/directives, GET/HEAD and encoded embed paths, and independence from request Origin/Referer. The container verifier passes EMBED_PARENT_ORIGINS through its runtime environment and asserts the actual HTML headers. Local Ego Lite browser verification used the built frontend on port 4192 and hosts on 4193/4194: the allowed host loaded the renderer (its missing-token screen, no data access), the unlisted host was blocked, the studio was blocked even from the allowed host, and an unlisted outer ancestor blocked a nested embed through the listed inner host. This is local browser evidence; the CI assertions inspect HTTP headers, not a browser engine.
+
+Parent-policy implementation 874169d passed [GitHub Actions 48141946653](https://github.com/NexusFox88/FlashBoard/actions/runs/48141946653): 63 tests with zero failures/skips, sixteen distribution groups and nine container groups, including runtime CSP header assertions.

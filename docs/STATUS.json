@@ -18,7 +18,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 62,
+    "tests": 63,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, ClickHouse 26.9.50.8, Trino 484 memory catalog and temporary file-backed DuckDB in CI; additional local MySQL 9.5 evidence",
@@ -26,7 +26,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 16 check groups with PostgreSQL, ClickHouse and Trino, including installed CLI safe database diagnostics",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "c19d94b passed GitHub Actions run 48140334340: 62 tests, no failures/skips; five engines, sixteen independent distribution groups and nine container groups",
+    "remote_ci": "874169d passed GitHub Actions run 48141946653: 63 tests, no failures/skips; sixteen independent distribution groups and nine container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -46,7 +46,8 @@
     "container_runtime": "CI 48138513997 at b7e63ec: non-root read-only image, frontend/embed routes, auth denial, five adapters, real PostgreSQL scoped queries, native Linux DuckDB, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
     "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
-    "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials"
+    "database_diagnostics": "CI 48140334340: real PostgreSQL/MySQL/ClickHouse/Trino missing-relation classification; exact-code mappings and redaction; HTTP/embed error recovery; installed CLI invalid-type query returns invalid_query without raw SQL or source credentials",
+    "parent_framing": "Configured/empty/unset policy HTTP checks, normalized origins and invalid config rejection; actual container environment/header checks; local Ego Lite browser verified allowed host loads renderer, denied host and outer ancestor block, studio always blocks framing"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
