@@ -72,9 +72,11 @@ process.once("message", (job: SQLiteJob) => {
                 value >= BigInt(Number.MIN_SAFE_INTEGER)
                 ? Number(value)
                 : String(value)
-              : Buffer.isBuffer(value)
-                ? value.toString("base64")
-                : value,
+              : typeof value === "number" && !Number.isFinite(value)
+                ? String(value)
+                : Buffer.isBuffer(value)
+                  ? value.toString("base64")
+                  : value,
           ]),
         );
         account(row);

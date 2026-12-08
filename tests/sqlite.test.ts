@@ -214,6 +214,14 @@ test("SQLite subprocess preserves integers, rejects writes, bounds output and te
         text: 'SELECT "missing_column" FROM exact_values',
       }),
     );
+    const nonfinite = await runSQLite({
+      path,
+      kind: "query",
+      text: "SELECT 1e999 AS positive, -1e999 AS negative",
+    });
+    assert.ok("rows" in nonfinite);
+    assert.equal(nonfinite.rows[0].positive, "Infinity");
+    assert.equal(nonfinite.rows[0].negative, "-Infinity");
     const executor = new SQLiteExecutor();
     for (const uri of [
       "sqlite://remote/data.db",
