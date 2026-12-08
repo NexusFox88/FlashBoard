@@ -14,7 +14,7 @@ PostgreSQL, DuckDB, MySQL and ClickHouse adapters are implemented and tested aga
 
 Schema → client → CLI/React is the public dependency direction. The renderer consumes a saved dashboard and query results; it has no database credentials and does not generate SQL. A coding agent authors declarative dashboard definitions and uses structured errors to repair them. The API never executes agent-generated application code.
 
-The host application authenticates its user and signs a short-lived embed session through its backend. The iframe gets only a scoped URL. Origin validation applies to the renderer document, not to the parent framing site. Session renewal must reload/remount the iframe, because a fragment-only URL update does not restart the embed token reader.
+The host application authenticates its user and signs a short-lived embed session through its backend. The iframe gets only a scoped URL. Origin validation applies to the renderer document, not to the parent framing site. For same-origin, same-path iframe renewal, the host assigns the refreshed scoped URL to the existing iframe. The renderer consumes hashchange tokens and removes them from its visible address immediately. It validates the new token through the ordinary read endpoint before adopting the new client, keeps filters/panel state for the same dashboard, and never displays late query results from earlier credentials. This adds no postMessage channel or new token acceptance authority.
 
 ## Verification and remaining gaps
 

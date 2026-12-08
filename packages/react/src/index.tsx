@@ -162,7 +162,8 @@ function ChartPanel({
   filters: Filter[];
   onSelect: (field: string, value: unknown) => void;
 }) {
-  const [state, setState] = useState<{
+  const [result, setResult] = useState<{
+    request?: object;
     loading: boolean;
     data?: QueryResult;
     error?: string;
@@ -170,6 +171,15 @@ function ChartPanel({
   const [details, setDetails] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
+  const request = useMemo(
+    () => ({}),
+    [client, dashboardId, chart, filters, retry],
+  );
+  // Never render/export a result from an earlier credential or filter selection.
+  const state =
+    result.request === request
+      ? result
+      : { loading: true, data: undefined, error: undefined };
   function downloadCsv() {
     if (!state.data || state.loading || state.error) return;
     try {
@@ -197,16 +207,17 @@ function ChartPanel({
   }
   useEffect(() => {
     let active = true;
-    setState({ loading: true });
+    setResult({ request, loading: true });
     setExportStatus("");
     client
       .queryChart(dashboardId, chart.id, filters)
       .then((data) => {
-        if (active) setState({ loading: false, data });
+        if (active) setResult({ request, loading: false, data });
       })
       .catch((e) => {
         if (active)
-          setState({
+          setResult({
+            request,
             loading: false,
             error: e instanceof Error ? e.message : String(e),
           });
@@ -214,7 +225,7 @@ function ChartPanel({
     return () => {
       active = false;
     };
-  }, [client, dashboardId, chart, filters, retry]);
+  }, [client, dashboardId, chart, filters, retry, request]);
   return (
     <article className={`fb-chart fb-chart-${chart.type}`}>
       <header className="fb-chart-head">
@@ -410,38 +421,73 @@ export function EmbeddedDashboard({
     () => createClient({ baseUrl, token }),
     [baseUrl, token],
   );
-  const [dashboard, setDashboard] = useState<Dashboard>();
-  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState<{
+    dashboard: Dashboard;
+    client: ReturnType<typeof createClient>;
+    dashboardId: string;
+    baseUrl: string;
+  }>();
+  const [failure, setFailure] = useState<{
+    client: typeof client;
+    dashboardId: string;
+    message: string;
+  }>();
   useEffect(() => {
     let active = true;
-    setDashboard(undefined);
-    setError("");
     client
       .getDashboard(dashboardId)
-      .then((d) => {
-        if (active) setDashboard(d);
+      .then((dashboard) => {
+        if (active) {
+          setFailure(undefined);
+          setLoaded({ dashboard, client, dashboardId, baseUrl });
+        }
       })
       .catch((e) => {
-        if (active) setError(e.message);
+        if (active)
+          setFailure({
+            client,
+            dashboardId,
+            message:
+              e instanceof Error ? e.message : "Unable to load dashboard",
+          });
       });
     return () => {
       active = false;
     };
-  }, [client, dashboardId]);
-  return error ? (
-    <div className="fb-error" role="alert">
-      <h2>Dashboard unavailable</h2>
-      <p>{error}</p>
-      <p>
-        Ask the dashboard owner for a fresh embed link if this session has
-        expired.
-      </p>
-    </div>
-  ) : dashboard ? (
-    <DashboardView dashboard={dashboard} client={client} />
-  ) : (
-    <div className="fb-empty" role="status">
-      Loading dashboard…
-    </div>
+  }, [client, dashboardId, baseUrl]);
+  const ready =
+    loaded?.client === client &&
+    loaded.dashboardId === dashboardId &&
+    loaded.baseUrl === baseUrl;
+  const error =
+    failure?.client === client && failure.dashboardId === dashboardId
+      ? failure.message
+      : "";
+  return (
+    <>
+      {error ? (
+        <div className="fb-error" role="alert">
+          <h2>Dashboard unavailable</h2>
+          <p>{error}</p>
+          <p>
+            Ask the dashboard owner for a fresh embed link if this session has
+            expired.
+          </p>
+        </div>
+      ) : !ready ? (
+        <div className="fb-empty" role="status">
+          Loading dashboard…
+        </div>
+      ) : null}
+      <div hidden={!ready || !!error}>
+        {loaded && (
+          <DashboardView
+            key={`${loaded.baseUrl}::${loaded.dashboardId}`}
+            dashboard={loaded.dashboard}
+            client={loaded.client}
+          />
+        )}
+      </div>
+    </>
   );
 }

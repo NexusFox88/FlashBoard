@@ -90,7 +90,7 @@
       import { createSessionController } from "/session.mjs";
       const button = document.querySelector("#refresh");
       const status = document.querySelector("#status");
-      let frame = document.querySelector("#dashboard");
+      const frame = document.querySelector("#dashboard");
       const controller = createSessionController({
         async issue() {
           const response = await fetch("/api/session", {
@@ -102,11 +102,9 @@
           return response.json();
         },
         onSession(session) {
-          // Remount: changing only the hash would keep the old token in memory.
-          const nextFrame = frame.cloneNode(false);
-          nextFrame.src = session.url;
-          frame.replaceWith(nextFrame);
-          frame = nextFrame;
+          // A same-document fragment update keeps the renderer and filter state alive.
+          // The renderer validates the new scoped token before using it.
+          frame.src = session.url;
         },
         onStatus(event) {
           button.disabled = event.state === "renewing";
@@ -115,7 +113,7 @@
             event.state === "renewing"
               ? "正在更新嵌入会话…"
               : event.state === "ready"
-                ? `会话已连接 · 到期时间 ${new Date(event.expiresAt).toLocaleString()} · 将自动续签（重新加载看板）`
+                ? `会话已连接 · 到期时间 ${new Date(event.expiresAt).toLocaleString()} · 将自动续签并保留筛选`
                 : event.retryIn !== null
                   ? `暂时无法续签 · ${event.retryIn / 1000} 秒后重试`
                   : "无法续签。请检查服务连接，然后点击刷新会话重试。";

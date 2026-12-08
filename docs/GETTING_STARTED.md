@@ -81,13 +81,13 @@ npm start
 
 The host uses no npm dependencies and listens on loopback. Its backend POST /api/session signs a dashboard-scoped session; the frontend receives only the temporary URL. Refreshing creates a new iframe element, so the new fragment token is consumed. A full host-page reload also obtains a fresh session. No fixed dashboard IDs, tokens, localhost test secret files or sample data are needed by the template.
 
-In an existing app, move the session handler behind that app's authentication and use the returned URL in its frontend. For React, `<iframe key={session.url} src={session.url} title="Analytics" />` remounts when the session URL changes. Do not rely on assigning only a new hash to an already mounted iframe.
+In an existing app, move the session handler behind that app's authentication and use the returned URL in its frontend. For React, use `<iframe src={session.url} title="Analytics" />` with a stable component identity. The current renderer accepts refreshed token fragments and preserves filters for the same origin/dashboard path. A key derived from session.url would remount the iframe and reset state. If using EmbeddedDashboard directly, update its token prop. Older renderer builds require a full reload and do not support this preservation.
 
 ## 5. Acceptance checks
 
 Compare initial chart values with expected database results; change and clear a filter; inspect returned data; verify a second tenant is excluded; refresh the session and reload the host. A scoped token cannot run arbitrary queries or administration. To exercise the saved chart through CLI with a scoped token, set FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN, then run chart query. Embed output contains a bearer credential; keep it out of logs.
 
-Origins refer to the document issuing API requests (the iframe renderer for iframe embeds), not the parent page. The generated host renews sessions automatically before expiry with bounded retries; this remounts the iframe and resets transient UI state. Parent frame-ancestors enforcement, application login and HA storage remain outside the starter.
+Origins refer to the document issuing API requests (the iframe renderer for iframe embeds), not the parent page. The generated host renews sessions automatically before expiry with bounded retries; the same iframe retains filters and expanded panels during token updates, with fresh access validation and queries. Parent frame-ancestors enforcement, application login and HA storage remain outside the starter.
 
 ## Export a chart result
 
