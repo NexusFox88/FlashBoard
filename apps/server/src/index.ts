@@ -14,7 +14,11 @@ import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
 import { RoutingExecutor, type DataAdapter } from "./data/registry.js";
 import type { DataExecutor } from "./data/executor.js";
-export { compileQuery } from "./data/postgres-query.js";
+export { compileQuery } from "./data/structured-query.js";
+export { sqlDialects } from "./data/dialects.js";
+export type { SqlDialect } from "./data/sql-dialect.js";
+export type { DataExecutor } from "./data/executor.js";
+export type { DataAdapter } from "./data/registry.js";
 import { z, ZodError } from "zod";
 import {
   querySchema,
