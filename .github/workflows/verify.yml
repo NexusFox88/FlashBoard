@@ -60,6 +60,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
+      TEST_MSSQL_URL: mssql://fixture_reader:Mssql-Fixture-Only-2026!@127.0.0.1:1433/flashboard_fixture?tls=trust
       TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
       TEST_CLICKHOUSE_URL: clickhouse://fixture_reader:clickhouse-fixture-only@127.0.0.1:8123/flashboard_fixture
       TEST_MARIADB_URL: mariadb://fixture_reader:mysql-fixture-only@127.0.0.1:3307/flashboard_fixture?tls=disabled
@@ -122,6 +123,13 @@ jobs:
           TRINO_FIXTURE_SETUP: "1"
           TEST_TRINO_ADMIN_URL: trino://fixture_owner@127.0.0.1:8080/flashboard_fixture
         run: node tests/setup-trino.mjs
+      - name: Start isolated SQL Server 2022
+        run: docker run -d --name mssql-fixture -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD='Mssql-Owner-CI-Only-2026!' -e MSSQL_MEMORY_LIMIT_MB=2048 mcr.microsoft.com/mssql/server:2022-latest
+      - name: Prepare isolated SQL Server fixture
+        env:
+          MSSQL_FIXTURE_SETUP: "1"
+          TEST_MSSQL_ADMIN_URL: mssql://sa:Mssql-Owner-CI-Only-2026!@127.0.0.1:1433/master
+        run: node tests/setup-mssql.mjs
       - run: npm test
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
