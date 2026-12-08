@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 — developer preview
+
+- PostgreSQL catalog discovery and explicit datasets.
+- Structured, parameterized read-only queries with aggregations, filters, sorting, UTC time buckets and bounded results.
+- Saved dashboards with bar, line, metric and table rendering; interactive filtering and CSV export.
+- Scoped iframe and React embedding with expiring tokens and signed row restrictions.
+- Typed client and JSON CLI, including generic host generation and Claude/Codex instructions.
+- Dependency-aware resource deletion, metadata validation and checksummed backup/restore.
+- Single Node service for the built frontend and API.
+- Unit, real PostgreSQL integration and installed-distribution checks.
+
+Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration, no automatic embed renewal and no verified container distribution. See docs/PRODUCT_READINESS.md.

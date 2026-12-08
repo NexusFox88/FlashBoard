@@ -1,0 +1,94 @@
+# Standard integration: your agent → PostgreSQL → iframe
+
+Requires Node 22+, npm, and a PostgreSQL role with SELECT access to the reporting tables. No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
+
+## 1. Run a Flashboard instance
+
+From the Flashboard source distribution:
+
+```sh
+npm ci
+npm run build
+npm run setup
+npm start
+```
+
+`setup` generates independent secrets in `.env` (mode 0600); it refuses to overwrite existing configuration. Keep CONNECTION_KEY stable and back it up with the metadata: replacing it makes saved database credentials unreadable. `npm start` runs compiled server JavaScript and loads `.env` explicitly.
+
+API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the PostgreSQL URI; localhost in the URI refers to the backend machine.
+
+Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the development renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
+
+## 2. Install CLI in the user's project
+
+There is currently no published npm registry release. Build local release archives:
+
+```sh
+npm run pack:release
+```
+
+Copy the archives in `release/` to the user's machine or supply them with a release. In a separate Node project, install the three archives together (substitute the directory containing your archives):
+
+```sh
+npm install /path/to/release/flashboard-schema-0.1.0.tgz /path/to/release/flashboard-client-0.1.0.tgz /path/to/release/flashboard-cli-0.1.0.tgz
+npx --no-install flashboard help
+npx --no-install flashboard init analytics-host
+```
+
+The new directory includes a dependency-free Node backend, iframe frontend, environment template and AGENTS.md instructions. Existing directories are never overwritten. For React integration also install the React archive alongside the matching schema/client archives. A future registry release can simplify installation; do not assume `npx @flashboard/cli` is already published.
+
+## 3. Give your coding agent the interface and credentials
+
+Provide secrets through the agent's execution environment or secret manager. Do not put them into prompts or frontend `.env` variables. Set:
+
+- FLASHBOARD_URL: API base URL.
+- FLASHBOARD_ADMIN_TOKEN: the instance's ADMIN_TOKEN.
+- PG_CONNECTION_STRING: your dedicated read-only database login URI.
+
+The CLI accepts legacy BASE_URL and ADMIN_TOKEN as fallbacks. It does not auto-load .env files. Use your tool's environment support or Node's `--env-file` when launching the installed CLI. Credentials in a generated host's .env are read only by that backend's `npm start` command.
+
+Tell Claude/Codex:
+
+> Read analytics-host/AGENTS.md. Use the installed Flashboard CLI to connect to the database configured in the environment. Inspect its actual catalog, register the reporting fields, query to verify results, then create and validate an interactive dashboard for [my analysis requirement]. Do not assume column names. Integrate it into [my project]. Derive row permissions from [my authenticated user/tenant policy]. Verify filtering, scoped access and iframe session refresh. Never expose credentials.
+
+The agent can run these composable commands:
+
+```sh
+npx --no-install flashboard connect "Reporting database"
+npx --no-install flashboard datasets create dataset.json
+npx --no-install flashboard query query.json
+npx --no-install flashboard dashboard validate dashboard.json
+npx --no-install flashboard dashboard create dashboard.json
+npx --no-install flashboard chart query DASHBOARD_ID CHART_ID filters.json
+```
+
+The generated AGENTS.md documents JSON shapes. All inputs are explicit: no preselected sales table, built-in tenant or machine-local credentials. Save IDs from JSON stdout. Errors use JSON stderr and a nonzero exit status. `connect` creates a connection then tests/discovers it; if discovery fails the connection can remain registered. Use connections list/test/catalog to repair it instead of repeatedly creating duplicates.
+
+## 4. Configure the iframe host or adapt your existing app
+
+Copy analytics-host/.env.example to analytics-host/.env. Fill in API URL, admin token, saved dashboard ID, renderer origin, host origin/port and an explicit row policy. For example, only if the registered datasets have a tenant_id field:
+
+```dotenv
+FLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"your-tenant-id"}]
+```
+
+An explicit `[]` grants every row in the dashboard datasets. For a real multi-user app, derive restrictions in its authenticated backend; don't accept a browser-supplied tenant as authority. All charts must include the restricted fields in their registered datasets.
+
+```sh
+cd analytics-host
+npm start
+```
+
+The host uses no npm dependencies and listens on loopback. Its backend POST /api/session signs a dashboard-scoped session; the frontend receives only the temporary URL. Refreshing creates a new iframe element, so the new fragment token is consumed. A full host-page reload also obtains a fresh session. No fixed dashboard IDs, tokens, localhost test secret files or sample data are needed by the template.
+
+In an existing app, move the session handler behind that app's authentication and use the returned URL in its frontend. For React, `<iframe key={session.url} src={session.url} title="Analytics" />` remounts when the session URL changes. Do not rely on assigning only a new hash to an already mounted iframe.
+
+## 5. Acceptance checks
+
+Compare initial chart values with expected database results; change and clear a filter; inspect returned data; verify a second tenant is excluded; refresh the session and reload the host. A scoped token cannot run arbitrary queries or administration. To exercise the saved chart through CLI with a scoped token, set FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN, then run chart query. Embed output contains a bearer credential; keep it out of logs.
+
+Origins refer to the document issuing API requests (the iframe renderer for iframe embeds), not the parent page. Parent frame-ancestors enforcement, automatic renewal, application login, HA storage and production infrastructure remain outside the starter.
+
+## Export a chart result
+
+Run `npx --no-install flashboard chart export DASHBOARD_ID CHART_ID new-export.csv filters.json` (omit the filters file to use the saved chart filters only). The command prints JSON metadata and writes CSV to a new private file. Check truncated before treating the output as complete. To export as an embedded viewer, set FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN; the same row restrictions apply. React-rendered charts also offer Download CSV for the currently displayed result. A limited-result label appears when the query is truncated.

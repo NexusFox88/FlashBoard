@@ -1,0 +1,22 @@
+-- Run only in an empty, dedicated test database as its owner.
+CREATE TABLE public.sales (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ country text NOT NULL, month text NOT NULL,
+ revenue numeric(12,2) NOT NULL, tenant_id text NOT NULL
+);
+INSERT INTO public.sales (country,month,revenue,tenant_id) VALUES
+ ('US','2026-01',1200,'alpha'),('US','2026-02',1800,'alpha'),
+ ('CN','2026-01',900,'alpha'),('CN','2026-02',1500,'alpha'),
+ ('DE','2026-01',700,'beta'),('US','2026-02',99000,'beta');
+
+-- Timestamp boundaries deliberately span UTC days/months; NULL remains its own group.
+CREATE TABLE public.time_events (
+ occurred_at timestamptz, amount numeric(12,2) NOT NULL, tenant_id text NOT NULL
+);
+INSERT INTO public.time_events VALUES
+ ('2026-01-31T23:30:00-02:00',10,'alpha'),
+ ('2026-02-01T05:00:00Z',20,'alpha'),
+ ('2026-02-02T00:00:00Z',30,'alpha'),
+ ('2026-03-01T00:00:00Z',40,'alpha'),
+ (NULL,5,'alpha'),
+ ('2026-02-01T00:00:00Z',99999,'beta');

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flashboard embedded dashboard</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6fa;
+        color: #172538;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 24px 32px;
+        background: white;
+        border-bottom: 1px solid #dce3ed;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 23px;
+        margin: 0 0 6px;
+      }
+      p {
+        margin: 0;
+        color: #52647c;
+      }
+      button {
+        background: #163e80;
+        color: white;
+        border: 0;
+        border-radius: 7px;
+        padding: 12px 18px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      main {
+        padding: 20px 28px;
+      }
+      #status {
+        min-height: 28px;
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+      iframe {
+        width: 100%;
+        height: calc(100vh - 210px);
+        min-height: 740px;
+        border: 1px solid #dce3ed;
+        border-radius: 10px;
+        background: white;
+      }
+      .error {
+        color: #ab2020;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Embedded analytics</h1>
+        <p>
+          Interactive dashboard · access controlled by the application backend
+        </p>
+      </div>
+      <button id="refresh" type="button">刷新会话</button>
+    </header>
+    <main>
+      <p id="status" role="status" aria-live="polite">正在创建嵌入会话…</p>
+      <iframe
+        id="dashboard"
+        title="Alpha 收入交互看板"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </main>
+    <script type="module">
+      const button = document.querySelector("#refresh");
+      const status = document.querySelector("#status");
+      let frame = document.querySelector("#dashboard");
+      async function refresh() {
+        button.disabled = true;
+        status.className = "";
+        status.textContent = "正在创建嵌入会话…";
+        try {
+          const response = await fetch("/api/session", {
+            method: "POST",
+            cache: "no-store",
+          });
+          const session = await response.json();
+          if (!response.ok)
+            throw new Error(session.error?.message || "无法创建会话");
+          // A fragment-only URL change does not reload the embed application.
+          // Replace the browsing context so it captures the newly minted token.
+          const nextFrame = frame.cloneNode(false);
+          nextFrame.src = session.url;
+          frame.replaceWith(nextFrame);
+          frame = nextFrame;
+          status.textContent = `会话已签发 · 到期时间 ${new Date(session.expiresAt).toLocaleString()} · 到期或重新加载 iframe 时请刷新会话`;
+        } catch (error) {
+          status.className = "error";
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      }
+      button.addEventListener("click", refresh);
+      refresh();
+    </script>
+  </body>
+</html>

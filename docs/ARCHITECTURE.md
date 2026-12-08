@@ -1,0 +1,23 @@
+# Architecture and trust boundaries
+
+Flashboard is a structured-query service and embedded renderer. User-owned coding agents interact through the same JSON CLI and typed HTTP client as ordinary applications. No model SDK or agent lifecycle is required by the server.
+
+## Data execution boundary
+
+`apps/server/src/data/executor.ts` defines DataExecutor: validateConnection, validateQuery, test, catalog, execute. The API takes an optional trusted executor with `createServer(config, {executor})`. The default PostgresExecutor owns PostgreSQL connections, read-only transactions, timeouts, catalog discovery, SQL dialect and result mapping. SQL compilation lives in postgres-query.ts. The HTTP layer owns persisted datasets/dashboards, authentication, embed claims, credential encryption, request validation and operation concurrency limits.
+
+The server passes authorized row filters separately from the saved query. It rejects user filters on non-exposed fields before calling the executor. An executor MUST validate dataset identifiers, bind values, AND all supplied restrictions, enforce read-only execution, bound query runtime and results, and clean up resources. This is trusted server code, not an untrusted plugin sandbox. A faulty adapter can violate authorization. Raw adapter exceptions are converted into a generic error, preventing connection information from being returned to clients.
+
+Only the PostgreSQL adapter is currently implemented. The injected adapter test proves the HTTP workflow can operate without PostgreSQL-specific URLs or driver objects and that signed restrictions cross the interface. It does not prove any unimplemented database adapter is safe. Credentials remain encrypted at rest; a trusted adapter receives a decrypted credential only while serving an operation.
+
+## Rendering and authoring boundary
+
+Schema → client → CLI/React is the public dependency direction. The renderer consumes a saved dashboard and query results; it has no database credentials and does not generate SQL. A coding agent authors declarative dashboard definitions and uses structured errors to repair them. The API never executes agent-generated application code.
+
+The host application authenticates its user and signs a short-lived embed session through its backend. The iframe gets only a scoped URL. Origin validation applies to the renderer document, not to the parent framing site. Session renewal must reload/remount the iframe, because a fragment-only URL update does not restart the embed token reader.
+
+## Verification and remaining gaps
+
+Tests cover an injected data executor, PostgreSQL compiler semantics, real PostgreSQL integration, and packed-package installation into a separate project. CI declares these same checks with a dedicated read-only PostgreSQL role. The CI workflow has been added but is not claimed to have run on a remote repository.
+
+Basic BI currently includes aggregations, dimensions, UTC date/time grouping, filters, sorting, bounded detail results, bar/line/metric/table rendering saved dashboards and bounded scoped CSV export through the client/CLI. Still missing or limited: joins and semantic relationships, configurable reporting timezones, richer chart configuration, dashboard layout controls, dataset/connection editing and production multi-user administration. These remain explicit product gaps, not completed work. See PRODUCT_READINESS.md for deployment and operational requirements.

@@ -1,0 +1,165 @@
+import { queryResultToCsv, type CsvExport } from "./csv.js";
+export { queryResultToCsv, type CsvExport } from "./csv.js";
+import type {
+  Catalog,
+  Connection,
+  Dashboard,
+  DashboardInput,
+  Dataset,
+  EmbedInput,
+  EmbedSession,
+  Filter,
+  Query,
+  QueryResult,
+} from "@flashboard/schema";
+export type * from "@flashboard/schema";
+
+/** Server errors preserve machine-readable codes without exposing request credentials. */
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+  toJSON() {
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        ...(this.details === undefined ? {} : { details: this.details }),
+        status: this.status,
+      },
+    };
+  }
+}
+export type ClientOptions = {
+  baseUrl: string;
+  token: string | (() => string);
+  fetch?: typeof globalThis.fetch;
+};
+export type ConnectionInput = { name: string; connectionString: string };
+export type DatasetInput = Omit<Dataset, "id">;
+export function createClient(options: ClientOptions) {
+  const baseUrl = options.baseUrl.replace(/\/+$/, "");
+  const transport = options.fetch ?? globalThis.fetch;
+  async function request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    const token =
+      typeof options.token === "function" ? options.token() : options.token;
+    let response: Response;
+    try {
+      response = await transport(`${baseUrl}/api${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        redirect: "error",
+      });
+    } catch {
+      throw new ApiError(
+        0,
+        "NETWORK_ERROR",
+        "Unable to reach the Flashboard API. Check BASE_URL and server availability.",
+      );
+    }
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      throw new ApiError(
+        response.status,
+        "INVALID_RESPONSE",
+        "The API returned a non-JSON response.",
+      );
+    }
+    if (!response.ok) {
+      const error = (
+        data as {
+          error?: { code?: unknown; message?: unknown; details?: unknown };
+        } | null
+      )?.error;
+      throw new ApiError(
+        response.status,
+        typeof error?.code === "string" ? error.code : "HTTP_ERROR",
+        typeof error?.message === "string"
+          ? error.message
+          : "The API request failed.",
+        error?.details,
+      );
+    }
+    return data as T;
+  }
+  const segment = encodeURIComponent;
+  return {
+    deleteConnection: (id: string) =>
+      request<{ deleted: true; id: string }>(
+        "DELETE",
+        `/connections/${segment(id)}`,
+      ),
+    deleteDataset: (id: string) =>
+      request<{ deleted: true; id: string }>(
+        "DELETE",
+        `/datasets/${segment(id)}`,
+      ),
+    deleteDashboard: (id: string) =>
+      request<{ deleted: true; id: string }>(
+        "DELETE",
+        `/dashboards/${segment(id)}`,
+      ),
+    health: () => request<{ status: "ok" }>("GET", "/health"),
+    createConnection: (input: ConnectionInput) =>
+      request<Connection>("POST", "/connections", input),
+    listConnections: () => request<Connection[]>("GET", "/connections"),
+    testConnection: (id: string) =>
+      request<{ ok: true }>("POST", `/connections/${segment(id)}/test`),
+    catalog: (id: string) =>
+      request<Catalog>("GET", `/connections/${segment(id)}/catalog`),
+    createDataset: (input: DatasetInput) =>
+      request<Dataset>("POST", "/datasets", input),
+    listDatasets: () => request<Dataset[]>("GET", "/datasets"),
+    query: (input: Query) => request<QueryResult>("POST", "/query", input),
+    createDashboard: (input: DashboardInput) =>
+      request<Dashboard>("POST", "/dashboards", input),
+    listDashboards: () => request<Dashboard[]>("GET", "/dashboards"),
+    getDashboard: (id: string) =>
+      request<Dashboard>("POST", `/dashboards/${segment(id)}/read`),
+    updateDashboard: (id: string, input: DashboardInput) =>
+      request<Dashboard>("PUT", `/dashboards/${segment(id)}`, input),
+    exportChart: async (
+      id: string,
+      chartId: string,
+      filters?: Filter[],
+    ): Promise<CsvExport> => {
+      const result = await request<QueryResult>(
+        "POST",
+        `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
+        { filters: filters ?? [] },
+      );
+      return {
+        format: "csv",
+        content: queryResultToCsv(result),
+        columns: result.columns,
+        rowCount: result.rowCount,
+        truncated: result.truncated,
+      };
+    },
+    queryChart: (id: string, chartId: string, filters?: Filter[]) =>
+      request<QueryResult>(
+        "POST",
+        `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
+        { filters: filters ?? [] },
+      ),
+    createEmbed: (id: string, input: EmbedInput) =>
+      request<EmbedSession>("POST", `/dashboards/${segment(id)}/embed`, input),
+  };
+}
+export type FlashboardClient = ReturnType<typeof createClient>;

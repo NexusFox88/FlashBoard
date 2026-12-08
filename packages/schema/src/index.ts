@@ -1,0 +1,168 @@
+import { z } from "zod";
+const identifier = z.string().min(1).max(128);
+const scalar = z.union([
+  z.string().max(4096),
+  z.number().finite(),
+  z.boolean(),
+  z.null(),
+]);
+export const filterSchema = z
+  .object({
+    field: identifier,
+    op: z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "in"]),
+    value: z.union([scalar, z.array(scalar).max(100)]),
+  })
+  .strict()
+  .superRefine((f, ctx) => {
+    if ((f.op === "in") !== Array.isArray(f.value))
+      ctx.addIssue({
+        code: "custom",
+        message: "in requires an array; other operators require a scalar",
+        path: ["value"],
+      });
+  });
+export const metricSchema = z
+  .object({
+    field: identifier.optional(),
+    op: z.enum(["count", "sum", "avg", "min", "max"]),
+    as: identifier,
+  })
+  .strict()
+  .refine((m) => m.op === "count" || !!m.field, {
+    message: "Aggregation requires a field",
+  });
+export const timeDimensionSchema = z
+  .object({
+    field: identifier,
+    grain: z.enum(["hour", "day", "week", "month", "quarter", "year"]),
+    as: identifier,
+  })
+  .strict();
+export const querySchema = z
+  .object({
+    datasetId: identifier,
+    dimensions: z.array(identifier).max(20).optional(),
+    timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
+    metrics: z.array(metricSchema).max(20).optional(),
+    filters: z.array(filterSchema).max(30).optional(),
+    orderBy: z
+      .array(
+        z
+          .object({ field: identifier, direction: z.enum(["asc", "desc"]) })
+          .strict(),
+      )
+      .max(10)
+      .optional(),
+    limit: z.number().int().min(1).max(1000).optional(),
+  })
+  .strict();
+export const chartSchema = z
+  .object({
+    id: identifier,
+    title: z.string().min(1).max(200),
+    type: z.enum(["bar", "line", "table", "metric"]),
+    query: querySchema,
+    x: identifier.optional(),
+    y: identifier.optional(),
+  })
+  .strict();
+export const dashboardInputSchema = z
+  .object({
+    title: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    charts: z.array(chartSchema).min(1).max(20),
+    filters: z
+      .array(
+        z
+          .object({
+            field: identifier,
+            label: z.string().min(1).max(100),
+            type: z.enum(["text", "number"]),
+            op: z.enum(["eq", "gte", "lte"]).optional(),
+          })
+          .strict(),
+      )
+      .max(20)
+      .optional(),
+  })
+  .strict()
+  .superRefine((d, c) => {
+    if (new Set(d.charts.map((x) => x.id)).size !== d.charts.length)
+      c.addIssue({
+        code: "custom",
+        message: "Chart IDs must be unique",
+        path: ["charts"],
+      });
+  });
+export const embedInputSchema = z
+  .object({
+    expiresIn: z.number().int().min(1).max(3600).optional(),
+    allowedOrigins: z
+      .array(
+        z
+          .string()
+          .url()
+          .refine((v) => {
+            try {
+              const u = new URL(v);
+              return ["http:", "https:"].includes(u.protocol) && u.origin === v;
+            } catch {
+              return false;
+            }
+          }, "Use an exact HTTP(S) origin without path"),
+      )
+      .min(1)
+      .max(20),
+    rowFilters: z.array(filterSchema).max(30).optional(),
+  })
+  .strict();
+export type Filter = z.infer<typeof filterSchema>;
+export type Metric = z.infer<typeof metricSchema>;
+export type Query = z.infer<typeof querySchema>;
+export type Chart = z.infer<typeof chartSchema>;
+export type DashboardInput = z.infer<typeof dashboardInputSchema>;
+export type Dashboard = DashboardInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+export type QueryResult = {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  truncated: boolean;
+};
+export type Connection = { id: string; name: string };
+export type Dataset = {
+  id: string;
+  name: string;
+  connectionId: string;
+  schema: string;
+  table: string;
+  columns: string[];
+};
+export type Catalog = {
+  tables: {
+    schema: string;
+    name: string;
+    columns: { name: string; type: string }[];
+  }[];
+};
+export type EmbedInput = z.infer<typeof embedInputSchema>;
+export type EmbedSession = { token: string; expiresAt: string; url: string };
+
+/** Public output names shared by API validation and execution adapters. */
+export function queryOutputFields(
+  query: Query,
+  datasetColumns: string[],
+): string[] {
+  const dimensions = [
+    ...(query.dimensions ?? []),
+    ...(query.timeDimensions ?? []).map((t) => t.as),
+  ];
+  return query.metrics?.length
+    ? [...dimensions, ...query.metrics.map((m) => m.as)]
+    : dimensions.length
+      ? dimensions
+      : datasetColumns;
+}

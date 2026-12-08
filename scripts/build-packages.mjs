@@ -1,0 +1,56 @@
+import { spawnSync } from "node:child_process";
+import { cp, chmod } from "node:fs/promises";
+for (const name of ["schema", "client", "react", "cli"]) {
+  const file = name === "react" ? "index.tsx" : "index.ts";
+  const result = spawnSync(
+    process.execPath,
+    [
+      "node_modules/typescript/bin/tsc",
+      `packages/${name}/src/${file}`,
+      "--target",
+      "ES2022",
+      "--module",
+      "NodeNext",
+      "--moduleResolution",
+      "NodeNext",
+      "--jsx",
+      "react-jsx",
+      "--strict",
+      "--skipLibCheck",
+      "--esModuleInterop",
+      "--declaration",
+      "--rootDir",
+      `packages/${name}/src`,
+      "--outDir",
+      `packages/${name}/dist`,
+    ],
+    { stdio: "inherit" },
+  );
+  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (name === "react")
+    await cp("packages/react/src/styles.css", "packages/react/dist/styles.css");
+  if (name === "cli") await chmod("packages/cli/dist/index.js", 0o755);
+}
+
+const server = spawnSync(
+  process.execPath,
+  [
+    "node_modules/typescript/bin/tsc",
+    "apps/server/src/index.ts",
+    "--target",
+    "ES2022",
+    "--module",
+    "NodeNext",
+    "--moduleResolution",
+    "NodeNext",
+    "--strict",
+    "--skipLibCheck",
+    "--esModuleInterop",
+    "--rootDir",
+    "apps/server/src",
+    "--outDir",
+    "apps/server/dist",
+  ],
+  { stdio: "inherit" },
+);
+if (server.status !== 0) process.exit(server.status ?? 1);

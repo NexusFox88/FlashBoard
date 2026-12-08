@@ -1,0 +1,9 @@
+# Flashboard iframe starter
+
+Requires Node 22+. No npm dependencies. Copy `.env.example` to `.env` and fill in your own Flashboard URL, admin token, dashboard ID, iframe origin, and row policy. Run `npm start`, then visit HOST_ORIGIN. No fixture files or project-relative secret paths are used.
+
+The backend signs a short-lived dashboard session. Only its scoped URL reaches the browser. Every refresh replaces the iframe element: changing just the URL fragment would keep the old token in memory. The iframe origin must match the Flashboard server's PUBLIC_APP_URL.
+
+This starter listens on loopback and uses a fixed policy for local integration. To embed in an existing application, move the `/api/session` handler into its authenticated backend, derive rowFilters from trusted user permissions, and mount the returned URL in your frontend. Never accept user-supplied row restrictions as authorization. Never bundle the admin credential into frontend code. Preserve credential rotation and TLS policies of your application.
+
+The server must reach the database. Origin validation covers the iframe's request origin; it does not restrict which parent site can frame the renderer. Tokens expire after 15 minutes. Click refresh to renew; reloading the host also creates a new session.
