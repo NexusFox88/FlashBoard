@@ -85,10 +85,13 @@ export async function assertConditionalAggregates(
     Number(row.sum),
     values.reduce((a, b) => a + b, 0),
   );
+  // MySQL/MariaDB AVG(DECIMAL(18,2)) returns six fractional digits with the
+  // default div_precision_increment=4; preserve that exact driver string.
   assert.ok(
     Math.abs(
       Number(row.avg) - values.reduce((a, b) => a + b, 0) / values.length,
-    ) < 1e-8,
+    ) < 1e-6,
+    `Average ${String(row.avg)} must agree within the fixture's decimal precision`,
   );
   assert.equal(Number(row.min), Math.min(...values));
   assert.equal(Number(row.max), Math.max(...values));
