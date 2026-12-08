@@ -22,7 +22,21 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: mysql-root-ci-only
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pmysql-root-ci-only"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
+      TEST_MYSQL_URL: mysql://fixture_reader:mysql-fixture-only@127.0.0.1:3306/flashboard_fixture?tls=disabled
+      TEST_MYSQL_PUBLIC_KEY_PATH: .test-runtime/mysql-public-key.pem
       TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +57,11 @@ jobs:
           GRANT SELECT ON public.sales, public.time_events TO fixture_reader;
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
+      - name: Prepare isolated MySQL fixture
+        env:
+          MYSQL_FIXTURE_SETUP: "1"
+          TEST_MYSQL_ADMIN_URL: mysql://root:mysql-root-ci-only@127.0.0.1:3306/mysql
+        run: node tests/setup-mysql.mjs
       - run: npm run format:check
       - run: npm run build
       - run: npm test
