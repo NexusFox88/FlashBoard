@@ -96,3 +96,5 @@ Exclusion verification at 82410d2: [GitHub Actions 48145099081](https://github.c
 ## Startup validation
 
 Configuration tests cover generated secrets, canonical Base64 rejection, secret redaction, frontend URL normalization/proxy prefixes, malformed URL credentials/query/fragment/control characters, header-unsafe administrator tokens, invalid ports/paths and failure before metadata creation. The independent distribution verifier also launches the compiled server with invalid PUBLIC_APP_URL, blank PORT and malformed CONNECTION_KEY; it requires a nonzero exit, a safe setting-specific error and no created data directory. This adds one distribution group (sixteen baseline, eighteen with ClickHouse/Trino). Valid generated configurations continue through the full container and integration tests.
+
+Startup verification at f484fed: [GitHub Actions 48146454197](https://github.com/NexusFox88/FlashBoard/actions/runs/48146454197) passed 67 tests with zero failures/skips, eighteen distribution groups and nine container groups. The compiled-server startup rejection checks and valid container startup both passed.
