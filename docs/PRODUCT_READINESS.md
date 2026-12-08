@@ -19,7 +19,7 @@ The product's core is a reusable service boundary: PostgreSQL catalog → explic
 
 ## Before a public developer-preview release
 
-1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; run the added CI workflow for build, real PostgreSQL integration and packed-distribution tests on the canonical repository.
+1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; the canonical GitHub Actions workflow has passed build, real PostgreSQL integration and packed-distribution tests. Keep requiring it for subsequent changes.
 2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs are currently available; no registry release has occurred.
 3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving and Node instructions are now implemented and tested locally; container distribution and key rotation and multi-process persistence remain pending.
 4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.

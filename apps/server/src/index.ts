@@ -75,6 +75,12 @@ const connectionInput = z
     connectionString: z.string().min(1).max(8192),
   })
   .strict();
+const connectionUpdateInput = connectionInput
+  .partial()
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "Provide name or connectionString",
+  );
 const datasetInput = z
   .object({
     name: z.string().min(1).max(200),
@@ -213,7 +219,12 @@ export async function createServer(
     cid: string,
     run: (credential: string) => Promise<T>,
   ): Promise<T> {
-    const credential = decrypt(connection(cid).secret, key);
+    return withCredential(decrypt(connection(cid).secret, key), run);
+  }
+  async function withCredential<T>(
+    credential: string,
+    run: (credential: string) => Promise<T>,
+  ): Promise<T> {
     if (activeDatabaseOperations >= 8)
       fail(429, "BUSY", "Database capacity is busy; retry shortly");
     activeDatabaseOperations++;
@@ -440,6 +451,69 @@ export async function createServer(
         json(res, 201, { id: record.id, name: record.name });
         return;
       }
+      const connectionUpdate = path.match(/^\/api\/connections\/([^/]+)$/);
+      if (connectionUpdate && method === "PUT") {
+        const cid = decodeURIComponent(connectionUpdate[1]!);
+        const before = connection(cid);
+        const input = connectionUpdateInput.parse(await body(req));
+        let discovered: Catalog | undefined;
+        if (input.connectionString !== undefined) {
+          executor.validateConnection(input.connectionString);
+          discovered = await withCredential(
+            input.connectionString,
+            async (credential) => {
+              await executor.test(credential);
+              return executor.catalog(credential);
+            },
+          );
+        }
+        const result = await mutate((next) => {
+          const current = next.connections.find((c) => c.id === cid);
+          if (!current)
+            fail(404, "NOT_FOUND", "Connection was removed while updating");
+          if (current!.secret !== before.secret)
+            fail(
+              409,
+              "CONNECTION_CHANGED",
+              "Connection changed; retry the update",
+            );
+          if (discovered) {
+            const affected = next.datasets.filter(
+              (d) => d.connectionId === cid,
+            );
+            const incompatible = affected.filter((d) => {
+              const table = discovered!.tables.find(
+                (t) => t.schema === d.schema && t.name === d.table,
+              );
+              return (
+                !table ||
+                d.columns.some(
+                  (column) => !table.columns.some((c) => c.name === column),
+                )
+              );
+            });
+            if (incompatible.length)
+              throw new ApiError(
+                409,
+                "INCOMPATIBLE_CONNECTION",
+                "Existing dataset relations or columns are inaccessible",
+                { datasetIds: incompatible.map((d) => d.id) },
+              );
+            current!.secret = encrypt(input.connectionString!, key);
+            const ids = new Set(affected.map((d) => d.id));
+            for (const saved of next.dashboards) {
+              if (saved.charts.some((chart) => ids.has(chart.query.datasetId)))
+                saved.updatedAt = new Date(
+                  Math.max(Date.now(), Date.parse(saved.updatedAt) + 1),
+                ).toISOString();
+            }
+          }
+          if (input.name !== undefined) current!.name = input.name;
+          return { id: current!.id, name: current!.name };
+        });
+        json(res, 200, result);
+        return;
+      }
       const connMatch = path.match(
         /^\/api\/connections\/([^/]+)\/(test|catalog)$/,
       );
@@ -462,6 +536,7 @@ export async function createServer(
         const input = datasetInput.parse(await body(req));
         if (new Set(input.columns).size !== input.columns.length)
           fail(400, "INVALID_DATASET", "Columns must be unique");
+        const originalSecret = connection(input.connectionId).secret;
         const table = (await catalog(input.connectionId)).tables.find(
           (t) => t.schema === input.schema && t.name === input.table,
         );
@@ -481,6 +556,15 @@ export async function createServer(
               404,
               "NOT_FOUND",
               "Connection was removed while registering dataset",
+            );
+          if (
+            next.connections.find((c) => c.id === input.connectionId)!
+              .secret !== originalSecret
+          )
+            fail(
+              409,
+              "CONNECTION_CHANGED",
+              "Connection changed; retry dataset registration",
             );
           next.datasets.push(record);
         });

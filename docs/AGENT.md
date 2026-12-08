@@ -120,3 +120,5 @@ Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented che
 ## Agent workflow verification
 
 An independent local Codex CLI session authored a dashboard through the public client and generated an iframe host. Browser verification covered filtering, row restrictions and session refresh using a real PostgreSQL instance with synthetic data. Use the generic CLI starter for your own integration; personal test configuration is not distributed. See [testing instructions](TESTING.md) for reproducible checks.
+
+Connection maintenance: use `flashboard connections update ID private-update.json` with a name and/or connectionString. Credential replacement validates existing dataset relations/columns and revokes affected embed sessions. Reissue sessions afterward. See CONTRACT.md for error codes and concurrency behavior.

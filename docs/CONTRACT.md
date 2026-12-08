@@ -55,3 +55,11 @@ The React renderer includes Download CSV in each nonempty chart's footer. It ser
 ### Generated host renewal
 
 The generic host issues sessions through its own backend; SESSION_TTL_SECONDS defaults to 900 and accepts integers 10–3600. session.mjs renews 20% before expiry, capped at a 60-second lead, deduplicates concurrent calls, retries failures after 1/2/4 seconds and then requires manual retry. Visibility restoration checks for near-expiry sessions. Page teardown cancels timers and ignores late results. Renewal replaces the iframe, so unsaved filters and expanded panels reset; it does not change signed row policies or move admin credentials into the browser. This behavior is in the generated host, not automatically injected into arbitrary third-party iframe hosts.
+
+### Connection maintenance
+
+Admin-only `PUT /api/connections/:id` accepts a nonempty partial `{name, connectionString}` and returns only `{id,name}`. Client: `updateConnection(id, input)`. CLI: `flashboard connections update ID update.json` (or `-` for stdin). Keep credential input files private; do not put credentials in command arguments.
+
+Credential replacement tests connectivity and discovers the new catalog before committing. Every registered dataset must still have its relation and selected columns accessible, otherwise 409 INCOMPATIBLE_CONNECTION includes datasetIds and preserves the old connection. This checks names/access, not type or business-semantic equivalence. DATABASE_ERROR redacts driver errors. Concurrent credential changes or dataset registration against an obsolete connection return 409 CONNECTION_CHANGED; retry after inspecting the new catalog. Concurrent deletion returns 404. Metadata updates are atomic within this server process.
+
+Every credential replacement, even resubmission of the same URI, revokes existing embed sessions for dashboards using that connection by advancing their revisions. Mint fresh sessions afterward. Renaming alone preserves sessions; unrelated dashboards are unchanged. Already running queries and displayed/exported data are not recalled. Updating the stored URI does not rotate credentials in the source database itself. Dataset editing remains unimplemented.

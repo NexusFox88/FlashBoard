@@ -25,7 +25,9 @@ test("resource lifecycle: dependencies, embed denial, deletion persistence and i
     validateConnection() {},
     validateQuery() {},
     async test() {},
-    async catalog() {
+    async catalog(credential) {
+      if (credential === "service://unavailable") throw new Error(credential);
+      if (credential === "service://incompatible") return { tables: [] };
       catalogEntered();
       await catalogGate;
       return {
@@ -101,6 +103,88 @@ test("resource lifecycle: dependencies, embed denial, deletion persistence and i
     ])
       await assert.rejects(action(), code("FORBIDDEN"));
     await assert.rejects(
+      viewer.updateConnection(conn.id, { name: "Denied" }),
+      code("FORBIDDEN"),
+    );
+    assert.deepEqual(
+      await client.updateConnection(conn.id, { name: "Renamed" }),
+      { id: conn.id, name: "Renamed" },
+    );
+    assert.equal((await viewer.queryChart(dashboard.id, "metric")).rowCount, 1);
+    for (const [credential, errorCode] of [
+      ["service://unavailable", "DATABASE_ERROR"],
+      ["service://incompatible", "INCOMPATIBLE_CONNECTION"],
+    ]) {
+      await assert.rejects(
+        client.updateConnection(conn.id, {
+          name: "Must not persist",
+          connectionString: credential,
+        }),
+        code(errorCode),
+      );
+      assert.equal((await client.listConnections())[0].name, "Renamed");
+      assert.equal(
+        (await viewer.queryChart(dashboard.id, "metric")).rowCount,
+        1,
+      );
+    }
+    const unrelated = await client.createDashboard({
+      title: "Independent",
+      charts: [
+        {
+          id: "metric",
+          title: "Amount",
+          type: "metric",
+          query: {
+            datasetId: (
+              await client.createDataset({
+                ...input,
+                connectionId: (
+                  await client.createConnection({
+                    name: "Other",
+                    connectionString: "service://other",
+                  })
+                ).id,
+              })
+            ).id,
+          },
+        },
+      ],
+    });
+    await client.updateConnection(conn.id, {
+      connectionString: "service://replacement",
+    });
+    await assert.rejects(
+      viewer.queryChart(dashboard.id, "metric"),
+      code("FORBIDDEN"),
+    );
+    assert.equal(
+      (await client.getDashboard(unrelated.id)).updatedAt,
+      unrelated.updatedAt,
+    );
+    const renewed = await client.createEmbed(dashboard.id, {
+      allowedOrigins: ["http://localhost:4173"],
+    });
+    const newViewer = createClient({
+      baseUrl,
+      token: renewed.token,
+      fetch: (url, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("Origin", "http://localhost:4173");
+        return fetch(url, { ...init, headers });
+      },
+    });
+    assert.equal(
+      (await newViewer.queryChart(dashboard.id, "metric")).rowCount,
+      1,
+    );
+    await client.deleteDashboard(unrelated.id);
+    const otherDataset = (await client.listDatasets()).find(
+      (d) => d.id !== ds.id,
+    )!;
+    await client.deleteDataset(otherDataset.id);
+    await client.deleteConnection(otherDataset.connectionId);
+    await assert.rejects(
       client.deleteConnection(conn.id),
       (e: unknown) =>
         e instanceof ApiError &&
@@ -109,7 +193,10 @@ test("resource lifecycle: dependencies, embed denial, deletion persistence and i
           ds.id,
     );
     await assert.rejects(client.deleteDataset(ds.id), code("RESOURCE_IN_USE"));
-    assert.equal((await viewer.queryChart(dashboard.id, "metric")).rowCount, 1);
+    assert.equal(
+      (await newViewer.queryChart(dashboard.id, "metric")).rowCount,
+      1,
+    );
     assert.deepEqual(await client.deleteDashboard(dashboard.id), {
       deleted: true,
       id: dashboard.id,

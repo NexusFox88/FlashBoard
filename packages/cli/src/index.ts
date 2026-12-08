@@ -25,6 +25,7 @@ const usage = {
     "connections list",
     "connections create <file|->",
     "connections test <id>",
+    "connections update <id> <file|->",
     "catalog <connection-id>",
     "datasets list",
     "datasets create <file|->",
@@ -178,6 +179,11 @@ async function main() {
         );
       break;
     case "connections":
+      if (action === "update")
+        return client.updateConnection(
+          required(arg, "connection ID"),
+          (await json(process.argv[5])) as Partial<ConnectionInput>,
+        );
       if (action === "delete")
         return client.deleteConnection(required(arg, "connection ID"));
       if (action === "list") return client.listConnections();
