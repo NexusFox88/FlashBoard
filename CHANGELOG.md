@@ -51,3 +51,5 @@ Added offline connection-key rotation into a new private directory, preserving t
 - Extract deployment configuration validation from HTTP routing; reject malformed connection-key encodings, unsafe public frontend URLs and unusable header/port/path settings before opening metadata, while retaining proxy URL prefixes.
 
 - Add read-only SQLite connector using better-sqlite3 in disposable deadline-controlled processes; extend portable SQL, real-file tests, installed CLI and container coverage to six adapters.
+
+Added a distinct MariaDB adapter using mysql2, MariaDB statement deadlines and the shared verified SQL subset. Real MariaDB 11.4 tests cover catalog, six time grains, precision, null ordering, aggregates, exclusion filters, scoped embedding/export, write denial and timeout recovery. Independent installed-CLI checks exercise the same agent workflow; connector verification summaries now derive from completed workflows instead of manually maintained labels.
