@@ -1,3 +1,4 @@
+import { assertExclusions } from "./assert-exclusions.js";
 import { assertAggregates } from "./assert-aggregates.js";
 import { assertNullOrdering } from "./assert-null-order.js";
 import { test } from "node:test";
@@ -100,6 +101,7 @@ test(
       });
       assert.equal((await client.checkDataset(ds.id)).status, "ok");
       await assertNullOrdering(client, ds.id);
+      await assertExclusions(client, baseUrl, ds.id, "tenant_id");
       await assertAggregates(client, baseUrl, ds.id, "tenant_id", {
         sum: 105,
         dates: 4,

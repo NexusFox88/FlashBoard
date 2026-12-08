@@ -162,3 +162,18 @@ Admin-only `POST /api/dashboards/:id/embed/revoke` accepts an empty JSON object 
 The mutation advances the persisted dashboard updatedAt revision monotonically under the metadata store's exclusive write queue. It preserves chart definitions, filters, title, IDs and source data. All tokens bound to earlier revisions fail subsequent authorization with FORBIDDEN, including read, chart-query and CSV paths. Other dashboards are unaffected. Revocation survives server restart and causes stale If-Match edits to fail rather than overwrite the new revision. A fresh embed can be issued against the current revision; an authorized host's automatic renewal can likewise issue fresh access. To terminate a user's continuing access, the host must also stop authorizing that user or issuing sessions.
 
 Already authorized in-flight requests may finish, and already displayed/downloaded data cannot be recalled. The operation does not cancel database jobs, enumerate tokens or report a revoked-token count. Retrying it advances the revision again and can invalidate newly issued sessions: inspect the current dashboard revision after an uncertain response, rather than blindly replaying. Existing metadata failure/uncertain-commit handling applies. No token format or storage migration is required.
+
+## Exclusion filters
+
+`Filter.op` now includes `not_in`, accepting an array of up to 100 scalar values, exactly like `in`. Both array operators reject scalar values; other operators still reject arrays. It is available in query.filters, query.aggregateFilters, signed embed rowFilters, and interactive chart filters on exposed fields. Built-in connector descriptors advertise not_in; declared custom adapters without it reject such queries before execution, including signed restrictions.
+
+`not_in` is the two-valued complement of Flashboard's `in` membership semantics, including explicit NULL membership. It does not directly inherit SQL's UNKNOWN behavior for a NULL inside NOT IN. Examples for a nullable field:
+
+| Exclusion array | Matching rows                        |
+| --------------- | ------------------------------------ |
+| `[]`            | All rows (no exclusion)              |
+| `["US"]`        | Values other than US, including NULL |
+| `["US", null]`  | Values other than US, excluding NULL |
+| `[null]`        | Non-NULL values only                 |
+
+The compiler binds non-NULL values and emits explicit IS NULL/IS NOT NULL branches. Identifiers stay registered and quoted. Row restrictions still apply before aggregation; aggregate exclusions refer only to metric aliases. Combining filters remains AND, so a viewer cannot override a signed exclusion. An empty signed exclusion excludes nothing; it is not a tenant allowlist. This change adds an API/agent query operation; the existing single-value renderer filter controls are unchanged.

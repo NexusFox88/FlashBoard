@@ -9,15 +9,16 @@ const scalar = z.union([
 export const filterSchema = z
   .object({
     field: identifier,
-    op: z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "in"]),
+    op: z.enum(["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"]),
     value: z.union([scalar, z.array(scalar).max(100)]),
   })
   .strict()
   .superRefine((f, ctx) => {
-    if ((f.op === "in") !== Array.isArray(f.value))
+    if (["in", "not_in"].includes(f.op) !== Array.isArray(f.value))
       ctx.addIssue({
         code: "custom",
-        message: "in requires an array; other operators require a scalar",
+        message:
+          "in and not_in require an array; other operators require a scalar",
         path: ["value"],
       });
   });

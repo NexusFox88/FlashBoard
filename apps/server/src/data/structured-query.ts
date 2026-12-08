@@ -114,10 +114,20 @@ export function compileQuery(
   ) =>
     items.map((f) => {
       const name = resolve(f.field);
-      if (f.op === "in") {
+      if (f.op === "in" || f.op === "not_in") {
         const items = f.value as (string | number | boolean | null)[];
-        if (!items.length) return "FALSE";
+        if (!items.length) return f.op === "in" ? "FALSE" : "TRUE";
         const nonNull = items.filter((v) => v !== null);
+        if (f.op === "not_in") {
+          const excluded = nonNull.length
+            ? `${name} NOT IN (${nonNull.map(bind).join(", ")})`
+            : undefined;
+          if (items.includes(null))
+            return excluded
+              ? `(${excluded} AND ${name} IS NOT NULL)`
+              : `${name} IS NOT NULL`;
+          return `(${excluded} OR ${name} IS NULL)`;
+        }
         const terms = nonNull.length
           ? [`${name} IN (${nonNull.map(bind).join(", ")})`]
           : [];

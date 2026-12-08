@@ -112,6 +112,7 @@ try {
   assert.equal(connector.id, "postgres");
   assert.equal(connector.capabilities.maxRows, 1000);
   assert.ok(connector.capabilities.timeGrains.includes("month"));
+  assert.ok(connector.capabilities.filterOperators.includes("not_in"));
   assert.ok(!JSON.stringify(connector).includes(process.env.TEST_DATABASE_URL));
   const updatePath = join(dir, "connection-update.json");
   await writeFile(
@@ -446,6 +447,16 @@ try {
     ),
     3000,
   );
+  const exclusions = await input("exclusions", [
+    { field: "country", op: "not_in", value: ["US", null] },
+  ]);
+  assert.equal(
+    Number(
+      (await cli(["chart", "query", dashboard.id, "total", exclusions], scoped))
+        .rows[0].revenue,
+    ),
+    2400,
+  );
   const exportPath = join(dir, "scoped.csv");
   const exported = await cli(
     ["chart", "export", dashboard.id, "total", exportPath],
@@ -607,7 +618,7 @@ try {
         "init refuses overwrite",
         "setup generates independent secrets and refuses overwrite",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
-        "scoped CLI chart queries 5400 and 3000",
+        "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",
