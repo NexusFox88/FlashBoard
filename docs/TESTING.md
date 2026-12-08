@@ -110,3 +110,9 @@ CI starts a disposable MariaDB 11.4 service on port 3307. `MARIADB_FIXTURE_SETUP
 ## Result-budget regression
 
 `result-budget.test.ts` uses real PostgreSQL/MySQL/MariaDB views producing either one heavily escaped text field or many one-megabyte rows. Both must fail with resource_limit, after which fresh queries/catalog discovery succeed. A one-row query remains successful and reports truncation. Unit checks cover UTF-8/JSON escape accounting, metadata and row-count boundaries. PostgreSQL disposable fixture setup additionally applies tests/postgres-result-budget.sql and grants SELECT on its two views; MySQL/MariaDB fixture setup includes the same cases automatically. No large strings are stored in these fixture tables.
+
+## Ordered table pagination
+
+All seven engine integration suites call assertPagination: direct offsets, ordered raw and aggregated pages, final/empty pages, signed tenant restrictions, interactive filters, page CSV and invalid/unordered requests. pagination-renderer.test.mjs verifies filter/credential reset, stale response suppression, disabled navigation, empty-page recovery and current state. Installed CLI verification uses chart page against real PostgreSQL with both tenant and country filters; this adds one group (twenty-one with all CI services).
+
+Local Ego Lite browser verification used a real PostgreSQL iframe: alpha rows 900 → 1200 → 1500; filtering US reset to page one 1200, next returned 1800 and disabled Next. Downloaded sales-page-2.csv contained exactly US/1800.00. This was a local browser check, not a remotely executed browser CI suite.

@@ -50,6 +50,7 @@ const usage = {
     "init <new-directory>",
     "connect <name>",
     "chart query <dashboard-id> <chart-id> [filters-file|-]",
+    "chart page <dashboard-id> <chart-id> <zero-based-page> [filters-file|-]",
   ],
   environment: {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
@@ -178,6 +179,25 @@ async function main() {
             ? "Only bounded query results exported; narrow filters for a complete result."
             : null,
         };
+      }
+      if (action === "page") {
+        const page = required(process.argv[6], "zero-based page");
+        if (!/^\d+$/.test(page) || Number(page) > 100000)
+          throw new ApiError(
+            400,
+            "INVALID_INPUT",
+            "Page must be an integer from 0 to 100000",
+          );
+        return client.queryChart(
+          required(arg, "dashboard ID"),
+          required(extra, "chart ID"),
+          process.argv[7]
+            ? ((await json(
+                process.argv[7],
+              )) as import("@flashboard/schema").Filter[])
+            : [],
+          { page: Number(page) },
+        );
       }
       if (action === "query")
         return client.queryChart(

@@ -60,9 +60,16 @@ export const querySchema = z
       .max(10)
       .optional(),
     limit: z.number().int().min(1).max(1000).optional(),
+    offset: z.number().int().min(0).max(100000).optional(),
   })
   .strict()
   .superRefine((query, context) => {
+    if ((query.offset ?? 0) > 0 && !query.orderBy?.length)
+      context.addIssue({
+        code: "custom",
+        path: ["orderBy"],
+        message: "Pagination requires explicit ordering",
+      });
     const aliases = new Set((query.metrics ?? []).map((metric) => metric.as));
     for (const [index, filter] of (query.aggregateFilters ?? []).entries()) {
       if (!aliases.has(filter.field))
@@ -73,6 +80,12 @@ export const querySchema = z
         });
     }
   });
+export const chartQueryInputSchema = z
+  .object({
+    filters: z.array(filterSchema).max(30).optional(),
+    page: z.number().int().min(0).max(100000).optional(),
+  })
+  .strict();
 export const chartSchema = z
   .object({
     id: identifier,
@@ -191,6 +204,7 @@ export const connectorCapabilitiesSchema = z
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
+    pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),
     aggregateFiltering: z.boolean().optional(),
   })
@@ -219,6 +233,7 @@ export const datasetInputSchema = z
   .strict();
 export const inputSchemaNameSchema = z.enum([
   "query",
+  "chartQuery",
   "dashboard",
   "connection",
   "dataset",
@@ -235,6 +250,7 @@ export function describeInputSchema(
 ): InputSchemaDocument {
   const definitions = {
     query: querySchema,
+    chartQuery: chartQueryInputSchema,
     dashboard: dashboardInputSchema,
     connection: connectionInputSchema,
     dataset: datasetInputSchema,

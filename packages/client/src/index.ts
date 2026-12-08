@@ -184,11 +184,12 @@ export function createClient(options: ClientOptions) {
       id: string,
       chartId: string,
       filters?: Filter[],
+      options: { page?: number } = {},
     ): Promise<CsvExport> => {
       const result = await request<QueryResult>(
         "POST",
         `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
-        { filters: filters ?? [] },
+        { filters: filters ?? [], ...options },
       );
       return {
         format: "csv",
@@ -198,11 +199,16 @@ export function createClient(options: ClientOptions) {
         truncated: result.truncated,
       };
     },
-    queryChart: (id: string, chartId: string, filters?: Filter[]) =>
+    queryChart: (
+      id: string,
+      chartId: string,
+      filters?: Filter[],
+      options: { page?: number } = {},
+    ) =>
       request<QueryResult>(
         "POST",
         `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
-        { filters: filters ?? [] },
+        { filters: filters ?? [], ...options },
       ),
     revokeEmbeds: (id: string) =>
       request<EmbedRevocation>(
