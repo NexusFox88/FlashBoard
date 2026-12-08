@@ -44,3 +44,4 @@ Same-document iframe session renewal now preserves filter values and expanded pa
 Added offline connection-key rotation into a new private directory, preserving the source for rollback. It shares credential encryption with the server, authenticates all records before writing, refuses active sources/existing targets and preserves dashboard revisions and embed sessions. Container packaging includes the maintenance command and CI verifies directory/key cutover with a real scoped query.
 
 - Add Trino coordinator adapter, bounded/cancellable pagination and lossless numeric decoding; add isolated Trino 484 integration and installed CLI coverage.
+- Add safe database failure reasons and retry hints, validated SDK diagnostics and agent recovery instructions; preserve DATABASE_ERROR compatibility and raw driver error redaction.

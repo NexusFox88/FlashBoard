@@ -34,3 +34,18 @@ Use count_distinct with a field for unique entity counts. Use aggregateFilters o
 When editing an existing dashboard, read its current definition and updatedAt, then pass `--if-revision UPDATED_AT` to dashboard update. On REVISION_CONFLICT, reload and merge changes deliberately; never retry the old full document with a freshly substituted revision. Keep id/createdAt/updatedAt out of the input definition.
 
 When a saved dataset stops working or the source schema changes, run `flashboard datasets check ID`. Inspect status, missingColumns, availableColumns and dependentDashboards. A drifted diagnostic still exits zero; database failures are separate errors. Review repairs with dataset update and dashboard preflight, then run a bounded query. Do not auto-register new columns or remove tenant restrictions to make a check pass.
+
+### Recovering from data-source failures
+
+`DATABASE_ERROR` includes `details.reason` and `details.retryable`; older servers may omit these. Inspect JSON stderr rather than matching human messages. The TypeScript client exposes validated `error.databaseFailure` on ApiError.
+
+- `authentication`, `connection`, `tls`: ask the operator to check the configured source identity, address or certificate. Never print the URI/password, disable TLS validation, or invent credentials.
+- `permission`: use an already authorized reporting relation or ask the operator to grant the intended SELECT access. Do not remove row restrictions or switch to an administrator credential.
+- `source_changed`: refresh `catalog` and `datasets check`; reconcile the dataset definition with current schema and dependent dashboards before updating.
+- `invalid_query`: inspect the catalog's field types and connector capabilities; fix the structured query. Do not keep replaying the same query.
+- `timeout`, `resource_limit`: narrow the query, reduce grouping cardinality or ask the operator to review source capacity. A small output LIMIT does not necessarily reduce aggregation work.
+- `cancelled`: inspect operator cancellation or source timeout conditions before retrying; the reason alone cannot distinguish them.
+- `unavailable` with retryable=true: retry a read with bounded backoff; stop and report if the source remains unavailable. Do not blindly replay connection/dataset updates.
+- `unknown` or absent details: report the safe code and affected Flashboard resource ID for operator diagnosis. Do not guess from message text or request raw secrets/logs in a prompt.
+
+Never weaken signed embed policies to resolve a source error. A failed request does not prove a metadata mutation committed or failed; inspect current state before repeating a mutation.

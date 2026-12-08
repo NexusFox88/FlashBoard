@@ -1,3 +1,4 @@
+import { DataSourceFailure } from "../apps/server/src/data/failure.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -15,6 +16,7 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
   const dir = await mkdtemp(join(tmpdir(), "flashboard-executor-"));
   const calls: { filters: Filter[]; credential: string }[] = [];
   let failExecution = false;
+  let typedFailure = false;
   const executor: DataExecutor = {
     validateConnection(value) {
       assert.equal(value, "service://opaque-credential");
@@ -41,6 +43,7 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
     },
     async execute(credential, query, dataset, filters) {
       calls.push({ credential, filters });
+      if (typedFailure) throw new DataSourceFailure("permission");
       if (failExecution)
         throw new Error("secret credential service://opaque-credential");
       return {
@@ -131,7 +134,25 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
       (e: unknown) =>
         e instanceof ApiError &&
         e.code === "DATABASE_ERROR" &&
-        !e.message.includes("opaque"),
+        !e.message.includes("opaque") &&
+        e.databaseFailure?.reason === "unknown" &&
+        e.databaseFailure.retryable === false,
+    );
+    typedFailure = true;
+    await assert.rejects(
+      viewer.queryChart(dashboard.id, "total"),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.code === "DATABASE_ERROR" &&
+        error.status === 422 &&
+        error.databaseFailure?.reason === "permission" &&
+        !JSON.stringify(error).includes("opaque"),
+    );
+    typedFailure = false;
+    failExecution = false;
+    assert.equal(
+      (await viewer.queryChart(dashboard.id, "total")).rows[0].amount,
+      42,
     );
   } finally {
     await new Promise<void>((r) => server.close(() => r()));

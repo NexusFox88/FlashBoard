@@ -267,3 +267,24 @@ export interface DatasetCheck {
   unregisteredColumns: string[];
   dependentDashboards: { id: string; title: string; chartIds: string[] }[];
 }
+
+/** Safe database diagnostics; driver messages, SQL and identifiers are never included. */
+export const databaseFailureSchema = z
+  .object({
+    reason: z.enum([
+      "authentication",
+      "permission",
+      "connection",
+      "tls",
+      "source_changed",
+      "invalid_query",
+      "timeout",
+      "cancelled",
+      "resource_limit",
+      "unavailable",
+      "unknown",
+    ]),
+    retryable: z.boolean(),
+  })
+  .strict();
+export type DatabaseFailure = z.infer<typeof databaseFailureSchema>;

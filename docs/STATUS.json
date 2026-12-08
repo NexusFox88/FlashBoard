@@ -45,7 +45,8 @@
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
     "container_runtime": "CI 48138513997 at b7e63ec: non-root read-only image, frontend/embed routes, auth denial, five adapters, real PostgreSQL scoped queries, native Linux DuckDB, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
-    "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed"
+    "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed",
+    "database_diagnostics": "Implemented: local build and 56 tests passed, 6 service-engine tests skipped; real PostgreSQL source-change and installed CLI invalid-query diagnostics passed. Current remote matrix pending."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
