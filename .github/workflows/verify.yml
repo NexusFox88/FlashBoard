@@ -34,7 +34,21 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.9.50.8
+        env:
+          CLICKHOUSE_USER: fixture_owner
+          CLICKHOUSE_PASSWORD: clickhouse-owner-ci-only
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        ports:
+          - 8123:8123
+        options: >-
+          --health-cmd "wget -q -O- http://127.0.0.1:8123/ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
+      TEST_CLICKHOUSE_URL: clickhouse://fixture_reader:clickhouse-fixture-only@127.0.0.1:8123/flashboard_fixture
       TEST_MYSQL_URL: mysql://fixture_reader:mysql-fixture-only@127.0.0.1:3306/flashboard_fixture?tls=disabled
       TEST_MYSQL_PUBLIC_KEY_PATH: .test-runtime/mysql-public-key.pem
       TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
@@ -62,6 +76,11 @@ jobs:
           MYSQL_FIXTURE_SETUP: "1"
           TEST_MYSQL_ADMIN_URL: mysql://root:mysql-root-ci-only@127.0.0.1:3306/mysql
         run: node tests/setup-mysql.mjs
+      - name: Prepare isolated ClickHouse fixture
+        env:
+          CLICKHOUSE_FIXTURE_SETUP: "1"
+          TEST_CLICKHOUSE_ADMIN_URL: http://fixture_owner:clickhouse-owner-ci-only@127.0.0.1:8123
+        run: node tests/setup-clickhouse.mjs
       - run: npm run format:check
       - run: npm run build
       - run: npm test

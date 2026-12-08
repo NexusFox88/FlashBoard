@@ -2,11 +2,11 @@
 
 For the standard installation and generated host workflow, start with [GETTING_STARTED.md](GETTING_STARTED.md). The sales commands below are an optional worked example.
 
-Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering PostgreSQL tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or expose an MCP server. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
+Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering supported database tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or expose an MCP server. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
 
 ## Start the local services
 
-Use Node 22+ and PostgreSQL. Run `npm install` and `npm run build`. Configure the server in its terminal:
+Use Node 22+ and a supported database. The walkthrough below uses PostgreSQL; see CONNECTORS.md for other engines. Run `npm install` and `npm run build`. Configure the server in its terminal:
 
 ```sh
 export ADMIN_TOKEN="$(openssl rand -hex 32)"
@@ -111,7 +111,7 @@ For custom rendering, `createClient({baseUrl, token})` also accepts a token gett
 
 ## Boundaries and operations
 
-Queries use registered datasets, structured dimensions/metrics/filters, a maximum of 1,000 rows, a five-second query timeout, and read-only transactions. No arbitrary SQL or generated code is accepted. Database grants are still essential: run a dedicated read-only PostgreSQL role with access limited to the intended reporting tables.
+Queries use registered datasets, structured dimensions/metrics/filters, a maximum of 1,000 rows, connector-specific timeouts and read-only execution. No arbitrary SQL or generated code is accepted. Database grants are still essential: run a dedicated read-only database account with access limited to the intended reporting tables.
 
 This initial implementation uses local persisted state and one shared administrator credential. It has no user management, tenant membership system, a dedicated per-token revocation API, audit pipeline, HA state store, migrations framework, or production secret rotation workflow. Before exposing it publicly, add application authentication, rate limiting, access logging with secret redaction, backups, TLS, operational monitoring, and review your deployment's CORS/proxy behavior. The build emits JavaScript and TypeScript declarations for all four workspace packages. They can be packed and installed locally; no npm registry publication has been performed.
 

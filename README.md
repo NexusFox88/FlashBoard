@@ -1,8 +1,8 @@
 # Flashboard
 
-**Developer preview · 0.1.0.** PostgreSQL embedded analytics for user-owned coding agents. This is not yet a production-ready multi-user control plane; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.1.0.** Multi-database embedded analytics for user-owned coding agents. This is not yet a production-ready multi-user control plane; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
-An open-source, agent-facing embedded BI starter. Connect PostgreSQL, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials.
+An open-source, agent-facing embedded BI starter. Connect a supported data source, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials.
 
 The implementation is independently authored. It focuses on the database → agent API → saved dashboard → embedded UI workflow. It does not include a hosted LLM, autonomous agent runner, or MCP server.
 
@@ -12,7 +12,7 @@ Start with [GETTING_STARTED.md](docs/GETTING_STARTED.md) for independent instanc
 
 ## Quick start
 
-Requires Node 22+ and a real PostgreSQL database. Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
+Requires Node 22+ and a supported database (PostgreSQL, MySQL, DuckDB or ClickHouse). Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
 
 The [agent guide](docs/AGENT.md) includes exact setup commands, a synthetic SQL fixture, catalog discovery, query and dashboard creation, and backend-minted iframe/React examples. Start there for the complete working flow. The [API contract](docs/CONTRACT.md) documents request and response shapes.
 
@@ -31,12 +31,12 @@ The client exposes typed composable operations through `createClient({ baseUrl, 
 - `@flashboard/client`: typed HTTP operations and structured `ApiError`.
 - `@flashboard/react`: dashboard rendering and scoped embedding.
 - `packages/cli`: composable JSON commands for coding agents.
-- `apps/server`: admin API, PostgreSQL querying, local encrypted connection persistence, and scoped embed tokens.
+- `apps/server`: admin API, registered database adapters, local encrypted connection persistence, and scoped embed tokens.
 - `apps/playground`: connection/catalog/dataset setup, dashboard editor, preview, and embed entry point.
 
 ## Verification and deployment
 
-Run `npm run typecheck`, `npm run build`, and `npm test`. Integration tests require an isolated PostgreSQL fixture; see [testing instructions](docs/TESTING.md). No real customer credentials or data are needed.
+Run `npm run typecheck`, `npm run build`, and `npm test`. Integration tests use isolated PostgreSQL, MySQL and ClickHouse services plus temporary DuckDB files; see [testing instructions](docs/TESTING.md). No real customer credentials or data are needed.
 
 This is an initial implementation with local persisted state and a shared admin credential, not a complete production BI control plane. Deploy with HTTPS, narrow database grants, private server secrets, application authentication, backups, rate limiting, and monitoring. Mint embed tokens only in your backend; derive row restrictions from the authenticated user's permissions. Tokens expire and dashboard updates invalidate existing sessions; there is no dedicated per-token revocation API. See the [operational limits](docs/AGENT.md#boundaries-and-operations) before deployment.
 
@@ -46,4 +46,4 @@ This is an initial implementation with local persisted state and a shared admin 
 
 An independent local Codex CLI session authored a dashboard through the public client and generated an iframe host. Browser verification covered filtering, row restrictions and session refresh using a real PostgreSQL instance with synthetic data. Use the generic CLI starter for your own integration; personal test configuration is not distributed. See [testing instructions](docs/TESTING.md) for reproducible checks.
 
-Database support is adapter-based and is not limited to PostgreSQL. PostgreSQL, DuckDB and MySQL have real integration tests; see [connector coverage and extension contract](docs/CONNECTORS.md) and run `flashboard connectors` to inspect a running service. Other OLAP systems are planned, not yet claimed as supported.
+Database support is adapter-based and is not limited to PostgreSQL. PostgreSQL, DuckDB, MySQL and ClickHouse have real integration tests; see [connector coverage and extension contract](docs/CONNECTORS.md) and run `flashboard connectors` to inspect a running service. Other OLAP systems are planned, not yet claimed as supported.

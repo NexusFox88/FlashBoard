@@ -26,16 +26,23 @@ export function compileQuery(
   query: Query,
   dataset: Dataset,
   extraFilters: Filter[] = [],
-  dialect: "postgres" | "duckdb" | "mysql" = "postgres",
+  dialect: "postgres" | "duckdb" | "mysql" | "clickhouse" = "postgres",
 ) {
   const delimiter = dialect === "mysql" ? "`" : '"';
   const quote = (value: string) =>
-    delimiter + value.replaceAll(delimiter, delimiter + delimiter) + delimiter;
+    delimiter +
+    (dialect === "clickhouse"
+      ? value.replaceAll("\\", "\\\\")
+      : value
+    ).replaceAll(delimiter, delimiter + delimiter) +
+    delimiter;
   const allowed = new Set(dataset.columns);
   const column = (name: string) => {
     if (!allowed.has(name))
       fail(400, "INVALID_COLUMN", `Column is not registered: ${name}`);
-    return quote(name);
+    return dialect === "clickhouse"
+      ? `${quote("flashboard_source")}.${quote(name)}`
+      : quote(name);
   };
   query = querySchema.parse(query);
   const dims = query.dimensions ?? [],
@@ -45,6 +52,17 @@ export function compileQuery(
   const values: unknown[] = [];
   const bind = (value: unknown) => {
     values.push(value);
+    if (dialect === "clickhouse") {
+      const type =
+        typeof value === "boolean"
+          ? "Bool"
+          : typeof value === "number"
+            ? Number.isInteger(value)
+              ? "Int64"
+              : "Float64"
+            : "String";
+      return `{p${values.length}:${type}}`;
+    }
     return dialect === "mysql" ? "?" : "$" + values.length;
   };
   const groups = [
@@ -52,9 +70,11 @@ export function compileQuery(
     ...times.map((t) =>
       dialect === "mysql"
         ? mysqlBucket(column(t.field), t.grain)
-        : dialect === "postgres"
-          ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
-          : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
+        : dialect === "clickhouse"
+          ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
+          : dialect === "postgres"
+            ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
+            : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
     ),
   ];
   const names = [...dims, ...times.map((t) => t.as)];
@@ -72,9 +92,11 @@ export function compileQuery(
         ? []
         : dataset.columns.map(column)),
     ...metrics.map((m) =>
-      m.op === "count_distinct"
-        ? `COUNT(DISTINCT ${column(m.field!)}) AS ${quote(m.as)}`
-        : `${m.op.toUpperCase()}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`,
+      dialect === "clickhouse"
+        ? `${m.op === "count_distinct" ? "uniqExact" : m.op === "count" ? "count" : m.op + "OrNull"}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`
+        : m.op === "count_distinct"
+          ? `COUNT(DISTINCT ${column(m.field!)}) AS ${quote(m.as)}`
+          : `${m.op.toUpperCase()}(${m.field ? column(m.field) : "*"}) AS ${quote(m.as)}`,
     ),
   ];
   const compileFilters = (
@@ -116,16 +138,18 @@ export function compileQuery(
       : `${sorted} NULLS ${o.nulls.toUpperCase()}`;
   });
   const limit = query.limit ?? 1000;
-  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}`;
+  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${dialect === "clickhouse" ? " AS " + quote("flashboard_source") : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}`;
   // MySQL cannot safely reference aggregate aliases inside ORDER BY expressions.
+  // ClickHouse also resolves source/alias collisions differently from PostgreSQL.
   // Sort the projected columns in an outer query, preserving output-name semantics.
   const statement =
+    dialect === "clickhouse" ||
     aggregateWhere.length ||
     (dialect === "mysql" && query.orderBy?.some((o) => o.nulls))
       ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : select;
   return {
-    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" ? String(limit + 1) : bind(limit + 1)}`,
+    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" || dialect === "clickhouse" ? String(limit + 1) : bind(limit + 1)}`,
     values,
     limit,
   };
