@@ -103,3 +103,7 @@ These are retained-result bounds, **not a hard process-memory sandbox**: drivers
 ## Pagination capability
 
 Built-in adapters advertise `pagination: true`. Structured offset pagination is compiled per dialect, including Trino's OFFSET-before-LIMIT syntax. Custom adapters with declared capabilities must opt in before positive offsets are accepted. Pagination never changes signed row restrictions. It has no cross-request snapshot guarantee; use a unique ordering tuple, and prefer narrower filters when offsets become expensive. See CONTRACT.md for page limits and the agent/SDK interfaces.
+
+## Ratio metric capability
+
+Built-in adapters advertise ratioMetrics. Base aggregation and its tenant/row filters run before ratio calculation. Division promotes operands to an approximate numeric type per dialect and guards zero with NULLIF; scale is validated and bounded. Source/output alias collisions are resolved through an aggregate subquery, and ratio predicates run in a subsequent query layer. Original base metric values keep the driver's existing numeric transport semantics. Custom adapters with declared capabilities must opt in. See CONTRACT.md for the structured ratios input and precision limits.
