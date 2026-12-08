@@ -12,7 +12,7 @@ import {
 } from "@flashboard/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
-import { MySQLExecutor, MariaDBExecutor } from "./mysql.js";
+import { MySQLExecutor, MariaDBExecutor, TiDBExecutor } from "./mysql.js";
 import { ClickHouseExecutor } from "./clickhouse.js";
 import { TrinoExecutor } from "./trino.js";
 import { DuckDBExecutor } from "./duckdb.js";
@@ -51,6 +51,7 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const ids = new Set<string>();
     const builtins: DataAdapter[] = [
+      { id: "tidb", schemes: ["tidb"], executor: new TiDBExecutor() },
       { id: "mssql", schemes: ["mssql"], executor: new MSSQLExecutor() },
       { id: "sqlite", schemes: ["sqlite"], executor: new SQLiteExecutor() },
       {

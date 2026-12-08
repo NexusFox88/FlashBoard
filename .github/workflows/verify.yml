@@ -60,6 +60,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
+      TEST_TIDB_URL: tidb://fixture_reader:mysql-fixture-only@127.0.0.1:4000/flashboard_fixture?tls=disabled
       TEST_MSSQL_URL: mssql://fixture_reader:Mssql-Fixture-Only-2026!@127.0.0.1:1433/flashboard_fixture?tls=trust
       TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
       TEST_CLICKHOUSE_URL: clickhouse://fixture_reader:clickhouse-fixture-only@127.0.0.1:8123/flashboard_fixture
@@ -130,6 +131,13 @@ jobs:
           MSSQL_FIXTURE_SETUP: "1"
           TEST_MSSQL_ADMIN_URL: mssql://sa:Mssql-Owner-CI-Only-2026!@127.0.0.1:1433/master
         run: node tests/setup-mssql.mjs
+      - name: Start isolated TiDB SQL engine
+        run: docker run -d --name tidb-fixture -p 127.0.0.1:4000:4000 pingcap/tidb:v8.5.3 --store=unistore --path=""
+      - name: Prepare isolated TiDB fixture
+        env:
+          TIDB_FIXTURE_SETUP: "1"
+          TEST_TIDB_ADMIN_URL: tidb://root@127.0.0.1:4000/mysql
+        run: node tests/setup-tidb.mjs
       - run: npm test
       - run: node scripts/pack.mjs
       - run: npm run test:distribution

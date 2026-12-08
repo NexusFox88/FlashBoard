@@ -142,6 +142,7 @@ try {
       "mysql",
       "postgres",
       "sqlite",
+      "tidb",
       "trino",
     ],
   );
@@ -351,7 +352,7 @@ try {
         "no source/config/dev dependencies in runtime",
         "built frontend and embed routes with parent framing policy",
         "unauthorized API denied",
-        "all eight adapters discovered",
+        "all nine adapters discovered",
         "real PostgreSQL scoped queries 5400/3000",
         "native Linux DuckDB query",
         "native Linux SQLite isolated-process query",

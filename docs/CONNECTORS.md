@@ -171,3 +171,11 @@ Each adapter must pass discovery, explicit dataset registration, structured quer
 ## Boolean expression capability
 
 Built-in adapters declare filterExpressions. Custom adapters with declared capabilities must opt in before query.where, metric.where or query.aggregateWhere are accepted. Every nested leaf operator is checked against filterOperators. Metric and aggregate-output expressions additionally require conditionalAggregates and aggregateFiltering respectively. The shared compiler builds fully parenthesized all/any groups and retains separate signed/viewer AND restrictions. An adapter using its own compiler must preserve the same scopes; ignoring expressions is not a valid implementation. See CONTRACT.md for bounded shapes and NULL behavior.
+
+## TiDB
+
+The distinct `tidb://user:password@host:4000/database` adapter reuses mysql2 and the MySQL SQL strategy, with UTC sessions, prepared scalar parameters, five-second server SELECT limits, six-second client operation deadlines and three-second connection timeout. TLS certificate and hostname verification are on by default; use `?tls=disabled` only for an explicitly unencrypted service. BIGINT/DECIMAL values remain strings. The same streamed row/byte budgets apply.
+
+TiDB parses READ ONLY transactions but does not enforce their write restriction. This adapter therefore does not claim transaction-level write protection: operators must supply a SELECT-only account. The executor generates only structured SELECT statements; no raw SQL endpoint is added. See [TiDB transactions](https://docs.pingcap.com/tidb/stable/sql-statement-start-transaction/) and [query timeouts](https://docs.pingcap.com/tidb/stable/dev-guide-timeouts-in-tidb/).
+
+The new CI fixture targets TiDB v8.5.3 with the real SQL engine and local unistore storage. It exercises common BI/filter/authorization behavior, exact numerics, denied writes, deadlines/recovery, result budgets, diagnostics and the installed CLI workflow. Pending its first completed CI run, this is an implemented adapter with verification in progress. This fixture does not certify distributed TiKV/TiFlash execution, cluster availability/performance, TiDB Cloud authentication or other releases.

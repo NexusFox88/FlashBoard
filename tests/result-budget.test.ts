@@ -22,6 +22,7 @@ for (const [engine, variable, schema] of [
   ["mssql", "TEST_MSSQL_URL", "dbo"],
   ["mysql", "TEST_MYSQL_URL", "flashboard_fixture"],
   ["mariadb", "TEST_MARIADB_URL", "flashboard_fixture"],
+  ["tidb", "TEST_TIDB_URL", "flashboard_fixture"],
 ]) {
   test(
     `real ${engine} stops oversized single and multi-row results, then recovers`,
