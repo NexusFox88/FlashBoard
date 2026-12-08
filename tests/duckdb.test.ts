@@ -45,6 +45,10 @@ test("real DuckDB catalog, aggregates, time buckets and scoped embedding use def
       name: "Embedded warehouse",
       connectionString: "duckdb://" + path,
     });
+    assert.equal(
+      (await client.getConnectionConnector(connection.id)).id,
+      "duckdb",
+    );
     await client.testConnection(connection.id);
     assert.ok(
       (await client.catalog(connection.id)).tables.some(

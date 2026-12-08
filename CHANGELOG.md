@@ -20,3 +20,5 @@ Single-writer deployment protection: exclusive metadata directory ownership, gra
 Added dataset updates with saved-dashboard dependency validation and embed-session revocation; registered multi-backend routing, connector discovery, generic CLI connection configuration, and a real DuckDB adapter using the upstream MIT-licensed Node driver.
 
 Added the mysql2-backed MySQL adapter, explicit MySQL identifier/parameter/time-grain compilation, verified TLS by default, pinned-key support for explicit plaintext connections, read-only transactions and bounded operations. Real MySQL integration now joins PostgreSQL and DuckDB in the verification suite.
+
+Added typed connector capability discovery for agents and credential-free identification of existing connections. Registered capability limits are enforced before validation/execution, including signed row filters; legacy adapters explicitly report unknown capabilities.

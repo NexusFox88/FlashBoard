@@ -15,7 +15,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 39,
+    "tests": 40,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 9.5 and temporary file-backed DuckDB with synthetic records",
@@ -31,7 +31,8 @@
     "browser_csv": "captured and parsed actual iframe details CSV: 2 alpha/US rows, total 3000; metric CSV 3000",
     "backup_restore": "passed: encrypted connection restoration, checksum rejection, overwrite refusal and metadata migration",
     "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed",
-    "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence"
+    "dataset_update": "real PostgreSQL dependency checks, old capability denial, source switching and restart persistence",
+    "connector_capabilities": "typed discovery, immutable declarations, pre-execution restrictions and installed CLI connection inspection passed"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

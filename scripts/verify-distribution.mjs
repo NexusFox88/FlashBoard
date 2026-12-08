@@ -104,6 +104,15 @@ try {
   assert.match(setup, /CONNECTION_KEY=/);
   const connected = await cli(["connect", "Distribution verification"]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
+  const connector = await cli([
+    "connections",
+    "connector",
+    connected.connection.id,
+  ]);
+  assert.equal(connector.id, "postgres");
+  assert.equal(connector.capabilities.maxRows, 1000);
+  assert.ok(connector.capabilities.timeGrains.includes("month"));
+  assert.ok(!JSON.stringify(connector).includes(process.env.TEST_DATABASE_URL));
   const updatePath = join(dir, "connection-update.json");
   await writeFile(
     updatePath,
