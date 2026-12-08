@@ -34,3 +34,5 @@ Added optional conditional dashboard updates through exact If-Match revisions, S
 Added live dataset catalog checks through API, SDK and CLI, reporting missing/unregistered columns and dependent dashboards without mutation. Checks distinguish unavailable databases from catalog drift and reject stale results after concurrent metadata changes.
 
 Extracted metadata persistence from HTTP routing. Atomic replacement now advances visible memory before directory durability confirmation; confirmation failure freezes further writes rather than risking overwrite from stale memory. Storage errors are redacted and distinguish failed from uncertain commits. Fault-injection tests cover cleanup, retry, queued-write rejection and restart recovery.
+
+Added ClickHouse through its official Apache-2.0 Node driver, typed parameters, catalog discovery, explicit UTC and aggregate semantics, precision-preserving JSON, resource limits and TLS/plaintext URI selection. Real ClickHouse tests cover the agent API to scoped chart/export path; CI provisions its own disposable service. Updated entry-point documentation to describe the multi-database product scope.

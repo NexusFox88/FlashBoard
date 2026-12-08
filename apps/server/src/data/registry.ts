@@ -9,6 +9,7 @@ import {
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
 import { MySQLExecutor } from "./mysql.js";
+import { ClickHouseExecutor } from "./clickhouse.js";
 import { DuckDBExecutor } from "./duckdb.js";
 import { ApiError, fail } from "../errors.js";
 
@@ -48,6 +49,11 @@ export class RoutingExecutor implements DataExecutor {
       },
       { id: "duckdb", schemes: ["duckdb"], executor: new DuckDBExecutor() },
       { id: "mysql", schemes: ["mysql"], executor: new MySQLExecutor() },
+      {
+        id: "clickhouse",
+        schemes: ["clickhouse", "clickhouses"],
+        executor: new ClickHouseExecutor(),
+      },
     ];
     for (const adapter of [
       ...builtins.map((a) => ({ ...a, capabilities: standardCapabilities })),

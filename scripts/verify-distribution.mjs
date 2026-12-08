@@ -131,6 +131,87 @@ try {
     await writeFile(file, JSON.stringify(data));
     return file;
   };
+  if (process.env.TEST_CLICKHOUSE_URL) {
+    const ch = await cli(["connect", "ClickHouse installed CLI"], {
+      FLASHBOARD_CONNECTION_STRING: process.env.TEST_CLICKHOUSE_URL,
+    });
+    assert.equal(
+      (await cli(["connections", "connector", ch.connection.id])).id,
+      "clickhouse",
+    );
+    const dataset = await cli([
+      "datasets",
+      "create",
+      await input("clickhouse-dataset", {
+        name: "Events",
+        connectionId: ch.connection.id,
+        schema: "flashboard_fixture",
+        table: "events",
+        columns: ["country", "amount", "tenant"],
+      }),
+    ]);
+    const saved = await cli([
+      "dashboard",
+      "create",
+      await input("clickhouse-dashboard", {
+        title: "ClickHouse",
+        filters: [{ field: "country", label: "Country", type: "text" }],
+        charts: [
+          {
+            id: "total",
+            title: "Total",
+            type: "metric",
+            y: "total",
+            query: {
+              datasetId: dataset.id,
+              metrics: [{ field: "amount", op: "sum", as: "total" }],
+            },
+          },
+        ],
+      }),
+    ]);
+    const session = await cli([
+      "embed",
+      saved.id,
+      await input("clickhouse-policy", {
+        allowedOrigins: ["http://localhost:4173"],
+        rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+      }),
+    ]);
+    const scoped = {
+      FLASHBOARD_TOKEN: session.token,
+      FLASHBOARD_ORIGIN: "http://localhost:4173",
+    };
+    assert.equal(
+      Number(
+        (await cli(["chart", "query", saved.id, "total"], scoped)).rows[0]
+          .total,
+      ),
+      3050,
+    );
+    assert.equal(
+      Number(
+        (
+          await cli(
+            [
+              "chart",
+              "query",
+              saved.id,
+              "total",
+              await input("clickhouse-filter", [
+                { field: "country", op: "eq", value: "US" },
+              ]),
+            ],
+            scoped,
+          )
+        ).rows[0].total,
+      ),
+      1250,
+    );
+    await cli(["dashboard", "delete", saved.id]);
+    await cli(["datasets", "delete", dataset.id]);
+    await cli(["connections", "delete", ch.connection.id]);
+  }
   const ds = await cli([
     "datasets",
     "create",
@@ -368,6 +449,11 @@ try {
     JSON.stringify({
       passed: true,
       checks: [
+        ...(process.env.TEST_CLICKHOUSE_URL
+          ? [
+              "installed CLI ClickHouse connect/dataset/dashboard/embed/filtered query",
+            ]
+          : []),
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "CLI has no workspace source dependency",
