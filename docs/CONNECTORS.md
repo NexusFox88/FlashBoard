@@ -99,3 +99,7 @@ These adapters receive SELECT/catalog rows incrementally instead of asking the d
 Exceeding a budget closes the connection and returns `DATABASE_ERROR` with `reason: resource_limit`; partial rows are not returned. PostgreSQL now uses a six-second operation deadline after connection establishment, alongside the five-second server statement limit. MySQL/MariaDB retain the equivalent existing operation deadline and their own server statement settings. A later request gets a fresh connection.
 
 These are retained-result bounds, **not a hard process-memory sandbox**: drivers decode an incoming row before the application can measure it, JSON measurement allocates a temporary string, and protocol/native buffers consume additional memory. Use database column/view design and deployment memory controls for unusually large single cells. Other adapters keep their separately documented limits.
+
+## Pagination capability
+
+Built-in adapters advertise `pagination: true`. Structured offset pagination is compiled per dialect, including Trino's OFFSET-before-LIMIT syntax. Custom adapters with declared capabilities must opt in before positive offsets are accepted. Pagination never changes signed row restrictions. It has no cross-request snapshot guarantee; use a unique ordering tuple, and prefer narrower filters when offsets become expensive. See CONTRACT.md for page limits and the agent/SDK interfaces.
