@@ -1,0 +1,10 @@
+{
+  "catalogs": [
+    { "user": "fixture_owner", "catalog": ".*", "allow": "all" },
+    {
+      "user": "fixture_reader",
+      "catalog": "flashboard_fixture",
+      "allow": "read-only"
+    }
+  ]
+}

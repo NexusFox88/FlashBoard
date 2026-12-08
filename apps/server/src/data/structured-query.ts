@@ -26,7 +26,12 @@ export function compileQuery(
   query: Query,
   dataset: Dataset,
   extraFilters: Filter[] = [],
-  dialect: "postgres" | "duckdb" | "mysql" | "clickhouse" = "postgres",
+  dialect:
+    | "postgres"
+    | "duckdb"
+    | "mysql"
+    | "clickhouse"
+    | "trino" = "postgres",
 ) {
   const delimiter = dialect === "mysql" ? "`" : '"';
   const quote = (value: string) =>
@@ -63,7 +68,9 @@ export function compileQuery(
             : "String";
       return `{p${values.length}:${type}}`;
     }
-    return dialect === "mysql" ? "?" : "$" + values.length;
+    return dialect === "mysql" || dialect === "trino"
+      ? "?"
+      : "$" + values.length;
   };
   const groups = [
     ...dims.map(column),
@@ -72,9 +79,11 @@ export function compileQuery(
         ? mysqlBucket(column(t.field), t.grain)
         : dialect === "clickhouse"
           ? `toDateTime64(dateTrunc(${bind(t.grain)}, ${column(t.field)}, 'UTC'), 3, 'UTC')`
-          : dialect === "postgres"
-            ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
-            : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
+          : dialect === "trino"
+            ? `date_trunc(${bind(t.grain)}, CAST(${column(t.field)} AS TIMESTAMP WITH TIME ZONE) AT TIME ZONE 'UTC')`
+            : dialect === "postgres"
+              ? `date_trunc(${bind(t.grain)}::text, ${column(t.field)}::timestamptz, 'UTC')`
+              : `date_trunc(${bind(t.grain)}::VARCHAR, CAST(${column(t.field)} AS TIMESTAMP))`,
     ),
   ];
   const names = [...dims, ...times.map((t) => t.as)];
@@ -138,7 +147,7 @@ export function compileQuery(
       : `${sorted} NULLS ${o.nulls.toUpperCase()}`;
   });
   const limit = query.limit ?? 1000;
-  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${dialect === "clickhouse" ? " AS " + quote("flashboard_source") : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + groups.join(", ") : ""}`;
+  const select = `SELECT ${selected.join(", ")} FROM ${quote(dataset.schema)}.${quote(dataset.table)}${dialect === "clickhouse" ? " AS " + quote("flashboard_source") : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (dialect === "trino" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
   // MySQL cannot safely reference aggregate aliases inside ORDER BY expressions.
   // ClickHouse also resolves source/alias collisions differently from PostgreSQL.
   // Sort the projected columns in an outer query, preserving output-name semantics.
@@ -149,7 +158,7 @@ export function compileQuery(
       ? `SELECT * FROM (${select}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : select;
   return {
-    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" || dialect === "clickhouse" ? String(limit + 1) : bind(limit + 1)}`,
+    text: `${statement}${order.length ? " ORDER BY " + order.join(", ") : ""} LIMIT ${dialect === "mysql" || dialect === "clickhouse" || dialect === "trino" ? String(limit + 1) : bind(limit + 1)}`,
     values,
     limit,
   };

@@ -42,3 +42,5 @@ Added a multi-stage Node container and single-service Compose deployment with no
 Same-document iframe session renewal now preserves filter values and expanded panels; the React component supports token-prop refresh too. New credentials are verified before use, prior content is hidden during validation/failure, chart results are tied to their request identity and late old results are discarded. Updated generated hosts keep the iframe stable. Component regression tests cover preservation, invalid-token recovery, dashboard switching and in-flight query races.
 
 Added offline connection-key rotation into a new private directory, preserving the source for rollback. It shares credential encryption with the server, authenticates all records before writing, refuses active sources/existing targets and preserves dashboard revisions and embed sessions. Container packaging includes the maintenance command and CI verifies directory/key cutover with a real scoped query.
+
+- Add Trino coordinator adapter, bounded/cancellable pagination and lossless numeric decoding; add isolated Trino 484 integration and installed CLI coverage.
