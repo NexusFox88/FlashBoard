@@ -28,6 +28,7 @@ test("exclusion filters require bounded arrays and keep values out of every SQL 
     "mysql",
     "clickhouse",
     "trino",
+    "sqlite",
   ] as const) {
     const marker = "secret' OR 1=1 --";
     const sql = compileQuery(

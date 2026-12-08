@@ -1,3 +1,4 @@
+import { SQLiteExecutor } from "./sqlite.js";
 import { classifyFailure } from "./failure.js";
 import {
   connectorCapabilitiesSchema,
@@ -44,6 +45,7 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const ids = new Set<string>();
     const builtins: DataAdapter[] = [
+      { id: "sqlite", schemes: ["sqlite"], executor: new SQLiteExecutor() },
       {
         id: "trino",
         schemes: ["trino", "trinos"],
