@@ -29,7 +29,17 @@ export interface DataAdapter {
 const standardCapabilities: ConnectorCapabilities = {
   aggregates: ["count", "count_distinct", "sum", "avg", "min", "max"],
   timeGrains: ["hour", "day", "week", "month", "quarter", "year"],
-  filterOperators: ["eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in"],
+  filterOperators: [
+    "eq",
+    "neq",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "in",
+    "not_in",
+    "contains",
+  ],
   maxRows: 1000,
   conditionalAggregates: true,
   filterExpressions: true,

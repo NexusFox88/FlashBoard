@@ -652,6 +652,32 @@ try {
     ),
     3000,
   );
+  const textSearch = await cli(
+    [
+      "chart",
+      "query",
+      dashboard.id,
+      "total",
+      await input("literal-search", [
+        { field: "country", op: "contains", value: "U" },
+      ]),
+    ],
+    scoped,
+  );
+  assert.equal(Number(textSearch.rows[0].revenue), 3000);
+  const literalWildcard = await cli(
+    [
+      "chart",
+      "query",
+      dashboard.id,
+      "total",
+      await input("literal-wildcard", [
+        { field: "country", op: "contains", value: "%" },
+      ]),
+    ],
+    scoped,
+  );
+  assert.equal(literalWildcard.rowCount, 0);
   const exclusions = await input("exclusions", [
     { field: "country", op: "not_in", value: ["US", null] },
   ]);
@@ -822,6 +848,7 @@ try {
         "installed CLI conditional aggregation retains tenant policy and interactive scope",
         "installed CLI saves multi-series charts and queries both scoped metrics",
         "installed CLI OR expressions preserve signed tenant and interactive restrictions",
+        "installed CLI literal text search preserves tenant restrictions and treats wildcards literally",
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI revokes old embeds and reissues a working scoped session",

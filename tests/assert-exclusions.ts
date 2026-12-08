@@ -1,3 +1,4 @@
+import { assertTextSearch } from "./assert-text-search.js";
 import assert from "node:assert/strict";
 import { createClient, ApiError } from "@flashboard/client";
 import type { Filter } from "@flashboard/schema";
@@ -8,6 +9,7 @@ export async function assertExclusions(
   datasetId: string,
   tenant: string,
 ) {
+  await assertTextSearch(client, baseUrl, datasetId, tenant);
   const all = await client.query({ datasetId });
 
   // Amount sets avoid backend-dependent timestamp input parsing; nullable dates use NULL sets.

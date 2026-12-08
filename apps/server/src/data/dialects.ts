@@ -19,6 +19,8 @@ const limitPage =
 const standard = {
   quoteIdentifier: quote,
   parameter: (index: number) => "$" + index,
+  contains: (field: string, parameter: string) =>
+    `strpos(${field}, ${parameter}) > 0`,
   booleanPredicate: (value: boolean) => (value ? "TRUE" : "FALSE"),
   aggregate: (operation, argument) =>
     operation === "count_distinct"
@@ -75,6 +77,8 @@ export const sqlDialects = Object.freeze({
     ...standard,
     quoteIdentifier: (value: string) => "`" + value.replaceAll("`", "``") + "`",
     parameter: () => "?",
+    contains: (field, parameter) =>
+      `LOCATE(CAST(${parameter} AS BINARY), CAST(${field} AS BINARY)) > 0`,
     timeBucket: mysqlBucket,
     float: (expression: string) => `(${expression} + 0e0)`,
     order: (expression, direction, nulls) =>
@@ -87,6 +91,7 @@ export const sqlDialects = Object.freeze({
   sqlite: Object.freeze({
     ...standard,
     parameter: () => "?",
+    contains: (field, parameter) => `instr(${field}, ${parameter}) > 0`,
     timeBucket: sqliteBucket,
     float: (expression: string) => `CAST(${expression} AS REAL)`,
     page: limitPage(false),
@@ -102,6 +107,7 @@ export const sqlDialects = Object.freeze({
   } satisfies SqlDialect),
   clickhouse: Object.freeze({
     ...standard,
+    contains: (field, parameter) => `position(${field}, ${parameter}) > 0`,
     quoteIdentifier: (value: string) => quote(value.replaceAll("\\", "\\\\")),
     parameter: (index, value) => {
       const type =
@@ -125,6 +131,8 @@ export const sqlDialects = Object.freeze({
   } satisfies SqlDialect),
   mssql: Object.freeze({
     ...standard,
+    contains: (field, parameter) =>
+      `CHARINDEX(${parameter}, ${field} COLLATE Latin1_General_100_BIN2) > 0`,
     parameter: (index: number) => "@p" + index,
     booleanPredicate: (value: boolean) => (value ? "1=1" : "1=0"),
     timeBucket: (field: string, grain: TimeGrain) =>

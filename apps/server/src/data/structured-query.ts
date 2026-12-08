@@ -55,6 +55,16 @@ export function compileQuery(
   ) =>
     items.map((f) => {
       const name = resolve(f.field);
+      if (f.op === "contains") {
+        const contains =
+          syntax.contains ??
+          fail(
+            400,
+            "UNSUPPORTED_QUERY",
+            "This SQL dialect does not implement literal text search",
+          );
+        return contains(name, bind(f.value));
+      }
       if (f.op === "in" || f.op === "not_in") {
         const items = f.value as (string | number | boolean | null)[];
         if (!items.length) return syntax.booleanPredicate(f.op === "not_in");
