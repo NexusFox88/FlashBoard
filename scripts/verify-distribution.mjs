@@ -104,6 +104,19 @@ try {
   assert.match(setup, /CONNECTION_KEY=/);
   const connected = await cli(["connect", "Distribution verification"]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
+  const updatePath = join(dir, "connection-update.json");
+  await writeFile(
+    updatePath,
+    JSON.stringify({
+      name: "Updated connection",
+      connectionString: process.env.TEST_DATABASE_URL,
+    }),
+    { mode: 0o600 },
+  );
+  assert.deepEqual(
+    await cli(["connections", "update", connected.connection.id, updatePath]),
+    { id: connected.connection.id, name: "Updated connection" },
+  );
   const input = async (name, data) => {
     const file = join(dir, name + ".json");
     await writeFile(file, JSON.stringify(data));

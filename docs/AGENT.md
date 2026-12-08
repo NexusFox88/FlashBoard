@@ -118,3 +118,5 @@ This initial implementation uses local persisted state and one shared administra
 Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented checks. See [TESTING.md](TESTING.md) for the isolated PostgreSQL fixture and browser checks. Passing these checks establishes product-interface behavior, not that an external agent independently authored a dashboard during evaluation.
 
 ## Agent workflow verification
+
+Connection maintenance: use `flashboard connections update ID private-update.json` with a name and/or connectionString. Credential replacement validates existing dataset relations/columns and revokes affected embed sessions. Reissue sessions afterward. See CONTRACT.md for error codes and concurrency behavior.

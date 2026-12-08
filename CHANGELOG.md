@@ -12,3 +12,5 @@
 - Unit, real PostgreSQL integration and installed-distribution checks.
 
 Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration, no seamless state-preserving embed renewal and no verified container distribution. See docs/PRODUCT_READINESS.md.
+
+Connection maintenance: admin API, typed client and CLI now support renaming and validated credential replacement. Replacement preserves dataset/dashboard identifiers and revokes affected embed sessions; incompatible catalog changes are rejected atomically.

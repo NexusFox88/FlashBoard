@@ -118,6 +118,8 @@ export function createClient(options: ClientOptions) {
     health: () => request<{ status: "ok" }>("GET", "/health"),
     createConnection: (input: ConnectionInput) =>
       request<Connection>("POST", "/connections", input),
+    updateConnection: (id: string, input: Partial<ConnectionInput>) =>
+      request<Connection>("PUT", `/connections/${segment(id)}`, input),
     listConnections: () => request<Connection[]>("GET", "/connections"),
     testConnection: (id: string) =>
       request<{ ok: true }>("POST", `/connections/${segment(id)}/test`),
