@@ -14,19 +14,19 @@
     "mysql_integration": "implemented_and_verified",
     "clickhouse_integration": "implemented_and_verified",
     "container_deployment": "implemented_and_verified_in_linux_amd64_ci",
-    "trino_integration": "implemented_pending_real_engine_ci"
+    "trino_integration": "implemented_and_verified_in_trino_484_ci"
   },
   "validation": {
     "build": "passed",
-    "tests": 51,
+    "tests": 56,
     "failed": 0,
     "skipped": 0,
-    "database": "isolated PostgreSQL 17, MySQL 9.5, ClickHouse 26.9.50.8 and temporary file-backed DuckDB with synthetic records",
+    "database": "isolated PostgreSQL 17, MySQL 8.4, ClickHouse 26.9.50.8, Trino 484 memory catalog and temporary file-backed DuckDB in CI; additional local MySQL 9.5 evidence",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
-    "packed_clean_install": "passed: 14 check groups with PostgreSQL and ClickHouse, no fixture config dependencies",
+    "packed_clean_install": "passed: 15 check groups with PostgreSQL, ClickHouse and Trino, no fixture config dependencies",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "c8e915a passed GitHub Actions run 48130957341, including four-engine tests, independent package installation and actual container build/runtime; later commits need their own run",
+    "remote_ci": "b7e63ec passed GitHub Actions run 48138513997: 56 tests, no failures/skips; five engines, independent package installation and actual container build/runtime",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -43,12 +43,12 @@
     "dataset_checks": "actual catalogs for PostgreSQL/DuckDB/MySQL; simulated drift, redacted failures, unchanged metadata, embed denial and concurrent update/delete checks",
     "metadata_write_recovery": "fault injection verifies pre-replacement rollback/cleanup/retry and post-replacement memory consistency, queued-write quarantine and restart recovery",
     "clickhouse": "real engine: catalog, six time grains, null ordering, aggregate semantics, tenant filters, injection, exact UInt64/Decimal and quoted identifiers, bounded results/export and INSERT denial",
-    "container_runtime": "CI 48130957341 at c8e915a: non-root read-only image, frontend/embed routes, auth denial, all four adapters, real PostgreSQL scoped queries, native Linux DuckDB, graceful persistent restart",
+    "container_runtime": "CI 48138513997 at b7e63ec: non-root read-only image, frontend/embed routes, auth denial, five adapters, real PostgreSQL scoped queries, native Linux DuckDB, persistent restart and offline key cutover",
     "connection_key_rotation": "offline copy rotation: four URI forms, wrong/corrupt keys, exclusive source, no overwrite, private output; real PostgreSQL cutover and rollback preserve scoped queries",
-    "trino": "53 local tests passed, 3 engine integrations skipped (MySQL/ClickHouse/Trino); remote five-engine CI pending"
+    "trino": "Trino 484 memory catalog: real catalog, six UTC grains, null ordering, aggregate filters, exact bigint/decimal, scoped embedding/injection, truncation/CSV, INSERT denial; transport retry/deadline/cancellation/redirect/bounds tests passed"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
-  "architecture": "API and renderer separated from registered database adapters; PostgreSQL, DuckDB, MySQL and ClickHouse implemented",
+  "architecture": "API and renderer separated from registered database adapters; PostgreSQL, DuckDB, MySQL, ClickHouse and Trino implemented",
   "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished"
 }
