@@ -5,6 +5,21 @@ import {
   expressionFilters,
   type Dashboard,
 } from "@flashboard/schema";
+export const CURRENT_METADATA_VERSION = 1 as const;
+/** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
+export function metadataVersion(
+  value: unknown,
+): 0 | typeof CURRENT_METADATA_VERSION {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Invalid metadata envelope");
+  if (!Object.hasOwn(value, "schemaVersion")) return 0;
+  if (
+    (value as { schemaVersion: unknown }).schemaVersion !==
+    CURRENT_METADATA_VERSION
+  )
+    throw new Error("Unsupported metadata version");
+  return CURRENT_METADATA_VERSION;
+}
 const id = z.string().min(1).max(128);
 const connection = z
   .object({
@@ -52,18 +67,25 @@ const storedDashboard = z.unknown().transform((value, ctx) => {
 });
 const stateSchema = z
   .object({
-    schemaVersion: z.literal(1).optional(),
+    schemaVersion: z.literal(CURRENT_METADATA_VERSION),
     connections: z.array(connection),
     datasets: z.array(dataset),
     dashboards: z.array(storedDashboard),
   })
   .strict();
 export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
-  schemaVersion: 1;
+  schemaVersion: typeof CURRENT_METADATA_VERSION;
 };
 export function parseMetadata(value: unknown): State {
   try {
-    const state = stateSchema.parse(value);
+    const version = metadataVersion(value);
+    // The only historical migration adds the version marker; identifiers,
+    // revisions, definitions and encrypted credentials remain unchanged.
+    const normalized =
+      version === 0
+        ? { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION }
+        : value;
+    const state = stateSchema.parse(normalized);
     for (const items of [state.connections, state.datasets, state.dashboards])
       if (new Set(items.map((x) => x.id)).size !== items.length)
         throw new Error();
@@ -103,7 +125,7 @@ export function parseMetadata(value: unknown): State {
         )
           throw new Error();
       }
-    return { ...state, schemaVersion: 1 };
+    return state;
   } catch {
     throw new Error(
       "Invalid or unsupported metadata. Restore a verified backup; existing data has not been modified.",

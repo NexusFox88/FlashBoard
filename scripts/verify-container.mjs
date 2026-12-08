@@ -43,7 +43,8 @@ await writeFile(
 );
 let created = false,
   volumeCreated = false,
-  rotationCreated = false;
+  rotationCreated = false,
+  upgradeCreated = false;
 async function ready() {
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
@@ -291,6 +292,66 @@ try {
   );
   await docker("stop", "--time", "20", name);
   const envText = await readFile(join(dir, "container.env"), "utf8");
+  await docker(
+    "create",
+    "--name",
+    name + "-upgrade",
+    "--network",
+    "none",
+    "--read-only",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges:true",
+    "--mount",
+    `type=volume,source=${volume},target=/data`,
+    "--env-file",
+    join(dir, "container.env"),
+    image,
+    "node",
+    "--input-type=module",
+    "-e",
+    `
+      import {spawnSync} from 'node:child_process';
+      function invoke(args) {
+        const r=spawnSync(process.execPath,['scripts/metadata.mjs',...args],{encoding:'utf8'});
+        if(r.status!==0) throw Error('Metadata maintenance failed');
+        return JSON.parse(r.stdout);
+      }
+      const before=invoke(['inspect','/data','--verify-key']);
+      const upgraded=invoke(['upgrade','/data','/data/upgraded']);
+      const after=invoke(['inspect','/data','--verify-key']);
+      if(before.sourceSha256!==after.sourceSha256) throw Error('Source was changed');
+      console.log(JSON.stringify(upgraded));
+    `,
+  );
+  upgradeCreated = true;
+  const upgraded = JSON.parse(
+    await docker("start", "--attach", name + "-upgrade"),
+  );
+  assert.equal(upgraded.upgradedCopyCreated, true);
+  assert.equal(upgraded.credentialsVerified, true);
+  assert.equal(upgraded.targetVersion, 1);
+  await writeFile(
+    join(dir, "upgraded.env"),
+    envText + "DATA_DIR=/data/upgraded\n",
+    { mode: 0o600 },
+  );
+  await docker("rm", name);
+  created = false;
+  await createRuntime(join(dir, "upgraded.env"));
+  created = true;
+  await docker("start", name);
+  await ready();
+  assert.equal(
+    (await adminClient.getDashboard(dashboard.id)).updatedAt,
+    dashboard.updatedAt,
+  );
+  assert.equal(
+    Number((await scoped.queryChart(dashboard.id, "total")).rows[0].total),
+    5400,
+  );
+  await docker("stop", "--time", "20", name);
   const rotatedKey = randomBytes(32).toString("base64");
   await writeFile(
     join(dir, "rotation.env"),
@@ -357,11 +418,14 @@ try {
         "native Linux DuckDB query",
         "native Linux SQLite isolated-process query",
         "graceful shutdown and persisted restart with existing session",
+        "offline metadata inspection/copy upgrade preserves original scoped session",
         "offline key rotation and original scoped session after directory/key cutover",
       ],
     }),
   );
 } finally {
+  if (upgradeCreated)
+    await docker("rm", "--force", name + "-upgrade").catch(() => {});
   try {
     try {
       if (created) await docker("rm", "--force", name);

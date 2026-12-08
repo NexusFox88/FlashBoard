@@ -38,7 +38,7 @@ async function main() {
     return {
       created: true,
       file: resolve(target),
-      schemaVersion: 1,
+      schemaVersion: state.schemaVersion,
       counts: {
         connections: state.connections.length,
         datasets: state.datasets.length,
@@ -67,7 +67,7 @@ async function main() {
   return {
     restored: true,
     directory,
-    schemaVersion: 1,
+    schemaVersion: state.schemaVersion,
     requiresOriginalConnectionKey: true,
   };
 }
