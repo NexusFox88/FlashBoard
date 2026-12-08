@@ -1,0 +1,53 @@
+# V1 implementation contract
+
+Node >=22, TypeScript strict, npm workspaces, ESM. Original implementation, no legacy dependencies.
+Packages @flashboard/schema, @flashboard/client, @flashboard/react; apps/server and apps/playground; packages/cli.
+Shared imports use workspace names. Build schema → client → React → CLI with tsc; package exports resolve compiled dist JavaScript and declarations. Vite builds the playground. Run build after modifying package sources.
+
+Server HTTP port 4170. Playground Vite 4173 proxy /api ->4170. API JSON success returns resource directly; error {error:{code,message,details?}}. Admin requests Authorization: Bearer ADMIN_TOKEN. Embed requests Authorization: Bearer signed capability. Credentials never returned. JSON limited to 1MB. Default admin token must be configured (test env can explicitly set synthetic values).
+GET /api/health -> {status:'ok'}
+POST /api/connections {name,connectionString} -> {id,name}; encrypt persisted connection strings with server encryption key. POST /api/connections/:id/test -> {ok:true}; GET /api/connections -> array of public records.
+GET /api/connections/:id/catalog -> {tables:[{schema,name,columns:[{name,type}]}]} (user schemas only).
+POST /api/datasets {name,connectionId,schema,table,columns:string[]} -> {id,name,connectionId,schema,table,columns:string[]}; verify catalog relation/columns on create. GET /api/datasets -> same array.
+POST /api/query Query -> QueryResult, admin only. Embed querying only through dashboard chart endpoint below.
+POST /api/dashboards DashboardInput -> Dashboard; GET /api/dashboards -> Dashboard[]; GET /api/dashboards/:id -> Dashboard (admin or token for that dashboard). POST /api/dashboards/:id/read is the equivalent read operation used by the client so same-origin browsers send Origin.
+PUT /api/dashboards/:id DashboardInput -> Dashboard (admin only).
+POST /api/dashboards/:id/charts/:chartId/query {filters?:Filter[]} -> QueryResult (admin or embed). Query selected from persisted chart; never accept client-supplied dataset or SQL. Combine chart filters AND user filters AND signed row filters. User filter fields must occur in dashboard.filters. token row filters apply to all charts; mint validates each field is valid in every chart dataset, reject otherwise.
+POST /api/dashboards/:id/embed {expiresIn?:number,allowedOrigins:string[],rowFilters?:Filter[]} -> {token,expiresAt,url} (admin only). Max3600 sec/default900. url = configured PUBLIC_APP_URL (default http://localhost:4173) + /embed/:id#token=... . token dashboard bound. Require at least one valid exact HTTP(S) origin, enforce Origin for embed API browser requests. Do not authorize by origin alone. Bearer token grants read only. Query timeouts 5sec, row limit <=1000, connection timeout3sec, transaction READ ONLY. Server startup config: ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY (32byte base64), DATA_DIR, PORT, PUBLIC_APP_URL; secrets required, no insecure production defaults.
+
+Types:
+Filter {field:string,op:'eq'|'neq'|'gt'|'gte'|'lt'|'lte'|'in',value:string|number|boolean|null|Array<string|number|boolean|null>}
+Metric {field?:string,op:'count'|'sum'|'avg'|'min'|'max',as:string}
+Query {datasetId:string,dimensions?:string[],metrics?:Metric[],filters?:Filter[],orderBy?:{field:string,direction:'asc'|'desc'}[],limit?:number}
+QueryResult {columns:string[],rows:Record<string,unknown>[],rowCount:number,truncated:boolean}
+Chart {id:string,title:string,type:'bar'|'line'|'table'|'metric',query:Query,x?:string,y?:string}
+DashboardInput {title:string,description?:string,charts:Chart[],filters?:{field:string,label:string,type:'text'|'number',op?:'eq'|'gte'|'lte'}[]}
+Dashboard = DashboardInput & {id:string,createdAt:string,updatedAt:string}
+Schema package provides Zod schemas named filterSchema/querySchema/dashboardInputSchema/embedInputSchema and exported TS types above. Defaults optional arrays handled by server. Additional connection/dataset validation server responsibility.
+
+Client exports createClient({baseUrl,token}) with connection/catalog/dataset/query/dashboard/embed methods corresponding API; token can string or ()=>string; typed ApiError. React exports DashboardView({dashboard,client,onFilterChange?}) and EmbeddedDashboard({dashboardId,baseUrl,token}); handles loading/error, filters query all charts, table data drilldown, responsive charts via SVG, no unsafe HTML. DashboardView uses client.queryChart. Empty data explicit, values rendered safely. Iframe /embed/:id reads hash token and clears hash; no admin controls in embed.
+
+Playground: connection form password input (no persistence browser), catalog -> dataset, dashboard JSON editor validatable, list/load dashboard, preview, mint embed and show iframe integration snippet. Admin token entered password and kept memory/session only (prefer memory). No simulated success/data in production flows. Default example JSON must match actual dataset created by example script. Shared filter country text; charts country count and monthly revenue possible.
+CLI: uses FLASHBOARD_URL/FLASHBOARD_ADMIN_TOKEN (BASE_URL/ADMIN_TOKEN fallbacks), connect from PG_CONNECTION_STRING, init <new-directory> scaffolding, example, catalog, dataset, query, chart query, dashboard validate/create/update, embed; FLASHBOARD_TOKEN/FLASHBOARD_ORIGIN allow scoped chart verification; machine-readable JSON stdout, errors stderr/nonzero. Prefer compact commands with JSON file input; never print credentials.
+
+### Date/time dimensions
+
+Queries optionally accept `timeDimensions: [{field, grain, as}]`, with grain one of hour/day/week/month/quarter/year. The output alias `as` can be used by chart x/y and orderBy. PostgreSQL executes UTC date_trunc over date/timestamp values; timestamp values without a timezone are interpreted as UTC. Weeks start Monday. Null timestamps produce a null bucket. With metrics, date buckets participate in GROUP BY alongside regular dimensions. Without metrics, the request projects the bucket for each row without implicit deduplication.
+
+Example: `{datasetId:"events",timeDimensions:[{field:"occurred_at",grain:"month",as:"period"}],metrics:[{field:"amount",op:"sum",as:"total"}],orderBy:[{field:"period",direction:"asc"}]}`. Set a line chart's x to period and y to total. Filter on the registered original timestamp field (e.g. gte start, lt exclusive end); bucket aliases are output names, not source or authorization fields. Timestamp results serialize as ISO strings. Timezone selection, automatic missing-bucket filling and comparison-period calculations are not implemented.
+
+### Resource deletion
+
+Admin-only DELETE /api/dashboards/:id, /api/datasets/:id and /api/connections/:id return `{deleted:true,id}`. Missing resources return 404 NOT_FOUND. A referenced dataset or connection returns 409 RESOURCE_IN_USE with `details.dependents` entries `{type,id,name}`. There is no implicit cascade. Update/remove dependent dashboards before deleting a dataset; delete dependent datasets before deleting a connection. Only Flashboard metadata is deleted, never tables or records in the source database.
+
+Deletion checks and state changes run within the same serialized metadata operation. Dataset registration rechecks connection existence after external catalog discovery. Dashboard writes recheck dataset references at commit time. A deleted dashboard becomes unreadable by its previously issued embed tokens. Deletion does not cancel an already running database query; subsequent requests use the new state. Deletions persist across server restarts.
+
+### CSV export
+
+The client exposes `exportChart(dashboardId, chartId, filters?)`, returning `{format:"csv",content,columns,rowCount,truncated}`. It uses the existing persisted-chart query endpoint, so embed scope, origin, row policies, query limits and user filters apply identically. There is no privileged export query path. `queryResultToCsv(result)` is also exported for applications formatting an already authorized result.
+
+CSV uses UTF-8 text, CRLF record separators, quoted fields and doubled quotes. Null/missing values become empty fields. Text that could be interpreted as a spreadsheet formula is prefixed with an apostrophe, including headers; numeric JavaScript values are preserved. PostgreSQL numeric strings that start with minus may be neutralized as text. Use the structured query JSON if exact original text/type fidelity is required. Objects serialize as JSON text. Exports contain only the bounded result (maximum 1,000 rows), not an unbounded database dump; always check truncated.
+
+CLI: `flashboard chart export DASHBOARD_ID CHART_ID new-file.csv [filters.json|-]`. The file is created with mode 0600 and exclusive creation; existing files are never overwritten. stdout stays JSON metadata including truncated and a warning when applicable. Data is written only after query authorization succeeds. Output errors return OUTPUT_EXISTS or OUTPUT_ERROR. Embed sessions can use this command with FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN. Users must choose where to retain sensitive exported data.
+
+The React renderer includes Download CSV in each nonempty chart's footer. It serializes the currently displayed authorized result, so it preserves the exact visible snapshot without issuing another query. During loading/error states the control is absent. Truncated results show Download limited CSV and a status warning. Already displayed data remains exportable even if the original session subsequently expires, just as it remains visible; the download does not grant new data access. Browser download policy (including iframe sandbox allow-downloads) can prevent saving; the UI reports that download was started, not that the browser saved a file.

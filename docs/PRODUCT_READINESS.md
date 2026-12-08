@@ -1,0 +1,40 @@
+# Product readiness
+
+Assessment based on the implemented repository and local verification, not market research.
+
+## Verdict
+
+The scope and architecture are sufficient to evolve as an independent product and distribute a clearly labelled developer preview. They are not yet sufficient to claim a production-ready multi-tenant BI service or a published stable release.
+
+The product's core is a reusable service boundary: PostgreSQL catalog → explicit dataset → structured query → versioned-by-update dashboard → scoped renderer. Agent integration works through a machine-readable CLI and typed API with no internal model runtime. User-facing outputs are a renderer and standard iframe/React integration. The remaining work should deepen this path instead of restoring unrelated full BI platform modules.
+
+## Existing foundation
+
+- Original implementation with package boundaries: schema, client, CLI, React, API, playground.
+- Independent server secret generation, compiled server entry point, packed installable client packages.
+- Generic generated iframe host with environment-only configuration, backend signing and agent instructions.
+- Real PostgreSQL execution, parameterized values, allowlisted datasets/columns, read-only transactions, timeouts and concurrency bounds.
+- Scoped expiring embed capabilities, mandatory row restrictions when configured, dashboard-update invalidation.
+- Actual external Codex authoring run plus browser validation; separate clean-directory distribution verification.
+
+## Before a public developer-preview release
+
+1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; run the added CI workflow for build, real PostgreSQL integration and packed-distribution tests on the canonical repository.
+2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs are currently available; no registry release has occurred.
+3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving and Node instructions are now implemented and tested locally; container distribution and key rotation and multi-process persistence remain pending.
+4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
+5. Convert browser filtering/session renewal checks into a repeatable CI suite.
+
+## Before production multi-user deployments
+
+- User/service identities and scoped administration instead of one shared administrator token; explicit tenant/dataset authorization boundaries.
+- Robust metadata persistence with migrations, concurrent process semantics and key rotation (backup/restore tests are implemented); current local JSON store is single-process.
+- Parent framing policy, token revocation/rotation, audit logging, request throttling, bounded request sizes and deployment/network controls for database connection targets.
+- Automatic or host-managed token renewal with expiry/error events; graceful operational failures and metrics.
+- Integration testing for data types, null/decimal/date behavior, large datasets and query plans; pooling and connection-cost measurements.
+
+## Scope to keep narrow
+
+PostgreSQL first; structured single-table datasets first. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Add other databases and joins after actual user requirements and adapter contracts exist.
+
+The strongest next milestone is that an outside developer can install, connect their own read-only database, let their agent author a useful dashboard, and embed it in an existing authenticated app without assistance. The standard onboarding and clean-install verification implement much of this milestone; deployment packaging and public distribution remain unfinished.

@@ -1,0 +1,9 @@
+# Security scope
+
+This repository is a developer preview. It currently uses one administrator credential and a single-process metadata store. It does not provide an application user directory, tenant membership management or a complete production authorization/control plane.
+
+Use a narrowly granted read-only PostgreSQL role. Keep administrator and encryption keys on trusted backends. Derive embed row filters from authenticated application identity. The generated loopback host is an integration example, not a substitute for application login. Origin checks constrain the API-calling document, not which parent website frames it.
+
+Report vulnerabilities through the repository's private reporting facility if enabled, or ask the maintainers for a private channel. Do not place credentials, exploit data from real users or sensitive database records in public issues. Ordinary bugs and non-sensitive reproductions can be reported in repository issues.
+
+Dependency audit results are time-specific, not proof that a release has no vulnerabilities. Review docs/DEPLOYMENT.md and docs/PRODUCT_READINESS.md before deployment. Only the current preview is maintained; no long-term support policy has been established.

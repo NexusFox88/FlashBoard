@@ -1,0 +1,307 @@
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createServer as netServer } from "node:net";
+import { createServer } from "../apps/server/dist/index.js";
+if (!process.env.TEST_DATABASE_URL)
+  throw new Error(
+    "TEST_DATABASE_URL required; apply tests/fixture.sql to an isolated database first",
+  );
+const root = resolve("."),
+  dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
+const admin = randomBytes(32).toString("hex");
+const server = await createServer({
+  adminToken: admin,
+  tokenSecret: randomBytes(32).toString("hex"),
+  connectionKey: randomBytes(32).toString("base64"),
+  dataDir: join(dir, "state"),
+  staticDir: join(root, "apps/playground/dist"),
+  publicAppUrl: "http://localhost:4173",
+  port: 0,
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+let host;
+function run(command, args, env = {}, cwd = dir, expected = 0) {
+  return new Promise((done, fail) => {
+    const p = spawn(command, args, { cwd, env: { ...process.env, ...env } });
+    let out = "",
+      err = "";
+    p.stdout.on("data", (b) => (out += b));
+    p.stderr.on("data", (b) => (err += b));
+    p.on("error", fail);
+    p.on("close", (code) => {
+      if (code !== expected)
+        return fail(
+          new Error(
+            `Command ${command} failed (${code}); stage ${args[1] ?? args[0]}; output withheld to protect credentials`,
+          ),
+        );
+      done({ out, err });
+    });
+  });
+}
+try {
+  await writeFile(
+    join(dir, "package.json"),
+    ' {"private":true,"type":"module"}',
+  );
+  await run("npm", [
+    "install",
+    "--no-audit",
+    "--no-fund",
+    ...["schema", "client", "react", "cli"].map((n) =>
+      join(root, `release/flashboard-${n}-0.1.0.tgz`),
+    ),
+  ]);
+  const page = await fetch(base);
+  assert.equal(page.status, 200);
+  const builtHtml = await page.text();
+  const bundle = builtHtml.match(/src="([^"]+\.js)"/);
+  assert.ok(bundle);
+  assert.equal((await fetch(new URL(bundle[1], base))).status, 200);
+  assert.equal((await fetch(base + "/.env")).status, 404);
+  const env = {
+    FLASHBOARD_URL: base,
+    FLASHBOARD_ADMIN_TOKEN: admin,
+    PG_CONNECTION_STRING: process.env.TEST_DATABASE_URL,
+    FLASHBOARD_TOKEN: "",
+    FLASHBOARD_ORIGIN: "",
+  };
+  const cli = async (args, overrides = {}) =>
+    JSON.parse(
+      (
+        await run(
+          process.execPath,
+          [join(dir, "node_modules/@flashboard/cli/dist/index.js"), ...args],
+          { ...env, ...overrides },
+        )
+      ).out,
+    );
+  await cli(["init", "host"]);
+  assert.match(
+    await readFile(join(dir, "host", "CLAUDE.md"), "utf8"),
+    /AGENTS.md/,
+  );
+  assert.match(
+    await readFile(join(dir, "host", "AGENTS.md"), "utf8"),
+    /chart query/,
+  );
+  const rejected = await run(
+    process.execPath,
+    [join(dir, "node_modules/@flashboard/cli/dist/index.js"), "init", "host"],
+    env,
+    dir,
+    1,
+  );
+  assert.equal(JSON.parse(rejected.err).error.code, "TARGET_EXISTS");
+  await run(process.execPath, [join(root, "scripts/setup.mjs")], {}, dir);
+  await run(process.execPath, [join(root, "scripts/setup.mjs")], {}, dir, 1);
+  const setup = await readFile(join(dir, ".env"), "utf8");
+  assert.match(setup, /CONNECTION_KEY=/);
+  const connected = await cli(["connect", "Distribution verification"]);
+  assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
+  const input = async (name, data) => {
+    const file = join(dir, name + ".json");
+    await writeFile(file, JSON.stringify(data));
+    return file;
+  };
+  const ds = await cli([
+    "datasets",
+    "create",
+    await input("dataset", {
+      name: "Sales",
+      connectionId: connected.connection.id,
+      schema: "public",
+      table: "sales",
+      columns: ["country", "revenue", "tenant_id"],
+    }),
+  ]);
+  const query = {
+    datasetId: ds.id,
+    metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+  };
+  const dashboard = await cli([
+    "dashboard",
+    "create",
+    await input("dashboard", {
+      title: "Installed CLI",
+      filters: [{ field: "country", label: "Country", type: "text" }],
+      charts: [{ id: "total", title: "Revenue", type: "metric", query }],
+    }),
+  ]);
+  const session = await cli([
+    "embed",
+    dashboard.id,
+    await input("policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const scoped = {
+    FLASHBOARD_TOKEN: session.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  assert.equal(
+    Number(
+      (await cli(["chart", "query", dashboard.id, "total"], scoped)).rows[0]
+        .revenue,
+    ),
+    5400,
+  );
+  assert.equal(
+    Number(
+      (
+        await cli(
+          [
+            "chart",
+            "query",
+            dashboard.id,
+            "total",
+            await input("filters", [
+              { field: "country", op: "eq", value: "US" },
+            ]),
+          ],
+          scoped,
+        )
+      ).rows[0].revenue,
+    ),
+    3000,
+  );
+  const exportPath = join(dir, "scoped.csv");
+  const exported = await cli(
+    ["chart", "export", dashboard.id, "total", exportPath],
+    scoped,
+  );
+  assert.equal(exported.truncated, false);
+  assert.equal(exported.rowCount, 1);
+  assert.equal(
+    await readFile(exportPath, "utf8"),
+    '"revenue"\r\n"5400.00"\r\n',
+  );
+  assert.equal((await stat(exportPath)).mode & 0o777, 0o600);
+  const duplicate = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "chart",
+      "export",
+      dashboard.id,
+      "total",
+      exportPath,
+    ],
+    { ...env, ...scoped },
+    dir,
+    1,
+  );
+  assert.equal(JSON.parse(duplicate.err).error.code, "OUTPUT_EXISTS");
+  assert.equal(
+    await readFile(exportPath, "utf8"),
+    '"revenue"\r\n"5400.00"\r\n',
+  );
+  const probe = netServer();
+  await new Promise((r) => probe.listen(0, "127.0.0.1", r));
+  const port = probe.address().port;
+  await new Promise((r) => probe.close(r));
+  const origin = `http://127.0.0.1:${port}`;
+  await writeFile(
+    join(dir, "host", ".env"),
+    `FLASHBOARD_URL=${base}\nFLASHBOARD_IFRAME_ORIGIN=http://localhost:4173\nFLASHBOARD_ADMIN_TOKEN=${admin}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${origin}\nPORT=${port}\n`,
+    { mode: 0o600 },
+  );
+  host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
+    cwd: join(dir, "host"),
+    env: { PATH: process.env.PATH },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  await new Promise((r, j) => {
+    const timeout = setTimeout(
+      () => j(new Error("Host startup timeout")),
+      5000,
+    );
+    host.once("exit", () => {
+      clearTimeout(timeout);
+      j(new Error("Host exited"));
+    });
+    host.stdout.once("data", () => {
+      clearTimeout(timeout);
+      r();
+    });
+  });
+  const html = await (await fetch(origin)).text();
+  assert.ok(!html.includes(admin));
+  assert.match(html, /replaceWith/);
+  const response = await fetch(origin + "/api/session", {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+  assert.equal(response.status, 200);
+  const signed = await response.json();
+  assert.ok(signed.url.includes("/embed/" + dashboard.id));
+  assert.ok(!JSON.stringify(signed).includes(admin));
+  const token = new URLSearchParams(new URL(signed.url).hash.slice(1)).get(
+    "token",
+  );
+  assert.ok(token);
+  const q = await fetch(
+    `${base}/api/dashboards/${dashboard.id}/charts/total/query`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Origin: "http://localhost:4173",
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    },
+  );
+  assert.equal(Number((await q.json()).rows[0].revenue), 5400);
+  assert.equal(
+    (
+      await fetch(origin + "/api/session", {
+        method: "POST",
+        headers: { Origin: "https://foreign.invalid" },
+      })
+    ).status,
+    403,
+  );
+  await cli(["dashboard", "delete", dashboard.id]);
+  await cli(["datasets", "delete", ds.id]);
+  await cli(["connections", "delete", connected.connection.id]);
+  assert.deepEqual(await cli(["dashboard", "list"]), []);
+  assert.deepEqual(await cli(["datasets", "list"]), []);
+  assert.deepEqual(await cli(["connections", "list"]), []);
+  console.log(
+    JSON.stringify({
+      passed: true,
+      checks: [
+        "built frontend and API served together",
+        "tarballs installed in clean directory",
+        "CLI has no workspace source dependency",
+        "init refuses overwrite",
+        "setup generates independent secrets and refuses overwrite",
+        "actual PostgreSQL connect/catalog/dataset/dashboard",
+        "scoped CLI chart queries 5400 and 3000",
+        "generated host starts with only its own .env",
+        "host session query succeeds",
+        "foreign origin denied",
+        "no admin secret in HTML or session",
+        "installed CLI exports scoped CSV without overwrite",
+        "installed CLI removes dashboard/dataset/connection in dependency order",
+      ],
+      fixtureConfigFilesRead: false,
+    }),
+  );
+} finally {
+  if (host) {
+    host.kill();
+    await new Promise((r) =>
+      host.exitCode !== null ? r() : host.once("exit", r),
+    );
+  }
+  await new Promise((r) => server.close(r));
+  await rm(dir, { recursive: true, force: true });
+}

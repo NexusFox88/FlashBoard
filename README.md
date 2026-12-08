@@ -1,0 +1,47 @@
+# Flashboard
+
+**Developer preview · 0.1.0.** PostgreSQL embedded analytics for user-owned coding agents. This is not yet a production-ready multi-user control plane; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+
+An open-source, agent-facing embedded BI starter. Connect PostgreSQL, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials.
+
+The implementation is independently authored. It focuses on the database → agent API → saved dashboard → embedded UI workflow. It does not include a hosted LLM, autonomous agent runner, or MCP server.
+
+## Standard integration
+
+Start with [GETTING_STARTED.md](docs/GETTING_STARTED.md) for independent instance setup, release-archive installation, Claude/Codex instructions and a generated iframe host. `flashboard init <new-directory>` now creates a real starter instead of printing setup hints. See [product readiness](docs/PRODUCT_READINESS.md) for release scope and remaining work.
+
+## Quick start
+
+Requires Node 22+ and a real PostgreSQL database. Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
+
+The [agent guide](docs/AGENT.md) includes exact setup commands, a synthetic SQL fixture, catalog discovery, query and dashboard creation, and backend-minted iframe/React examples. Start there for the complete working flow. The [API contract](docs/CONTRACT.md) documents request and response shapes.
+
+```sh
+npm run --silent cli -- help
+npm run --silent cli -- health
+# With ADMIN_TOKEN and PG_CONNECTION_STRING configured and examples/sales.sql applied:
+npx tsx examples/create-sales-dashboard.ts
+```
+
+The client exposes typed composable operations through `createClient({ baseUrl, token })`. The CLI accepts JSON files or stdin (`-`), writes JSON to stdout, and reports structured errors on stderr with a nonzero exit status. The UI supports a country filter, bar/line/table/metric charts, and chart-result table drilldown.
+
+## Packages
+
+- `@flashboard/schema`: shared strict JSON schemas and TypeScript types.
+- `@flashboard/client`: typed HTTP operations and structured `ApiError`.
+- `@flashboard/react`: dashboard rendering and scoped embedding.
+- `packages/cli`: composable JSON commands for coding agents.
+- `apps/server`: admin API, PostgreSQL querying, local encrypted connection persistence, and scoped embed tokens.
+- `apps/playground`: connection/catalog/dataset setup, dashboard editor, preview, and embed entry point.
+
+## Verification and deployment
+
+Run `npm run typecheck`, `npm run build`, and `npm test`. Integration tests require an isolated PostgreSQL fixture; see [testing instructions](docs/TESTING.md). No real customer credentials or data are needed.
+
+This is an initial implementation with local persisted state and a shared admin credential, not a complete production BI control plane. Deploy with HTTPS, narrow database grants, private server secrets, application authentication, backups, rate limiting, and monitoring. Mint embed tokens only in your backend; derive row restrictions from the authenticated user's permissions. Tokens expire and dashboard updates invalidate existing sessions; there is no dedicated per-token revocation API. See the [operational limits](docs/AGENT.md#boundaries-and-operations) before deployment.
+
+`npm run build` emits JavaScript and TypeScript declarations for schema, client, React and CLI packages. Packages can be packed locally with `npm pack --workspace @flashboard/client` (pack schema too) and installed into a consuming project; no registry publication is claimed. The separate Codex end-to-end run below additionally validates actual agent use of these interfaces.
+
+## Agent workflow verification
+
+An independent local Codex CLI session authored a dashboard through the public client and generated an iframe host. Browser verification covered filtering, row restrictions and session refresh using a real PostgreSQL instance with synthetic data. Use the generic CLI starter for your own integration; personal test configuration is not distributed. See [testing instructions](docs/TESTING.md) for reproducible checks.

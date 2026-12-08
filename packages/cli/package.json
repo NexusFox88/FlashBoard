@@ -1,0 +1,29 @@
+{
+  "name": "@flashboard/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@flashboard/client": "0.1.0",
+    "@flashboard/schema": "0.1.0"
+  },
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE",
+    "templates"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "flashboard": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

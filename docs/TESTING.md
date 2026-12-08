@@ -1,0 +1,46 @@
+# Verification
+
+Run `npm install` and `npm run build` before tests: workspace imports resolve to compiled packages.
+
+## Real PostgreSQL integration
+
+Create an empty dedicated test database. As its owner apply `tests/fixture.sql`:
+
+```sh
+psql "$FIXTURE_OWNER_URL" -v ON_ERROR_STOP=1 -f tests/fixture.sql
+```
+
+Provision a separate read-only login, grant CONNECT on that database, USAGE on public, and SELECT on public.sales and public.time_events. Set TEST_DATABASE_URL to that login's URI using your local environment or secret manager. Do not point this fixture at an existing application database. The test only reads sales; API metadata is stored in a newly created temporary directory and removed afterwards.
+
+```sh
+npm run build
+TEST_DATABASE_URL="$FIXTURE_READER_URL" npm test
+```
+
+Without TEST_DATABASE_URL, the PostgreSQL suite is explicitly skipped. The example sales.sql has a different, simpler dataset and is not the integration fixture.
+
+## Recorded result — 2026-12-08
+
+Build passed: package JavaScript and declarations, TypeScript checks, Vite frontend bundle. Real native PostgreSQL 17 on isolated port 55439: 16 tests passed, zero failures and zero skips (including the parent integration test). Compiled CLI health and dashboard list also succeeded against the running server.
+
+Browser checks used the running studio on localhost:4173 and a separate host application on localhost:4174. Verified real chart results, country filtering across charts, View data expansion, iframe rendering without admin UI, and a signed CN restriction that remained enforced when the user selected US or cleared the filter. See embedded-dashboard.png and live-dashboard.png for recorded views. Browser checks were manual automation, not a committed end-to-end test runner. They do not demonstrate an independently running Claude/Codex session.
+
+## Current limits
+
+PostgreSQL only; single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over one registered table per dataset; no joins or arbitrary SQL. A maximum of 8 concurrent database operations, read-only transactions and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
+
+## Packed standard integration — 2026-12-09
+
+Run `npm run pack:release`, then `TEST_DATABASE_URL="$FIXTURE_READER_URL" npm run test:distribution`. This installs actual release tarballs in a new OS temporary directory, initializes a generic host, starts an isolated API with new random secrets, connects to the fixture PostgreSQL through the installed CLI, creates and queries a scoped dashboard, and starts the generated host with only its own .env. It tests existing-directory/config refusal, signed host session queries, foreign-Origin denial and absence of admin secrets from HTML/session output. Temporary files and servers are removed afterwards. No machine-specific secret configuration is used. The current distribution test covers thirteen check groups.
+
+This distribution test uses the same explicit TEST_DATABASE_URL fixture as the backend integration suite; the generated product does not depend on fixture schemas. Browser refresh behavior was verified in the Codex host run, and the standard template carries that iframe replacement fix.
+
+Date/time tests use the time_events fixture: UTC month/day/week/hour/quarter/year boundaries, an offset timestamp crossing a UTC month boundary, null buckets, raw timestamp range filtering and signed tenant restrictions. Existing local test databases must also load the time_events section and grant the reader SELECT on it.
+
+Resource lifecycle tests exercise admin-only deletion, dependency errors, failure preserving live queries, removal of a dashboard referenced by an embed token, restart persistence and a controlled catalog-discovery/delete race. Distribution verification also deletes its resources using the installed CLI. No source database records are removed by these APIs.
+
+Single-service deployment tests cover root/embed routes, asset MIME/cache headers, HEAD, protected API routes, unknown paths, malformed encodings, dotfiles, traversal and external symlinks. Distribution verification additionally fetches the actual Vite-built HTML and JavaScript from the compiled API server. This is HTTP/build verification; no new visual browser regression is claimed for this deployment change.
+
+CSV tests cover field ordering, UTF-8, quoting/newlines/null values, formula neutralization, preserved numeric values, authorization error propagation and truncation metadata. The packed-distribution test uses a scoped token to export an actual PostgreSQL chart through the installed CLI, checks its 0600 file permissions and refusal to overwrite the same file.
+
+Browser export verification (2026-12-09): the production-built renderer on 127.0.0.1:4180 was embedded by the standard host on port 4181. With alpha row scope and Country=US, a real browser download of Sale details produced two rows (alpha/US only), revenue sum 3000. A directly opened scoped embed also downloaded its metric CSV containing 3000. Downloaded bytes were parsed and asserted. Initial automation capture from a cross-site localhost/127.0.0.1 iframe timed out; this was not counted as successful file verification. The later same-site, cross-origin iframe download was captured successfully. Screenshot: ui-export.png.
