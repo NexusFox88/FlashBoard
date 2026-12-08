@@ -1,3 +1,4 @@
+import { inspectDatasetCatalog } from "./data/dataset-catalog.js";
 import { readJsonBody } from "./request-body.js";
 import { loadConfig, type ServerConfig } from "./config.js";
 export { loadConfig, type ServerConfig } from "./config.js";
@@ -449,17 +450,9 @@ export async function createServer(
             const affected = next.datasets.filter(
               (d) => d.connectionId === cid,
             );
-            const incompatible = affected.filter((d) => {
-              const table = discovered!.tables.find(
-                (t) => t.schema === d.schema && t.name === d.table,
-              );
-              return (
-                !table ||
-                d.columns.some(
-                  (column) => !table.columns.some((c) => c.name === column),
-                )
-              );
-            });
+            const incompatible = affected.filter(
+              (d) => inspectDatasetCatalog(d, discovered!).status === "drifted",
+            );
             if (incompatible.length)
               throw new ApiError(
                 409,
@@ -529,23 +522,11 @@ export async function createServer(
             "CONNECTION_CHANGED",
             "Connection changed during discovery; retry the check",
           );
-        const table = discovered.tables.find(
-          (t) => t.schema === current.schema && t.name === current.table,
-        );
-        const availableColumns = table?.columns ?? [];
-        const missingColumns = current.columns.filter(
-          (column) => !availableColumns.some((c) => c.name === column),
-        );
+        const inspection = inspectDatasetCatalog(current, discovered);
         json(res, 200, {
           datasetId: did,
           checkedAt: new Date().toISOString(),
-          status: !table || missingColumns.length ? "drifted" : "ok",
-          relationAvailable: !!table,
-          missingColumns,
-          availableColumns,
-          unregisteredColumns: availableColumns
-            .filter((c) => !current.columns.includes(c.name))
-            .map((c) => c.name),
+          ...inspection,
           dependentDashboards: store.state.dashboards
             .filter((d) => d.charts.some((c) => c.query.datasetId === did))
             .map((d) => ({
@@ -567,12 +548,9 @@ export async function createServer(
         if (new Set(input.columns).size !== input.columns.length)
           fail(400, "INVALID_DATASET", "Columns must be unique");
         const originalSecret = connection(input.connectionId).secret;
-        const table = (await catalog(input.connectionId)).tables.find(
-          (t) => t.schema === input.schema && t.name === input.table,
-        );
         if (
-          !table ||
-          input.columns.some((c) => !table.columns.some((tc) => tc.name === c))
+          inspectDatasetCatalog(input, await catalog(input.connectionId))
+            .status === "drifted"
         )
           fail(
             400,
@@ -609,14 +587,9 @@ export async function createServer(
         if (new Set(input.columns).size !== input.columns.length)
           fail(400, "INVALID_DATASET", "Columns must be unique");
         const source = connection(input.connectionId);
-        const table = (await catalog(input.connectionId)).tables.find(
-          (t) => t.schema === input.schema && t.name === input.table,
-        );
         if (
-          !table ||
-          input.columns.some(
-            (column) => !table.columns.some((c) => c.name === column),
-          )
+          inspectDatasetCatalog(input, await catalog(input.connectionId))
+            .status === "drifted"
         )
           fail(
             400,
