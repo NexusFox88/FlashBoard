@@ -87,7 +87,7 @@ In an existing app, move the session handler behind that app's authentication an
 
 Compare initial chart values with expected database results; change and clear a filter; inspect returned data; verify a second tenant is excluded; refresh the session and reload the host. A scoped token cannot run arbitrary queries or administration. To exercise the saved chart through CLI with a scoped token, set FLASHBOARD_TOKEN and FLASHBOARD_ORIGIN, then run chart query. Embed output contains a bearer credential; keep it out of logs.
 
-Origins refer to the document issuing API requests (the iframe renderer for iframe embeds), not the parent page. Parent frame-ancestors enforcement, automatic renewal, application login, HA storage and production infrastructure remain outside the starter.
+Origins refer to the document issuing API requests (the iframe renderer for iframe embeds), not the parent page. The generated host renews sessions automatically before expiry with bounded retries; this remounts the iframe and resets transient UI state. Parent frame-ancestors enforcement, application login and HA storage remain outside the starter.
 
 ## Export a chart result
 

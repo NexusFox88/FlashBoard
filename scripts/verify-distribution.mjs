@@ -232,6 +232,9 @@ try {
     });
   });
   const html = await (await fetch(origin)).text();
+  const controller = await fetch(origin + "/session.mjs");
+  assert.equal(controller.status, 200);
+  assert.match(await controller.text(), /createSessionController/);
   assert.ok(!html.includes(admin));
   assert.match(html, /replaceWith/);
   const response = await fetch(origin + "/api/session", {

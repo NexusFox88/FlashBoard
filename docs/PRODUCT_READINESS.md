@@ -30,7 +30,7 @@ The product's core is a reusable service boundary: PostgreSQL catalog → explic
 - User/service identities and scoped administration instead of one shared administrator token; explicit tenant/dataset authorization boundaries.
 - Robust metadata persistence with migrations, concurrent process semantics and key rotation (backup/restore tests are implemented); current local JSON store is single-process.
 - Parent framing policy, token revocation/rotation, audit logging, request throttling, bounded request sizes and deployment/network controls for database connection targets.
-- Automatic or host-managed token renewal with expiry/error events; graceful operational failures and metrics.
+- The generated host now renews sessions with bounded retries. State-preserving renewal, reusable SDK events and operational metrics remain pending.
 - Integration testing for data types, null/decimal/date behavior, large datasets and query plans; pooling and connection-cost measurements.
 
 ## Scope to keep narrow

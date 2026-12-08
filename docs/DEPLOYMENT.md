@@ -43,7 +43,7 @@ Use the public origin for FLASHBOARD_IFRAME_ORIGIN and an API-reachable URL for 
 
 ## Limits
 
-Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure, production secret rotation and automatic token renewal still require implementation or deployment support. Keep the service in controlled environments until these match the intended use. Container builds have not been verified in the current environment.
+Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure, production secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, with iframe remounts. Keep the service in controlled environments until these match the intended use. Container builds have not been verified in the current environment.
 
 ## Verified metadata snapshots
 

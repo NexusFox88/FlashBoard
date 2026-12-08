@@ -13,7 +13,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 27,
+    "tests": 30,
     "failed": 0,
     "skipped": 0,
     "database": "isolated actual PostgreSQL 17 with synthetic records",
@@ -21,13 +21,14 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 13 check groups, no fixture config dependencies",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "workflow added; not remotely executed",
+    "remote_ci": "Initial preview d403546 passed GitHub Actions run 48106417621; subsequent changes require their own run",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
     "csv_export": "formatter and scoped client tests passed; installed CLI exported actual PostgreSQL result with private permissions and overwrite refusal",
     "browser_csv": "captured and parsed actual iframe details CSV: 2 alpha/US rows, total 3000; metric CSV 3000",
-    "backup_restore": "passed: encrypted connection restoration, checksum rejection, overwrite refusal and metadata migration"
+    "backup_restore": "passed: encrypted connection restoration, checksum rejection, overwrite refusal and metadata migration",
+    "session_renewal": "unit backoff/dedup/teardown and actual 10-second browser auto-remount passed"
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

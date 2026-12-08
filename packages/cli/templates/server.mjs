@@ -8,6 +8,9 @@ const required = (name) => {
 const api = new URL(required("FLASHBOARD_URL"));
 const iframeOrigin = new URL(required("FLASHBOARD_IFRAME_ORIGIN")).origin;
 const admin = required("FLASHBOARD_ADMIN_TOKEN");
+const sessionTtl = Number(process.env.SESSION_TTL_SECONDS || 900);
+if (!Number.isInteger(sessionTtl) || sessionTtl < 10 || sessionTtl > 3600)
+  throw new Error("SESSION_TTL_SECONDS must be an integer from 10 to 3600");
 const dashboard = required("FLASHBOARD_DASHBOARD_ID");
 const hostOrigin = new URL(required("HOST_ORIGIN"));
 if (
@@ -22,6 +25,7 @@ if (!Array.isArray(rowFilters))
     "FLASHBOARD_ROW_FILTERS must be a JSON array (explicit [] allows all rows)",
   );
 const port = Number(process.env.PORT || hostOrigin.port || 4175);
+const sessionScript = await readFile(new URL("./session.mjs", import.meta.url));
 const html = await readFile(new URL("./index.html", import.meta.url));
 function json(res, status, body) {
   res.writeHead(status, {
@@ -41,9 +45,13 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/") {
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Security-Policy": `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src ${iframeOrigin}; base-uri 'none'; frame-ancestors 'none'`,
+      "Content-Security-Policy": `default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src ${iframeOrigin}; base-uri 'none'; frame-ancestors 'none'`,
     });
     return res.end(html);
+  }
+  if (req.method === "GET" && req.url === "/session.mjs") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    return res.end(sessionScript);
   }
   if (req.method === "GET" && req.url === "/health")
     return json(res, 200, { status: "ok" });
@@ -62,7 +70,7 @@ const server = http.createServer(async (req, res) => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            expiresIn: 900,
+            expiresIn: sessionTtl,
             allowedOrigins: [iframeOrigin],
             rowFilters,
           }),
