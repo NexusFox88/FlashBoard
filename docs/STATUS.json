@@ -22,7 +22,8 @@
     "registered_joins": "implemented_and_verified_across_nine_real_engines",
     "browser_regression": "implemented_and_verified_in_local_and_linux_chromium_ci",
     "declarative_layout": "implemented_and_verified_in_schema_api_cli_metadata_and_chromium",
-    "starrocks_integration": "implemented_and_verified_in_starrocks_3_5_21_linux_ci"
+    "starrocks_integration": "implemented_and_verified_in_starrocks_3_5_21_linux_ci",
+    "doris_integration": "implemented_and_verified_in_doris_3_0_8_linux_ci"
   },
   "validation": {
     "build": "passed",
@@ -34,7 +35,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 31 check groups including installed CLI partial connection repair/resume without duplicates, joined dataset, catalog diagnostics, saved chart, scoped filtering and iframe URL; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "ba8edae passed GitHub Actions run 48209284102: main suite 141 tests, no failures/skips, 33 distribution groups, eight Chromium checks and eleven container groups; isolated StarRocks job three tests, no failures/skips, 29 overlapping distribution groups including its installed CLI workflow",
+    "remote_ci": "94c8732 passed GitHub Actions run 48217416316: 144 main tests with no failures/skips, 33 distribution groups, eight Chromium checks and eleven container groups. Doris: four real tests and 29 overlapping distribution groups. StarRocks: three real tests and 29 overlapping distribution groups.",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -92,10 +93,12 @@
     },
     "embed_signing_rotation": "Bounded restart-based overlap: active key signs; at most two previous verification-only keys with fixed deadlines up to one hour. Real PostgreSQL cutover preserves tenant 5400, origin enforcement and dashboard revocation; old key expires without restart and new session survives removal/restart. Strict redacted startup validation also tested in compiled distribution. No hot reload or multi-replica promise.",
     "cli_invocation": "Shared help/argument grammar rejects missing, empty, surplus and malformed revision arguments before input reads, credentials, requests or local writes. Compiled subprocess tests verify no side effects; independent installed CLI rejects unsupported delete option and retains the actual saved connection. Generated agent instructions include USAGE_ERROR repair.",
-    "release_integrity": "Versioned four-package manifest and SHA256SUMS generated from staged npm archives; identity/version/internal pins enforced. Independent installation verifies canonical filenames, regular files, sizes and digests first. Corruption, symlink/path substitution, missing/duplicate entries and inconsistent versions fail. This is integrity, not authenticated provenance or a registry release."
+    "release_integrity": "Versioned four-package manifest and SHA256SUMS generated from staged npm archives; identity/version/internal pins enforced. Independent installation verifies canonical filenames, regular files, sizes and digests first. Corruption, symlink/path substitution, missing/duplicate entries and inconsistent versions fail. This is integrity, not authenticated provenance or a registry release.",
+    "doris": "Doris 3.0.8 internal-catalog FE/BE: shared BI workflow, native decimal precision, exact BIGINT/DECIMAL, LOAD denial with unchanged row, bounded bytes/timeout recovery and generic redacted planner failures; installed CLI connect/catalog/dataset/dashboard/embed/filter verified. mysql2 optional prepare-warning patch pinned by version/hash. External catalogs, TLS/cloud endpoints and other versions unverified."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
   "architecture": "API and renderer separated from registered database executors; generic validated query composition separated from trusted extensible SQL syntax strategies; nine real-engine adapters verified",
-  "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished"
+  "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished",
+  "connector_direction": "Reuse mature upstream BI connector runtimes through a common bridge; do not add further per-engine native adapters. See CONNECTOR_REUSE.md. Existing verified adapters retained during migration; upstream bridge not yet implemented."
 }
