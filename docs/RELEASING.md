@@ -7,6 +7,8 @@ Packing creates these files in `release/`:
 - Four `flashboard-NAME-VERSION.tgz` packages.
 - `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests.
 - `SHA256SUMS`: the same hashes in standard checksum-file format.
+- `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
+- `README.md`: standalone recipient installation instructions, copied from PACKAGE_INSTALL.md.
 
 The packer stages all packages and checks their identities before replacing output files, writes the manifest last, and removes its staging directory on success or failure. It suppresses npm lifecycle hooks during packing; the preceding build is mandatory. Existing unrelated or older-version files are not deleted. Consumers must use the manifest's exact four entries instead of installing every tarball matched by a wildcard. Do not run multiple packers against the same output directory. Replacement of the entire set is not atomic; interrupted replacement can leave a mismatched set that verification rejects. Run packing again before using it.
 
@@ -17,3 +19,5 @@ Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEAS
 Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. The server/container remains a source-built deployment and is not one of these four npm packages.
 
 No npm registry publication, public container publication or GitHub release is performed by these commands. Versioned public publishing, provenance and release automation remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+
+Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).

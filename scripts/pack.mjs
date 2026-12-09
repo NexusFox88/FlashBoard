@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, rename, rm, cp } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { resolve, join } from "node:path";
 import {
@@ -54,10 +54,19 @@ try {
     join(staging, "SHA256SUMS"),
     packages.map((item) => `${item.sha256}  ${item.filename}\n`).join(""),
   );
+  const companionFiles = ["verify-release.mjs", "release-manifest.mjs"];
+  for (const filename of companionFiles)
+    await cp(join(root, "scripts", filename), join(staging, filename));
+  await cp(
+    join(root, "docs", "PACKAGE_INSTALL.md"),
+    join(staging, "README.md"),
+  );
   await verifyRelease(staging);
   // Publish the manifest last. A partial replacement fails verification, never installs silently.
   for (const filename of [
     ...packages.map((item) => item.filename),
+    ...companionFiles,
+    "README.md",
     "SHA256SUMS",
     "manifest.json",
   ])

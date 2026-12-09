@@ -29,7 +29,7 @@ There is currently no published npm registry release. Build local release archiv
 npm run pack:release
 ```
 
-Copy the archives in `release/` to the user's machine or supply them with a release. In a separate Node project, install the three archives together (substitute the directory containing your archives):
+Copy the complete `release/` directory to the user's machine or supply it with a release. From that directory, run `node verify-release.mjs .` before installing; the included README explains the standalone steps. In a separate Node project, install the three archives together (substitute the directory containing your archives):
 
 ```sh
 npm install /path/to/release/flashboard-schema-0.1.0.tgz /path/to/release/flashboard-client-0.1.0.tgz /path/to/release/flashboard-cli-0.1.0.tgz
