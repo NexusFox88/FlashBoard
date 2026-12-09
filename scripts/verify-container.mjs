@@ -137,6 +137,7 @@ try {
     (await adminClient.listConnectors()).map((c) => c.id).sort(),
     [
       "clickhouse",
+      "doris",
       "duckdb",
       "mariadb",
       "mssql",
@@ -144,7 +145,6 @@ try {
       "postgres",
       "sqlite",
       "starrocks",
-      "doris",
       "tidb",
       "trino",
     ],
