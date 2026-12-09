@@ -136,6 +136,12 @@
     "old_brand_text_file_matches": 0,
     "scope": "Case-insensitive scan of tracked paths and non-NUL file contents; not binary asset inspection or a proof of clean-room provenance.",
     "git_root": "d403546913359da4cb2f4a7df2051490ca527e84",
-    "third_party_source": "apps/connectors/vendor retains Apache-2.0 LICENSE.txt, NOTICE and PROVENANCE.json; it is not claimed as original Flashboard code."
+    "third_party_source": "apps/connectors/vendor retains Apache-2.0 LICENSE.txt, NOTICE and PROVENANCE.json; it is not claimed as original Flashboard code.",
+    "visual_review": {
+      "historical_pngs_inspected": 6,
+      "svg_logo_source_inspected": true,
+      "old_product_wordmarks_observed": false,
+      "scope": "Visual inspection of tracked screenshots and logo; historical screenshots are not current UI specifications. See TESTING.md."
+    }
   }
 }

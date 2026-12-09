@@ -87,6 +87,10 @@ Keep the iframe mounted during renewal to preserve interaction state. Configure 
 
 Current BI features include aggregations, date grouping, bounded registered joins, structured filters, conditional metrics and ratios, table paging, metric/table/bar/line charts, multiple series, responsive layouts, legend interactions and scoped CSV export. Capability support varies by runtime/backend: inspect the running inventory and verify the actual query. There is no arbitrary public SQL endpoint, internal LLM, enterprise billing platform or drag-and-drop layout editor.
 
+A running renderer with synthetic PostgreSQL data, scoped to one tenant. The preview shows grouped series, a monthly line chart, filtering, CSV export and paged records; it is an actual browser capture, not a design mockup.
+
+![Flashboard renderer with grouped revenue bars, monthly trends and a paged records table](docs/dashboard-preview.png)
+
 ## Project structure and verification
 
 | Component       | Responsibility                                                    |
