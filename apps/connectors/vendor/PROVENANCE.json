@@ -216,12 +216,14 @@
         "get_columns",
         "epoch_to_dttm",
         "get_table_names",
-        "adjust_engine_params"
+        "adjust_engine_params",
+        "get_view_names"
       ],
-      "excludedMethods": {
-        "get_view_names": ["get_raw_connection"]
-      },
-      "localSha256": "2f0f6c30c4dcecefff952ba0bf31633076d9e957f5e1f406668240d1372b7e85"
+      "excludedMethods": {},
+      "localSha256": "e719d391b12164dcb7c7968dd3a97bc3442bfe1482aef5f238bdb2f49f69ab20",
+      "localModifications": [
+        "View discovery closes cursors; Hive-family schema identifiers escape backticks."
+      ]
     },
     {
       "class": "DatabricksNativeEngineSpec",
@@ -447,12 +449,14 @@
         "get_columns",
         "epoch_to_dttm",
         "get_table_names",
-        "adjust_engine_params"
+        "adjust_engine_params",
+        "get_view_names"
       ],
-      "excludedMethods": {
-        "get_view_names": ["get_raw_connection"]
-      },
-      "localSha256": "26a75d8539e057af1db318e8acf22fd361594658b72785a062e4623fff6d0178"
+      "excludedMethods": {},
+      "localSha256": "a5f06be1d6bb279f106d67d93fa330a7913e79930c8b5f8e11a22b9ac1dbc314",
+      "localModifications": [
+        "View discovery closes cursors; Hive-family schema identifiers escape backticks."
+      ]
     },
     {
       "class": "HologresEngineSpec",
@@ -674,10 +678,10 @@
       "copiedMethods": [
         "epoch_to_dttm",
         "get_table_names",
-        "adjust_engine_params"
+        "adjust_engine_params",
+        "get_view_names"
       ],
       "excludedMethods": {
-        "get_view_names": ["dedent", "get_raw_connection"],
         "get_columns": [
           "_create_column_info",
           "_parse_structural_column",
@@ -688,7 +692,10 @@
           "types"
         ]
       },
-      "localSha256": "d0fc54d1725636075b190d36cd9bdd74546d24441ddafb1c53a07d6fc202b3d9"
+      "localSha256": "445c28c7197684a8d33b6ef52f2bc0647a3db6c35c10e19958d937e4023a3568",
+      "localModifications": [
+        "View discovery closes cursors; Hive-family schema identifiers escape backticks."
+      ]
     },
     {
       "class": "RedshiftEngineSpec",
@@ -763,12 +770,14 @@
         "get_columns",
         "epoch_to_dttm",
         "get_table_names",
-        "adjust_engine_params"
+        "adjust_engine_params",
+        "get_view_names"
       ],
-      "excludedMethods": {
-        "get_view_names": ["get_raw_connection"]
-      },
-      "localSha256": "af52721e471d17f57865ec8d724c52462a3adb0a2258376863b4368599b24020"
+      "excludedMethods": {},
+      "localSha256": "5eb8eb4a96a8fe49c74fcaaa1aeed90112525bf84f18d19f3e1a94523dbe871c",
+      "localModifications": [
+        "View discovery closes cursors; Hive-family schema identifiers escape backticks."
+      ]
     },
     {
       "class": "SqliteEngineSpec",

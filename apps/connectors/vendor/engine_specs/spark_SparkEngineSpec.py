@@ -20,7 +20,7 @@ from .base import *
 
 class SparkEngineSpec(BaseEngineSpec):
     selection_depth = 4
-    extraction_gaps = ['get_view_names']
+    extraction_gaps = []
     engine = 'hive'
     engine_aliases = []
     drivers = {}
@@ -59,8 +59,42 @@ class SparkEngineSpec(BaseEngineSpec):
         ) - cls.get_view_names(database, inspector, schema)
 
     @classmethod
-    def get_view_names(cls, *args, **kwargs):
-        raise NotImplementedError("Connector hook requires local extraction review: get_view_names")
+    def get_view_names(
+        cls,
+        database: Database,
+        inspector: Inspector,
+        schema: str | None,
+    ) -> set[str]:
+        """
+        Get all the view names within the specified schema.
+
+        Per the SQLAlchemy definition if the schema is omitted the database’s default
+        schema is used, however some dialects infer the request as schema agnostic.
+
+        Note that PyHive's Hive SQLAlchemy dialect does not adhere to the specification
+        where the `get_view_names` method returns both real tables and views. Futhermore
+        the dialect wrongfully infers the request as schema agnostic when the schema is
+        omitted.
+
+        :param database: The database to inspect
+        :param inspector: The SQLAlchemy inspector
+        :param schema: The schema to inspect
+        :returns: The view names
+        """
+
+        sql = "SHOW VIEWS"
+
+        if schema:
+            sql += " IN `" + schema.replace("`", "``") + "`"
+
+        with database.get_raw_connection(schema=schema) as conn:
+            cursor = conn.cursor()
+            try:
+                cursor.execute(sql)
+                results = cursor.fetchall()
+                return {row[0] for row in results}
+            finally:
+                cursor.close()
 
     @classmethod
     def get_columns(

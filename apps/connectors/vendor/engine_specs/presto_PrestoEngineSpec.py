@@ -17,10 +17,11 @@
 # Modified for Flashboard: application hooks removed; local connector-only dependencies.
 from __future__ import annotations
 from .base import *
+from textwrap import dedent
 
 class PrestoEngineSpec(BaseEngineSpec):
     selection_depth = 2
-    extraction_gaps = ['get_view_names', 'get_columns']
+    extraction_gaps = ['get_columns']
     engine = 'presto'
     engine_aliases = []
     drivers = {}
@@ -59,8 +60,55 @@ class PrestoEngineSpec(BaseEngineSpec):
         ) - cls.get_view_names(database, inspector, schema)
 
     @classmethod
-    def get_view_names(cls, *args, **kwargs):
-        raise NotImplementedError("Connector hook requires local extraction review: get_view_names")
+    def get_view_names(
+        cls,
+        database: Database,
+        inspector: Inspector,
+        schema: str | None,
+    ) -> set[str]:
+        """
+        Get all the view names within the specified schema.
+
+        Per the SQLAlchemy definition if the schema is omitted the database’s default
+        schema is used, however some dialects infer the request as schema agnostic.
+
+        Note that PyHive's Presto SQLAlchemy dialect does not adhere to the
+        specification as the `get_view_names` method is not defined. Futhermore the
+        dialect wrongfully infers the request as schema agnostic when the schema is
+        omitted.
+
+        :param database: The database to inspect
+        :param inspector: The SQLAlchemy inspector
+        :param schema: The schema to inspect
+        :returns: The view names
+        """
+
+        if schema:
+            sql = dedent(
+                """
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema = %(schema)s
+                AND table_type = 'VIEW'
+                """
+            ).strip()
+            params = {"schema": schema}
+        else:
+            sql = dedent(
+                """
+                SELECT table_name FROM information_schema.tables
+                WHERE table_type = 'VIEW'
+                """
+            ).strip()
+            params = {}
+
+        with database.get_raw_connection(schema=schema) as conn:
+            cursor = conn.cursor()
+            try:
+                cursor.execute(sql, params)
+                results = cursor.fetchall()
+                return {row[0] for row in results}
+            finally:
+                cursor.close()
 
     @classmethod
     def get_columns(cls, *args, **kwargs):

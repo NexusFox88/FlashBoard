@@ -4,11 +4,11 @@ Flashboard carries locally extracted Apache-2.0 connector source in `vendor/engi
 
 ## Source and extraction boundary
 
-The local copy contains 84 engine specifications, their inherited time-grain/type-format definitions, the timestamp expression compiler, base catalog/connection helpers, and 135 portable engine hooks. `vendor/PROVENANCE.json` records source version 6.1.0, original paths, SHA-256 values and the methods copied or excluded. `vendor/LICENSE.txt`, `vendor/NOTICE` and file headers preserve the required upstream attribution. These are legal/provenance records, not an application dependency or an automatic update mechanism. Non-executable source snapshots for the remaining hooks are retained in `vendor/review` so further extraction can be completed offline; they are not loaded by the runtime.
+The local copy contains 84 engine specifications, their inherited time-grain/type-format definitions, the timestamp expression compiler, base catalog/connection helpers, and 139 portable engine hooks. `vendor/PROVENANCE.json` records source version 6.1.0, original paths, SHA-256 values and the methods copied or excluded. `vendor/LICENSE.txt`, `vendor/NOTICE` and file headers preserve the required upstream attribution. These are legal/provenance records, not an application dependency or an automatic update mechanism. Non-executable source snapshots for the remaining hooks are retained in `vendor/review` so further extraction can be completed offline; they are not loaded by the runtime.
 
 The source was flattened into independent modules: UI parameter forms, OAuth flows, application configuration and metadata-model imports were excluded. Driver selection, bounded process communication, query authorization, result serialization and deployment belong to Flashboard. SQLAlchemy dialect and DB-API packages continue to supply maintained database connectivity; no database protocol is reimplemented here.
 
-Ten hooks involving application OAuth/configuration, raw catalog sessions or complex type expansion still require review. They are enumerated per class in the manifest and `extractionGaps` discovery metadata; those hook calls fail explicitly, never silently fall back to a different implementation. In particular, a copied engine specification is not a claim that every operation for that backend is production-ready. All 84 modules import without the originating application. PostgreSQL, SQLite and DuckDB have real integration checks; additional engines need drivers and integration certification.
+Six hooks involving application OAuth/configuration, BigQuery catalog discovery or complex type expansion still require review. Hive-family and Presto view discovery now use a local scoped connection interface with deterministic cursor/connection cleanup; contract tests cover schema quoting and bound parameters, but do not certify those backends against real servers. They are enumerated per class in the manifest and `extractionGaps` discovery metadata; those hook calls fail explicitly, never silently fall back to a different implementation. In particular, a copied engine specification is not a claim that every operation for that backend is production-ready. All 84 modules import without the originating application. PostgreSQL, SQLite and DuckDB have real integration checks; additional engines need drivers and integration certification.
 
 ## Install and run
 
@@ -51,6 +51,7 @@ The existing `connectors` and `connections connector ID` commands report local i
 
 ```sh
 .test-runtime/connectors-independent/bin/python apps/connectors/test_detached.py
+.test-runtime/connectors-independent/bin/python apps/connectors/test_catalog_bridge.py
 .test-runtime/connectors-independent/bin/python apps/connectors/test_worker.py
 .test-runtime/connectors-independent/bin/python apps/connectors/test_query.py
 .test-runtime/connectors-independent/bin/python apps/connectors/test_time.py
