@@ -2,7 +2,7 @@
 
 This directory is a generated host starter. The authoring/ directory contains editable, credential-free example JSON; adapt it to the real catalog and replace every REPLACE\_\* value before mutations. Never expose admin credentials or database URIs in output, committed files, browser bundles or command arguments. Never send email.
 
-Use the installed `flashboard` CLI. `flashboard help` returns JSON commands. Commands accept JSON files or `-` stdin; parse stdout as JSON. On failure inspect stderr's error.code and exit code. Do not assume table or column names. On `USAGE_ERROR`, consult `error.details.usage` or `flashboard help` and correct the whole invocation. Missing/extra arguments fail before side effects. There is no generic `--dry-run`; use offline validation or server preflight before a mutation.
+Use the installed `flashboard` CLI. `flashboard version` reports the installed package and Node/platform versions offline; it does not report the remote service version. `flashboard help` returns JSON commands. Commands accept JSON files or `-` stdin; parse stdout as JSON. On failure inspect stderr's error.code and exit code. Do not assume table or column names. On `USAGE_ERROR`, consult `error.details.usage` or `flashboard help` and correct the whole invocation. Missing/extra arguments fail before side effects. There is no generic `--dry-run`; use offline validation or server preflight before a mutation.
 
 1. Operator supplies FLASHBOARD_URL and FLASHBOARD_ADMIN_TOKEN through the environment, plus a read-only FLASHBOARD_CONNECTION_STRING (PG_CONNECTION_STRING is a legacy fallback). The Flashboard server must be able to reach that database.
 2. `flashboard connect "Reporting"` registers, tests and discovers the database. Inspect returned catalog; do not print environment values.
@@ -105,3 +105,5 @@ Run `flashboard connectors`, then `flashboard connections connector CONNECTION_I
 ### Delivering an integration
 
 Keep authored dataset/query/dashboard JSON in the user's project without credentials or bearer URLs. Record connection/dataset/dashboard IDs, the last observed dashboard updatedAt revision, required reporting fields and the host's policy mapping. Before handoff, verify catalog drift checks, a real query, scoped totals, filter/clear, CSV limits, session renewal, narrow layout and access revocation/recovery. Describe skipped checks and preview limitations explicitly. The generated host must be moved behind the user's own authentication before multi-user exposure.
+
+FLASHBOARD_TOKEN overrides admin tokens for every API command. Set it with FLASHBOARD_ORIGIN for scoped chart query/page/export verification, then unset it before returning to admin authoring. Do not fall back to admin access to make a failed scoped check pass.

@@ -40,4 +40,6 @@ For stale writer locks, backups, restoring into a new directory, encryption-key 
 
 ## Report a reproducible issue
 
+Run `npx --no-install flashboard version` (or `--version`) for the installed CLI version and Node/platform details. This command works offline without credentials and does not identify the deployed server version; record the service source commit/image tag separately.
+
 Include the commit/version, runtime/profile, database type/version, command name, fixed error code and redacted structural validation details. Use synthetic data and minimal credential-free JSON. State whether failure occurs during connection, discovery, authoring, query, session creation, document framing or renewal. Never attach .env, token-bearing URLs, connection credentials or unredacted metadata backups.
