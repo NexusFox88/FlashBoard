@@ -95,3 +95,19 @@ The service probes upstream connector inventory before creating/opening metadata
 The standard compiled entry point has been locally tested in a child process using environment configuration, a temporary metadata directory and a dedicated PostgreSQL fixture: create connection → register dataset → query alpha aggregate `5400.00`. Configuration tests also verify missing-runtime failure before metadata creation and redacted invalid-setting errors. Run `apps/connectors/test_startup.mjs` with the same two test environment variables as the other integration tests.
 
 This is an opt-in preview path. Driver installation for additional backends, Linux/container verification, browser/installed-CLI evidence and remaining query semantic compatibility work are still required. The base Docker image does not install the Python environment; setting these variables alone does not add it.
+
+## Installed CLI and generated host verification
+
+Build and pack before running the dedicated upstream distribution check:
+
+```sh
+npm run build
+node scripts/pack.mjs
+CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
+  TEST_DATABASE_URL='<dedicated tests/fixture.sql URI>' \\
+  npm run test:distribution:upstream
+```
+
+The verifier first checks release hashes, then installs the actual package archives into a fresh temporary project. Its installed CLI connects to the real source, creates a dataset, checks and creates a dashboard, issues a tenant-scoped session, queries with and without viewer filters, and exports scoped CSV. It also starts the installed CLI's generated host template, checks iframe markup, obtains a session from that host and uses it to execute the saved chart through the upstream runtime. Both service and host use temporary state/random secrets, are shut down and removed afterward; source fixtures are only read. Commands suppress subprocess diagnostics containing potential credentials.
+
+Local PostgreSQL verification passed with alpha total `5400.00`, CN filter total `2400.00`, matching CSV and a working generated-host session. The report explicitly sets `browserVerified: false`: this does not certify browser iframe rendering, interactive layout, or session renewal with the upstream executor. It also does not replace the broader existing native distribution suite, whose literal-search and multi-engine assertions remain intact. Packages are locally packed and installed, not published to npm.
