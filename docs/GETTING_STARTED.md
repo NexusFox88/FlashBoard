@@ -1,5 +1,7 @@
 # Standard integration: your agent → data source → iframe
 
+For the independent extracted-connector deployment, use [the Compose overlay](DEPLOYMENT.md#independent-connector-compose). It packages the local connector source with either the base driver set or base plus Trino, while keeping the same CLI/agent/iframe workflow below. Plain Compose and the Node quick start retain the native adapters for compatibility.
+
 Requires Node 22+, npm, and access to a supported data source. Run `flashboard connectors` against the running service to discover registered adapters. This walkthrough uses PostgreSQL with a SELECT-only role; DuckDB uses an existing file mounted on the server. See [connector coverage](CONNECTORS.md). No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
 
 ## 1. Run a Flashboard instance

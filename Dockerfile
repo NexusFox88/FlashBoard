@@ -35,9 +35,15 @@ RUN npm ci --omit=dev && npm cache clean --force
 FROM python:3.12-slim-bookworm AS upstream-python
 RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ \
     && rm -rf /var/lib/apt/lists/*
-COPY apps/connectors/requirements.lock /tmp/connector-requirements.lock
-RUN python -m venv /opt/flashboard-python \
-    && /opt/flashboard-python/bin/pip install --no-cache-dir --require-hashes -r /tmp/connector-requirements.lock
+ARG CONNECTOR_PROFILE=base
+COPY apps/connectors/requirements.lock apps/connectors/requirements-trino.lock /tmp/
+RUN case "$CONNECTOR_PROFILE" in \
+      base) requirement=/tmp/requirements.lock ;; \
+      trino) requirement=/tmp/requirements-trino.lock ;; \
+      *) echo "Unknown connector profile" >&2; exit 1 ;; \
+    esac \
+    && python -m venv /opt/flashboard-python \
+    && /opt/flashboard-python/bin/pip install --no-cache-dir --require-hashes -r "$requirement"
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=4170 DATA_DIR=/data STATIC_DIR=/app/apps/playground/dist

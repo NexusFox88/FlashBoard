@@ -177,3 +177,19 @@ The JSON shape is `[{"secret":"YOUR_PREVIOUS_SECRET","expiresAt":UNIX_SECONDS}]`
 Every request checks the old key's deadline, so expiration requires no second restart. A token's own expiry, exact Origin, dashboard revision and row restrictions still apply; overlap never extends token lifetime or reverses dashboard revocation. Rotation and session issuance do not rewrite metadata. The token wire format is unchanged. This is restart-based bounded overlap, not hot reload, a secret-management API or multi-replica availability.
 
 If a key is compromised, omit it from previous keys and remove it immediately: retaining it also permits tokens forged using that key during the overlap. To invalidate all sessions, replace TOKEN_SECRET and set PREVIOUS_TOKEN_SECRETS to `[]`. This affects signing only, not encrypted database credentials.
+
+## Independent connector Compose
+
+`compose.connectors.yaml` overlays the ordinary service definition, preserving the secrets, persistent metadata volume, read-only root filesystem and other settings from `compose.yaml`. Build/runtime require no originating BI application or source checkout.
+
+```sh
+node scripts/setup.mjs # Once; refuses to overwrite existing .env
+FLASHBOARD_CONNECTOR_PROFILE=trino UPSTREAM_SCHEMAS='["default"]' \
+  docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+```
+
+The supported build profiles are `base` (PostgreSQL/SQLite/DuckDB drivers) and `trino` (base plus the Trino driver). Unknown profiles fail the build. Both use hashed Python locks. The image runs as UID 1000 and sets the isolated interpreter path internally; do not point the container at a host Python environment. The API, CLI, saved dashboards and embed protocol remain the same.
+
+`UPSTREAM_SCHEMAS` is a JSON array of schema names, default `[null]` for each database's default schema. Use `["public"]` for a PostgreSQL-specific deployment or `["default"]` for the documented Trino fixture; this setting applies to catalog discovery across the instance, so select names appropriate to all connections. The URI still carries each connection's host/catalog/database. `UPSTREAM_TIMEOUT_MS` defaults to 30000. File-based databases must be mounted at the paths used in their server-side URIs, with readable permissions for UID 1000.
+
+For Docker without Compose, build with `docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-connectors:trino .` and provide the ordinary service secrets, persistence and origin configuration. Images are built locally; no registry publication is claimed. The default Docker target remains the native image. Use the same Compose file pair and profile for subsequent service operations, and back up metadata before switching executor deployments; driver profiles do not migrate existing connection URI schemes or certify dataset compatibility automatically.

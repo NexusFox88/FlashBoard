@@ -4,7 +4,7 @@
 
 An open-source, agent-facing embedded BI starter. Connect a supported data source, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials. Datasets can register bounded same-connection LEFT/INNER joins; see [the join contract](docs/CONTRACT.md#registered-joins) for field mapping, tenant keys and lifecycle behavior.
 
-The implementation is independently authored. It focuses on the database → agent API → saved dashboard → embedded UI workflow. It does not include a hosted LLM, autonomous agent runner, or MCP server.
+The Flashboard service, agent interfaces and renderer are independently authored. The optional database connector package reuses locally extracted Apache-2.0 engine specifications with their notices preserved. It focuses on the database → agent API → saved dashboard → embedded UI workflow. It does not include a hosted LLM, autonomous agent runner, or MCP server.
 
 ## Standard integration
 
@@ -26,6 +26,21 @@ npx tsx examples/create-sales-dashboard.ts
 The client exposes typed composable operations through `createClient({ baseUrl, token })`. The CLI accepts JSON files or stdin (`-`), writes JSON to stdout, and reports structured errors on stderr with a nonzero exit status. The UI supports exposed dashboard filters, multi-series grouped bars and lines, table/metric charts, data details and scoped CSV export. Bar/line definitions can use `series: [{field, label?, color?}]` with up to eight query-output fields and an explicit x; omit y when using series. See the [chart contract](docs/CONTRACT.md#multi-series-charts) and [embedded comparison screenshot](docs/multi-series-dashboard.png).
 
 For a source-built container, generate secrets once with `node scripts/setup.mjs`, then run `docker compose up --build -d`. The stack contains Flashboard only; connect an existing supported database. See [container deployment and persistence](docs/DEPLOYMENT.md#container-deployment). No public container registry image is currently published.
+
+## Independent connector deployment
+
+For the source-reused connector path, use the Compose overlay after generating `.env`:
+
+```sh
+node scripts/setup.mjs
+# Base profile: PostgreSQL, SQLite and DuckDB drivers.
+docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+# Alternatively, include the standalone Trino driver:
+FLASHBOARD_CONNECTOR_PROFILE=trino UPSTREAM_SCHEMAS='["default"]' \
+  docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+```
+
+These images install local connector code and locked driver dependencies, without Superset. `base` and `trino` select driver installation; URI schemes select the backend per connection. The Trino profile includes the base drivers. Use `flashboard connectors` to discover the installed routes, and [deployment instructions](docs/DEPLOYMENT.md#independent-connector-compose) for schema selection and upgrades. Copying an engine specification does not install its driver or certify every operation. The existing plain Compose/default image keeps the native adapters for compatibility.
 
 ## Packages
 
