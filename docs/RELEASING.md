@@ -5,7 +5,7 @@ From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:re
 Packing creates these files in `release/`:
 
 - Four `flashboard-NAME-VERSION.tgz` packages.
-- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests.
+- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests. CI builds also include sourceCommit from the workflow commit SHA; ordinary local builds omit it.
 - `SHA256SUMS`: the same hashes in standard checksum-file format.
 - `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
 - `README.md`: standalone recipient installation instructions, copied from PACKAGE_INSTALL.md.
@@ -45,3 +45,5 @@ VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream -- /absolute/path/
 ```
 
 The optional argument defaults to release/. Extra arguments are rejected. The independent verifier copies the received bundle into its temporary installation directory, runs its shipped verifier and installs those archives. It compares generated authoring examples and the recipient README against the matching checkout. A mismatch is a failed acceptance check; do not edit downloaded artifacts to make it pass. This tests compatibility with that built server and fixture, not every server/package version combination.
+
+CI sourceCommit is a validated 40-character lowercase Git SHA label, preserved in standalone verifier output. Compare it with the selected workflow run and record it when reporting issues. Older/local manifests without the optional field remain valid. This label is supplied by the CI environment; it is not a signed attestation, does not prove a clean build tree and is not covered by the archive-only SHA256SUMS file. Preserve the trusted run URL with the bundle. CLI version continues to report the package version, not this build-source label.

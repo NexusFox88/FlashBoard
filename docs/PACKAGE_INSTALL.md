@@ -10,7 +10,7 @@ Obtain the whole directory from a trusted maintainer or your own source build. I
 node verify-release.mjs .
 ```
 
-Success prints JSON with verified=true, version and the four package filenames. A nonzero exit and RELEASE_INVALID means stop: obtain a complete matching bundle before installing. The command checks archive sizes and hashes against the manifest and checksum list, rejects archive symlinks, and does not execute the archives. It does not verify publisher identity or the verification scripts themselves. The scripts and this README are not hashed in the manifest. Do not execute scripts received from an untrusted source.
+Success prints JSON with verified=true, version and the four package filenames. New CI bundles also include sourceCommit; compare it with the workflow run and retain it for issue reports. Local/older bundles may omit it. This source label is not signed provenance. A nonzero exit and RELEASE_INVALID means stop: obtain a complete matching bundle before installing. The command checks archive sizes and hashes against the manifest and checksum list, rejects archive symlinks, and does not execute the archives. It does not verify publisher identity or the verification scripts themselves. The scripts and this README are not hashed in the manifest. Do not execute scripts received from an untrusted source.
 
 ## Install in your application
 
