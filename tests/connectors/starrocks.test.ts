@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import mysql from "mysql2/promise";
 import { assertMySQLWorkflow } from "../assert-mysql-workflow.js";
 import { RoutingExecutor } from "../../apps/server/src/data/registry.js";
-import { DataSourceFailure } from "../../apps/server/src/data/failure.js";
+import {
+  DataSourceFailure,
+  classifyFailure,
+} from "../../apps/server/src/data/failure.js";
 const uri = process.env.TEST_STARROCKS_URL;
 if (!uri)
   throw new Error(
@@ -48,7 +51,9 @@ test("StarRocks exact results, denied writes, byte bounds and recovery", async (
     await c.query("SELECT id FROM exact_values LIMIT 1");
     await assert.rejects(
       c.query("DELETE FROM exact_values WHERE id = 9007199254740993"),
-      (error: unknown) => (error as { errno?: number }).errno === 1142,
+      (error: unknown) =>
+        (error as { errno?: number }).errno === 5203 &&
+        classifyFailure("starrocks", error).reason === "permission",
     );
   } finally {
     await c.end();
