@@ -1,4 +1,10 @@
 import { ApiError, type FlashboardClient } from "@flashboard/client";
+import { inputSchemaNameSchema } from "@flashboard/schema";
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const strings = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.every((item) => typeof item === "string" && item.length > 0);
 
 /** Read-only API reachability/authoring checks; no database or viewer certification. */
 export async function diagnoseService(
@@ -9,21 +15,46 @@ export async function diagnoseService(
 ) {
   const checks: { stage: string; passed: true }[] = [];
   const steps = [
-    { stage: "health", command: ["health"], run: () => client.health() },
+    {
+      stage: "health",
+      command: ["health"],
+      run: () => client.health(),
+      valid: (value: unknown) => record(value) && value.status === "ok",
+    },
     {
       stage: "connectors",
       command: ["connectors"],
       run: () => client.listConnectors(),
+      valid: (value: unknown) =>
+        Array.isArray(value) &&
+        value.every(
+          (item) =>
+            record(item) &&
+            typeof item.id === "string" &&
+            item.id.length > 0 &&
+            strings(item.schemes),
+        ),
     },
     {
       stage: "schemas",
       command: ["schemas"],
       run: () => client.listInputSchemas(),
+      valid: (value: unknown) =>
+        record(value) &&
+        strings(value.names) &&
+        inputSchemaNameSchema.options.every((name) =>
+          (value.names as string[]).includes(name),
+        ),
     },
   ];
   for (const step of steps) {
     try {
-      await step.run();
+      if (!step.valid(await step.run()))
+        throw new ApiError(
+          0,
+          "INVALID_RESPONSE",
+          "The service returned an unexpected diagnostic response.",
+        );
       checks.push({ stage: step.stage, passed: true });
     } catch (error) {
       throw new ApiError(
