@@ -21,19 +21,20 @@
     "tidb_integration": "implemented_and_verified_in_tidb_8_5_3_unistore_ci",
     "registered_joins": "implemented_and_verified_across_nine_real_engines",
     "browser_regression": "implemented_and_verified_in_local_and_linux_chromium_ci",
-    "declarative_layout": "implemented_and_verified_in_schema_api_cli_metadata_and_chromium"
+    "declarative_layout": "implemented_and_verified_in_schema_api_cli_metadata_and_chromium",
+    "starrocks_integration": "implemented_and_verified_in_starrocks_3_5_21_linux_ci"
   },
   "validation": {
     "build": "passed",
-    "tests": 131,
+    "tests": 133,
     "failed": 0,
     "skipped": 0,
-    "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
+    "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence; StarRocks 3.5.21 internal-catalog single-node FE/BE in separate Linux CI job",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 31 check groups including installed CLI partial connection repair/resume without duplicates, joined dataset, catalog diagnostics, saved chart, scoped filtering and iframe URL; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "f6125ea passed GitHub Actions run 48200266701: 131 tests, no failures/skips; thirty-one independent distribution groups, eight Chromium browser checks and eleven container groups",
+    "remote_ci": "e6a0059 passed GitHub Actions run 48204223164: main suite 133 tests, no failures/skips, 31 distribution groups, eight Chromium checks and eleven container groups; isolated StarRocks job three tests, no failures/skips, 27 distribution groups including its installed CLI workflow",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -81,7 +82,14 @@
     "series_visibility": "Native legend toggles for multi-series bar/line charts: stable colors/dashes, visible-only scale/group spacing, all-hidden recovery and aria-pressed. Local state survives filter/credential refresh for the same chart definition; definition/dashboard changes reset it. No query, metadata, authorization or CSV field changes. Component tests verify exact full export, no added query, refresh behavior and synchronous dashboard filter reset. Local real PostgreSQL iframe keyboard tests verify hide/filter/all-hidden/restore and complete CSV values 3000.00/1800.00; screenshot visually checked; task space and temporary services closed.",
     "browser_regression": "CI 48198748500 at 7586017: eight real PostgreSQL-backed generated-host Chromium checks across desktop and narrow viewports; joined iframe filtering, keyboard legend, complete CSV, pagination, same-document automatic/manual renewal, revocation/data clearing/recovery and declarative layout geometry/component-width adaptation. No retries; traces/video disabled. Other browser engines and all-database browser matrix not certified.",
     "declarative_layout": "Optional bounded 3\u201312 column spans and explicit row starts; schema discovery/preflight and saved scoped reads across nine real engines, installed CLI round-trip, metadata parsing, failed update no-write/session preservation and successful layout-only revision invalidation. Chromium verifies 8/4 proportions, full-width table, quarter-width row start without reordering, medium-width minimum span, narrow component stacking inside wide viewport and narrow viewport; synthetic screenshots visually inspected. Heights follow content; no drag-and-drop or absolute placement.",
-    "connection_setup_recovery": "CI 48200266701 at f6125ea: post-registration test/catalog failures expose saved connection ID, stage, safe cause and resume argument arrays; compiled CLI plus real API fault injection verifies persistence and recovery without duplicates. Independently installed CLI connects to an absent PostgreSQL database, repairs the same stored connection and successfully tests/discovers it. Initial registration errors retain uncertain outcome; no automatic deduplication/deletion."
+    "connection_setup_recovery": "CI 48200266701 at f6125ea: post-registration test/catalog failures expose saved connection ID, stage, safe cause and resume argument arrays; compiled CLI plus real API fault injection verifies persistence and recovery without duplicates. Independently installed CLI connects to an absent PostgreSQL database, repairs the same stored connection and successfully tests/discovers it. Initial registration errors retain uncertain outcome; no automatic deduplication/deletion.",
+    "starrocks": "CI 48204223164 at e6a0059: shared structured BI suite including joins, conditional aggregates, ratios, expression trees, literal search, time grains, null ordering, pagination, signed tenant policy and CSV; exact BIGINT/DECIMAL, native DELETE denial, result-byte limit, bounded slow-query failure/recovery and safe missing-source diagnosis. Dedicated installed CLI connect/catalog/dataset/dashboard/embed/filter passed. Startup requires actual table creation/read, not heartbeat alone. External catalogs, TLS/cloud deployments, distributed availability/performance and other versions not certified.",
+    "starrocks_tests": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "distribution_groups": 27
+    }
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,

@@ -13,7 +13,7 @@ The product's core is a reusable service boundary: Database catalog → explicit
 - Original implementation with package boundaries: schema, client, CLI, React, API, playground.
 - Independent server secret generation, compiled server entry point, packed installable client packages.
 - Generic generated iframe host with environment-only configuration, backend signing and agent instructions.
-- Nine real-engine adapters: PostgreSQL, MySQL, MariaDB, TiDB, DuckDB, SQLite, ClickHouse, Trino and SQL Server. Parameterized values, allowlisted datasets/columns, SELECT-only grants, backend-specific execution limits and concurrency bounds; see CONNECTORS.md for tested versions and boundaries.
+- Ten real-engine adapters: PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, DuckDB, SQLite, ClickHouse, Trino and SQL Server. Parameterized values, allowlisted datasets/columns, SELECT-only grants, backend-specific execution limits and concurrency bounds; see CONNECTORS.md for tested versions and boundaries.
 - Scoped expiring embed capabilities, mandatory row restrictions when configured, dashboard-update invalidation.
 - Actual external Codex authoring run plus browser validation; separate clean-directory distribution verification.
 

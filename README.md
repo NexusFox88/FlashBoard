@@ -12,7 +12,7 @@ Start with [GETTING_STARTED.md](docs/GETTING_STARTED.md) for independent instanc
 
 ## Quick start
 
-Requires Node 22+, Python 3 and a C++ build toolchain (Xcode Command Line Tools on macOS; `python3 make g++` on Debian/Ubuntu) for the native SQLite dependency, and a supported database (PostgreSQL, MySQL, MariaDB, TiDB, DuckDB, ClickHouse, Trino, SQLite or SQL Server 2022). Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
+Requires Node 22+, Python 3 and a C++ build toolchain (Xcode Command Line Tools on macOS; `python3 make g++` on Debian/Ubuntu) for the native SQLite dependency, and a supported database (PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, DuckDB, ClickHouse, Trino, SQLite or SQL Server 2022). Run `npm ci`, `npm run build`, `npm run setup`, then `npm start`. Setup creates independent secrets in .env and refuses to overwrite existing configuration. The compiled API, studio and embed renderer are served together at `http://localhost:4170`. See [deployment instructions](docs/DEPLOYMENT.md) for public origins and persistent data.
 
 The [agent guide](docs/AGENT.md) includes exact setup commands, a synthetic SQL fixture, catalog discovery, query and dashboard creation, and backend-minted iframe/React examples. Start there for the complete working flow. The [API contract](docs/CONTRACT.md) documents request and response shapes.
 
@@ -38,7 +38,7 @@ For a source-built container, generate secrets once with `node scripts/setup.mjs
 
 ## Verification and deployment
 
-Run `npm run typecheck`, `npm run build`, and `npm test`. Integration tests use isolated PostgreSQL, MySQL, MariaDB, TiDB, ClickHouse, Trino and SQL Server services plus temporary DuckDB and SQLite files; see [testing instructions](docs/TESTING.md). No real customer credentials or data are needed.
+Run `npm run typecheck`, `npm run build`, and `npm test`. Integration tests use isolated PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, ClickHouse, Trino and SQL Server services plus temporary DuckDB and SQLite files; see [testing instructions](docs/TESTING.md). StarRocks 3.5.21 runs in a separate CI job; use `TEST_STARROCKS_URL=... npx tsx --test tests/connectors/starrocks.test.ts` against its isolated fixture. No real customer credentials or data are needed.
 
 This is an initial implementation with local persisted state and a shared admin credential, not a complete production BI control plane. Deploy with HTTPS, narrow database grants, private server secrets, application authentication, backups, rate limiting, and monitoring. Mint embed tokens only in your backend; derive row restrictions from the authenticated user's permissions. Tokens expire and dashboard updates invalidate existing sessions; there is no dedicated per-token revocation API. See the [operational limits](docs/AGENT.md#boundaries-and-operations) before deployment.
 
@@ -48,4 +48,4 @@ This is an initial implementation with local persisted state and a shared admin 
 
 An independent local Codex CLI session authored a dashboard through the public client and generated an iframe host. Browser verification covered filtering, row restrictions and session refresh using a real PostgreSQL instance with synthetic data. Use the generic CLI starter for your own integration; personal test configuration is not distributed. See [testing instructions](docs/TESTING.md) for reproducible checks.
 
-Database support is adapter-based and is not limited to PostgreSQL. PostgreSQL, DuckDB, MySQL, MariaDB, TiDB, ClickHouse, Trino, SQLite and SQL Server 2022 have real integration tests; see [connector coverage and extension contract](docs/CONNECTORS.md) and run `flashboard connectors` to inspect a running service. Other OLAP systems are planned, not yet claimed as supported.
+Database support is adapter-based and is not limited to PostgreSQL. PostgreSQL, DuckDB, MySQL, MariaDB, TiDB, StarRocks, ClickHouse, Trino, SQLite and SQL Server 2022 have real integration tests; see [connector coverage and extension contract](docs/CONNECTORS.md) and run `flashboard connectors` to inspect a running service. Other OLAP systems are planned, not yet claimed as supported.
