@@ -135,6 +135,17 @@ try {
   assert.equal(installedVersion.version, receivedManifest.version);
   const initialized = await cli(["init", "host"]);
   assert.equal(initialized.authoring, "authoring/README.md");
+  assert.equal(initialized.integrations.localStarter.authentication, "none");
+  assert.equal(
+    initialized.integrations.existingApplication.backend,
+    "authenticated-session.mjs",
+  );
+  assert.deepEqual(initialized.integrations.existingApplication.requires, [
+    "verified-login",
+    "dashboard-permissions",
+    "server-derived-row-policy",
+  ]);
+  assert.equal(initialized.license, "LICENSE");
   assert.equal(
     await readFile(join(directory, "host/LICENSE"), "utf8"),
     await readFile(join(root, "packages/cli/LICENSE"), "utf8"),

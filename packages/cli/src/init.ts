@@ -39,11 +39,30 @@ export async function initHost(target: string) {
   return {
     directory,
     authoring: "authoring/README.md",
+    integrations: {
+      localStarter: {
+        entry: "server.mjs",
+        authentication: "none",
+        listen: "loopback",
+      },
+      existingApplication: {
+        backend: "authenticated-session.mjs",
+        browser: "session.mjs",
+        guide: "README.md#integrate-an-existing-authenticated-backend",
+        requires: [
+          "verified-login",
+          "dashboard-permissions",
+          "server-derived-row-policy",
+        ],
+      },
+    },
+    license: "LICENSE",
     next: [
       "Inspect the real catalog and adapt the JSON examples in authoring/; replace every REPLACE_* value",
       "Copy .env.example to .env",
       "Set your API URL, admin token, dashboard ID, iframe origin and row policy",
-      "Run npm start inside the generated directory",
+      "For a local fixed-policy preview, run npm start inside the generated directory",
+      "For an existing app, read integrations.existingApplication.guide and wire its backend adapter to your verified identity and permissions",
     ],
     guide: "README.md",
   };
