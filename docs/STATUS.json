@@ -23,7 +23,7 @@
   },
   "validation": {
     "build": "passed",
-    "tests": 125,
+    "tests": 126,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
@@ -31,7 +31,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 30 check groups including installed CLI joined dataset, catalog diagnostics, saved chart, scoped joined-field filtering and iframe URL; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "3bc83e7 passed GitHub Actions run 48191721756: 125 tests, no failures/skips; thirty independent distribution groups and eleven container groups",
+    "remote_ci": "54d5dd2 passed GitHub Actions run 48194036726: 126 tests, no failures/skips; thirty independent distribution groups and eleven container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -75,7 +75,8 @@
     "metadata_upgrade": "Current version 2, version-1 and legacy unversioned normalization share the server/backup parser. Offline inspect reports source hash/version/counts without secrets, with optional key authentication; upgrade requires key authentication and creates only a new private fsynced directory under exclusive leases. Unknown/malformed formats, wrong keys, active sources and existing destinations fail closed. Real PostgreSQL cutover and source rollback preserve encrypted credentials, IDs, revisions and pre-upgrade scoped session revenue 5400. Container image includes maintenance commands; actual offline inspection/copy, unchanged source hash, startup from copy and subsequent original-source key rotation passed. Future version transformations are not implemented speculatively. Version 2 persists registered joins; older envelopes with joins are rejected. Actual offline v1-to-v2 copy preserves the source and reports version changes.",
     "relational_compiler": "Public DatasetInput joins: bounded same-connection root-to-table LEFT/INNER equijoins, composite keys, mapped fields and flat output. Shared public registration/query/dashboard/embed/filter/export/update tests passed on all nine real engines. ClickHouse explicitly preserves NULL/ALL semantics; SQL Server dotted output aliases remain flat. SQLite/DuckDB additionally verify conditional ratios, pagination and ordinary fanout; SQLite exercises duplicate tenant keys, actual key deletion and restart.",
     "relational_catalog": "Shared physical dependency map drives compilation, registration/update, connection replacement and drift checks. Physical ON keys remain checked even when unexposed. Invalid updates and unsupported replacement adapters preserve state; joining requires explicit registered capabilities. Join changes revoke affected sessions; rename does not. Public metadata version 2 survives restart.",
-    "registered_joins_browser": "Local Ego Lite and real PostgreSQL, separate-origin iframe: joined market filter US showed 3000.00 total/1800.00 large orders; downloaded CSV contained the same aliased fields and values. Clear restored CN 2400.00/1500.00 plus US. Temporary task space and services closed. No visual styling changes."
+    "registered_joins_browser": "Local Ego Lite and real PostgreSQL, separate-origin iframe: joined market filter US showed 3000.00 total/1800.00 large orders; downloaded CSV contained the same aliased fields and values. Clear restored CN 2400.00/1500.00 plus US. Temporary task space and services closed. No visual styling changes.",
+    "series_visibility": "Native legend toggles for multi-series bar/line charts: stable colors/dashes, visible-only scale/group spacing, all-hidden recovery and aria-pressed. Local state survives filter/credential refresh for the same chart definition; definition/dashboard changes reset it. No query, metadata, authorization or CSV field changes. Component tests verify exact full export, no added query, refresh behavior and synchronous dashboard filter reset. Local real PostgreSQL iframe keyboard tests verify hide/filter/all-hidden/restore and complete CSV values 3000.00/1800.00; screenshot visually checked; task space and temporary services closed."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
