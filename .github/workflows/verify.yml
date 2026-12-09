@@ -191,6 +191,11 @@ jobs:
           GRANT USAGE ON SCHEMA public TO fixture_reader;
           GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           SQL
+      - name: Free unused preinstalled toolchains on the disposable runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h /
       - name: Start isolated StarRocks FE and BE
         run: docker run -d --name starrocks-fixture -p 127.0.0.1:9030:9030 starrocks/allin1-ubuntu:3.5.21
       - name: Prepare StarRocks read-only fixture
