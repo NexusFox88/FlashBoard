@@ -23,7 +23,7 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 
 ## 2. Install CLI in the user's project
 
-There is currently no published npm registry release. Build local release archives:
+There is currently no published npm registry release. You can use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
 
 ```sh
 npm run pack:release

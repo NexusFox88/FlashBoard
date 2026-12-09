@@ -134,3 +134,22 @@ jobs:
           VERIFY_CONNECTOR_BROWSER: "1"
         run: CONNECTOR_PYTHON="$PWD/.test-runtime/trino/bin/python" npm run test:distribution:upstream
       - run: npm run test:browser:upstream
+      - name: Recheck preview package integrity
+        run: npm run verify:release
+      - name: Save verified preview packages
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flashboard-preview-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            release/flashboard-schema-*.tgz
+            release/flashboard-client-*.tgz
+            release/flashboard-react-*.tgz
+            release/flashboard-cli-*.tgz
+            release/manifest.json
+            release/SHA256SUMS
+            release/verify-release.mjs
+            release/release-manifest.mjs
+            release/README.md
+          if-no-files-found: error
+          retention-days: 14
