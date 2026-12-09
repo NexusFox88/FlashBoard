@@ -4,11 +4,11 @@ Flashboard carries locally extracted Apache-2.0 connector source in `vendor/engi
 
 ## Source and extraction boundary
 
-The local copy contains 84 engine specifications, their inherited time-grain/type-format definitions, the timestamp expression compiler, base catalog/connection helpers, and 140 portable engine hooks. `vendor/PROVENANCE.json` records source version 6.1.0, original paths, SHA-256 values and the methods copied or excluded. `vendor/LICENSE.txt`, `vendor/NOTICE` and file headers preserve the required upstream attribution. These are legal/provenance records, not an application dependency or an automatic update mechanism. Non-executable source snapshots for the remaining hooks are retained in `vendor/review` so further extraction can be completed offline; they are not loaded by the runtime.
+The local copy contains 84 engine specifications, their inherited time-grain/type-format definitions, the timestamp expression compiler, base catalog/connection helpers, and 142 portable engine hooks. `vendor/PROVENANCE.json` records source version 6.1.0, original paths, SHA-256 values and the methods copied or excluded. `vendor/LICENSE.txt`, `vendor/NOTICE` and file headers preserve the required upstream attribution. These are legal/provenance records, not an application dependency or an automatic update mechanism. Non-executable source snapshots for the remaining hooks are retained in `vendor/review` so further extraction can be completed offline; they are not loaded by the runtime.
 
 The source was flattened into independent modules: UI parameter forms, OAuth flows, application configuration and metadata-model imports were excluded. Driver selection, bounded process communication, query authorization, result serialization and deployment belong to Flashboard. SQLAlchemy dialect and DB-API packages continue to supply maintained database connectivity; no database protocol is reimplemented here.
 
-Five hooks involving application OAuth, BigQuery catalog discovery or complex type expansion still require review. Hive-family and Presto view discovery now use a local scoped connection interface with deterministic cursor/connection cleanup; contract tests cover schema quoting and bound parameters, but do not certify those backends against real servers. They are enumerated per class in the manifest and `extractionGaps` discovery metadata; those hook calls fail explicitly, never silently fall back to a different implementation. In particular, a copied engine specification is not a claim that every operation for that backend is production-ready. All 84 modules import without the originating application. PostgreSQL, SQLite and DuckDB have real integration checks; additional engines need drivers and integration certification.
+Four hooks involving application OAuth, BigQuery catalog discovery or complex type expansion still require review. Hive-family and Presto view discovery now use a local scoped connection interface with deterministic cursor/connection cleanup; contract tests cover schema quoting and bound parameters, but do not certify those backends against real servers. They are enumerated per class in the manifest and `extractionGaps` discovery metadata; those hook calls fail explicitly, never silently fall back to a different implementation. In particular, a copied engine specification is not a claim that every operation for that backend is production-ready. All 84 modules import without the originating application. PostgreSQL, SQLite and DuckDB have real integration checks; additional engines need drivers and integration certification.
 
 ## Install and run
 
@@ -72,3 +72,11 @@ npm run test:browser:upstream
 ```
 
 Browser tests explicitly use equals filtering while contains remains unsupported. They cover desktop/narrow iframe rendering, filtering, paging, CSV, legend interaction, renewal, revocation/recovery and layouts. Packed CLI tests install archives into a fresh project and run its generated host. Packages/images remain unpublished previews; no claim of all-database or product-wide completion is made.
+
+## Optional Trino profile
+
+`requirements-trino.lock` includes the base dependency set plus the standalone Trino SQLAlchemy driver. Install it into a separate Python 3.12 environment with `pip install --require-hashes -r apps/connectors/requirements-trino.lock` and point `UPSTREAM_PYTHON` there. It does not install a BI application.
+
+The extracted Trino column hook preserves native types, falls back to quoted SHOW COLUMNS for empty-table reflection, and retains optional recursive named ROW expansion. Dots/quotes inside nested identifiers retain their field boundaries. The public Flashboard catalog currently exposes physical top-level columns; nested `query_as` metadata is internal and is not yet a public structured-query feature. ARRAY/MAP fields are not recursively expanded.
+
+Run `test_trino_catalog.py` with this profile for driver-type and cleanup tests. CI additionally starts the existing isolated Trino fixture and runs `probe_trino.py` with a required SELECT-only `TEST_TRINO_URL`; do not infer live certification from the offline tests alone.

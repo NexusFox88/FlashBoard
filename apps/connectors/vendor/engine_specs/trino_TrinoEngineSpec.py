@@ -17,10 +17,11 @@
 # Modified for Flashboard: application hooks removed; local connector-only dependencies.
 from __future__ import annotations
 from .base import *
+from sqlalchemy.exc import NoSuchTableError
 
 class TrinoEngineSpec(BaseEngineSpec):
     selection_depth = 2
-    extraction_gaps = ['get_columns']
+    extraction_gaps = []
     engine = 'trino'
     engine_aliases = []
     drivers = {}
@@ -31,8 +32,92 @@ class TrinoEngineSpec(BaseEngineSpec):
     try_remove_schema_from_table_name = True
 
     @classmethod
-    def get_columns(cls, *args, **kwargs):
-        raise NotImplementedError("Connector hook requires local extraction review: get_columns")
+    def _fallback_columns(cls, inspector, table):
+        # Adapted from the copied Presto _show_columns helper. Keep driver type
+        # parsing and close the connection/result explicitly rather than relying
+        # on SQLAlchemy's connectionless execute cleanup.
+        from trino.sqlalchemy.datatype import parse_sqltype
+        quote = inspector.engine.dialect.identifier_preparer.quote_identifier
+        name = ".".join(quote(part) for part in (table.catalog, table.schema, table.table) if part is not None)
+        with inspector.bind.connect() as connection:
+            result = connection.execute(text("SHOW COLUMNS FROM " + name))
+            try:
+                return [{"name": row[0], "type": parse_sqltype(row[1])} for row in result.fetchall()]
+            finally:
+                result.close()
+
+    @classmethod
+    def _expand_columns(cls, col: ResultSetColumnType) -> list[ResultSetColumnType]:
+        """
+        Expand the given column out to one or more columns by analysing their types,
+        descending into ROWS and expanding out their inner fields recursively.
+
+        We can only navigate named fields in ROWs in this way, so we can't expand out
+        MAP or ARRAY types, nor fields in ROWs which have no name (in fact the trino
+        library doesn't correctly parse unnamed fields in ROWs). We won't be able to
+        expand ROWs which are nested underneath any of those types, either.
+
+        Expanded columns are named foo.bar.baz and we provide a query_as property to
+        instruct the base engine spec how to correctly query them: instead of quoting
+        the whole string they have to be quoted like "foo"."bar"."baz" and we then
+        alias them to the full dotted string for ease of reference.
+        """
+        # pylint: disable=import-outside-toplevel
+        from trino.sqlalchemy import datatype
+
+        cols = [col]
+        col_type = col.get("type")
+
+        if not isinstance(col_type, datatype.ROW):
+            return cols
+
+        for inner_name, inner_type in col_type.attr_types:
+            outer_name = col["name"]
+            name = ".".join([outer_name, inner_name])
+            # Preserve field boundaries: a literal dot inside a field is not nesting.
+            pieces = [*col.get("_field_path", [outer_name]), inner_name]
+            query_name = ".".join('"' + piece.replace('"', '""') + '"' for piece in pieces)
+
+            inner_col = dict(
+                name=name,
+                column_name=name,
+                type=inner_type,
+                query_as=query_name + ' AS "' + name.replace('"', '""') + '"',
+                _field_path=pieces,
+            )
+            cols.extend(cls._expand_columns(inner_col))
+
+        return cols
+
+
+    @classmethod
+    def get_columns(
+        cls,
+        inspector: Inspector,
+        table: Table,
+        options: dict[str, Any] | None = None,
+    ) -> list[ResultSetColumnType]:
+        """
+        If the "expand_rows" feature is enabled on the database via
+        "schema_options", expand the schema definition out to show all
+        subfields of nested ROWs as their appropriate dotted paths.
+        """
+        # The Trino dialect raises `NoSuchTableError` on the inspection methods when the
+        # table is empty. We can work around this by running a `SHOW COLUMNS FROM` query
+        # when that happens, using the method from the Presto base engine spec.
+        try:
+            # `SELECT * FROM information_schema.columns WHERE ...`
+            sqla_columns = inspector.get_columns(table.table, table.schema)
+            base_cols = [dict(column) for column in sqla_columns]
+        except NoSuchTableError:
+            # `SHOW COLUMNS FROM ...`
+            base_cols = cls._fallback_columns(inspector, table)
+
+        if not (options or {}).get("expand_rows"):
+            return base_cols
+
+        return [col for base_col in base_cols for col in cls._expand_columns(base_col)]
+
 
     @classmethod
     def adjust_engine_params(

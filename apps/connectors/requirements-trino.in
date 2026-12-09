@@ -1,0 +1,3 @@
+# Optional Trino dialect profile; no BI application runtime.
+-r requirements.in
+trino[sqlalchemy]==0.340.0
