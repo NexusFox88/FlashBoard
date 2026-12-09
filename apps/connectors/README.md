@@ -127,3 +127,15 @@ The wrapper explicitly selects upstream mode, the locked Python environment and 
 Both desktop (1280×900) and narrow (390×844) Chromium projects check joined saved charts inside a real iframe, viewer filtering, keyboard legend interaction, complete scoped CSV, table paging, automatic/manual renewal, retention of the iframe document and interaction state, successful queries from all three charts with renewed credentials, access revocation, recovery and responsive layout. The browser fixture uses the built CLI to generate its host; the separate distribution verifier installs packed CLI archives. These are complementary checks, not one single installed-package browser scenario. Traces/videos are disabled because requests carry bearer tokens.
 
 Local upstream result (2026-12-09, macOS ARM64, real PostgreSQL fixture): all 8 Chromium checks passed in approximately 1.9 minutes, with no retries. This establishes the scoped browser behaviors above for PostgreSQL through the upstream executor, not equivalent certification for every installed upstream driver or every BI query operation.
+
+## Opt-in container target (under CI verification)
+
+The Dockerfile now defines an explicit upstream target:
+
+```sh
+docker build --target upstream -t flashboard-upstream:local .
+```
+
+It installs Python 3.12 and the hashed Superset dependency set in `/opt/flashboard-python`, preserves installed dependency notices, and runs the existing server as the non-root `node` user. The target sets `DATA_EXECUTOR=upstream` and `UPSTREAM_PYTHON` automatically. Provide the usual secrets, persistent `/data` volume and an appropriate `UPSTREAM_SCHEMAS` value. Source credentials are registered through the authenticated API/CLI, not baked into the image. Plain `docker build` still selects the native base image.
+
+The dedicated CI builds this target and runs `scripts/verify-upstream-image.mjs` against its disposable PostgreSQL service, checking runtime startup, non-root identity, catalog-backed dataset creation and a real parameterized aggregate. The script uses Linux host networking solely for CI's local database service. No registry image is published by this workflow. A Dockerfile or scheduled CI job is not evidence of a passing image build: consult the exact workflow run before claiming verification.
