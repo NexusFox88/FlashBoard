@@ -11,6 +11,7 @@ if (
 )
   throw new Error("Fixture setup requires loopback Doris");
 let connection;
+let diagnostic = "not connected";
 for (let i = 0; i < 120; i++) {
   try {
     connection = await mysql.createConnection({
@@ -21,17 +22,26 @@ for (let i = 0; i < 120; i++) {
       connectTimeout: 1000,
     });
     const [nodes] = await connection.query("SHOW BACKENDS");
+    diagnostic = JSON.stringify(
+      nodes.map((node) => ({
+        alive: node.Alive,
+        decommissioned: node.SystemDecommissioned,
+      })),
+    );
     if (nodes.some((node) => String(node.Alive).toLowerCase() === "true"))
       break;
     await connection.end();
     connection = undefined;
-  } catch {
+  } catch (error) {
+    diagnostic =
+      typeof error.code === "string" ? error.code : "connection failed";
     if (connection) connection.destroy();
     connection = undefined;
   }
   await new Promise((done) => setTimeout(done, 1000));
 }
-if (!connection) throw new Error("Doris FE and BE did not become ready");
+if (!connection)
+  throw new Error("Doris FE and BE did not become ready: " + diagnostic);
 try {
   // Heartbeat Alive can precede the BE disk/tablet report. Probe actual storage
   // before loading fixtures, instead of relaxing the engine's capacity guards.
