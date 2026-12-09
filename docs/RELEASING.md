@@ -55,3 +55,28 @@ VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream -- /absolute/path/
 The optional argument defaults to release/. Extra arguments are rejected. The independent verifier copies the received bundle into its temporary installation directory, runs its shipped verifier and installs those archives. It compares generated authoring examples and the recipient README against the matching checkout. A mismatch is a failed acceptance check; do not edit downloaded artifacts to make it pass. This tests compatibility with that built server and fixture, not every server/package version combination.
 
 CI sourceCommit is a validated 40-character lowercase Git SHA label, preserved in standalone verifier output. Compare it with the selected workflow run and record it when reporting issues. Older/local manifests without the optional field remain valid. This label is supplied by the CI environment; it is not a signed attestation, does not prove a clean build tree and is not covered by the archive-only SHA256SUMS file. Preserve the trusted run URL with the bundle. CLI version continues to report the package version, not this build-source label.
+
+## Create a portable preview archive
+
+To retain a verified preview beyond CI artifact expiry or hand it to another operator as one file, use Node 22+ and tar on PATH:
+
+```sh
+node scripts/bundle-preview.mjs /absolute/path/to/verified-preview /absolute/path/to/new-output-directory
+```
+
+The output directory must not exist and its parent must exist. The command validates the four archives, stages only the manifest-listed packages, manifest/checksums, standalone verifier scripts, README and optional SOURCE.json receipt, then creates flashboard-preview-VERSION-COMMIT.tar.gz and a matching .sha256 file. A local manifest without a source commit uses local in the filename; that does not establish source identity. Unrelated files such as .env are excluded. Selected files must be nonempty regular files; symlinks fail. The input is not changed, existing output is not overwritten, and a failed build removes its newly created output. No package lifecycle code is executed and nothing is uploaded.
+
+The outer checksum covers the complete archive, including companion scripts and README that the inner package manifest does not hash. Obtain the checksum through a trusted channel: it detects changed bytes, not publisher identity. It is not signed provenance. The archive is not guaranteed byte-reproducible because tar metadata/timestamps can vary. Preserve the original source/run receipt with deployments.
+
+Recipients should check the whole-file checksum before extracting into a new directory, then run node verify-release.mjs . there and follow the included README. For example, from the directory containing the archive and its .sha256 file (replace the filename exactly):
+
+```sh
+# Linux; on macOS use shasum -a 256 -c instead of sha256sum -c.
+sha256sum -c flashboard-preview-VERSION-COMMIT.tar.gz.sha256
+mkdir received-preview
+tar -xzf flashboard-preview-VERSION-COMMIT.tar.gz -C received-preview
+cd received-preview
+node verify-release.mjs .
+```
+
+Store or attach both output files in your chosen release channel. Creating this archive does not publish a GitHub Release, extend GitHub artifact retention or publish npm/container packages. A server is not included: deploy the matching source revision as described in the recipient README.
