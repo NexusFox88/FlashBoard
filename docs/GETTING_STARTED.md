@@ -59,6 +59,7 @@ Tell Claude/Codex:
 The agent can run these composable commands:
 
 ```sh
+npx --no-install flashboard doctor
 npx --no-install flashboard connect "Reporting database"
 npx --no-install flashboard datasets create dataset.json
 npx --no-install flashboard query query.json

@@ -122,6 +122,14 @@ try {
     await writeFile(path, JSON.stringify(value), { mode: 0o600 });
     return path;
   };
+  const diagnosed = await cli(["doctor"]);
+  assert.equal(diagnosed.ok, true);
+  assert.equal(diagnosed.writesPerformed, false);
+  assert.equal(diagnosed.databaseExecuted, false);
+  assert.deepEqual(
+    diagnosed.checks.map((check) => check.stage),
+    ["health", "connectors", "schemas"],
+  );
   const installedVersion = await cli(["version"]);
   assert.equal(installedVersion.name, "@flashboard/cli");
   assert.equal(installedVersion.version, receivedManifest.version);
