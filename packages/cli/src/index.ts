@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { commandSyntax, parseInvocation } from "./commands.js";
+import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
@@ -150,6 +151,8 @@ async function main() {
   switch (command) {
     case "health":
       return client.health();
+    case "doctor":
+      return diagnoseService(client);
     case "connect": {
       return connectSource(
         client,
