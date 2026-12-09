@@ -1,3 +1,4 @@
+import { verifyRelease } from "./release-manifest.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,8 +11,9 @@ if (!process.env.TEST_DATABASE_URL)
   throw new Error(
     "TEST_DATABASE_URL required; apply tests/fixture.sql to an isolated database first",
   );
-const root = resolve("."),
-  dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
+const root = resolve(".");
+const release = await verifyRelease(join(root, "release"));
+const dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
 const admin = randomBytes(32).toString("hex");
 const server = await createServer({
   adminToken: admin,
@@ -53,9 +55,7 @@ try {
     "install",
     "--no-audit",
     "--no-fund",
-    ...["schema", "client", "react", "cli"].map((n) =>
-      join(root, `release/flashboard-${n}-0.1.0.tgz`),
-    ),
+    ...release.packages.map((item) => join(root, "release", item.filename)),
   ]);
   const page = await fetch(base);
   assert.equal(page.status, 200);
@@ -993,6 +993,7 @@ try {
         ...connectorChecks,
         "built frontend and API served together",
         "tarballs installed in clean directory",
+        "release manifest and SHA-256 verified before installing matching package versions",
         "CLI has no workspace source dependency",
         "installed CLI returns precise bounded validation diagnostics without unknown keys",
         "installed CLI returns safe actionable database diagnostics",
