@@ -11,6 +11,7 @@ from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 
 from connector_errors import ConnectorSetupError
+from response_encoding import encode_response, ResponseTooLarge
 
 MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 16 * 1024 * 1024
@@ -90,7 +91,9 @@ def main():
         with open(os.devnull, "w") as sink, redirect_stdout(sink), redirect_stderr(sink):
             result = dispatch(request)
         response = {"version": 1, "result": result}
-        encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode()
+        encoded = encode_response(response, MAX_RESPONSE)
+    except ResponseTooLarge:
+        response = {"version": 1, "error": {"code": "RESULT_TOO_LARGE"}}
     except InvalidRequest:
         response = {"version": 1, "error": {"code": "INVALID_REQUEST"}}
     except ConnectorSetupError as error:
@@ -99,9 +102,8 @@ def main():
         response = {"version": 1, "error": {"code": "CONNECTOR_ERROR"}}
     if "error" in response:
         encoded = json.dumps(response, separators=(",", ":")).encode()
-    if len(encoded) > MAX_RESPONSE:
-        encoded = b'{"version":1,"error":{"code":"RESULT_TOO_LARGE"}}'
-    sys.stdout.buffer.write(encoded + b"\n")
+    sys.stdout.buffer.write(encoded)
+    sys.stdout.buffer.write(b"\n")
 
 
 if __name__ == "__main__":
