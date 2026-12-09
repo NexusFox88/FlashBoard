@@ -1,5 +1,6 @@
 """Private transport checks against real upstream worker subprocesses."""
 import json
+from base64 import b64decode
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -35,6 +36,21 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(invoke(request)["result"], {"ok": True})
             result = invoke({**request, "operation": "catalog", "schemas": [None]})
             self.assertEqual(result["result"]["tables"][0]["name"], "sales")
+
+    def test_binary_query_crosses_private_json_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.db"
+            payload = bytes(range(256))
+            with sqlite3.connect(path) as database:
+                database.execute("CREATE TABLE binary_fixture (payload BLOB)")
+                database.execute("INSERT INTO binary_fixture VALUES (?)", (payload,))
+            response = invoke({
+                "version": 1, "operation": "execute", "credential": f"sqlite:///{path}",
+                "dataset": {"id": "binary", "name": "Binary fixture", "connectionId": "fixture", "schema": "main", "table": "binary_fixture", "columns": ["payload"]},
+                "query": {"datasetId": "binary"}, "authorizationFilters": [],
+            })
+            self.assertEqual(response['result']['rowCount'], 1)
+            self.assertEqual(b64decode(response['result']['rows'][0]['payload'], validate=True), payload)
 
     def test_driver_error_redacted(self):
         response = invoke({"version": 1, "operation": "test", "credential": "nonexistent://private-user:private-password@private-host/db"})
