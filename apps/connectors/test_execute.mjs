@@ -123,3 +123,71 @@ test("unverified literal-search backends reject before spawning", async () => {
     (error) => error.code === "UNSUPPORTED_QUERY",
   );
 });
+
+test("actual worker deadlines retain a safe API failure reason", async () => {
+  const { UpstreamExecutor } = await import("../server/dist/index.js");
+  const { failureDetails } = await import("../server/dist/data/failure.js");
+  const executor = new UpstreamExecutor(python, ["public"], 1);
+  for (const operation of [
+    () => executor.test(credential),
+    () => executor.catalog(credential),
+    () => executor.execute(credential, query, dataset, authorizationFilters),
+  ]) {
+    await assert.rejects(operation(), (error) => {
+      assert.deepEqual(failureDetails(error), {
+        reason: "timeout",
+        retryable: false,
+      });
+      assert.equal(error.message, "Database operation failed");
+      assert.ok(!JSON.stringify(error).includes(credential));
+      return true;
+    });
+  }
+});
+
+test("real oversized query result retains the resource-limit reason", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { execFileSync } = await import("node:child_process");
+  const { UpstreamExecutor } = await import("../server/dist/index.js");
+  const { failureDetails } = await import("../server/dist/data/failure.js");
+  const directory = await mkdtemp(join(tmpdir(), "flashboard-limit-"));
+  try {
+    const path = join(directory, "fixture.db");
+    execFileSync(
+      python,
+      [
+        "-c",
+        "import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute('CREATE TABLE payload (value TEXT)'); db.execute('INSERT INTO payload VALUES (?)', ('x'*(17*1024*1024),)); db.commit(); db.close()",
+        path,
+      ],
+      { stdio: "ignore" },
+    );
+    const executor = new UpstreamExecutor(python, ["main"]);
+    await assert.rejects(
+      executor.execute(
+        `sqlite:///${path}`,
+        { datasetId: "large", limit: 1 },
+        {
+          ...dataset,
+          id: "large",
+          schema: "main",
+          table: "payload",
+          columns: ["value"],
+        },
+        [],
+      ),
+      (error) => {
+        assert.deepEqual(failureDetails(error), {
+          reason: "resource_limit",
+          retryable: false,
+        });
+        assert.equal(error.message, "Database operation failed");
+        return true;
+      },
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

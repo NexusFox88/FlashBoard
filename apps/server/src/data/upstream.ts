@@ -19,12 +19,17 @@ import {
 import type { DataExecutor } from "./executor.js";
 import { resolveDatasetRelations } from "./relations.js";
 import { fail } from "../errors.js";
+import { DataSourceFailure } from "./failure.js";
 
 async function connectorOperation<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
     if (error instanceof ConnectorTransportError) {
+      if (error.code === "TIMEOUT") throw new DataSourceFailure("timeout");
+      if (error.code === "CANCELLED") throw new DataSourceFailure("cancelled");
+      if (error.code === "RESULT_TOO_LARGE")
+        throw new DataSourceFailure("resource_limit");
       if (error.code === "CONNECTOR_NOT_FOUND")
         fail(
           400,
