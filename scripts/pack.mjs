@@ -4,11 +4,13 @@ import { resolve, join } from "node:path";
 import {
   releasePackages,
   releaseVersion,
+  releaseSource,
   artifactInfo,
   verifyRelease,
 } from "./release-manifest.mjs";
 const root = resolve(".");
 const version = await releaseVersion(root);
+const source = releaseSource(process.env);
 const output = join(root, "release");
 await mkdir(output, { recursive: true });
 const staging = await mkdtemp(join(output, ".pack-"));
@@ -45,7 +47,7 @@ try {
       ...(await artifactInfo(staging, filename)),
     });
   }
-  const manifest = { format: 1, version, packages };
+  const manifest = { format: 1, version, ...source, packages };
   await writeFile(
     join(staging, "manifest.json"),
     JSON.stringify(manifest, null, 2) + "\n",
