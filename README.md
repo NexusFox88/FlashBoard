@@ -81,6 +81,8 @@ The [user guide](docs/USER_GUIDE.md) walks through every step, with [credential-
 
 `flashboard init` creates a dependency-free local host with environment configuration, backend session signing, an iframe frontend, automatic session renewal and Agent instructions. Adapt its session handler to your existing authenticated backend; derive row filters from trusted user permissions. The browser receives a short-lived scoped URL, never the database or admin credentials.
 
+For an existing authenticated app, init also supplies a backend-only Request/Response adapter with separate identity, permission and signing callbacks. Follow [authenticated backend integration](packages/cli/templates/README.md#integrate-an-existing-authenticated-backend); your application retains ownership of login and tenant policy.
+
 Keep the iframe mounted during renewal to preserve interaction state. Configure the renderer's PUBLIC_APP_URL separately from the parent application's framing policy. See [embedding and origin configuration](docs/USER_GUIDE.md#embed-in-your-project). Dashboard edits invalidate old sessions; conditional updates protect against concurrent edits.
 
 Current BI features include aggregations, date grouping, bounded registered joins, structured filters, conditional metrics and ratios, table paging, metric/table/bar/line charts, multiple series, responsive layouts, legend interactions and scoped CSV export. Capability support varies by runtime/backend: inspect the running inventory and verify the actual query. There is no arbitrary public SQL endpoint, internal LLM, enterprise billing platform or drag-and-drop layout editor.
