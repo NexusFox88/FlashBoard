@@ -26,7 +26,9 @@ const usage = {
     FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
     PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
-      "Optional scoped token for chart query; set FLASHBOARD_ORIGIN",
+      "Token override for all API commands, taking precedence over admin tokens. For scoped chart query/page/export set FLASHBOARD_ORIGIN; unset it before admin authoring.",
+    FLASHBOARD_ORIGIN:
+      "Exact renderer request origin for scoped commands; required by embed authorization",
     FLASHBOARD_ADMIN_TOKEN:
       "Required for admin API commands; never stored by CLI",
     ADMIN_TOKEN: "Legacy fallback for FLASHBOARD_ADMIN_TOKEN",
@@ -73,6 +75,18 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "version") {
+    const pkg = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    return {
+      name: pkg.name,
+      version: pkg.version,
+      node: process.versions.node,
+      platform: process.platform,
+      arch: process.arch,
+    };
+  }
   if (command === "init") return initHost(required(action, "new directory"));
   if (command === "example")
     return exampleDashboard(required(action, "dataset ID"));

@@ -119,6 +119,9 @@ try {
     await writeFile(path, JSON.stringify(value), { mode: 0o600 });
     return path;
   };
+  const installedVersion = await cli(["version"]);
+  assert.equal(installedVersion.name, "@flashboard/cli");
+  assert.equal(installedVersion.version, receivedManifest.version);
   const initialized = await cli(["init", "host"]);
   assert.equal(initialized.authoring, "authoring/README.md");
   for (const name of ["dataset", "query", "dashboard", "policy"]) {
