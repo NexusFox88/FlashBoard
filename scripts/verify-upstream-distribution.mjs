@@ -136,6 +136,10 @@ try {
   const initialized = await cli(["init", "host"]);
   assert.equal(initialized.authoring, "authoring/README.md");
   assert.equal(
+    await readFile(join(directory, "host/LICENSE"), "utf8"),
+    await readFile(join(root, "packages/cli/LICENSE"), "utf8"),
+  );
+  assert.equal(
     await readFile(join(directory, "host/authenticated-session.mjs"), "utf8"),
     await readFile(
       join(root, "packages/cli/templates/authenticated-session.mjs"),
