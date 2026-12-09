@@ -139,13 +139,25 @@ test(`real extracted ${backend} executor preserves saved dashboard and embed sco
       },
     );
     assert.equal(wrongOrigin.status, 403);
-    await assert.rejects(
-      admin.validateQuery({
-        datasetId: dataset.id,
-        filters: [{ field: "country", op: "contains", value: "US" }],
-      }),
-      (error) =>
-        error instanceof ApiError && error.code === "UNSUPPORTED_QUERY",
+    await admin.validateQuery({
+      datasetId: dataset.id,
+      filters: [{ field: "country", op: "contains", value: "C" }],
+    });
+    assert.equal(
+      (
+        await viewer.queryChart(dashboard.id, "total", [
+          { field: "country", op: "contains", value: "C" },
+        ])
+      ).rows[0].revenue,
+      fixture.filtered,
+    );
+    assert.equal(
+      (
+        await viewer.queryChart(dashboard.id, "total", [
+          { field: "country", op: "contains", value: "%" },
+        ])
+      ).rows[0].revenue,
+      null,
     );
     await assert.rejects(
       admin.validateQuery({

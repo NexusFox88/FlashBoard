@@ -72,8 +72,11 @@ class QueryTests(unittest.TestCase):
                             run({"dimensions": ["unregistered"]})
                         with self.assertRaises(KeyError):
                             run(total, policies=[{"field": "unregistered", "op": "eq", "value": "alpha"}])
-                        with self.assertRaises(NotImplementedError):
-                            run({"filters": [{"field": "country", "op": "contains", "value": "%"}]})
+                        self.assertEqual(run({"filters": [{"field": "country", "op": "contains", "value": "%"}]})["rows"], [])
+                        self.assertEqual(run({**total, "filters": [{"field": "country", "op": "contains", "value": "U"}]})["rows"], [{"total": 7}])
+                        self.assertEqual(run(total, policies=[{"field": "tenant", "op": "contains", "value": "alph"}])["rows"], [{"total": 12}])
+                        self.assertEqual(run({"metrics": [{"op": "sum", "field": "amount", "as": "total", "filters": [{"field": "country", "op": "contains", "value": "U"}]}]})["rows"], [{"total": 7}])
+                        self.assertEqual(run({**total, "aggregateFilters": [{"field": "total", "op": "contains", "value": "2"}]})["rows"], [{"total": 12}])
 
 
 if __name__ == "__main__":

@@ -321,3 +321,9 @@ There is no generic `--dry-run` flag. Use `dashboard validate` for offline shape
 For the local extracted executor, connector descriptors optionally include `upstream.routes: [{scheme, driver, implementation, extractionGaps}]`. Each route corresponds to a loadable installed SQLAlchemy scheme and the local implementation selected by the same routing function used to connect. A driver is not attributed to every implementation sharing its engine name. Both `connectors` and `connections connector ID` expose these descriptors; neither returns credentials.
 
 `upstream.implementations` and the aggregate `extractionGaps` enumerate the copied engine family, including implementations without an installed selected route. Use the matching route's gaps when evaluating a particular scheme. This metadata is a startup snapshot of installed packages, not a source connectivity check, a per-operation capability guarantee or production certification. Existing verification remains `not-certified` and capabilities remain null. Optional fields preserve custom executor compatibility.
+
+### Literal search in the extracted executor
+
+The extracted executor supports bound, case-sensitive `contains` for PostgreSQL, SQLite, DuckDB and Trino using substring-position functions, not SQL LIKE. Wildcard characters are literal. Source expressions, conditional metrics, aggregate filters and signed restrictions share this compiler; mandatory policies remain ANDed with authored/viewer filters. NULL produces no match; the existing public schema requires a nonempty string needle.
+
+For other extracted backends, execution rejects contains with `UNSUPPORTED_QUERY` before worker launch. Backend-independent query preflight validates shape/registered fields but does not establish this backend support; capabilities remain null. No additional database protocol adapter is introduced.
