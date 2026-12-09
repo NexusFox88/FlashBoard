@@ -3,6 +3,7 @@ export class SessionRequestError extends Error {
   constructor(status) {
     super("Session request failed");
     this.name = "SessionRequestError";
+    this.clearSession = status === 401 || status === 403;
     this.retryable =
       status === 408 || status === 429 || (status >= 500 && status <= 599);
   }
@@ -73,7 +74,15 @@ export function createSessionController({
         const retryIn =
           retryable && failures <= 3 ? 1000 * 2 ** (failures - 1) : null;
         automaticStopped = retryIn === null;
-        onStatus({ state: "error", retryIn, expired: now() >= expiry });
+        const clearSession =
+          error instanceof SessionRequestError && error.clearSession;
+        if (clearSession) expiry = 0;
+        onStatus({
+          state: "error",
+          retryIn,
+          expired: now() >= expiry,
+          clearSession,
+        });
         if (retryIn !== null) later(retryIn);
       })
       .finally(() => {

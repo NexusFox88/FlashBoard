@@ -102,6 +102,10 @@ test("HTTP authorization and input errors stop automatic retries while transient
     });
     await h.controller.refresh();
     assert.equal(h.statuses.at(-1).retryIn, null);
+    assert.equal(
+      h.statuses.at(-1).clearSession,
+      status === 401 || status === 403,
+    );
     assert.equal(h.timers.size, 0);
     assert.equal(h.sessions.length, 0);
     await h.controller.resume();
@@ -118,6 +122,7 @@ test("HTTP authorization and input errors stop automatic retries while transient
     });
     await h.controller.refresh();
     assert.equal(h.statuses.at(-1).retryIn, 1000);
+    assert.equal(h.statuses.at(-1).clearSession, false);
     assert.equal(h.timers.size, 1);
     h.controller.stop();
   }

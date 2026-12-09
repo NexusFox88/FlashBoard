@@ -319,4 +319,17 @@ test("host stops on expired login and recovers through explicit retry", async ({
   await recovered.getByRole("button", { name: "View data" }).click();
   await expect(recovered.getByRole("table")).toContainText("2400.00");
   expect(attempts).toBe(2);
+  // A later login loss must also remove already rendered data, not just stop retries.
+  loginRestored = false;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  await expect(page.locator("#status")).toContainText("无法续签。");
+  await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
+  await expect(frame.locator("article")).toHaveCount(0);
+  expect(attempts).toBe(3);
+  loginRestored = true;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  await expect(
+    recovered.getByRole("button", { name: "View data" }),
+  ).toBeVisible();
+  expect(attempts).toBe(4);
 });
