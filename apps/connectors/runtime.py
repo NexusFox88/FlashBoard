@@ -5,11 +5,42 @@ A parent process must enforce deadlines; this module only bounds returned rows.
 """
 from contextlib import contextmanager
 import os
-from types import SimpleNamespace
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 from local_specs import get_engine_spec
+
+
+class ConnectorDatabase:
+    """Small connection interface consumed by locally extracted catalog hooks."""
+
+    def __init__(self, url, spec, engine):
+        self.url_object = url
+        self.db_engine_spec = spec
+        self._engine = engine
+
+    @contextmanager
+    def get_sqla_engine(self, catalog=None, schema=None):
+        if catalog is None and schema is None:
+            yield self._engine
+            return
+        url, args = self.db_engine_spec.adjust_engine_params(
+            self.url_object, {}, catalog=catalog, schema=schema
+        )
+        scoped = create_engine(url, connect_args=args, poolclass=NullPool)
+        try:
+            yield scoped
+        finally:
+            scoped.dispose()
+
+    @contextmanager
+    def get_raw_connection(self, catalog=None, schema=None):
+        with self.get_sqla_engine(catalog=catalog, schema=schema) as engine:
+            raw = engine.raw_connection()
+            try:
+                yield raw
+            finally:
+                raw.close()
 
 
 @contextmanager
@@ -35,12 +66,7 @@ def connection(uri):
     spec = get_engine_spec(url.get_backend_name(), url.get_driver_name())
     url, connect_args = spec.adjust_engine_params(url, {})
     engine = create_engine(url, connect_args=connect_args, poolclass=NullPool)
-    @contextmanager
-    def get_sqla_engine(**kwargs):
-        if kwargs:
-            raise NotImplementedError("Catalog/schema engine switching requires local review")
-        yield engine
-    database = SimpleNamespace(url_object=url, db_engine_spec=spec, get_sqla_engine=get_sqla_engine)
+    database = ConnectorDatabase(url, spec, engine)
     try:
         yield database, engine
     finally:
