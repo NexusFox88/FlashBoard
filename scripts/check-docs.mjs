@@ -20,6 +20,7 @@ for (const path of [
   "README.md",
   "CONTRIBUTING.md",
   "packages/react/README.md",
+  "packages/client/README.md",
   "SECURITY.md",
   ".github/ISSUE_TEMPLATE",
   ".github/pull_request_template.md",
