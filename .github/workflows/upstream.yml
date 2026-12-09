@@ -84,6 +84,7 @@ jobs:
           node tests/setup-trino.mjs
           .test-runtime/trino/bin/python apps/connectors/probe_trino.py
           .test-runtime/trino/bin/python apps/connectors/test_literal_search.py
+          .test-runtime/trino/bin/python apps/connectors/test_values.py
           CONNECTOR_PYTHON="$PWD/.test-runtime/trino/bin/python" TEST_CONNECTOR_BACKEND=trino node --test apps/connectors/test_http.mjs
       - name: Check generated input contract and shared connector semantics
         run: |

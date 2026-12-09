@@ -1,4 +1,5 @@
 """Lossless JSON-safe scalar normalization at the private wire boundary."""
+from base64 import b64encode
 from datetime import date, datetime, time
 from decimal import Decimal
 import math
@@ -10,6 +11,8 @@ def normalize(value, depth=0):
         raise ValueError("Result nesting exceeded")
     if value is None or isinstance(value, (str, bool)):
         return value
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return b64encode(bytes(value)).decode("ascii")
     if isinstance(value, int):
         return value if abs(value) <= 9007199254740991 else str(value)
     if isinstance(value, Decimal):
