@@ -93,3 +93,7 @@ VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream
 ```
 
 Install the project's Playwright Chromium first (`npx playwright install chromium`). This installs the packed CLI into a fresh temporary project, creates its dataset/dashboard through the CLI, generates and starts the ordinary host template, and opens its real iframe at desktop and narrow widths. Browser assertions cover scoped totals, partial-text filtering, clearing filters, CSV downloads and absence of credentials/admin tokens in rendered documents. All test server origins use temporary local ports. The browser option is explicit; without it the report remains `browserVerified: false`. This fixture verification does not provide live user authentication for production hosts or certify every Trino operation.
+
+## Setup diagnostics
+
+Connection test, catalog and query operations distinguish `CONNECTOR_NOT_FOUND` (no locally extracted implementation for the backend) from `DRIVER_UNAVAILABLE` (the SQLAlchemy dialect/DB-API driver cannot be imported). The API returns fixed instructions to inspect `connectors` or install a compatible driver profile in the isolated Python environment and restart. It does not return dependency exception messages, module paths, URLs, usernames or passwords. Other database/driver failures retain the existing generic error behavior; these two codes do not diagnose authentication or network availability. The CLI's incomplete connection-setup response retains the API code in `cause` so agents can resume the saved connection after fixing installation.

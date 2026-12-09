@@ -327,3 +327,7 @@ For the local extracted executor, connector descriptors optionally include `upst
 The extracted executor supports bound, case-sensitive `contains` for PostgreSQL, SQLite, DuckDB and Trino using substring-position functions, not SQL LIKE. Wildcard characters are literal. Source expressions, conditional metrics, aggregate filters and signed restrictions share this compiler; mandatory policies remain ANDed with authored/viewer filters. NULL produces no match; the existing public schema requires a nonempty string needle.
 
 For other extracted backends, execution rejects contains with `UNSUPPORTED_QUERY` before worker launch. Backend-independent query preflight validates shape/registered fields but does not establish this backend support; capabilities remain null. No additional database protocol adapter is introduced.
+
+### Extracted connector setup errors
+
+The isolated worker transports fixed `CONNECTOR_NOT_FOUND` and `DRIVER_UNAVAILABLE` codes for absent local connector source and unavailable dialect/DB-API imports respectively. The extracted executor maps these to HTTP 400 with the same code and fixed remediation text. Connection tests, catalogs and queries share the mapping. Raw import errors and connection strings never cross this diagnostic boundary; malformed URIs and other driver/database failures retain generic handling. These failures do not trigger dependency installation or automatic retries. Agent clients should inspect the installed route inventory and resume an existing saved connection after an operator repairs the Python environment.

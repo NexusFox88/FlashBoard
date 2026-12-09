@@ -38,7 +38,17 @@ class WorkerTests(unittest.TestCase):
 
     def test_driver_error_redacted(self):
         response = invoke({"version": 1, "operation": "test", "credential": "nonexistent://private-user:private-password@private-host/db"})
-        self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_ERROR"}})
+        self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_NOT_FOUND"}})
+
+    def test_missing_driver_is_distinct_and_redacted(self):
+        response = invoke({"version": 1, "operation": "test", "credential": "postgresql+notinstalled://private-user:private-password@private-host/db"})
+        self.assertEqual(response, {"version": 1, "error": {"code": "DRIVER_UNAVAILABLE"}})
+
+    def test_database_open_failure_stays_generic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            credential = f"sqlite:///{directory}/missing-private-directory/private-password.db"
+            response = invoke({"version": 1, "operation": "test", "credential": credential})
+            self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_ERROR"}})
 
     def test_inventory(self):
         entries = invoke({"version": 1, "operation": "inventory"})["result"]["connectors"]

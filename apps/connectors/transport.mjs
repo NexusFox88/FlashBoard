@@ -87,6 +87,8 @@ export function requestConnector(
           const allowed = [
             "INVALID_REQUEST",
             "CONNECTOR_ERROR",
+            "CONNECTOR_NOT_FOUND",
+            "DRIVER_UNAVAILABLE",
             "RESULT_TOO_LARGE",
           ];
           if (!allowed.includes(response.error.code)) throw new Error();
