@@ -28,6 +28,14 @@ The **Verify upstream connector runtime** workflow saves a `flashboard-preview-C
 
 Open the repository's Actions tab, select a successful run for the source commit you intend to use, and download its artifact. Check that **Verify independent distribution** also passed for that same commit before using it as release evidence; these are separate workflows. Do not infer that another commit passed because its branch has a green run. Record the commit and run URL with your deployment.
 
+For a repeatable download, use the source checkout's helper with Node 22+ and an authenticated GitHub CLI (`gh`). Supply the numeric **upstream workflow run ID**, not a commit or artifact ID, and a destination that does not exist:
+
+```sh
+node scripts/fetch-preview.mjs RUN_ID /absolute/path/to/new-preview-directory
+```
+
+The helper checks the canonical repository and successful push/manual run, requires a successful independent-distribution run for the exact same commit, downloads the artifact for that run attempt, and validates archive hashes and the manifest's sourceCommit. It requires the recipient README and standalone verifier files. It records both workflow URLs, source commit and package version in SOURCE.json alongside the bundle. Existing directories are never overwritten; failed downloads/verification remove the newly reserved destination and temporary files. Failures return PREVIEW_FETCH_FAILED without exposing GitHub CLI stderr or signed download URLs. Expired artifacts require a new verified run. This helper performs no installation, publication or package-code execution; it uses the verifier from your source checkout. Companion-file presence is checked, but their authenticity still relies on the trusted workflow artifact. SOURCE.json is a local receipt, not a signed attestation.
+
 Extract the downloaded ZIP into a new directory. It contains the four package archives, manifest, checksum list, two verifier scripts and recipient README. From the extracted directory, run `node verify-release.mjs .`, then follow its README to install matching archives in your application. The server must be deployed separately from the matching source revision. The bundle contains client-side integration packages and the CLI, not a server or reporting data.
 
 GitHub may require sign-in and repository access to download artifacts. Expired or missing artifacts can be rebuilt from the recorded source revision using the local release commands above. The artifact name and workflow association identify which run produced the files; they do not provide signed build provenance or change the checksum trust model. Do not treat preview artifact retention as long-term release hosting.
