@@ -1,6 +1,6 @@
 # Troubleshooting
 
-With the API URL and administrator token configured, run `flashboard doctor` to identify a failing health, connector-discovery or schema-discovery stage without creating resources. DIAGNOSTIC_FAILED includes the passed checks, failing stage, cause code and retry command. This is not a database readiness or embed check.
+With the API URL and administrator token configured, run `flashboard doctor` to identify a failing health, connector-discovery or schema-discovery stage without creating resources. DIAGNOSTIC_FAILED includes the passed checks, failing stage, cause code and retry command. An INVALID_RESPONSE cause can indicate the wrong service URL, an incompatible server or a proxy returning a different JSON document with HTTP 200. Check routing before retrying. This is not a database readiness or embed check.
 
 Start with the error code, the failing command and the operation stage. Do not collect tokens, database URIs or raw private driver logs in issues. Commands below assume the installed CLI and configured environment; see [onboarding](GETTING_STARTED.md).
 

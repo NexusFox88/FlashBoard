@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError } from "@flashboard/client";
+import { ApiError, createClient } from "@flashboard/client";
+import { inputSchemaNameSchema } from "@flashboard/schema";
 import { diagnoseService } from "../packages/cli/src/doctor.js";
 
 test("doctor performs only ordered read-only service checks", async () => {
@@ -16,7 +17,7 @@ test("doctor performs only ordered read-only service checks", async () => {
     },
     listInputSchemas: async () => {
       calls.push("schemas");
-      return { names: [] };
+      return { names: [...inputSchemaNameSchema.options] };
     },
   });
   assert.deepEqual(calls, ["health", "connectors", "schemas"]);
@@ -50,7 +51,7 @@ test("doctor identifies failing stages, stops subsequent checks and omits raw di
         },
         listInputSchemas: async () => {
           check("schemas");
-          return { names: [] };
+          return { names: [...inputSchemaNameSchema.options] };
         },
       }),
       (error: unknown) => {
@@ -69,4 +70,61 @@ test("doctor identifies failing stages, stops subsequent checks and omits raw di
     );
     assert.equal(calls.at(-1), failure);
   }
+});
+
+test("doctor rejects successful HTTP responses with incompatible bodies without exposing them", async () => {
+  for (const [stage, body] of [
+    ["health", { status: "private-upstream-error" }],
+    ["connectors", { message: "private-proxy-message" }],
+    ["connectors", [{ id: "driver", schemes: [42] }]],
+    ["schemas", { names: ["query"] }],
+    ["schemas", null],
+  ] as const) {
+    const paths: string[] = [];
+    const client = createClient({
+      baseUrl: "http://unused.test",
+      token: "private-token",
+      fetch: async (url) => {
+        const path = String(url).split("/").at(-1)!;
+        paths.push(path);
+        return Response.json(
+          path === stage
+            ? body
+            : path === "health"
+              ? { status: "ok" }
+              : path === "connectors"
+                ? [{ id: "driver", schemes: ["example"] }]
+                : { names: [...inputSchemaNameSchema.options] },
+        );
+      },
+    });
+    await assert.rejects(diagnoseService(client), (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      const details = error.details as {
+        stage: string;
+        cause: { code: string };
+      };
+      assert.equal(details.stage, stage);
+      assert.equal(details.cause.code, "INVALID_RESPONSE");
+      assert.ok(!JSON.stringify(error.toJSON()).includes("private"));
+      return true;
+    });
+    assert.equal(paths.at(-1), stage);
+  }
+});
+
+test("doctor accepts inventory entries without configured routes and additive response fields", async () => {
+  const client = createClient({
+    baseUrl: "http://unused.test",
+    token: "test-token",
+    fetch: async (url) =>
+      Response.json(
+        String(url).endsWith("/health")
+          ? { status: "ok", version: "future" }
+          : String(url).endsWith("/connectors")
+            ? [{ id: "unconfigured-driver", schemes: [], capabilities: null }]
+            : { names: [...inputSchemaNameSchema.options, "future-schema"] },
+      ),
+  });
+  assert.equal((await diagnoseService(client)).ok, true);
 });
