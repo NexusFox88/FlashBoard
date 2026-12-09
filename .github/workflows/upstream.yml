@@ -107,4 +107,10 @@ jobs:
       - name: Verify non-root image against real PostgreSQL
         run: node scripts/verify-upstream-image.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Verify installed CLI host and iframe against extracted Trino
+        env:
+          TEST_CONNECTOR_BACKEND: trino
+          TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture/default
+          VERIFY_CONNECTOR_BROWSER: "1"
+        run: CONNECTOR_PYTHON="$PWD/.test-runtime/trino/bin/python" npm run test:distribution:upstream
       - run: npm run test:browser:upstream
