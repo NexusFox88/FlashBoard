@@ -62,7 +62,7 @@ npx --no-install flashboard dashboard create dashboard.json
 npx --no-install flashboard chart query DASHBOARD_ID CHART_ID filters.json
 ```
 
-The generated AGENTS.md documents JSON shapes. All inputs are explicit: no preselected sales table, built-in tenant or machine-local credentials. Save IDs from JSON stdout. Errors use JSON stderr and a nonzero exit status. `connect` creates a connection then tests/discovers it; if discovery fails the connection can remain registered. Use connections list/test/catalog to repair it instead of repeatedly creating duplicates.
+The generated AGENTS.md documents JSON shapes. All inputs are explicit: no preselected sales table, built-in tenant or machine-local credentials. Save IDs from JSON stdout. Errors use JSON stderr and a nonzero exit status. `connect` creates a connection then tests/discovers it. `CONNECTION_SETUP_INCOMPLETE` means it is already saved: use `details.connectionId`, inspect the failure stage/cause, repair its credentials with `connections update ID file` if needed, and run the argument arrays in `details.resume` (test, then catalog). Do not rerun connect and create duplicates. An error during the initial registration can leave its outcome unknown; inspect connections list before retrying, and do not assume names are unique.
 
 ## 4. Configure the iframe host or adapt your existing app
 

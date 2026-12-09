@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { connectSource } from "./connect.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
 import { readFile, writeFile } from "node:fs/promises";
@@ -59,7 +60,9 @@ const usage = {
     PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
       "Optional scoped token for chart query; set FLASHBOARD_ORIGIN",
-    ADMIN_TOKEN: "Required for admin API commands; never stored by CLI",
+    FLASHBOARD_ADMIN_TOKEN:
+      "Required for admin API commands; never stored by CLI",
+    ADMIN_TOKEN: "Legacy fallback for FLASHBOARD_ADMIN_TOKEN",
   },
   input:
     "Pass - to read one JSON document from stdin. stdout is JSON; failures are JSON on stderr with exit code 1.",
@@ -136,16 +139,15 @@ async function main() {
     case "health":
       return client.health();
     case "connect": {
-      const connection = await client.createConnection({
-        name: required(action, "connection name"),
-        connectionString: required(
+      return connectSource(
+        client,
+        required(action, "connection name"),
+        required(
           process.env.FLASHBOARD_CONNECTION_STRING ??
             process.env.PG_CONNECTION_STRING,
           "FLASHBOARD_CONNECTION_STRING",
         ),
-      });
-      await client.testConnection(connection.id);
-      return { connection, catalog: await client.catalog(connection.id) };
+      );
     }
     case "chart":
       if (action === "export") {
