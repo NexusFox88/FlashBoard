@@ -2,7 +2,7 @@
 
 **Developer preview · 0.1.0.** Multi-database embedded analytics for user-owned coding agents. This is not yet a production-ready multi-user control plane; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
-An open-source, agent-facing embedded BI starter. Connect a supported data source, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials.
+An open-source, agent-facing embedded BI starter. Connect a supported data source, inspect its catalog, register explicit datasets, and let your coding agent create a JSON dashboard through the API or CLI. Preview interactive React charts, filter results, inspect chart data, and embed the dashboard with short-lived scoped credentials. Datasets can register bounded same-connection LEFT/INNER joins; see [the join contract](docs/CONTRACT.md#registered-joins) for field mapping, tenant keys and lifecycle behavior.
 
 The implementation is independently authored. It focuses on the database → agent API → saved dashboard → embedded UI workflow. It does not include a hosted LLM, autonomous agent runner, or MCP server.
 

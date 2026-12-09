@@ -18,19 +18,20 @@
     "sqlite_integration": "implemented_and_verified_in_local_and_linux_amd64_ci",
     "mariadb_integration": "implemented_and_verified_in_mariadb_11_4_ci",
     "mssql_integration": "implemented_and_verified_in_sql_server_2022_ci",
-    "tidb_integration": "implemented_and_verified_in_tidb_8_5_3_unistore_ci"
+    "tidb_integration": "implemented_and_verified_in_tidb_8_5_3_unistore_ci",
+    "registered_joins": "implemented_and_verified_across_nine_real_engines"
   },
   "validation": {
     "build": "passed",
-    "tests": 123,
+    "tests": 125,
     "failed": 0,
     "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
-    "packed_clean_install": "passed: 29 check groups including installed CLI workflows for PostgreSQL, SQL Server, ClickHouse, Trino, MariaDB, TiDB and SQLite; generated host uses only its own configuration",
+    "packed_clean_install": "passed: 30 check groups including installed CLI joined dataset, catalog diagnostics, saved chart, scoped joined-field filtering and iframe URL; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "15ac9a9 passed GitHub Actions run 48189177084: 123 tests, no failures/skips; twenty-nine independent distribution groups and eleven container groups",
+    "remote_ci": "3bc83e7 passed GitHub Actions run 48191721756: 125 tests, no failures/skips; thirty independent distribution groups and eleven container groups",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -71,9 +72,10 @@
     "literal_text_search": "Nine real engines passed case-sensitive contains for literal punctuation, empty needles, NULL aggregate results, nested expressions, metric conditions, signed policy, interactive narrowing, preflight and CSV. Empty needles explicitly compile to IS NOT NULL after SQL Server native CHARINDEX differed. SQLite additionally verifies positive punctuation/Unicode matches. Custom capability/dialect refusal and non-string/NUL/control validation tested. Installed CLI returns scoped US revenue 3000 for U and no rows for percent.",
     "literal_text_search_browser": "Local Ego Lite, real PostgreSQL and separate-origin iframe: U matched US, data details and actual CSV contained 3000.00/1800.00; percent returned no matches in both charts; clear restored CN 2400.00/1500.00 and US 3000.00/1800.00 within alpha. Temporary task space and services closed. Existing control visuals reused.",
     "http_capacity": "Per-process configurable HTTP handler/response slots (64), sockets (256) and body-read deadline (5000 ms). Real TCP/HTTP tests verify admission rejection/recovery, Retry-After, aborted caller retaining unfinished database capacity, slow-body 408, declared/chunked oversized-body 413, malformed/aborted input without metadata changes, and connection rejection before headers. Startup budgets reject out-of-range/malformed values; compiled distribution checks rejection before metadata creation. Existing shutdown/directory-lease and nine-engine tests passed. Not per-user rate limiting or distributed quotas.",
-    "metadata_upgrade": "Explicit current version 1 and legacy unversioned normalization share the server/backup parser. Offline inspect reports source hash/version/counts without secrets, with optional key authentication; upgrade requires key authentication and creates only a new private fsynced directory under exclusive leases. Unknown/malformed formats, wrong keys, active sources and existing destinations fail closed. Real PostgreSQL cutover and source rollback preserve encrypted credentials, IDs, revisions and pre-upgrade scoped session revenue 5400. Container image includes maintenance commands; actual offline inspection/copy, unchanged source hash, startup from copy and subsequent original-source key rotation passed. Future version transformations are not implemented speculatively.",
-    "relational_compiler": "internal groundwork only: real SQLite/DuckDB composite LEFT/INNER joins, mapped fields, aggregates, conditional ratios, paging, bound values and separate tenant restrictions; PostgreSQL scoped self-join projection. Public dataset/metadata schemas still reject joins. Other-engine JOIN semantics and complete registration/lifecycle integration remain pending.",
-    "relational_catalog": "Shared physical dependency map now drives compilation and catalog inspection. Dataset create/update, connection replacement and drift checks use the inspector. Tests cover hidden key loss, joined aliases, missing/wrong-schema relations, repeated relations and unchanged single-table diagnostics; public joined dataset schema/persistence still pending."
+    "metadata_upgrade": "Current version 2, version-1 and legacy unversioned normalization share the server/backup parser. Offline inspect reports source hash/version/counts without secrets, with optional key authentication; upgrade requires key authentication and creates only a new private fsynced directory under exclusive leases. Unknown/malformed formats, wrong keys, active sources and existing destinations fail closed. Real PostgreSQL cutover and source rollback preserve encrypted credentials, IDs, revisions and pre-upgrade scoped session revenue 5400. Container image includes maintenance commands; actual offline inspection/copy, unchanged source hash, startup from copy and subsequent original-source key rotation passed. Future version transformations are not implemented speculatively. Version 2 persists registered joins; older envelopes with joins are rejected. Actual offline v1-to-v2 copy preserves the source and reports version changes.",
+    "relational_compiler": "Public DatasetInput joins: bounded same-connection root-to-table LEFT/INNER equijoins, composite keys, mapped fields and flat output. Shared public registration/query/dashboard/embed/filter/export/update tests passed on all nine real engines. ClickHouse explicitly preserves NULL/ALL semantics; SQL Server dotted output aliases remain flat. SQLite/DuckDB additionally verify conditional ratios, pagination and ordinary fanout; SQLite exercises duplicate tenant keys, actual key deletion and restart.",
+    "relational_catalog": "Shared physical dependency map drives compilation, registration/update, connection replacement and drift checks. Physical ON keys remain checked even when unexposed. Invalid updates and unsupported replacement adapters preserve state; joining requires explicit registered capabilities. Join changes revoke affected sessions; rename does not. Public metadata version 2 survives restart.",
+    "registered_joins_browser": "Local Ego Lite and real PostgreSQL, separate-origin iframe: joined market filter US showed 3000.00 total/1800.00 large orders; downloaded CSV contained the same aliased fields and values. Clear restored CN 2400.00/1500.00 plus US. Temporary task space and services closed. No visual styling changes."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
