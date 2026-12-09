@@ -119,6 +119,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       ],
       charts: [
         {
+          layout: { span: 8 },
           id: "markets",
           title: "Revenue by market",
           type: "bar",
@@ -132,6 +133,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           },
         },
         {
+          layout: { span: 4 },
           id: "trend",
           title: "Monthly revenue",
           type: "line",
@@ -145,6 +147,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           },
         },
         {
+          layout: { span: 12, newRow: true },
           id: "records",
           title: "Sales records",
           type: "table",
@@ -199,6 +202,22 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      setLayouts: async (layouts) => {
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: input.charts.map((chart, index) => ({
+              ...chart,
+              layout: layouts[index],
+            })),
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       containsSecret: (text) =>
         [uri, adminToken, tokenSecret, connectionKey].some((value) =>
           text.includes(value),
