@@ -34,7 +34,7 @@
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
     "packed_clean_install": "passed: 31 check groups including installed CLI partial connection repair/resume without duplicates, joined dataset, catalog diagnostics, saved chart, scoped filtering and iframe URL; generated host uses only its own configuration",
     "executor_boundary": "injected executor and real PostgreSQL passed",
-    "remote_ci": "8fe9a77 passed GitHub Actions run 48206368043: main suite 137 tests, no failures/skips, 31 distribution groups, eight Chromium checks and eleven container groups; isolated StarRocks job three tests, no failures/skips, 27 overlapping distribution groups including its installed CLI workflow",
+    "remote_ci": "a10aff9 passed GitHub Actions run 48207895056: main suite 139 tests, no failures/skips, 32 distribution groups, eight Chromium checks and eleven container groups; isolated StarRocks job three tests, no failures/skips, 28 overlapping distribution groups including its installed CLI workflow",
     "time_dimensions": "UTC six grains, signed tenant filtering, timestamp range, null buckets and alias validation passed against real PostgreSQL",
     "resource_lifecycle": "dependency-aware admin deletion, embed denial, restart persistence and catalog/delete race passed",
     "static_frontend": "passed: routes, headers, source/secret denial, external symlinks and actual built bundle serving",
@@ -90,7 +90,8 @@
       "skipped": 0,
       "distribution_groups": 27
     },
-    "embed_signing_rotation": "Bounded restart-based overlap: active key signs; at most two previous verification-only keys with fixed deadlines up to one hour. Real PostgreSQL cutover preserves tenant 5400, origin enforcement and dashboard revocation; old key expires without restart and new session survives removal/restart. Strict redacted startup validation also tested in compiled distribution. No hot reload or multi-replica promise."
+    "embed_signing_rotation": "Bounded restart-based overlap: active key signs; at most two previous verification-only keys with fixed deadlines up to one hour. Real PostgreSQL cutover preserves tenant 5400, origin enforcement and dashboard revocation; old key expires without restart and new session survives removal/restart. Strict redacted startup validation also tested in compiled distribution. No hot reload or multi-replica promise.",
+    "cli_invocation": "Shared help/argument grammar rejects missing, empty, surplus and malformed revision arguments before input reads, credentials, requests or local writes. Compiled subprocess tests verify no side effects; independent installed CLI rejects unsupported delete option and retains the actual saved connection. Generated agent instructions include USAGE_ERROR repair."
   },
   "distribution": "four locally packed npm archives; registry unpublished",
   "production_ready": false,
