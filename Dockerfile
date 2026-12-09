@@ -14,6 +14,7 @@ COPY packages/schema/package.json ./packages/schema/package.json
 COPY packages/client/package.json ./packages/client/package.json
 COPY packages/react/package.json ./packages/react/package.json
 COPY packages/cli/package.json ./packages/cli/package.json
+COPY scripts/patch-mysql2.mjs ./scripts/
 RUN npm ci
 COPY . .
 RUN test ! -e .env && test ! -d .git && test ! -d .test-runtime && npm run build
@@ -27,6 +28,7 @@ COPY --from=build /app/packages/schema/package.json ./packages/schema/package.js
 COPY --from=build /app/packages/client/package.json ./packages/client/package.json
 COPY --from=build /app/packages/react/package.json ./packages/react/package.json
 COPY --from=build /app/packages/cli/package.json ./packages/cli/package.json
+COPY scripts/patch-mysql2.mjs ./scripts/
 RUN npm ci --omit=dev && npm cache clean --force
 
 FROM node:22-bookworm-slim AS runtime

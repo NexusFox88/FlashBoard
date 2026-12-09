@@ -26,7 +26,8 @@
     "test:container": "node scripts/verify-container.mjs",
     "rotate:key": "node scripts/rotate-connection-key.mjs",
     "test:browser": "playwright test",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "postinstall": "node scripts/patch-mysql2.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
