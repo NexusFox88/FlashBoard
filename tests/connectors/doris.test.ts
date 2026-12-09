@@ -49,6 +49,16 @@ test("Doris exact results, denied writes, byte bounds and recovery", async () =>
   const result = await executor.execute(uri, { datasetId: "d" }, dataset, []);
   assert.equal(result.rows[0].id, "9007199254740993");
   assert.equal(result.rows[0].amount, "12345678901234567890.123456789");
+  const average = await executor.execute(
+    uri,
+    {
+      datasetId: "d",
+      metrics: [{ field: "amount", op: "avg", as: "average" }],
+    },
+    { ...dataset, table: "average_values" },
+    [],
+  );
+  assert.equal(average.rows[0].average, "1016.6666");
   await assert.rejects(
     executor.execute(
       uri,
@@ -73,9 +83,12 @@ test("Doris exact results, denied writes, byte bounds and recovery", async () =>
     await assert.rejects(
       c.query("DELETE FROM exact_values WHERE id = 9007199254740993"),
       (error: unknown) =>
-        (error as { errno?: number }).errno === 1142 &&
-        classifyFailure("doris", error).reason === "permission",
+        (error as { errno?: number }).errno === 1105 &&
+        /LOAD command denied to user/.test(String(error)) &&
+        classifyFailure("doris", error).reason === "unknown",
     );
+    const [unchanged] = await c.query("SELECT id FROM exact_values");
+    assert.equal((unchanged as unknown[]).length, 1);
   } finally {
     await c.end();
   }
@@ -96,7 +109,7 @@ test("Doris exact results, denied writes, byte bounds and recovery", async () =>
   await executor.test(uri);
 });
 
-test("Doris missing source is classified without exposing driver details", async () => {
+test("Doris generic missing-source errors remain unknown without exposing driver details", async () => {
   const executor = new RoutingExecutor(() => uri);
   await assert.rejects(
     executor.execute(
@@ -114,7 +127,7 @@ test("Doris missing source is classified without exposing driver details", async
     ),
     (error) =>
       error instanceof DataSourceFailure &&
-      error.reason === "source_changed" &&
+      error.reason === "unknown" &&
       !error.message.includes("missing_source"),
   );
 });
