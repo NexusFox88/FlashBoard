@@ -51,7 +51,7 @@ This path needs Node 22+, Python 3 and a C++ build toolchain for the native SQLi
 
 ## Connect your agent
 
-Build and verify the local package archives from the source checkout:
+Obtain a complete preview bundle from a successful CI run following [the artifact download guide](docs/RELEASING.md#download-a-ci-preview-bundle), or build and verify the local package archives from the source checkout:
 
 ```sh
 npm ci
