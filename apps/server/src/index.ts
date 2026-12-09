@@ -1,3 +1,4 @@
+import { embedSignature, verifyEmbedSignature } from "./embed-signing.js";
 import { inspectDatasetCatalog } from "./data/dataset-catalog.js";
 import { readJsonBody } from "./request-body.js";
 import { loadConfig, type ServerConfig } from "./config.js";
@@ -10,7 +11,7 @@ import {
 import { openMetadataStore } from "./metadata-store.js";
 import { frontend } from "./frontend.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
-import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
@@ -186,13 +187,7 @@ export async function createServer(
   }
   function sign(claims: Claims) {
     const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
-    return (
-      payload +
-      "." +
-      createHmac("sha256", config.tokenSecret)
-        .update(payload)
-        .digest("base64url")
-    );
+    return payload + "." + embedSignature(payload, config.tokenSecret);
   }
   function auth(req: IncomingMessage, dashboardId?: string): Claims | null {
     const header = req.headers.authorization ?? "";
@@ -204,11 +199,11 @@ export async function createServer(
     const parts = token.split(".");
     if (
       parts.length !== 2 ||
-      !equal(
+      !verifyEmbedSignature(
+        parts[0]!,
         parts[1]!,
-        createHmac("sha256", config.tokenSecret)
-          .update(parts[0]!)
-          .digest("base64url"),
+        config.tokenSecret,
+        config.previousTokenSecrets,
       )
     )
       fail(401, "UNAUTHORIZED", "Invalid embed token");

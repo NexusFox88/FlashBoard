@@ -109,6 +109,7 @@ try {
       "https://operator:never-print-this@example.invalid/?private=yes",
     ],
     ["PORT", " "],
+    ["PREVIOUS_TOKEN_SECRETS", "never-print-this"],
     ["MAX_HTTP_REQUESTS", "-1"],
     ["MAX_HTTP_CONNECTIONS", "1e3"],
     ["BODY_TIMEOUT_MS", "49"],
