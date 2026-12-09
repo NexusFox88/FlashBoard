@@ -17,8 +17,8 @@ const child = spawn(
       UPSTREAM_PYTHON: python,
       UPSTREAM_SCHEMAS: '["public"]',
       UPSTREAM_TIMEOUT_MS: "30000",
-      // Explicit until upstream literal-search semantics are verified.
-      BROWSER_FILTER_OPERATOR: "eq",
+      // Exercise literal substring filtering against the isolated PostgreSQL fixture.
+      BROWSER_FILTER_OPERATOR: "contains",
     },
   },
 );

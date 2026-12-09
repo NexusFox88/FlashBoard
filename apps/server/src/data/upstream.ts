@@ -191,12 +191,6 @@ export class UpstreamExecutor implements DataExecutor {
       ...(query.aggregateFilters ?? []),
       ...expressionFilters(query.aggregateWhere),
     ];
-    if (allFilters.some((item) => item.op === "contains"))
-      fail(
-        400,
-        "UNSUPPORTED_QUERY",
-        "Upstream literal text search is not yet verified",
-      );
     if (
       allFilters.some(
         (item) => item.value === null && !["eq", "neq"].includes(item.op),
@@ -236,6 +230,27 @@ export class UpstreamExecutor implements DataExecutor {
   ) {
     this.validateConnection(credential);
     this.validateQuery(query, dataset, authorizationFilters);
+    const filters = [
+      ...(query.filters ?? []),
+      ...expressionFilters(query.where),
+      ...authorizationFilters,
+      ...(query.aggregateFilters ?? []),
+      ...expressionFilters(query.aggregateWhere),
+      ...(query.metrics ?? []).flatMap((metric) => [
+        ...(metric.filters ?? []),
+        ...expressionFilters(metric.where),
+      ]),
+    ];
+    const backend = credential.slice(0, credential.indexOf(":")).split("+")[0];
+    if (
+      filters.some((item) => item.op === "contains") &&
+      !["postgresql", "sqlite", "duckdb", "trino"].includes(backend)
+    )
+      fail(
+        400,
+        "UNSUPPORTED_QUERY",
+        "Literal text search is not verified for this connector",
+      );
     return executeConnector(
       this.python,
       credential,

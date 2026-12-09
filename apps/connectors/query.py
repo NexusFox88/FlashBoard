@@ -7,6 +7,8 @@ No user SQL fragments or function names are accepted.
 from sqlalchemy import (Float, and_, case, cast, column, false, func, literal,
                         or_, select, table, true)
 
+from literal_search import literal_contains
+
 GRAINS = {"hour": "PT1H", "day": "P1D", "week": "P1W", "month": "P1M",
           "quarter": "P3M", "year": "P1Y"}
 
@@ -65,8 +67,7 @@ def predicate(item, fields):
             return target.isnot(None)
         raise ValueError("Invalid null comparison")
     if op == "contains":
-        # LIKE-based contains differs in collation/case from the product contract.
-        raise NotImplementedError("Literal contains requires upstream semantic verification")
+        return literal_contains(target, value)
     operations = {"eq": lambda: target == value, "neq": lambda: target != value,
                   "gt": lambda: target > value, "gte": lambda: target >= value,
                   "lt": lambda: target < value, "lte": lambda: target <= value}

@@ -139,7 +139,9 @@ try {
   };
   const definition = {
     title: "Upstream installed CLI",
-    filters: [{ field: "country", label: "Country", type: "text" }],
+    filters: [
+      { field: "country", label: "Country", type: "text", op: "contains" },
+    ],
     charts: [{ id: "total", title: "Revenue", type: "metric", query }],
   };
   const dashboardFile = await input("dashboard", definition);
@@ -265,7 +267,7 @@ try {
         );
         await frame
           .getByRole("textbox", { name: "Country", exact: true })
-          .fill("CN");
+          .fill("C");
         await expect(card.getByRole("table")).toContainText(
           String(fixture.filtered),
         );

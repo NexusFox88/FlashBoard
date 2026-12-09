@@ -106,3 +106,20 @@ test("real PostgreSQL six UTC grains preserve offset timestamps, NULL and tenant
     );
   }
 });
+
+test("unverified literal-search backends reject before spawning", async () => {
+  const { UpstreamExecutor } = await import("../server/dist/index.js");
+  const executor = new UpstreamExecutor("/must-not-spawn");
+  await assert.rejects(
+    executor.execute(
+      "mysql://fixture@localhost/db",
+      {
+        ...query,
+        filters: [{ field: "country", op: "contains", value: "%" }],
+      },
+      dataset,
+      authorizationFilters,
+    ),
+    (error) => error.code === "UNSUPPORTED_QUERY",
+  );
+});
