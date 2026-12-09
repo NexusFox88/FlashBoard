@@ -89,7 +89,13 @@ def compile_query(query, dataset, authorization_filters, spec):
     groups = [fields[name] for name in query.get("dimensions", [])]
     outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
-        bucket = spec.get_timestamp_expr(fields[item["field"]], None, GRAINS[item["grain"]])
+        grain = GRAINS[item["grain"]]
+        if item["grain"] == "week":
+            from superset.constants import TimeGrain
+            # Prefer upstream's explicit Monday semantics over engine defaults.
+            if TimeGrain.WEEK_STARTING_MONDAY in spec.get_time_grain_expressions():
+                grain = TimeGrain.WEEK_STARTING_MONDAY
+        bucket = spec.get_timestamp_expr(fields[item["field"]], None, grain)
         groups.append(bucket)
         outputs.append(bucket.label(item["as"]))
     metrics = query.get("metrics", [])
