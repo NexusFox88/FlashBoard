@@ -66,6 +66,10 @@ try {
     `
     import assert from 'node:assert/strict';
     import {readFile} from 'node:fs/promises';
+    const sdk = await import('@flashboard/client');
+    assert.equal(typeof sdk.createClient, 'function');
+    const sdkEntry = new URL(import.meta.resolve('@flashboard/client'));
+    assert.ok((await readFile(new URL('../README.md', sdkEntry), 'utf8')).includes('createEmbed'));
     const components = await import('@flashboard/react');
     assert.equal(typeof components.EmbeddedDashboard, 'function');
     assert.equal(typeof components.DashboardView, 'function');

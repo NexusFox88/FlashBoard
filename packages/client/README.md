@@ -1,0 +1,90 @@
+# @flashboard/client
+
+Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flashboard/schema archive together with this package from a verified preview bundle; public npm publication is not assumed.
+
+## Trusted backend: issue an embed session
+
+```ts
+import { createClient, type Filter } from "@flashboard/client";
+
+const admin = createClient({
+  baseUrl: serverConfig.flashboardApiOrigin,
+  token: serverConfig.flashboardAdminToken,
+});
+
+// Both the dashboard permission and row policy come from your authenticated
+// application backend, not directly from request JSON or URL parameters.
+async function issueSession(
+  dashboardId: string,
+  authorizedRowFilters: Filter[],
+) {
+  return admin.createEmbed(dashboardId, {
+    expiresIn: 900,
+    allowedOrigins: [serverConfig.rendererOrigin],
+    rowFilters: authorizedRowFilters,
+  });
+}
+```
+
+serverConfig represents your application's private configuration, not a built-in SDK object. Authenticate the caller and authorize the selected dashboard before calling this function. Every chart dataset must expose fields used in the row policy. An explicit empty rowFilters array grants access to every row available to the saved query. The returned token and url are temporary bearer credentials: return only what the authorized frontend needs and do not log them.
+
+For iframe embedding, rendererOrigin is the iframe document's origin. For direct React/custom browser rendering, it is the consuming application's origin. Parent iframe framing is controlled separately by the service's EMBED_PARENT_ORIGINS policy. Keep the admin client and database credentials out of frontend bundles.
+
+## Scoped viewer
+
+```ts
+import { createClient } from "@flashboard/client";
+
+const viewer = createClient({
+  baseUrl: apiOrigin,
+  token: () => currentSession.token,
+});
+const dashboard = await viewer.getDashboard(dashboardId);
+const result = await viewer.queryChart(dashboardId, chartId, [
+  { field: "country", op: "eq", value: "CN" },
+]);
+```
+
+apiOrigin, currentSession and saved IDs are application-owned values; country is illustrative and must be an exposed field. The token getter is synchronous and called for each request. It does not obtain or renew a session. Your authenticated backend must renew before expiresAt; the application updates its stored session. The browser supplies Origin automatically. Do not try to override it in browser JavaScript.
+
+For a trusted Node-side scoped verification, explicitly supply the renderer Origin through the optional fetch transport. Node does not automatically send a browser Origin:
+
+```ts
+const viewer = createClient({
+  baseUrl: apiOrigin,
+  token: scopedSession.token,
+  fetch: (url, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set("Origin", rendererOrigin);
+    return fetch(url, { ...init, headers });
+  },
+});
+```
+
+Scoped clients can read their saved dashboard, query its charts and export those results. Direct query(), catalog discovery and authoring require administrator authorization. Interactive filters are combined with saved and signed restrictions; they do not replace them. getDashboard uses POST so same-origin browser calls carry the Origin required by scoped authorization.
+
+## Agent authoring sequence
+
+Use listConnectors/getConnectionConnector and catalog to discover actual support and fields. For a new source, createConnection registers it; call testConnection and catalog separately and retain the saved ID if a later step fails. Unlike the CLI connect command, the SDK's createConnection does not orchestrate these follow-up steps or return a setup-resume wrapper.
+
+Register explicit datasets with createDataset, inspect drift with checkDataset, then validateQuery and run a bounded query. validateDashboard preflights a definition before createDashboard. Preflight does not execute SQL, prove database availability or reserve metadata. No public raw-SQL endpoint exists. Capabilities=null means unknown support, so verify the needed operation against the actual source.
+
+For updates, pass a complete DashboardInput, excluding saved response fields id/createdAt/updatedAt. Protect against overwriting a concurrent edit using the observed revision:
+
+```ts
+await admin.updateDashboard(dashboardId, editedDefinition, {
+  expectedRevision: previouslyReadDashboard.updatedAt,
+});
+```
+
+Inspect current state after a conflict rather than blindly replaying. Dashboard edits and revokeEmbeds invalidate old sessions; issue replacements only after checking current permissions. Dataset/connection changes can also revoke affected sessions. Deletes remove Flashboard metadata, not database tables, and reject resources still in use.
+
+## Errors, deadlines and exports
+
+ApiError exposes status, code and details, plus validated validationIssues/databaseFailure accessors for those error families. A network error has status=0 and code=NETWORK_ERROR; malformed JSON responses use INVALID_RESPONSE. Do not dump whole error objects or details into public logs without review. Errors from your own token getter or other application code are not necessarily ApiError.
+
+The client does not automatically retry requests or set a request deadline. A caller needing a deadline can supply a fetch wrapper using AbortSignal.timeout; transport failures, including abort, become NETWORK_ERROR. A timeout does not prove that a write was not committed. Inspect saved resources before retrying creates or updates. Never fall back to an administrator token when a viewer request fails.
+
+exportChart returns CSV content and metadata in memory; it does not write a file. Check truncated before treating the result as complete. It applies the same saved query, filters, paging and signed restrictions as queryChart. Text formula prefixes are neutralized for spreadsheet safety. Use queryChart JSON when exact original text/type fidelity is required.
+
+Flashboard remains a developer preview with shared administration and single-writer metadata. Match the client and service source release when possible; no compatibility promise across arbitrary versions or application authentication implementation is included in this package.
