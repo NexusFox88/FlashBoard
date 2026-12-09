@@ -1,3 +1,4 @@
+import { DorisExecutor } from "../../apps/server/src/data/mysql.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import mysql from "mysql2/promise";
@@ -10,6 +11,28 @@ import {
 const uri = process.env.TEST_DORIS_URL;
 if (!uri)
   throw new Error("TEST_DORIS_URL required for the dedicated Doris suite");
+test("Doris direct adapter connection diagnostics", async () => {
+  try {
+    await new DorisExecutor().test(uri);
+  } catch (error) {
+    const e = error as {
+      name?: string;
+      code?: string;
+      errno?: number;
+      sqlState?: string;
+      stack?: string;
+    };
+    throw new Error(
+      JSON.stringify({
+        name: e.name,
+        code: e.code,
+        errno: e.errno,
+        sqlState: e.sqlState,
+        frames: e.stack?.split("\n").slice(1, 5),
+      }),
+    );
+  }
+});
 test("real Doris catalog, joined/scoped BI, expressions, aggregates, time grains and export", async () => {
   await assertMySQLWorkflow("doris", uri);
 });
