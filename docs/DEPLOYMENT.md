@@ -94,6 +94,53 @@ For an operator-managed environment without Compose, build with `docker build -t
 
 A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
 
+## Compose backup and restore runbook
+
+Run from the same checkout directory and Compose project used to deploy the service. Keep the same private .env, driver profile and additional mount/network overrides. For the independent connector deployment, define this shell helper so every command uses the same files:
+
+```sh
+fbcompose() { docker compose -f compose.yaml -f compose.connectors.yaml "$@"; }
+```
+
+For a native deployment, define it as `fbcompose() { docker compose "$@"; }` instead. If you used `-p`, `--env-file` or more `-f` files when deploying, include those same options in the helper. Do not print `compose config` with real secrets into logs. Store FLASHBOARD_CONNECTOR_PROFILE and UPSTREAM_SCHEMAS in your protected deployment configuration when needed; an environment prefix on one earlier command does not persist them for future commands.
+
+### Stop and snapshot
+
+Choose a fresh snapshot filename for each run; the following example uses backup-before-upgrade.json. Stop application writes/traffic first, then execute each command only after the preceding one succeeds:
+
+```sh
+fbcompose stop flashboard
+fbcompose run --rm --no-deps flashboard sh -c 'node scripts/backup.mjs create "$DATA_DIR" /data/backup-before-upgrade.json'
+umask 077
+fbcompose cp flashboard:/data/backup-before-upgrade.json ./backup-before-upgrade.json
+chmod 600 ./backup-before-upgrade.json
+```
+
+The one-off container uses the configured metadata directory, including FLASHBOARD_DATA_DIR after a previous migration. It does not start the API or publish service ports. `cp` reads the shared volume through the stopped service container, so keep that container until the copy completes. Use a new local filename too: unlike the backup command, Docker cp may replace an existing destination. Copy the snapshot to protected storage outside the Docker host and separately preserve its CONNECTION_KEY. A snapshot left only in the same volume is not protection against loss of that volume. No reporting source data is included.
+
+For a backup without a cutover, resume with `fbcompose start flashboard`. If stopping failed or left a writer lock, investigate before doing a restore or upgrade; do not delete a potentially live lock.
+
+### Restore into a separate directory
+
+Keep the service stopped. If restoring a snapshot stored elsewhere, copy it into the stopped container's shared volume using a fresh name, then use that path below. Never overwrite the only surviving snapshot. Restore into a directory that does not exist:
+
+```sh
+fbcompose run --rm --no-deps flashboard node scripts/backup.mjs restore /data/backup-before-upgrade.json /data/restored-before-upgrade
+fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/restored-before-upgrade --verify-key
+```
+
+The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
+
+After success, set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private .env and retain that snapshot's CONNECTION_KEY. Start exactly one writer:
+
+```sh
+fbcompose up -d --force-recreate flashboard
+```
+
+Verify health, connection tests, a known dashboard result, tenant isolation and the actual iframe before reopening traffic. Keep the original directory and its matching configuration for rollback. A rollback after new writes discards those later changes; there is no automatic merge. Do not run `down -v`. For full host/volume loss, provision a new writable volume for UID 1000, transfer the snapshot and matching keys securely, then perform the same restore and verification before starting the API.
+
+The backup CLI accepts exactly `create SOURCE TARGET` or `restore SOURCE TARGET`. It has no dry-run, force or overwrite flags; unknown/surplus arguments fail before creating anything. A running snapshot is a committed point-in-time view; a stopped snapshot is required for the operational cutover above.
+
 ## Offline connection encryption-key rotation
 
 Use `scripts/rotate-connection-key.mjs` to re-encrypt saved connection credentials into a **new data directory**. The command preserves the source metadata bytes and all connection/dataset/dashboard IDs and revisions. It acquires exclusive ownership of the stopped source and the new destination, authenticates every credential under the old key before creating the destination, writes private files (directory 0700, metadata 0600), and synchronizes the file/directory before reporting success. Keys and plaintext connection strings are never printed or written by the command. No reporting database connection is needed during the migration.

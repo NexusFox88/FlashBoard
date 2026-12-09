@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFile } from "node:child_process";
@@ -91,6 +91,16 @@ test("backup restores encrypted credentials, refuses overwrite and rejects damag
       name: "Encrypted",
       connectionString: "service://private-password",
     });
+    for (const command of ["create", "restore"]) {
+      await assert.rejects(
+        run(process.execPath, [script, command, dataDir, backup, "--dry-run"]),
+        (error: any) => {
+          assert.equal(JSON.parse(error.stderr).error.code, "INVALID_USAGE");
+          return true;
+        },
+      );
+      await assert.rejects(stat(backup), { code: "ENOENT" });
+    }
     await run(process.execPath, [script, "create", dataDir, backup]);
     const bytes = await readFile(backup, "utf8");
     assert.ok(!bytes.includes("private-password"));
