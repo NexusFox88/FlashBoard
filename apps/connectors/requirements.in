@@ -1,0 +1,8 @@
+# Use the upstream BI connector runtime unchanged, not translated engine specs.
+apache-superset==6.1.0
+psycopg2-binary==2.9.9
+duckdb-engine==0.17.0
+
+# Superset 6.1 uses the Flask-Caching 2.x memoization API.
+Flask-Caching==2.3.1
+cachetools==6.2.1
