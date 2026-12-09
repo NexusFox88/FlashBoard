@@ -1,0 +1,44 @@
+# @flashboard/cli
+
+JSON command-line interface for agent-authored embedded analytics. Requires Node 22+. Your own Claude/Codex or another coding agent runs the CLI; Flashboard does not host a model or agent runtime.
+
+## Installation and discovery
+
+Install this archive together with the matching @flashboard/schema and @flashboard/client archives from a verified preview bundle. Do not assume a public npm registry release exists. Run commands from the application project where the CLI is installed:
+
+```sh
+npx --no-install flashboard version
+npx --no-install flashboard help
+npx --no-install flashboard init analytics-host
+```
+
+version/--version returns the installed CLI and Node/platform versions without credentials or a service connection. help returns JSON command syntax. init creates a new host directory containing a dependency-free Node backend, iframe frontend, configuration template, AGENTS.md and editable authoring examples. Existing destinations are never overwritten. It does not deploy Flashboard, create source tables or authenticate users.
+
+## Execution environment
+
+Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and, when registering a connection, FLASHBOARD_CONNECTION_STRING through the agent's execution environment. The connection URI must use a dedicated read-only source identity and be reachable from the Flashboard server. Do not paste secrets into prompts, argv, logs or browser variables. The CLI does not auto-load .env files; the generated host loads its own .env only when starting that backend.
+
+BASE_URL, ADMIN_TOKEN and PG_CONNECTION_STRING remain legacy fallbacks. FLASHBOARD_TOKEN takes priority over administrator tokens for all API commands. For scoped chart verification, use it with FLASHBOARD_ORIGIN (the renderer document origin); unset the override before returning to administrator authoring. A scoped failure is not a reason to switch to admin for that viewer check.
+
+## Authoring workflow
+
+Read the generated AGENTS.md and authoring/README.md, then:
+
+1. Run health and connectors. Inspect actual installed routes/capabilities; unknown capabilities do not certify support.
+2. Run connect with a display name, save its returned connection ID and inspect the actual catalog. Names are not unique.
+3. Adapt authoring/dataset.json to real tables, reporting fields and required authorization fields; replace placeholders and create the dataset.
+4. Adapt query/dashboard examples to that dataset. Fetch live input formats with schema query/dashboard/dataset. Run query validate, then a bounded real query. Run dashboard validate locally and dashboard check against the service before creating the dashboard.
+5. Save the returned dashboard ID and updatedAt. Validate scoped chart results, filtering and export with the intended row policy.
+6. Configure the generated host, or integrate session signing into the user's authenticated backend. Derive row restrictions from trusted permissions and verify the actual iframe, renewal and tenant isolation.
+
+Commands accept a JSON file or `-` for stdin. stdout is JSON; failures use JSON stderr and exit code 1. Never log embed command output: it contains bearer credentials. Follow help for exact positional arguments; there is no generic --dry-run/--force option. Surplus arguments are rejected before writes.
+
+## Recovery and maintenance
+
+CONNECTION_SETUP_INCOMPLETE means connect already saved a connection. Use details.connectionId and the resume argument arrays to repair/test/discover it, rather than rerunning connect and creating duplicates. A lost registration response may leave persistence unknown: inspect connections list before retrying.
+
+For dashboard edits, pass a complete input definition without response-only id/createdAt/updatedAt fields. Use `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` to protect against concurrent edits. Reload after conflicts. Edits and revocation invalidate existing embed sessions; obtain new ones only after checking permission.
+
+chart export writes CSV to a new private file and refuses overwrite. Check truncation; it exports the bounded authorized query result. Delete resources in dependency order only when intended: dashboard, dataset, then connection. These operations remove Flashboard metadata, not source database tables.
+
+The generated host is loopback-only with a fixed configured policy and no application login. Move signing behind your own authentication before multi-user deployment. Service deployment, source grants, backups and encryption-key management remain operator responsibilities. This is a developer preview, not a managed production service.
