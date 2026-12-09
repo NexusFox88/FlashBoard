@@ -17,6 +17,7 @@ import {
   MariaDBExecutor,
   TiDBExecutor,
   StarRocksExecutor,
+  DorisExecutor,
 } from "./mysql.js";
 import { ClickHouseExecutor } from "./clickhouse.js";
 import { TrinoExecutor } from "./trino.js";
@@ -67,6 +68,7 @@ export class RoutingExecutor implements DataExecutor {
   ) {
     const ids = new Set<string>();
     const builtins: DataAdapter[] = [
+      { id: "doris", schemes: ["doris"], executor: new DorisExecutor() },
       {
         id: "starrocks",
         schemes: ["starrocks"],

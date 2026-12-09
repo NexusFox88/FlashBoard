@@ -271,6 +271,7 @@ try {
     ["mariadb", process.env.TEST_MARIADB_URL, "flashboard_fixture"],
     ["tidb", process.env.TEST_TIDB_URL, "flashboard_fixture"],
     ["starrocks", process.env.TEST_STARROCKS_URL, "flashboard_fixture"],
+    ["doris", process.env.TEST_DORIS_URL, "flashboard_fixture"],
     ["sqlite", "sqlite://" + sqlitePath, "main"],
   ]) {
     if (!uri) continue;

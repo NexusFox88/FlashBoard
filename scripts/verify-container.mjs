@@ -144,6 +144,7 @@ try {
       "postgres",
       "sqlite",
       "starrocks",
+      "doris",
       "tidb",
       "trino",
     ],
