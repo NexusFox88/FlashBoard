@@ -98,3 +98,5 @@ Current BI features include aggregations, date grouping, bounded registered join
 The Flashboard implementation is independently authored; the connector package includes locally extracted Apache-2.0 engine code with its notices preserved. It does not install or start the originating BI application. [Connector coverage](docs/CONNECTORS.md) and [source reuse boundaries](docs/CONNECTOR_REUSE.md) distinguish installed code from tested support.
 
 Run `npm run build`, `npm run docs:check` and `npm test` for local development. Database, installed-package, container and browser checks use isolated synthetic fixtures; see [testing](docs/TESTING.md). A green unit suite alone is not evidence of a complete deployment. For release artifacts, use the [release checklist](docs/RELEASING.md), preserve licenses/notices, and record unverified workflows honestly.
+
+For contributions, follow [the contributor guide](CONTRIBUTING.md). Use the repository issue templates for reproducible workflow failures and feature requests, and [the security policy](SECURITY.md) for suspected vulnerabilities.
