@@ -331,3 +331,9 @@ For other extracted backends, execution rejects contains with `UNSUPPORTED_QUERY
 ### Extracted connector setup errors
 
 The isolated worker transports fixed `CONNECTOR_NOT_FOUND` and `DRIVER_UNAVAILABLE` codes for absent local connector source and unavailable dialect/DB-API imports respectively. The extracted executor maps these to HTTP 400 with the same code and fixed remediation text. Connection tests, catalogs and queries share the mapping. Raw import errors and connection strings never cross this diagnostic boundary; malformed URIs and other driver/database failures retain generic handling. These failures do not trigger dependency installation or automatic retries. Agent clients should inspect the installed route inventory and resume an existing saved connection after an operator repairs the Python environment.
+
+### Extracted worker resource diagnostics
+
+Known private transport failures map into the existing safe database-failure vocabulary: `TIMEOUT` → `timeout`, `CANCELLED` → `cancelled`, and `RESULT_TOO_LARGE` → `resource_limit`. API database operations retain `DATABASE_ERROR` with structured reason and `retryable: false`; raw worker/driver exceptions are not retained. This mapping adds no public cancellation endpoint and does not guarantee database-server cancellation after worker termination.
+
+The response-size guard still runs after driver result materialization. It bounds transported output, not peak worker memory for a single large field. Tests exercise actual worker deadline termination and a real SQLite query exceeding the response bound, rather than only constructing error objects.
