@@ -12,7 +12,10 @@ if (!process.env.TEST_DATABASE_URL)
     "TEST_DATABASE_URL required; apply tests/fixture.sql to an isolated database first",
   );
 const root = resolve(".");
-const release = await verifyRelease(join(root, "release"));
+if (process.argv.length > 3)
+  throw new Error("Expected zero or one release directory argument");
+const releaseDirectory = resolve(process.argv[2] ?? "release");
+const release = await verifyRelease(releaseDirectory);
 const dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
 const admin = randomBytes(32).toString("hex");
 const server = await createServer({
@@ -55,7 +58,7 @@ try {
     "install",
     "--no-audit",
     "--no-fund",
-    ...release.packages.map((item) => join(root, "release", item.filename)),
+    ...release.packages.map((item) => join(releaseDirectory, item.filename)),
   ]);
   const page = await fetch(base);
   assert.equal(page.status, 200);

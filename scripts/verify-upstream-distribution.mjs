@@ -18,7 +18,10 @@ if (!python || !credential)
     "Set CONNECTOR_PYTHON and the selected dedicated fixture URL",
   );
 const root = resolve(".");
-const release = await verifyRelease(join(root, "release"));
+if (process.argv.length > 3)
+  throw new Error("Expected zero or one release directory argument");
+const releaseDirectory = resolve(process.argv[2] ?? "release");
+const release = await verifyRelease(releaseDirectory);
 const directory = await mkdtemp(
   join(tmpdir(), "flashboard-upstream-distribution-"),
 );
@@ -59,7 +62,7 @@ function run(command, args, env = {}) {
 }
 try {
   const received = join(directory, "received-release");
-  await cp(join(root, "release"), received, { recursive: true });
+  await cp(releaseDirectory, received, { recursive: true });
   const receivedManifest = JSON.parse(
     await run(process.execPath, [
       join(received, "verify-release.mjs"),

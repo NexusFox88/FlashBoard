@@ -31,3 +31,17 @@ Open the repository's Actions tab, select a successful run for the source commit
 Extract the downloaded ZIP into a new directory. It contains the four package archives, manifest, checksum list, two verifier scripts and recipient README. From the extracted directory, run `node verify-release.mjs .`, then follow its README to install matching archives in your application. The server must be deployed separately from the matching source revision. The bundle contains client-side integration packages and the CLI, not a server or reporting data.
 
 GitHub may require sign-in and repository access to download artifacts. Expired or missing artifacts can be rebuilt from the recorded source revision using the local release commands above. The artifact name and workflow association identify which run produced the files; they do not provide signed build provenance or change the checksum trust model. Do not treat preview artifact retention as long-term release hosting.
+
+### Replay verification against a downloaded bundle
+
+The installed-package verifiers accept an optional extracted release directory. They verify and install that exact bundle without replacing the source checkout's release/ files. Use the matching source commit, build its server first, and initialize only dedicated synthetic fixtures as described in [testing](TESTING.md). These are maintainer acceptance commands, not commands to run against customer databases:
+
+```sh
+# Native executor; TEST_DATABASE_URL must refer to the isolated read-only fixture.
+npm run test:distribution -- /absolute/path/to/extracted-bundle
+
+# Independent executor; also supply CONNECTOR_PYTHON for the isolated driver environment.
+VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream -- /absolute/path/to/extracted-bundle
+```
+
+The optional argument defaults to release/. Extra arguments are rejected. The independent verifier copies the received bundle into its temporary installation directory, runs its shipped verifier and installs those archives. It compares generated authoring examples and the recipient README against the matching checkout. A mismatch is a failed acceptance check; do not edit downloaded artifacts to make it pass. This tests compatibility with that built server and fixture, not every server/package version combination.
