@@ -31,7 +31,7 @@ COPY --from=build /app/packages/cli/package.json ./packages/cli/package.json
 COPY scripts/patch-mysql2.mjs ./scripts/
 RUN npm ci --omit=dev && npm cache clean --force
 
-# Optional upstream runtime. Keep its Python application dependencies isolated.
+# Optional local connector runtime. No originating BI application dependency.
 FROM python:3.12-slim-bookworm AS upstream-python
 RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ \
     && rm -rf /var/lib/apt/lists/*

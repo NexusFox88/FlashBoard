@@ -59,22 +59,8 @@ def dispatch(request):
 
     with application():
         if request["operation"] == "inventory":
-            from superset.db_engine_specs import get_available_engine_specs
-            from sqlalchemy.engine import make_url
-            entries = []
-            for spec, drivers in get_available_engine_specs().items():
-                schemes = set()
-                for backend in {spec.engine, *getattr(spec, "engine_aliases", set())}:
-                    for scheme in [backend, *[f"{backend}+{driver}" for driver in drivers]]:
-                        try:
-                            make_url(scheme + "://").get_dialect().dbapi()
-                            schemes.add(scheme)
-                        except Exception:
-                            pass  # An upstream class is not proof of an installed dialect.
-                entries.append({"engine": spec.engine, "drivers": sorted(drivers),
-                                "schemes": sorted(schemes),
-                                "upstreamClass": f"{spec.__module__}.{spec.__name__}"})
-            return {"connectors": sorted(entries, key=lambda item: item["upstreamClass"])}
+            from local_specs import inventory
+            return {"connectors": inventory()}
         with connection(request["credential"]) as (database, engine):
             if request["operation"] == "catalog":
                 return catalog(database, engine, request["schemas"])

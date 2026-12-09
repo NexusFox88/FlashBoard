@@ -27,7 +27,7 @@ const catalogSchema = z.object({
   ),
 });
 
-/** Opt-in trusted executor backed by unchanged upstream BI connector code. */
+/** Opt-in trusted executor backed by locally extracted connector code. */
 export class UpstreamExecutor implements DataExecutor {
   private descriptions: ConnectorDescriptor[] = [];
   private readonly schemas: (string | null)[];
@@ -63,6 +63,7 @@ export class UpstreamExecutor implements DataExecutor {
               engine: z.string(),
               drivers: z.array(z.string()),
               schemes: z.array(z.string()),
+              extractionGaps: z.array(z.string()),
               upstreamClass: z.string(),
             }),
           ),
@@ -81,6 +82,7 @@ export class UpstreamExecutor implements DataExecutor {
               drivers: [],
               implementations: [],
               verification: "not-certified",
+              extractionGaps: [],
             },
           };
           grouped.set(item.engine, descriptor);
@@ -90,6 +92,14 @@ export class UpstreamExecutor implements DataExecutor {
         ].sort();
         descriptor.upstream!.drivers = [
           ...new Set([...descriptor.upstream!.drivers, ...item.drivers]),
+        ].sort();
+        descriptor.upstream!.extractionGaps = [
+          ...new Set([
+            ...(descriptor.upstream!.extractionGaps ?? []),
+            ...item.extractionGaps.map(
+              (hook) => item.upstreamClass + ":" + hook,
+            ),
+          ]),
         ].sort();
         descriptor.upstream!.implementations = [
           ...new Set([

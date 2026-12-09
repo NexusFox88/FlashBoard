@@ -3,64 +3,54 @@
 Not a public SQL API. Callers must supply authorized SQLAlchemy Select objects.
 A parent process must enforce deadlines; this module only bounds returned rows.
 """
-from contextlib import contextmanager, redirect_stdout
-from pathlib import Path
+from contextlib import contextmanager
 import os
-import secrets
-import sys
-import tempfile
+from types import SimpleNamespace
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.pool import NullPool
+from local_specs import get_engine_spec
 
 
 @contextmanager
 def application():
-    """Initialize unchanged upstream code without starting a web listener."""
-    with tempfile.TemporaryDirectory(prefix="flashboard-connectors-") as home:
-        config = Path(home) / "runtime_config.py"
-        config.write_text(
-            "SECRET_KEY = " + repr(secrets.token_hex(32)) + "\n"
-            "SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'\n"
-            "CACHE_CONFIG = {'CACHE_TYPE': 'NullCache'}\n"
-            "DATA_CACHE_CONFIG = {'CACHE_TYPE': 'NullCache'}\n"
-            "FILTER_STATE_CACHE_CONFIG = {'CACHE_TYPE': 'NullCache'}\n"
-            "EXPLORE_FORM_DATA_CACHE_CONFIG = {'CACHE_TYPE': 'NullCache'}\n"
-            "WTF_CSRF_ENABLED = False\n"
-        )
-        names = {"SUPERSET_HOME": home, "SUPERSET_CONFIG_PATH": str(config),
-                 "TZ": "UTC", "PGTZ": "UTC"}
-        previous = {key: os.environ.get(key) for key in names}
-        os.environ.update(names)
-        try:
-            # Upstream prints configuration paths; reserve stdout for our protocol.
-            with redirect_stdout(sys.stderr):
-                from superset.app import create_app
-                app = create_app("superset.config")
-            with app.app_context():
-                yield
-        finally:
-            for key, value in previous.items():
-                if value is None:
-                    os.environ.pop(key, None)
-                else:
-                    os.environ[key] = value
+    """Set independent connector runtime defaults; no web application exists."""
+    names = {"TZ": "UTC", "PGTZ": "UTC"}
+    previous = {key: os.environ.get(key) for key in names}
+    os.environ.update(names)
+    try:
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 @contextmanager
 def connection(uri):
-    """Delegate URI validation and engine adjustment to upstream Database."""
-    from superset.models.core import Database
-
-    database = Database(database_name="flashboard-runtime", sqlalchemy_uri=uri)
-    with database.get_sqla_engine() as engine:
-        try:
-            yield database, engine
-        finally:
-            engine.dispose()
+    """Use locally copied hooks and the independently installed SQLAlchemy driver."""
+    url = make_url(uri)
+    spec = get_engine_spec(url.get_backend_name(), url.get_driver_name())
+    url, connect_args = spec.adjust_engine_params(url, {})
+    engine = create_engine(url, connect_args=connect_args, poolclass=NullPool)
+    @contextmanager
+    def get_sqla_engine(**kwargs):
+        if kwargs:
+            raise NotImplementedError("Catalog/schema engine switching requires local review")
+        yield engine
+    database = SimpleNamespace(url_object=url, db_engine_spec=spec, get_sqla_engine=get_sqla_engine)
+    try:
+        yield database, engine
+    finally:
+        engine.dispose()
 
 
 def catalog(database, engine, schemas):
     """Discover explicitly requested schemas through the upstream engine spec."""
     from sqlalchemy import inspect
-    from superset.sql.parse import Table
+    from vendor.engine_specs.base import Table
 
     inspector = inspect(engine)
     spec = database.db_engine_spec

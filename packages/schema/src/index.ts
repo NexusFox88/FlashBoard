@@ -393,6 +393,7 @@ export interface ConnectorDescriptor {
     engine: string;
     drivers: string[];
     implementations: string[];
+    extractionGaps?: string[];
     verification: "not-certified";
   };
   id: string;
