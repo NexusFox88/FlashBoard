@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "test:container": "node scripts/verify-container.mjs",
     "rotate:key": "node scripts/rotate-connection-key.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "verify:release": "node scripts/verify-release.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
