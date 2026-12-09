@@ -1,0 +1,7 @@
+{
+  "datasetId": "REPLACE_DATASET_ID",
+  "dimensions": ["country"],
+  "metrics": [{ "field": "revenue", "op": "sum", "as": "revenue" }],
+  "orderBy": [{ "field": "revenue", "direction": "desc" }],
+  "limit": 100
+}

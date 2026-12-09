@@ -1,0 +1,7 @@
+{
+  "name": "Reporting sales",
+  "connectionId": "REPLACE_CONNECTION_ID",
+  "schema": "public",
+  "table": "sales",
+  "columns": ["tenant_id", "country", "revenue"]
+}

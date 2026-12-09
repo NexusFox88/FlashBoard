@@ -1,30 +1,17 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-const required = (name) => {
-  const v = process.env[name];
-  if (!v) throw new Error(`Missing ${name}`);
-  return v;
-};
-const api = new URL(required("FLASHBOARD_URL"));
-const iframeOrigin = new URL(required("FLASHBOARD_IFRAME_ORIGIN")).origin;
-const admin = required("FLASHBOARD_ADMIN_TOKEN");
-const sessionTtl = Number(process.env.SESSION_TTL_SECONDS || 900);
-if (!Number.isInteger(sessionTtl) || sessionTtl < 10 || sessionTtl > 3600)
-  throw new Error("SESSION_TTL_SECONDS must be an integer from 10 to 3600");
-const dashboard = required("FLASHBOARD_DASHBOARD_ID");
-const hostOrigin = new URL(required("HOST_ORIGIN"));
-if (
-  !["http:", "https:"].includes(api.protocol) ||
-  !["http:", "https:"].includes(hostOrigin.protocol)
-)
-  throw new Error("HTTP(S) URLs required");
-// Local-only starter. In your real app, replace this fixed policy with authenticated user permissions.
-const rowFilters = JSON.parse(required("FLASHBOARD_ROW_FILTERS"));
-if (!Array.isArray(rowFilters))
-  throw new Error(
-    "FLASHBOARD_ROW_FILTERS must be a JSON array (explicit [] allows all rows)",
-  );
-const port = Number(process.env.PORT || hostOrigin.port || 4175);
+import { readHostConfig } from "./config.mjs";
+const {
+  api,
+  iframeOrigin,
+  admin,
+  sessionTtl,
+  dashboard,
+  hostOrigin,
+  rowFilters,
+  port,
+} = readHostConfig(process.env);
+// Local-only starter. In a real app derive row filters from authenticated permissions.
 const sessionScript = await readFile(new URL("./session.mjs", import.meta.url));
 const html = await readFile(new URL("./index.html", import.meta.url));
 function json(res, status, body) {

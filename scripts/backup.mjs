@@ -14,10 +14,15 @@ async function persist(path, content) {
 }
 async function main() {
   const [command, source, target] = process.argv.slice(2);
-  if (!["create", "restore"].includes(command) || !source || !target)
-    throw new Error(
-      "Usage: npm run backup -- create DATA_DIR NEW_BACKUP_FILE | restore BACKUP_FILE NEW_DATA_DIR",
-    );
+  if (
+    process.argv.length !== 5 ||
+    !["create", "restore"].includes(command) ||
+    !source ||
+    !target
+  )
+    throw Object.assign(new Error("Invalid backup command arguments"), {
+      code: "INVALID_USAGE",
+    });
   if (command === "create") {
     const state = parseMetadata(
       JSON.parse(
@@ -74,15 +79,22 @@ async function main() {
 main()
   .then((r) => console.log(JSON.stringify(r)))
   .catch((error) => {
-    const code = error.code === "EEXIST" ? "TARGET_EXISTS" : "BACKUP_FAILED";
+    const code =
+      error.code === "EEXIST"
+        ? "TARGET_EXISTS"
+        : error.code === "INVALID_USAGE"
+          ? "INVALID_USAGE"
+          : "BACKUP_FAILED";
     console.error(
       JSON.stringify({
         error: {
           code,
           message:
-            code === "TARGET_EXISTS"
-              ? "Destination exists; nothing was overwritten."
-              : "Backup or restore failed. Check source integrity, format, paths and permissions. Build the project before using this command.",
+            code === "INVALID_USAGE"
+              ? "Usage: backup.mjs create DATA_DIR NEW_BACKUP_FILE | restore BACKUP_FILE NEW_DATA_DIR. Exactly three arguments are required; no flags are supported."
+              : code === "TARGET_EXISTS"
+                ? "Destination exists; nothing was overwritten."
+                : "Backup or restore failed. Check source integrity, format, paths and permissions. Build the project before using this command.",
         },
       }),
     );

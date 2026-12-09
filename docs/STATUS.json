@@ -1,5 +1,5 @@
 {
-  "phase": "STANDARD_INTEGRATION_VERIFIED",
+  "phase": "DEVELOPER_PREVIEW_WORKFLOW_VERIFIED",
   "date": "2026-12-09",
   "scope": "Agent-facing embedded BI",
   "source_compatibility_required": false,
@@ -23,13 +23,13 @@
     "browser_regression": "implemented_and_verified_in_local_and_linux_chromium_ci",
     "declarative_layout": "implemented_and_verified_in_schema_api_cli_metadata_and_chromium",
     "starrocks_integration": "implemented_and_verified_in_starrocks_3_5_21_linux_ci",
-    "doris_integration": "implemented_and_verified_in_doris_3_0_8_linux_ci"
+    "doris_integration": "implemented_and_verified_in_doris_3_0_8_linux_ci",
+    "independent_connector_runtime": "implemented_with_local_extracted_source_and_verified_distribution",
+    "authenticated_host_adapter": "implemented_and_verified_with_synthetic_login_and_real_scoped_database_queries",
+    "preview_retrieval": "implemented_and_verified_against_actual_ci_artifact"
   },
   "validation": {
     "build": "passed",
-    "tests": 133,
-    "failed": 0,
-    "skipped": 0,
     "database": "isolated PostgreSQL 17, MySQL 8.4, MariaDB 11.4, TiDB 8.5.3 unistore, ClickHouse 26.9.50.8, SQL Server 2022, Trino 484 memory catalog and temporary file-backed DuckDB and SQLite in CI; additional local MySQL 9.5 evidence; StarRocks 3.5.21 internal-catalog single-node FE/BE in separate Linux CI job",
     "compiled_cli": "passed",
     "external_claude_codex_session": "Codex CLI 0.162.1 ChatGPT authenticated session completed; browser verified by parent",
@@ -94,11 +94,54 @@
     "embed_signing_rotation": "Bounded restart-based overlap: active key signs; at most two previous verification-only keys with fixed deadlines up to one hour. Real PostgreSQL cutover preserves tenant 5400, origin enforcement and dashboard revocation; old key expires without restart and new session survives removal/restart. Strict redacted startup validation also tested in compiled distribution. No hot reload or multi-replica promise.",
     "cli_invocation": "Shared help/argument grammar rejects missing, empty, surplus and malformed revision arguments before input reads, credentials, requests or local writes. Compiled subprocess tests verify no side effects; independent installed CLI rejects unsupported delete option and retains the actual saved connection. Generated agent instructions include USAGE_ERROR repair.",
     "release_integrity": "Versioned four-package manifest and SHA256SUMS generated from staged npm archives; identity/version/internal pins enforced. Independent installation verifies canonical filenames, regular files, sizes and digests first. Corruption, symlink/path substitution, missing/duplicate entries and inconsistent versions fail. This is integrity, not authenticated provenance or a registry release.",
-    "doris": "Doris 3.0.8 internal-catalog FE/BE: shared BI workflow, native decimal precision, exact BIGINT/DECIMAL, LOAD denial with unchanged row, bounded bytes/timeout recovery and generic redacted planner failures; installed CLI connect/catalog/dataset/dashboard/embed/filter verified. mysql2 optional prepare-warning patch pinned by version/hash. External catalogs, TLS/cloud endpoints and other versions unverified."
+    "doris": "Doris 3.0.8 internal-catalog FE/BE: shared BI workflow, native decimal precision, exact BIGINT/DECIMAL, LOAD denial with unchanged row, bounded bytes/timeout recovery and generic redacted planner failures; installed CLI connect/catalog/dataset/dashboard/embed/filter verified. mysql2 optional prepare-warning patch pinned by version/hash. External catalogs, TLS/cloud endpoints and other versions unverified.",
+    "historical_baseline_counts": {
+      "tests": 133,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Historical recorded CI counts; not current-head verification. See per-feature entries and TESTING.md."
+    },
+    "current_local": {
+      "source_commit": "e707c24c0c689315bac4d6a1fb4337ab5f4df87c",
+      "tests": 167,
+      "passed": 148,
+      "failed": 0,
+      "skipped": 19,
+      "skip_reason": "Unconfigured local database services; not passing compatibility evidence.",
+      "browser_checks": 10,
+      "browser_failed": 0,
+      "browser_scope": "Chromium desktop/narrow, independent executor, real PostgreSQL fixture; synthetic login failure responses.",
+      "documents": 28,
+      "local_links": 74,
+      "examples": 4,
+      "remote_links_checked": false
+    },
+    "remote_ci_latest_confirmed": {
+      "source_commit": "6510f953783388e92a8102291bbd9a9ad3469893",
+      "successful_run_ids": [
+        48244977541, 48244977560, 48244983799, 48244983900
+      ],
+      "scope": "Both push and PR workflows completed successfully. Later commits require their own checks; this is not current-head acceptance."
+    }
   },
-  "distribution": "four locally packed npm archives; registry unpublished",
+  "distribution": "Four verified npm archives with standalone recipient instructions and temporary CI bundles; source-matched retrieval helper available. npm/container registries and permanent releases remain unpublished.",
   "production_ready": false,
-  "architecture": "API and renderer separated from registered database executors; generic validated query composition separated from trusted extensible SQL syntax strategies; nine real-engine adapters verified",
+  "architecture": "Schema, SDK, CLI and renderer separated from the API and DataExecutor boundary; independently extracted connector worker plus eleven retained native compatibility adapters. Installed implementations are not equivalent to certified backend support.",
   "deployment": "single Node API + built frontend; source-built container verified on Linux amd64; Compose config validated; registry image unpublished",
-  "connector_direction": "Reuse mature upstream BI connector runtimes through a common bridge; do not add further per-engine native adapters. See CONNECTOR_REUSE.md. Existing verified adapters retained during migration; upstream bridge not yet implemented."
+  "connector_direction": "Locally extracted engine source and maintained driver packages behind the unified executor boundary. No originating BI application/image is installed or started. Further connector expansion deferred; prioritize onboarding, deployment and embedded workflows. See CONNECTOR_REUSE.md and CONNECTORS.md.",
+  "independence_observation": {
+    "source_commit": "e707c24c0c689315bac4d6a1fb4337ab5f4df87c",
+    "tracked_files": 378,
+    "old_brand_path_matches": 0,
+    "old_brand_text_file_matches": 0,
+    "scope": "Case-insensitive scan of tracked paths and non-NUL file contents; not binary asset inspection or a proof of clean-room provenance.",
+    "git_root": "d403546913359da4cb2f4a7df2051490ca527e84",
+    "third_party_source": "apps/connectors/vendor retains Apache-2.0 LICENSE.txt, NOTICE and PROVENANCE.json; it is not claimed as original Flashboard code.",
+    "visual_review": {
+      "historical_pngs_inspected": 6,
+      "svg_logo_source_inspected": true,
+      "old_product_wordmarks_observed": false,
+      "scope": "Visual inspection of tracked screenshots and logo; historical screenshots are not current UI specifications. See TESTING.md."
+    }
+  }
 }

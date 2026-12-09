@@ -1,0 +1,6 @@
+# Independent connector runtime. No Superset/Flask/application dependency.
+SQLAlchemy==1.4.54
+psycopg2-binary==2.9.9
+duckdb-engine==0.17.0
+duckdb==2.0.1
+jsonschema==4.26.0

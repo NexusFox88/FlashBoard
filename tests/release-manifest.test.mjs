@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import {
   releasePackages,
   releaseVersion,
+  releaseSource,
   artifactInfo,
   verifyRelease,
 } from "../scripts/release-manifest.mjs";
@@ -58,6 +59,9 @@ test("release verification rejects altered, missing, linked and path-substituted
     await assert.rejects(verifyRelease(dir), /checksum list/);
     for (const altered of [
       { ...manifest, format: 2 },
+      ...[null, 42, "private-value", "a".repeat(39), "A".repeat(40)].map(
+        (sourceCommit) => ({ ...manifest, sourceCommit }),
+      ),
       { ...manifest, version: "../../elsewhere" },
       { ...manifest, packages: packages.slice(1) },
       {
@@ -75,6 +79,9 @@ test("release verification rejects altered, missing, linked and path-substituted
       await save(altered);
       await assert.rejects(verifyRelease(dir));
     }
+    const attributed = { ...manifest, sourceCommit: "a".repeat(40) };
+    await save(attributed);
+    assert.deepEqual(await verifyRelease(dir), attributed);
     await save(manifest);
     assert.deepEqual(await verifyRelease(dir), manifest);
   } finally {
@@ -131,4 +138,17 @@ test("release packages require consistent identities, versions and pinned intern
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("only CI bundles receive a validated commit label", () => {
+  assert.deepEqual(releaseSource({}), {});
+  assert.deepEqual(releaseSource({ GITHUB_SHA: "a".repeat(40) }), {});
+  assert.deepEqual(
+    releaseSource({ GITHUB_ACTIONS: "true", GITHUB_SHA: "a".repeat(40) }),
+    { sourceCommit: "a".repeat(40) },
+  );
+  for (const GITHUB_SHA of [undefined, "", "private-secret", "A".repeat(40)])
+    assert.throws(() => releaseSource({ GITHUB_ACTIONS: "true", GITHUB_SHA }), {
+      message: "CI source commit is missing or invalid",
+    });
 });

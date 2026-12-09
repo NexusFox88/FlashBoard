@@ -1,5 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
+const args = process.argv.slice(2);
+const usage =
+  "Usage: node scripts/setup.mjs (no arguments). Creates a new private .env and never overwrites an existing file. No dry-run or force option is supported.";
+if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
+  console.log(usage);
+  process.exit(0);
+}
+if (args.length) {
+  console.error(usage);
+  process.exit(1);
+}
 const secret = () => randomBytes(32).toString("hex");
 try {
   await writeFile(

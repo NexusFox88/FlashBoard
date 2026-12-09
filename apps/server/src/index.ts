@@ -17,6 +17,8 @@ import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
 import { RoutingExecutor, type DataAdapter } from "./data/registry.js";
 import type { DataExecutor } from "./data/executor.js";
+import { UpstreamExecutor } from "./data/upstream.js";
+export { UpstreamExecutor } from "./data/upstream.js";
 export { compileQuery } from "./data/structured-query.js";
 export { sqlDialects } from "./data/dialects.js";
 export type { SqlDialect } from "./data/sql-dialect.js";
@@ -90,9 +92,21 @@ export async function createServer(
     (ds) => decrypt(connection(ds.connectionId).secret, key),
     dependencies.adapters,
   );
-  const executor = dependencies.executor ?? routing;
   const config = loadConfig(overrides),
     key = Buffer.from(config.connectionKey, "base64");
+  if (config.upstream && (dependencies.executor || dependencies.adapters))
+    throw new Error(
+      "Choose configured upstream execution or injected executors, not both",
+    );
+  const upstream = config.upstream
+    ? new UpstreamExecutor(
+        config.upstream.python,
+        config.upstream.schemas,
+        config.upstream.timeoutMs,
+      )
+    : undefined;
+  const executor = dependencies.executor ?? upstream ?? routing;
+  if (executor instanceof UpstreamExecutor) await executor.ready();
   const body = (req: IncomingMessage) =>
     readJsonBody(req, config.bodyTimeoutMs);
   const serveFrontend = config.staticDir
@@ -389,9 +403,9 @@ export async function createServer(
         json(
           res,
           200,
-          dependencies.executor
-            ? [{ id: "custom", schemes: [], capabilities: null }]
-            : routing.list(),
+          executor.list?.() ?? [
+            { id: "custom", schemes: [], capabilities: null },
+          ],
         );
         return;
       }
@@ -483,9 +497,11 @@ export async function createServer(
         json(
           res,
           200,
-          dependencies.executor
-            ? { id: "custom", schemes: [], capabilities: null }
-            : routing.describe(decrypt(stored.secret, key)),
+          executor.describe?.(decrypt(stored.secret, key)) ?? {
+            id: "custom",
+            schemes: [],
+            capabilities: null,
+          },
         );
         return;
       }

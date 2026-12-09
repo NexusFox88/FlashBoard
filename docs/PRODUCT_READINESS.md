@@ -1,6 +1,6 @@
 # Product readiness
 
-Assessment based on the implemented repository and local verification, not market research.
+Assessment based on the implemented repository and recorded local/CI verification, not market research.
 
 ## Verdict
 
@@ -13,14 +13,15 @@ The product's core is a reusable service boundary: Database catalog → explicit
 - Original implementation with package boundaries: schema, client, CLI, React, API, playground.
 - Independent server secret generation, compiled server entry point, packed installable client packages.
 - Generic generated iframe host with environment-only configuration, backend signing and agent instructions.
-- Eleven real-engine adapters: PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, DuckDB, SQLite, ClickHouse, Trino and SQL Server. Parameterized values, allowlisted datasets/columns, SELECT-only grants, backend-specific execution limits and concurrency bounds; see CONNECTORS.md for tested versions and boundaries.
+- The native compatibility runtime has eleven real-engine adapters: PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, DuckDB, SQLite, ClickHouse, Trino and SQL Server. Parameterized values, allowlisted datasets/columns, SELECT-only grants, backend-specific execution limits and concurrency bounds; see CONNECTORS.md for tested versions and boundaries.
+- A separate extracted connector runtime and source-built Compose profiles, with backend selection behind the same execution boundary. Installed implementations and actually tested operations remain distinct; see [connector coverage](CONNECTORS.md).
 - Scoped expiring embed capabilities, mandatory row restrictions when configured, dashboard-update invalidation.
 - Actual external Codex authoring run plus browser validation; separate clean-directory distribution verification.
 
 ## Before a public developer-preview release
 
 1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; the canonical GitHub Actions workflow has passed build, real PostgreSQL integration and packed-distribution tests. Keep requiring it for subsequent changes.
-2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs now carry a versioned manifest and SHA-256 checksum list; package identities, versions and internal dependency pins are checked before packing, and independent installation verifies these artifacts first. Registry publication and signed provenance remain unimplemented.
+2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs now carry a versioned manifest and SHA-256 checksum list; package identities, versions and internal dependency pins are checked before packing, and independent installation verifies these artifacts first. Successful connector CI runs now retain complete preview bundles with standalone verification tools and recipient instructions. The first bundle from commit 53d0ac4 was downloaded and passed both local distribution verifiers, including a real iframe browser check. Registry publication, permanent release hosting and signed provenance remain unimplemented.
 3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Offline connection-key rotation is implemented as a copy migration with rollback evidence. Public image publication, online rotation and multi-process persistence remain pending.
 4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
 5. A repeatable Chromium suite now covers iframe filtering, pagination, CSV, legend state, renewal, revocation and declarative responsive layout at desktop and narrow viewports. Require it in CI; expand browser coverage and accessibility/visual review before broader compatibility claims.
@@ -36,6 +37,6 @@ The product's core is a reusable service boundary: Database catalog → explicit
 
 ## Scope to keep narrow
 
-Multi-backend OLAP connectivity is a core product requirement; PostgreSQL is the first verified adapter, not the product boundary. Reuse maintained open-source drivers and implement backend-specific catalog, dialect, parameter and result handling. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Prioritize real integrations across embedded engines, analytic databases, SQL gateways and cloud warehouses. Track joins separately from connector coverage.
+Multi-backend OLAP connectivity is a core product requirement; PostgreSQL is the first verified adapter, not the product boundary. Reuse the extracted connector implementation and maintained driver dependencies behind the common integration boundary. Current priority is deployment, agent onboarding, authoring and embedding workflows; new connector expansion is deferred. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Retain verified backend behavior when changing shared BI features. Track joins separately from connector coverage.
 
-The strongest next milestone is that an outside developer can install, connect their own read-only database, let their agent author a useful dashboard, and embed it in an existing authenticated app without assistance. The standard onboarding and clean-install verification implement much of this milestone; deployment packaging and public distribution remain unfinished.
+The strongest next milestone is that an outside developer can install, connect their own read-only database, let their agent author a useful dashboard, and embed it in an existing authenticated app without assistance. The standard onboarding and clean-install verification implement much of this milestone; source-built deployment packaging and downloadable CI preview bundles are available, while permanent registry/release publication remains unfinished.

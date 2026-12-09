@@ -1,0 +1,159 @@
+"""Database-independent compiler for validated Flashboard query definitions.
+
+Private library: public schema validation must run before calling. All exposed
+fields are resolved against the registered dataset; policies are mandatory ANDs.
+No user SQL fragments or function names are accepted.
+"""
+from sqlalchemy import (Float, and_, case, cast, column, false, func, literal,
+                        or_, select, table, true)
+
+from literal_search import literal_contains
+
+GRAINS = {"hour": "PT1H", "day": "P1D", "week": "P1W", "month": "P1M",
+          "quarter": "P3M", "year": "P1Y"}
+
+
+def relations(dataset):
+    names = dataset["columns"]
+    if len(names) != len(set(names)):
+        raise ValueError("Duplicate dataset fields")
+    joins = dataset.get("joins", [])
+    fields = {}
+    required = [set() for _ in range(len(joins) + 1)]
+    for index, join in enumerate(joins, 1):
+        for item in join["columns"]:
+            name = item["as"]
+            if name not in names or name in fields:
+                raise ValueError("Invalid joined field")
+            fields[name] = (index, item["field"])
+        for key in join["on"]:
+            required[0].add(key["base"])
+            required[index].add(key["joined"])
+    for name in names:
+        fields.setdefault(name, (0, name))
+    for index, name in fields.values():
+        required[index].add(name)
+    sources = [table(item["table"], *[column(name) for name in sorted(required[index])],
+                     schema=item["schema"]).alias(f"source_{index}")
+               for index, item in enumerate([dataset, *joins])]
+    source = sources[0]
+    for index, join in enumerate(joins, 1):
+        if join["type"] not in ("left", "inner") or not join["on"]:
+            raise ValueError("Invalid join")
+        source = source.join(sources[index], and_(*[
+            sources[0].c[key["base"]] == sources[index].c[key["joined"]]
+            for key in join["on"]]), isouter=join["type"] == "left")
+    return source, {name: sources[index].c[field] for name, (index, field) in fields.items()}
+
+
+def predicate(item, fields):
+    value = item["value"]
+    target = fields[item["field"]]
+    op = item["op"]
+    if (op in ("in", "not_in")) != isinstance(value, list):
+        raise ValueError("Invalid predicate value")
+    if op in ("in", "not_in"):
+        nonnull = [entry for entry in value if entry is not None]
+        if op == "in":
+            return or_(target.in_(nonnull) if nonnull else false(), target.is_(None) if None in value else false())
+        if not value:
+            return true()
+        excluded = target.notin_(nonnull) if nonnull else true()
+        return and_(excluded, target.isnot(None)) if None in value else or_(excluded, target.is_(None))
+    if value is None:
+        if op == "eq":
+            return target.is_(None)
+        if op == "neq":
+            return target.isnot(None)
+        raise ValueError("Invalid null comparison")
+    if op == "contains":
+        return literal_contains(target, value)
+    operations = {"eq": lambda: target == value, "neq": lambda: target != value,
+                  "gt": lambda: target > value, "gte": lambda: target >= value,
+                  "lt": lambda: target < value, "lte": lambda: target <= value}
+    return operations[op]()
+
+
+def expression(item, fields, depth=0):
+    if depth > 4:
+        raise ValueError("Expression depth exceeded")
+    if "field" in item:
+        return predicate(item, fields)
+    key = "all" if "all" in item else "any"
+    if not item[key]:
+        raise ValueError("Empty expression")
+    return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
+
+
+def compile_query(query, dataset, authorization_filters, spec):
+    source, fields = relations(dataset)
+    groups = [fields[name] for name in query.get("dimensions", [])]
+    outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
+    for item in query.get("timeDimensions", []):
+        grain = GRAINS[item["grain"]]
+        if item["grain"] == "week":
+            from vendor.engine_specs.constants import TimeGrain
+            # Prefer upstream's explicit Monday semantics over engine defaults.
+            if TimeGrain.WEEK_STARTING_MONDAY in spec.get_time_grain_expressions():
+                grain = TimeGrain.WEEK_STARTING_MONDAY
+        bucket = spec.get_timestamp_expr(fields[item["field"]], None, grain)
+        groups.append(bucket)
+        outputs.append(bucket.label(item["as"]))
+    metrics = query.get("metrics", [])
+    for metric in metrics:
+        op = metric["op"]
+        if op not in ("count", "count_distinct", "sum", "avg", "min", "max"):
+            raise ValueError("Invalid aggregate")
+        if op != "count" and "field" not in metric:
+            raise ValueError("Aggregate requires a field")
+        value = fields[metric["field"]] if "field" in metric else literal(1)
+        conditions = [predicate(item, fields) for item in metric.get("filters", [])]
+        if "where" in metric:
+            conditions.append(expression(metric["where"], fields))
+        if conditions:
+            value = case((and_(*conditions), value), else_=None)
+        aggregate = func.count(value.distinct()) if op == "count_distinct" else getattr(func, op)(value)
+        outputs.append(aggregate.label(metric["as"]))
+    if not outputs:
+        outputs = [fields[name].label(name) for name in dataset["columns"]]
+    output_names = [item.name for item in outputs] + [item["as"] for item in query.get("ratios", [])]
+    if len(output_names) != len(set(output_names)):
+        raise ValueError("Duplicate output fields")
+    restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
+    if "where" in query:
+        restrictions.append(expression(query["where"], fields))
+    statement = select(*outputs).select_from(source)
+    if restrictions:
+        statement = statement.where(and_(*restrictions))
+    if metrics and groups:
+        statement = statement.group_by(*groups)
+    if query.get("ratios"):
+        aggregated = statement.subquery("aggregates")
+        metric_names = {item["as"] for item in metrics}
+        ratios = []
+        for ratio in query["ratios"]:
+            if ratio["numerator"] not in metric_names or ratio["denominator"] not in metric_names:
+                raise ValueError("Invalid ratio operands")
+            ratios.append((cast(aggregated.c[ratio["numerator"]], Float) /
+                           func.nullif(cast(aggregated.c[ratio["denominator"]], Float), 0) *
+                           ratio.get("scale", 1)).label(ratio["as"]))
+        statement = select(*aggregated.c, *ratios)
+    projected = statement.subquery("result")
+    statement = select(*projected.c)
+    aggregate_names = {item["as"] for item in [*metrics, *query.get("ratios", [])]}
+    aggregate_fields = {name: projected.c[name] for name in aggregate_names}
+    conditions = [predicate(item, aggregate_fields) for item in query.get("aggregateFilters", [])]
+    if "aggregateWhere" in query:
+        conditions.append(expression(query["aggregateWhere"], aggregate_fields))
+    if conditions:
+        statement = statement.where(and_(*conditions))
+    for item in query.get("orderBy", []):
+        field = projected.c[item["field"]]
+        if item.get("nulls"):
+            null_first = item["nulls"] == "first"
+            statement = statement.order_by(case((field.is_(None), 0 if null_first else 1), else_=1 if null_first else 0))
+        statement = statement.order_by(field.desc() if item["direction"] == "desc" else field.asc())
+    offset = query.get("offset", 0)
+    if type(offset) is not int or not 0 <= offset <= 100000 or (offset and not query.get("orderBy")):
+        raise ValueError("Invalid pagination")
+    return statement.offset(offset)

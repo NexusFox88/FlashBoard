@@ -16,6 +16,17 @@ export async function initHost(target: string) {
     await cp(new URL("../templates/", import.meta.url), directory, {
       recursive: true,
     });
+    await cp(
+      new URL("../dist/authoring/", import.meta.url),
+      resolve(directory, "authoring"),
+      {
+        recursive: true,
+      },
+    );
+    await cp(
+      new URL("../LICENSE", import.meta.url),
+      resolve(directory, "LICENSE"),
+    );
     await writeFile(resolve(directory, ".gitignore"), ".env\nnode_modules/\n");
   } catch {
     await rm(directory, { recursive: true, force: true });
@@ -27,10 +38,31 @@ export async function initHost(target: string) {
   }
   return {
     directory,
+    authoring: "authoring/README.md",
+    integrations: {
+      localStarter: {
+        entry: "server.mjs",
+        authentication: "none",
+        listen: "loopback",
+      },
+      existingApplication: {
+        backend: "authenticated-session.mjs",
+        browser: "session.mjs",
+        guide: "README.md#integrate-an-existing-authenticated-backend",
+        requires: [
+          "verified-login",
+          "dashboard-permissions",
+          "server-derived-row-policy",
+        ],
+      },
+    },
+    license: "LICENSE",
     next: [
+      "Inspect the real catalog and adapt the JSON examples in authoring/; replace every REPLACE_* value",
       "Copy .env.example to .env",
       "Set your API URL, admin token, dashboard ID, iframe origin and row policy",
-      "Run npm start inside the generated directory",
+      "For a local fixed-policy preview, run npm start inside the generated directory",
+      "For an existing app, read integrations.existingApplication.guide and wire its backend adapter to your verified identity and permissions",
     ],
     guide: "README.md",
   };

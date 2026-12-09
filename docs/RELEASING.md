@@ -5,8 +5,10 @@ From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:re
 Packing creates these files in `release/`:
 
 - Four `flashboard-NAME-VERSION.tgz` packages.
-- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests.
+- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests. CI builds also include sourceCommit from the workflow commit SHA; ordinary local builds omit it.
 - `SHA256SUMS`: the same hashes in standard checksum-file format.
+- `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
+- `README.md`: standalone recipient installation instructions, copied from PACKAGE_INSTALL.md.
 
 The packer stages all packages and checks their identities before replacing output files, writes the manifest last, and removes its staging directory on success or failure. It suppresses npm lifecycle hooks during packing; the preceding build is mandatory. Existing unrelated or older-version files are not deleted. Consumers must use the manifest's exact four entries instead of installing every tarball matched by a wildcard. Do not run multiple packers against the same output directory. Replacement of the entire set is not atomic; interrupted replacement can leave a mismatched set that verification rejects. Run packing again before using it.
 
@@ -17,3 +19,66 @@ Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEAS
 Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. The server/container remains a source-built deployment and is not one of these four npm packages.
 
 No npm registry publication, public container publication or GitHub release is performed by these commands. Versioned public publishing, provenance and release automation remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+
+Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
+
+## Download a CI preview bundle
+
+The **Verify upstream connector runtime** workflow saves a `flashboard-preview-COMMIT-ATTEMPT` artifact after its database, installed-package, image recovery and browser checks succeed, followed by a final manifest verification. Upload is enabled for push/manual runs, not pull-request runs. This is a temporary preview bundle with 14-day retention, not a GitHub Release, npm publication or container image. Earlier runs created before this upload step have no such artifact.
+
+Open the repository's Actions tab, select a successful run for the source commit you intend to use, and download its artifact. Check that **Verify independent distribution** also passed for that same commit before using it as release evidence; these are separate workflows. Do not infer that another commit passed because its branch has a green run. Record the commit and run URL with your deployment.
+
+For a repeatable download, use the source checkout's helper with Node 22+ and an authenticated GitHub CLI (`gh`). Supply the numeric **upstream workflow run ID**, not a commit or artifact ID, and a destination that does not exist:
+
+```sh
+node scripts/fetch-preview.mjs RUN_ID /absolute/path/to/new-preview-directory
+```
+
+The helper checks the canonical repository and successful push/manual run, requires a successful independent-distribution run for the exact same commit, downloads the artifact for that run attempt, and validates archive hashes and the manifest's sourceCommit. It requires the recipient README and standalone verifier files. It records both workflow URLs, source commit and package version in SOURCE.json alongside the bundle. Existing directories are never overwritten; failed downloads/verification remove the newly reserved destination and temporary files. Failures return PREVIEW_FETCH_FAILED without exposing GitHub CLI stderr or signed download URLs. Expired artifacts require a new verified run. This helper performs no installation, publication or package-code execution; it uses the verifier from your source checkout. Companion-file presence is checked, but their authenticity still relies on the trusted workflow artifact. SOURCE.json is a local receipt, not a signed attestation.
+
+Extract the downloaded ZIP into a new directory. It contains the four package archives, manifest, checksum list, two verifier scripts and recipient README. From the extracted directory, run `node verify-release.mjs .`, then follow its README to install matching archives in your application. The server must be deployed separately from the matching source revision. The bundle contains client-side integration packages and the CLI, not a server or reporting data.
+
+GitHub may require sign-in and repository access to download artifacts. Expired or missing artifacts can be rebuilt from the recorded source revision using the local release commands above. The artifact name and workflow association identify which run produced the files; they do not provide signed build provenance or change the checksum trust model. Do not treat preview artifact retention as long-term release hosting.
+
+### Replay verification against a downloaded bundle
+
+The installed-package verifiers accept an optional extracted release directory. They verify and install that exact bundle without replacing the source checkout's release/ files. Use the matching source commit, build its server first, and initialize only dedicated synthetic fixtures as described in [testing](TESTING.md). These are maintainer acceptance commands, not commands to run against customer databases:
+
+```sh
+# Native executor; TEST_DATABASE_URL must refer to the isolated read-only fixture.
+npm run test:distribution -- /absolute/path/to/extracted-bundle
+
+# Independent executor; also supply CONNECTOR_PYTHON for the isolated driver environment.
+VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream -- /absolute/path/to/extracted-bundle
+```
+
+The optional argument defaults to release/. Extra arguments are rejected. The independent verifier copies the received bundle into its temporary installation directory, runs its shipped verifier and installs those archives. It compares generated authoring examples and the recipient README against the matching checkout. A mismatch is a failed acceptance check; do not edit downloaded artifacts to make it pass. This tests compatibility with that built server and fixture, not every server/package version combination.
+
+CI sourceCommit is a validated 40-character lowercase Git SHA label, preserved in standalone verifier output. Compare it with the selected workflow run and record it when reporting issues. Older/local manifests without the optional field remain valid. This label is supplied by the CI environment; it is not a signed attestation, does not prove a clean build tree and is not covered by the archive-only SHA256SUMS file. Preserve the trusted run URL with the bundle. CLI version continues to report the package version, not this build-source label.
+
+## Create a portable preview archive
+
+To retain a verified preview beyond CI artifact expiry or hand it to another operator as one file, use Node 22+ and tar on PATH:
+
+```sh
+node scripts/bundle-preview.mjs /absolute/path/to/verified-preview /absolute/path/to/new-output-directory
+```
+
+The output directory must not exist and its parent must exist. The command validates the four archives, stages only the manifest-listed packages, manifest/checksums, standalone verifier scripts, README and optional SOURCE.json receipt, then creates flashboard-preview-VERSION-COMMIT.tar.gz and a matching .sha256 file. A local manifest without a source commit uses local in the filename; that does not establish source identity. Unrelated files such as .env are excluded. Selected files must be nonempty regular files; symlinks fail. The input is not changed, existing output is not overwritten, and a failed build removes its newly created output. No package lifecycle code is executed and nothing is uploaded.
+
+The outer checksum covers the complete archive, including companion scripts and README that the inner package manifest does not hash. Obtain the checksum through a trusted channel: it detects changed bytes, not publisher identity. It is not signed provenance. The archive is not guaranteed byte-reproducible because tar metadata/timestamps can vary. Preserve the original source/run receipt with deployments.
+
+Recipients should check the whole-file checksum before extracting into a new directory, then run node verify-release.mjs . there and follow the included README. For example, from the directory containing the archive and its .sha256 file (replace the filename exactly):
+
+```sh
+# Linux; on macOS use shasum -a 256 -c instead of sha256sum -c.
+sha256sum -c flashboard-preview-VERSION-COMMIT.tar.gz.sha256
+mkdir received-preview
+tar -xzf flashboard-preview-VERSION-COMMIT.tar.gz -C received-preview
+cd received-preview
+node verify-release.mjs .
+```
+
+New upstream CI runs also build this archive after the database, image/recovery, installed-package and browser checks, then save a separate flashboard-portable-COMMIT-ATTEMPT artifact on successful push/manual runs. Pull-request runs build it but do not upload it. The original flashboard-preview artifact remains unchanged for fetch-preview.mjs and received-directory verifiers. Downloading the portable artifact from GitHub yields a ZIP containing the .tar.gz and its .sha256; extract that outer ZIP first, then use the checksum/extraction steps above. Both CI artifacts retain the same 14-day limit. Check independent-distribution success for the exact same commit before treating either artifact as accepted release evidence.
+
+Store or attach both output files in your chosen release channel. Creating this archive does not publish a GitHub Release, extend GitHub artifact retention or publish npm/container packages. A server is not included: deploy the matching source revision as described in the recipient README.

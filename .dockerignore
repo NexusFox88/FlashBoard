@@ -5,6 +5,12 @@
 !package-lock.json
 !tsconfig.json
 !LICENSE
+!examples/
+!examples/workflow/
+!examples/workflow/dataset.json
+!examples/workflow/query.json
+!examples/workflow/dashboard.json
+!examples/workflow/policy.json
 !apps/
 !apps/**
 !packages/
@@ -22,3 +28,6 @@
 **/*.log
 **/.DS_Store
 !packages/cli/templates/.env.example
+
+**/__pycache__
+**/*.pyc

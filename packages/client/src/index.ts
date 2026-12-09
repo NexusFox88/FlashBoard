@@ -61,10 +61,22 @@ export type ClientOptions = {
   baseUrl: string;
   token: string | (() => string);
   fetch?: typeof globalThis.fetch;
+  /** Optional deadline for response headers and JSON body; milliseconds. */
+  timeoutMs?: number;
 };
 export type ConnectionInput = { name: string; connectionString: string };
 export type DatasetInput = Omit<Dataset, "id">;
 export function createClient(options: ClientOptions) {
+  const timeoutMs = options.timeoutMs;
+  if (
+    timeoutMs !== undefined &&
+    (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000)
+  )
+    throw new ApiError(
+      0,
+      "INVALID_CLIENT_OPTIONS",
+      "timeoutMs must be an integer from 1 to 300000.",
+    );
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const transport = options.fetch ?? globalThis.fetch;
   async function request<T>(
@@ -75,6 +87,14 @@ export function createClient(options: ClientOptions) {
   ): Promise<T> {
     const token =
       typeof options.token === "function" ? options.token() : options.token;
+    const signal =
+      timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs);
+    const timeoutError = () =>
+      new ApiError(
+        0,
+        "REQUEST_TIMEOUT",
+        "The API request exceeded its deadline. A write may already have completed; inspect saved state before retrying.",
+      );
     let response: Response;
     try {
       response = await transport(`${baseUrl}/api${path}`, {
@@ -86,8 +106,10 @@ export function createClient(options: ClientOptions) {
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         redirect: "error",
+        ...(signal ? { signal } : {}),
       });
     } catch {
+      if (signal?.aborted) throw timeoutError();
       throw new ApiError(
         0,
         "NETWORK_ERROR",
@@ -98,6 +120,7 @@ export function createClient(options: ClientOptions) {
     try {
       data = await response.json();
     } catch {
+      if (signal?.aborted) throw timeoutError();
       throw new ApiError(
         response.status,
         "INVALID_RESPONSE",

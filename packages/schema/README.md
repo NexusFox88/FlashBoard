@@ -1,0 +1,37 @@
+# @flashboard/schema
+
+Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
+
+Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Public npm publication is not assumed.
+
+## Validate an authored definition
+
+```ts
+import { dashboardInputSchema, validationIssues } from "@flashboard/schema";
+
+// authoredDefinition is an unknown JSON value read by your application.
+const result = dashboardInputSchema.safeParse(authoredDefinition);
+if (!result.success) {
+  const diagnostics = validationIssues(result.error);
+  // Use these bounded diagnostics to repair the input; do not log raw input.
+} else {
+  const definition = result.data;
+  // Send definition through the client validateDashboard/createDashboard flow.
+}
+```
+
+Other public input validators include querySchema, datasetInputSchema and embedInputSchema. Infer or import Query, DashboardInput, Dataset, Filter and EmbedInput types instead of duplicating their shapes. The package includes JavaScript and TypeScript declarations; runtime validation remains necessary for untrusted JSON even when application code uses TypeScript.
+
+## What validation establishes
+
+Local schema acceptance checks document structure and implemented cross-field rules. It does not establish that a dataset exists, columns are registered, the connector supports an operation, database grants permit access or the result is correct. Follow it with service preflight and a bounded real query. Service preflight itself does not execute SQL or reserve metadata against concurrent changes.
+
+The running service exposes JSON Schema through the client's getInputSchema method or CLI schema command. Use that interface when authoring against a deployed service whose version may differ from the local package. JSON Schema does not express every custom refinement, authorization rule or backend limitation. Match package/service versions and retain server-side validation.
+
+## Keep inputs and saved resources separate
+
+DashboardInput is an authored definition. A saved Dashboard also has server-issued identity and revision fields. Remove response-only id/createdAt/updatedAt before submitting an update, and pass the observed updatedAt separately as the client's expectedRevision or CLI --if-revision.
+
+Embed policy validation does not grant permission. Only the authenticated host backend chooses which dashboard and row restrictions the user may access; the service issues and validates the scoped credential. Browser-selected filters are not authorization. Keep database connection strings and admin tokens out of authored JSON, prompts and browser bundles.
+
+Structured queries use registered fields and supported operators, not arbitrary SQL. The execution boundary owns dialect handling and parameter binding. This package is a public contract, not an alternative execution or authorization layer.

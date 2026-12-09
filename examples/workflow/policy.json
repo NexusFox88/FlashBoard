@@ -1,0 +1,7 @@
+{
+  "allowedOrigins": ["https://analytics.example.com"],
+  "rowFilters": [
+    { "field": "tenant_id", "op": "eq", "value": "REPLACE_TENANT_ID" }
+  ],
+  "expiresIn": 900
+}

@@ -1,6 +1,13 @@
 import { readFile, lstat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+const commitPattern = /^[a-f0-9]{40}$/;
+export function releaseSource(env) {
+  if (env.GITHUB_ACTIONS !== "true") return {};
+  if (typeof env.GITHUB_SHA !== "string" || !commitPattern.test(env.GITHUB_SHA))
+    throw new Error("CI source commit is missing or invalid");
+  return { sourceCommit: env.GITHUB_SHA };
+}
 export const releasePackages = ["schema", "client", "react", "cli"];
 const versionPattern =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
@@ -53,6 +60,9 @@ export async function verifyRelease(directory) {
   );
   if (
     manifest.format !== 1 ||
+    (manifest.sourceCommit !== undefined &&
+      (typeof manifest.sourceCommit !== "string" ||
+        !commitPattern.test(manifest.sourceCommit))) ||
     typeof manifest.version !== "string" ||
     !versionPattern.test(manifest.version) ||
     !Array.isArray(manifest.packages) ||

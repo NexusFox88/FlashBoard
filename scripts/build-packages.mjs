@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cp, chmod, rm } from "node:fs/promises";
+import { cp, chmod, rm, mkdir } from "node:fs/promises";
 for (const name of ["schema", "client", "react", "cli"]) {
   const file = name === "react" ? "index.tsx" : "index.ts";
   const result = spawnSync(
@@ -29,7 +29,14 @@ for (const name of ["schema", "client", "react", "cli"]) {
   if (result.status !== 0) process.exit(result.status ?? 1);
   if (name === "react")
     await cp("packages/react/src/styles.css", "packages/react/dist/styles.css");
-  if (name === "cli") await chmod("packages/cli/dist/index.js", 0o755);
+  if (name === "cli") {
+    await chmod("packages/cli/dist/index.js", 0o755);
+    const examples = "packages/cli/dist/authoring";
+    await rm(examples, { recursive: true, force: true });
+    await mkdir(examples);
+    for (const name of ["dataset", "query", "dashboard", "policy"])
+      await cp(`examples/workflow/${name}.json`, `${examples}/${name}.json`);
+  }
 }
 
 await rm("apps/server/dist", { recursive: true, force: true });
