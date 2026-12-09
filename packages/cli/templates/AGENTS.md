@@ -95,3 +95,13 @@ Multi-series bar/line charts automatically expose interactive legend toggles in 
 Inspect `flashboard schema dashboard` before authoring. Each chart may declare `layout: {span: 3..12, newRow?: true}` in a twelve-column grid; omit it for the default half-width card. Use compact metric cards, an 8/4 primary/secondary split and full-width (12) detail tables as needed. `newRow: true` starts a new row. Array order is visual/reading/keyboard order; there is no automatic dense packing. At component widths of 751–1100px spans below six expand to six, and at 750px or below cards stack. Heights follow content; no arbitrary CSS or coordinates are accepted.
 
 Preflight, save, then inspect the actual embedded result at wide and narrow widths. Updating layout uses the normal conditional dashboard update and invalidates previous embed sessions; renew through the authorized host. Layout never changes SQL or access restrictions.
+
+### Connector discovery and setup recovery
+
+Run `flashboard connectors`, then `flashboard connections connector CONNECTION_ID` for a saved connection. Native adapters expose capability flags. The independent extracted executor may return `capabilities: null`; this means unknown, not false and not blanket support. Inspect its `upstream.routes` for the actual scheme, driver, implementation and extraction gaps. Use preflight plus a bounded real query to establish the needed operation. Do not install drivers or change server deployment from the browser or by putting secrets into prompts.
+
+`CONNECTOR_NOT_FOUND` means the local implementation is absent; `DRIVER_UNAVAILABLE` means the isolated Python driver cannot load. Ask the operator to repair the selected runtime, then resume the already-saved connection. `CONNECTION_SETUP_INCOMPLETE` contains the saved ID and resume commands. `DATABASE_ERROR` details may identify timeout or resource limits; narrow the query or consult the operator instead of looping retries. Never retry an uncertain create without inspecting saved resources.
+
+### Delivering an integration
+
+Keep authored dataset/query/dashboard JSON in the user's project without credentials or bearer URLs. Record connection/dataset/dashboard IDs, the last observed dashboard updatedAt revision, required reporting fields and the host's policy mapping. Before handoff, verify catalog drift checks, a real query, scoped totals, filter/clear, CSV limits, session renewal, narrow layout and access revocation/recovery. Describe skipped checks and preview limitations explicitly. The generated host must be moved behind the user's own authentication before multi-user exposure.

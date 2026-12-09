@@ -1,0 +1,107 @@
+import { readFile, readdir, stat } from "node:fs/promises";
+import { resolve, dirname, relative, extname } from "node:path";
+import {
+  datasetInputSchema,
+  querySchema,
+  dashboardInputSchema,
+  embedInputSchema,
+} from "@flashboard/schema";
+
+const root = resolve(".");
+const documents = [];
+async function collect(path) {
+  const info = await stat(path);
+  if (info.isDirectory()) {
+    for (const entry of await readdir(path))
+      await collect(resolve(path, entry));
+  } else if (extname(path) === ".md") documents.push(path);
+}
+for (const path of [
+  "README.md",
+  "docs",
+  "examples/workflow",
+  "packages/cli/templates",
+])
+  await collect(resolve(root, path));
+const failures = [];
+const headingCache = new Map();
+async function headings(path) {
+  if (headingCache.has(path)) return headingCache.get(path);
+  const content = await readFile(path, "utf8");
+  const found = new Set();
+  const counts = new Map();
+  let fenced = false;
+  for (const line of content.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*$/);
+    if (!heading) continue;
+    const base = heading[1]
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}_ -]/gu, "")
+      .replace(/ /g, "-");
+    const count = counts.get(base) ?? 0;
+    counts.set(base, count + 1);
+    found.add(count ? `${base}-${count}` : base);
+  }
+  headingCache.set(path, found);
+  return found;
+}
+let checked = 0;
+for (const path of documents) {
+  const content = await readFile(path, "utf8");
+  // Repository docs use inline links; remote links are intentionally not fetched.
+  for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
+    const target = match[1].replace(/^<|>$/g, "");
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    const [file, anchor] = target.split("#");
+    const destination = file
+      ? resolve(dirname(path), decodeURIComponent(file))
+      : path;
+    if (relative(root, destination).startsWith("..")) {
+      failures.push(`${relative(root, path)}: link escapes repository`);
+      continue;
+    }
+    try {
+      await stat(destination);
+      if (
+        anchor &&
+        extname(destination) === ".md" &&
+        !(await headings(destination)).has(decodeURIComponent(anchor))
+      )
+        failures.push(`${relative(root, path)}: missing anchor ${target}`);
+      checked++;
+    } catch {
+      failures.push(`${relative(root, path)}: missing link ${target}`);
+    }
+  }
+}
+for (const [file, schema] of Object.entries({
+  dataset: datasetInputSchema,
+  query: querySchema,
+  dashboard: dashboardInputSchema,
+  policy: embedInputSchema,
+})) {
+  const parsed = schema.safeParse(
+    JSON.parse(
+      await readFile(resolve(root, `examples/workflow/${file}.json`), "utf8"),
+    ),
+  );
+  if (!parsed.success)
+    failures.push(`examples/workflow/${file}.json: invalid public input shape`);
+}
+if (failures.length) {
+  console.error(failures.join("\n"));
+  process.exitCode = 1;
+} else
+  console.log(
+    JSON.stringify({
+      documents: documents.length,
+      localLinks: checked,
+      examples: 4,
+      remoteLinksChecked: false,
+    }),
+  );

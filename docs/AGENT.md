@@ -6,7 +6,7 @@ Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discoveri
 
 ## Start the local services
 
-Use Node 22+ and a supported database. The walkthrough below uses PostgreSQL; see CONNECTORS.md for other engines. Run `npm install` and `npm run build`. Configure the server in its terminal:
+Use Node 22+ and a supported database. The walkthrough below uses PostgreSQL; see CONNECTORS.md for other engines. Run `npm ci` and `npm run build`. The fresh-key commands below are only for a new, isolated development instance. For an existing deployment, preserve its keys and use the standard setup/start procedure in GETTING_STARTED.md instead. Configure the server in its terminal:
 
 ```sh
 export ADMIN_TOKEN="$(openssl rand -hex 32)"
@@ -84,7 +84,7 @@ printf '%s' '{"expiresIn":900,"allowedOrigins":["http://localhost:4173"],"rowFil
   | npm run --silent cli -- embed "$DASHBOARD_ID" -
 ```
 
-The returned token and URL are intentionally sensitive bearer credentials. Keep this command output out of shared logs. Connection passwords and admin credentials are never CLI output. Origins add a browser restriction; they do not replace possession of the token. This version does not enforce a parent-frame CSP policy: an iframe allowlist is not a guarantee about which parent sites can frame that URL. For an iframe, API requests originate from the Flashboard iframe's origin, so allow `https://charts.example.com`. For a React embed in your application, allow `https://app.example.com`. Include only origins actually needed.
+The returned token and URL are intentionally sensitive bearer credentials. Keep this command output out of shared logs. Connection passwords and admin credentials are never CLI output. Origins add a browser restriction; they do not replace possession of the token. Token allowedOrigins is separate from parent framing. Configure EMBED_PARENT_ORIGINS on the Flashboard deployment to restrict which parent sites may frame the renderer; see DEPLOYMENT.md. For an iframe, API requests originate from the Flashboard iframe's origin, so allow `https://charts.example.com`. For a React embed in your application, allow `https://app.example.com`. Include only origins actually needed.
 
 ```tsx
 // Frontend: session comes from your authenticated backend.

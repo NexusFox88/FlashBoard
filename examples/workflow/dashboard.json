@@ -1,0 +1,23 @@
+{
+  "title": "Revenue by country",
+  "filters": [
+    { "field": "country", "label": "Country", "type": "text", "op": "eq" }
+  ],
+  "charts": [
+    {
+      "id": "revenue-by-country",
+      "title": "Revenue by country",
+      "type": "bar",
+      "x": "country",
+      "y": "revenue",
+      "layout": { "span": 12 },
+      "query": {
+        "datasetId": "REPLACE_DATASET_ID",
+        "dimensions": ["country"],
+        "metrics": [{ "field": "revenue", "op": "sum", "as": "revenue" }],
+        "orderBy": [{ "field": "revenue", "direction": "desc" }],
+        "limit": 100
+      }
+    }
+  ]
+}
