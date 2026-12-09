@@ -32,3 +32,15 @@ CONNECTOR_PYTHON="$PWD/.test-runtime/superset-python/bin/python" node --test app
 ```
 
 These tests exercise real worker catalog discovery, inventory, credential-error redaction, malformed requests, deadline/cancellation, failed process startup and oversized transport data. The transport is not yet wired to the Flashboard server. Structured query execution is deliberately not an operation until the compiler and mandatory authorization filters are integrated and tested; do not add a raw SQL escape hatch.
+
+## Structured query compiler (private library)
+
+`query.py` translates validated Flashboard query definitions to SQLAlchemy expressions. Identifiers resolve only through the registered dataset. Root and joined fields have explicit aliases; join keys do not become exposed query fields. Authorization filters are ANDed with ordinary filters and boolean query expressions before aggregation. Conditions on individual metrics cannot replace these restrictions. Ratios and aggregate filters use subsequent projection scopes. SQLAlchemy compiles dialect-specific syntax and binds values; Superset supplies timestamp expressions. This adds no per-engine adapter.
+
+```sh
+.test-runtime/superset-python/bin/python apps/connectors/test_query.py
+```
+
+The real SQLite/DuckDB test covers mandatory tenant policies with OR conditions, injection-shaped parameters, NULL-aware IN/NOT IN, six aggregate operations, conditional aggregates, ratios including zero denominators, aggregate predicates, explicit NULL ordering, offset/limit, day grouping, composite-key joins and rejection of unregistered fields (including authorization fields). These are local Python-library tests, not server or iframe tests.
+
+The compiler is not exposed through the worker yet. It requires the existing public schema validation before invocation; Python field resolution is an additional check, not a substitute for the complete schema contract. Literal `contains` explicitly raises unsupported pending case/collation equivalence verification. All six grain mappings exist, but only day grouping has been exercised here; timezone and week-boundary equivalence remain to be validated. Wire serialization, schema validation integration and product end-to-end checks remain required before replacing any default executor.
