@@ -4,6 +4,7 @@ import { connectSource } from "./connect.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
 import { readFile, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import {
   createClient,
   ApiError,
@@ -51,12 +52,23 @@ async function json(path: string | undefined): Promise<unknown> {
   const source = required(path, "JSON input file or -");
   let raw: string;
   try {
-    if (source === "-") {
-      const chunks: Buffer[] = [];
-      for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-      raw = Buffer.concat(chunks).toString("utf8");
-    } else raw = await readFile(source, "utf8");
-  } catch {
+    const stream = source === "-" ? process.stdin : createReadStream(source);
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    for await (const chunk of stream) {
+      const buffer = Buffer.from(chunk);
+      bytes += buffer.length;
+      if (bytes > 1024 * 1024)
+        throw new ApiError(
+          0,
+          "INPUT_TOO_LARGE",
+          "JSON input must not exceed 1 MiB. Supply a bounded definition, not source data.",
+        );
+      chunks.push(buffer);
+    }
+    raw = Buffer.concat(chunks, bytes).toString("utf8");
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw new ApiError(
       0,
       "INPUT_ERROR",
