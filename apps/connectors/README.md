@@ -82,3 +82,14 @@ The extracted Trino column hook preserves native types, falls back to quoted SHO
 Run `test_trino_catalog.py` with this profile for driver-type and cleanup tests. CI additionally starts the existing isolated Trino fixture and runs `probe_trino.py` with a required SELECT-only `TEST_TRINO_URL`; do not infer live certification from the offline tests alone.
 
 The shared HTTP embedding test accepts `TEST_CONNECTOR_BACKEND=trino` with `TEST_TRINO_URL` and `CONNECTOR_PYTHON`. It uses the same connection/dataset/dashboard/session API and authorization assertions as PostgreSQL. This is server/API coverage; it does not replace installed-CLI or browser verification for a new backend.
+
+Installed-package verification also shares the fixture selection. With the isolated Trino fixture running and packages built/packed, run:
+
+```sh
+CONNECTOR_PYTHON=/absolute/path/to/trino/python \
+TEST_CONNECTOR_BACKEND=trino \
+TEST_TRINO_URL=trino://fixture_reader@127.0.0.1:8080/flashboard_fixture/default \
+VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream
+```
+
+Install the project's Playwright Chromium first (`npx playwright install chromium`). This installs the packed CLI into a fresh temporary project, creates its dataset/dashboard through the CLI, generates and starts the ordinary host template, and opens its real iframe at desktop and narrow widths. Browser assertions cover scoped totals, equals filtering, clearing filters, CSV downloads and absence of credentials/admin tokens in rendered documents. All test server origins use temporary local ports. The browser option is explicit; without it the report remains `browserVerified: false`. This fixture verification does not provide live user authentication for production hosts or certify every Trino operation.

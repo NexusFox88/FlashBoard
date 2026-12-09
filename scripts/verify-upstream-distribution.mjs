@@ -1,3 +1,4 @@
+import { connectorFixture } from "../apps/connectors/test-fixtures.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,16 +11,27 @@ import { createServer } from "../apps/server/dist/index.js";
 import { verifyRelease } from "./release-manifest.mjs";
 
 const python = process.env.CONNECTOR_PYTHON;
-const credential = process.env.TEST_DATABASE_URL;
+const fixture = connectorFixture();
+const credential = fixture.credential;
 if (!python || !credential)
-  throw new Error("Set CONNECTOR_PYTHON and dedicated TEST_DATABASE_URL");
+  throw new Error(
+    "Set CONNECTOR_PYTHON and the selected dedicated fixture URL",
+  );
 const root = resolve(".");
 const release = await verifyRelease(join(root, "release"));
 const directory = await mkdtemp(
   join(tmpdir(), "flashboard-upstream-distribution-"),
 );
 const admin = randomBytes(32).toString("hex");
-let server, host, hostClosed;
+let server, host, hostClosed, browser;
+const verifyBrowser = process.env.VERIFY_CONNECTOR_BROWSER === "1";
+async function freePort() {
+  const probe = netServer();
+  await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
+}
 function run(command, args, env = {}) {
   return new Promise((resolve, reject) => {
     const processChild = spawn(command, args, {
@@ -46,17 +58,19 @@ function run(command, args, env = {}) {
   });
 }
 try {
+  const apiPort = await freePort();
+  const iframeOrigin = `http://127.0.0.1:${apiPort}`;
   server = await createServer({
     adminToken: admin,
     tokenSecret: randomBytes(32).toString("hex"),
     connectionKey: randomBytes(32).toString("base64"),
     dataDir: join(directory, "state"),
-    publicAppUrl: "http://localhost:4173",
+    publicAppUrl: iframeOrigin,
     staticDir: join(root, "apps/playground/dist"),
-    port: 0,
-    upstream: { python, schemas: ["public"], timeoutMs: 30000 },
+    port: apiPort,
+    upstream: { python, schemas: [fixture.schema], timeoutMs: 30000 },
   });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise((resolve) => server.listen(apiPort, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   await writeFile(
     join(directory, "package.json"),
@@ -93,15 +107,18 @@ try {
   };
   await cli(["init", "host"]);
   const connected = await cli(["connect", "Upstream release verification"]);
-  assert.ok(connected.catalog.tables.some((table) => table.name === "sales"));
+  assert.ok(
+    connected.catalog.tables.some((table) => table.name === fixture.table),
+  );
   const discovered = await cli(["connectors"]);
   const selected = await cli([
     "connections",
     "connector",
     connected.connection.id,
   ]);
-  assert.equal(selected.id, "upstream-postgresql");
-  assert.ok(selected.schemes.includes("postgresql+psycopg2"));
+  assert.equal(selected.id, `upstream-${fixture.backend}`);
+  for (const scheme of fixture.schemes)
+    assert.ok(selected.schemes.includes(scheme));
   assert.equal(selected.upstream.verification, "not-certified");
   assert.ok(discovered.some((item) => item.id === selected.id));
   assert.ok(!JSON.stringify(discovered).includes(credential));
@@ -111,14 +128,14 @@ try {
     await input("dataset", {
       name: "Sales",
       connectionId: connected.connection.id,
-      schema: "public",
-      table: "sales",
-      columns: ["tenant_id", "country", "revenue"],
+      schema: fixture.schema,
+      table: fixture.table,
+      columns: [fixture.tenant, "country", fixture.amount],
     }),
   ]);
   const query = {
     datasetId: dataset.id,
-    metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+    metrics: [{ field: fixture.amount, op: "sum", as: "revenue" }],
   };
   const definition = {
     title: "Upstream installed CLI",
@@ -135,18 +152,18 @@ try {
     "embed",
     dashboard.id,
     await input("policy", {
-      allowedOrigins: ["http://localhost:4173"],
-      rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+      allowedOrigins: [iframeOrigin],
+      rowFilters: [{ field: fixture.tenant, op: "eq", value: "alpha" }],
     }),
   ]);
   const scoped = {
     FLASHBOARD_TOKEN: session.token,
-    FLASHBOARD_ORIGIN: "http://localhost:4173",
+    FLASHBOARD_ORIGIN: iframeOrigin,
   };
   assert.equal(
     (await cli(["chart", "query", dashboard.id, "total"], scoped)).rows[0]
       .revenue,
-    "5400.00",
+    fixture.total,
   );
   assert.equal(
     (
@@ -161,19 +178,19 @@ try {
         scoped,
       )
     ).rows[0].revenue,
-    "2400.00",
+    fixture.filtered,
   );
   const csv = join(directory, "scoped.csv");
   await cli(["chart", "export", dashboard.id, "total", csv], scoped);
-  assert.equal(await readFile(csv, "utf8"), '"revenue"\r\n"5400.00"\r\n');
-  const probe = netServer();
-  await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
-  const port = probe.address().port;
-  await new Promise((resolve) => probe.close(resolve));
+  assert.equal(
+    await readFile(csv, "utf8"),
+    `"revenue"\r\n"${fixture.total}"\r\n`,
+  );
+  const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   await writeFile(
     join(directory, "host/.env"),
-    `FLASHBOARD_URL=${base}\nFLASHBOARD_IFRAME_ORIGIN=http://localhost:4173\nFLASHBOARD_ADMIN_TOKEN=${admin}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${origin}\nPORT=${port}\n`,
+    `FLASHBOARD_URL=${base}\nFLASHBOARD_IFRAME_ORIGIN=${iframeOrigin}\nFLASHBOARD_ADMIN_TOKEN=${admin}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=${JSON.stringify([{ field: fixture.tenant, op: "eq", value: "alpha" }])}\nHOST_ORIGIN=${origin}\nPORT=${port}\n`,
     { mode: 0o600 },
   );
   host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
@@ -216,16 +233,74 @@ try {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
-        Origin: "http://localhost:4173",
+        Origin: iframeOrigin,
         "Content-Type": "application/json",
       },
       body: "{}",
     },
   );
   assert.equal(scopedResponse.status, 200);
-  assert.equal((await scopedResponse.json()).rows[0].revenue, "5400.00");
+  assert.equal((await scopedResponse.json()).rows[0].revenue, fixture.total);
+  if (verifyBrowser) {
+    const { chromium, expect } = await import("@playwright/test");
+    browser = await chromium.launch({ headless: true });
+    for (const viewport of [
+      { width: 1280, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      const context = await browser.newContext({ viewport });
+      try {
+        const page = await context.newPage();
+        await page.goto(origin);
+        const frame = page.frameLocator("#dashboard");
+        await expect(
+          frame.getByRole("heading", { name: definition.title, exact: true }),
+        ).toBeVisible();
+        const card = frame
+          .locator("article")
+          .filter({
+            has: frame.getByRole("heading", { name: "Revenue", exact: true }),
+          });
+        await card.getByRole("button", { name: "View data" }).click();
+        await expect(card.getByRole("table")).toContainText(
+          String(fixture.total),
+        );
+        await frame
+          .getByRole("textbox", { name: "Country", exact: true })
+          .fill("CN");
+        await expect(card.getByRole("table")).toContainText(
+          String(fixture.filtered),
+        );
+        const pending = page.waitForEvent("download");
+        await card
+          .getByRole("button", {
+            name: "Download CSV for Revenue",
+            exact: true,
+          })
+          .click();
+        const downloaded = await pending;
+        assert.equal(
+          await readFile(await downloaded.path(), "utf8"),
+          `"revenue"\r\n"${fixture.filtered}"\r\n`,
+        );
+        await frame.getByRole("button", { name: /Clear filters/ }).click();
+        await expect(card.getByRole("table")).toContainText(
+          String(fixture.total),
+        );
+        for (const html of [
+          await page.content(),
+          await frame.locator("body").innerHTML(),
+        ]) {
+          assert.ok(!html.includes(admin) && !html.includes(credential));
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  }
   console.log(
     JSON.stringify({
+      backend: fixture.backend,
       passed: [
         "installed CLI connection and catalog",
         "dataset and dashboard preflight/create",
@@ -234,10 +309,11 @@ try {
         "generated host iframe markup",
         "generated host signed session and real upstream query",
       ],
-      browserVerified: false,
+      browserVerified: verifyBrowser,
     }),
   );
 } finally {
+  if (browser) await browser.close();
   if (host) {
     host.kill("SIGTERM");
     const timer = setTimeout(() => host.kill("SIGKILL"), 5000);

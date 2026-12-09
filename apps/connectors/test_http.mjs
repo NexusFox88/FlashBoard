@@ -1,3 +1,4 @@
+import { connectorFixture } from "./test-fixtures.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -8,33 +9,8 @@ import { createServer, UpstreamExecutor } from "../server/dist/index.js";
 import { createClient, ApiError } from "@flashboard/client";
 
 const python = process.env.CONNECTOR_PYTHON;
-const backend = process.env.TEST_CONNECTOR_BACKEND ?? "postgresql";
-const fixtures = {
-  postgresql: {
-    credential: process.env.TEST_DATABASE_URL,
-    schema: "public",
-    table: "sales",
-    tenant: "tenant_id",
-    amount: "revenue",
-    total: "5400.00",
-    filtered: "2400.00",
-    schemes: ["postgresql", "postgresql+psycopg2"],
-    driver: "psycopg2",
-  },
-  trino: {
-    credential: process.env.TEST_TRINO_URL,
-    schema: "default",
-    table: "events",
-    tenant: "tenant",
-    amount: "amount",
-    total: 3050,
-    filtered: 1800,
-    schemes: ["trino"],
-    driver: "rest",
-  },
-};
-const fixture = fixtures[backend];
-if (!fixture) throw new Error("Unknown connector test backend");
+const fixture = connectorFixture();
+const { backend } = fixture;
 const credential = fixture.credential;
 if (!python || !credential)
   throw new Error(
