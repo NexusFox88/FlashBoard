@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { commandSyntax, parseInvocation } from "./commands.js";
 import { connectSource } from "./connect.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
@@ -19,41 +20,7 @@ import {
 
 const usage = {
   usage: "flashboard <command> [arguments]",
-  commands: [
-    "chart export <dashboard-id> <chart-id> <new-csv-file> [filters-file|-]",
-    "connections delete <id>",
-    "datasets delete <id>",
-    "dashboard delete <id>",
-    "health",
-    "connections list",
-    "connections create <file|->",
-    "connections test <id>",
-    "connections connector <id>",
-    "connections update <id> <file|->",
-    "catalog <connection-id>",
-    "connectors",
-    "datasets list",
-    "datasets check <id>",
-    "datasets create <file|->",
-    "datasets update <id> <file|->",
-    "query <file|->",
-    "query validate <file|->",
-    "dashboard check <file|->",
-    "schemas",
-    "schema <query|dashboard|connection|dataset|embed>",
-    "dashboard validate <file|->",
-    "dashboard create <file|->",
-    "dashboard update <id> <file|-> [--if-revision <updatedAt>]",
-    "dashboard get <id>",
-    "dashboard list",
-    "embed <dashboard-id> <file|->",
-    "dashboard revoke-embeds <dashboard-id>",
-    "example <dataset-id>",
-    "init <new-directory>",
-    "connect <name>",
-    "chart query <dashboard-id> <chart-id> [filters-file|-]",
-    "chart page <dashboard-id> <chart-id> <zero-based-page> [filters-file|-]",
-  ],
+  commands: commandSyntax,
   environment: {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
     FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
@@ -103,7 +70,8 @@ async function json(path: string | undefined): Promise<unknown> {
   }
 }
 async function main() {
-  const [command, action, arg, extra] = process.argv.slice(2);
+  const args = parseInvocation(process.argv.slice(2));
+  const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
   if (command === "init") return initHost(required(action, "new directory"));
   if (command === "example")
@@ -151,14 +119,12 @@ async function main() {
     }
     case "chart":
       if (action === "export") {
-        const file = required(process.argv[6], "new CSV file");
+        const file = required(args[4], "new CSV file");
         const result = await client.exportChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          process.argv[7]
-            ? ((await json(
-                process.argv[7],
-              )) as import("@flashboard/schema").Filter[])
+          args[5]
+            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
             : [],
         );
         try {
@@ -184,7 +150,7 @@ async function main() {
         };
       }
       if (action === "page") {
-        const page = required(process.argv[6], "zero-based page");
+        const page = required(args[4], "zero-based page");
         if (!/^\d+$/.test(page) || Number(page) > 100000)
           throw new ApiError(
             400,
@@ -194,10 +160,8 @@ async function main() {
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          process.argv[7]
-            ? ((await json(
-                process.argv[7],
-              )) as import("@flashboard/schema").Filter[])
+          args[5]
+            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
             : [],
           { page: Number(page) },
         );
@@ -206,10 +170,8 @@ async function main() {
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          process.argv[6]
-            ? ((await json(
-                process.argv[6],
-              )) as import("@flashboard/schema").Filter[])
+          args[4]
+            ? ((await json(args[4])) as import("@flashboard/schema").Filter[])
             : [],
         );
       break;
@@ -225,7 +187,7 @@ async function main() {
       if (action === "update")
         return client.updateConnection(
           required(arg, "connection ID"),
-          (await json(process.argv[5])) as Partial<ConnectionInput>,
+          (await json(args[3])) as Partial<ConnectionInput>,
         );
       if (action === "delete")
         return client.deleteConnection(required(arg, "connection ID"));
@@ -259,12 +221,6 @@ async function main() {
     case "dashboard":
     case "dashboards":
       if (action === "revoke-embeds") {
-        if (extra !== undefined)
-          throw new ApiError(
-            0,
-            "INVALID_ARGUMENT",
-            "Unexpected revoke-embeds arguments",
-          );
         return client.revokeEmbeds(required(arg, "dashboard ID"));
       }
       if (action === "check")
@@ -281,28 +237,13 @@ async function main() {
           dashboardInputSchema.parse(await json(arg)),
         );
       if (action === "update") {
-        const flag = process.argv[6];
-        if (flag !== undefined && flag !== "--if-revision")
-          throw new ApiError(
-            0,
-            "INVALID_ARGUMENT",
-            "Expected --if-revision followed by the dashboard updatedAt value",
-          );
-        if (process.argv[8] !== undefined)
-          throw new ApiError(
-            0,
-            "INVALID_ARGUMENT",
-            "Unexpected dashboard update arguments",
-          );
+        const flag = args[4];
         return client.updateDashboard(
           required(arg, "dashboard ID"),
           dashboardInputSchema.parse(await json(extra)),
           flag
             ? {
-                expectedRevision: required(
-                  process.argv[7],
-                  "updatedAt revision",
-                ),
+                expectedRevision: required(args[5], "updatedAt revision"),
               }
             : {},
         );

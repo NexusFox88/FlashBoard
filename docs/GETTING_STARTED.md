@@ -45,6 +45,8 @@ Provide secrets through the agent's execution environment or secret manager. Do 
 - FLASHBOARD_ADMIN_TOKEN: the instance's ADMIN_TOKEN.
 - FLASHBOARD_CONNECTION_STRING: your dedicated read-only database login URI.
 
+The CLI rejects missing or surplus arguments before any side effects; inspect JSON stderr `error.details.usage` or run `flashboard help` to repair the invocation. There is no `--dry-run` option: use the documented validation/preflight commands before saving.
+
 The CLI accepts legacy BASE_URL and ADMIN_TOKEN as fallbacks. It does not auto-load .env files. Use your tool's environment support or Node's `--env-file` when launching the installed CLI. Credentials in a generated host's .env are read only by that backend's `npm start` command.
 
 Tell Claude/Codex:

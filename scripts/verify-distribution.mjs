@@ -91,6 +91,10 @@ try {
     await readFile(join(dir, "host", "AGENTS.md"), "utf8"),
     /chart query[\s\S]*validationIssues/,
   );
+  assert.match(
+    await readFile(join(dir, "host", "AGENTS.md"), "utf8"),
+    /USAGE_ERROR[\s\S]*details.usage/,
+  );
   const rejected = await run(
     process.execPath,
     [join(dir, "node_modules/@flashboard/cli/dist/index.js"), "init", "host"],
@@ -134,6 +138,27 @@ try {
   }
   const connected = await cli(["connect", "Distribution verification"]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
+  const invalidDelete = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "connections",
+      "delete",
+      connected.connection.id,
+      "--dry-run",
+    ],
+    env,
+    dir,
+    1,
+  );
+  assert.equal(invalidDelete.out, "");
+  assert.equal(JSON.parse(invalidDelete.err).error.code, "USAGE_ERROR");
+  assert.ok(
+    (await cli(["connections", "list"])).some(
+      (item) => item.id === connected.connection.id,
+    ),
+  );
+
   const connector = await cli([
     "connections",
     "connector",
@@ -974,6 +999,7 @@ try {
         "init refuses overwrite",
         "setup generates independent secrets and refuses overwrite",
         "compiled server rejects invalid deployment settings before creating state",
+        "installed CLI rejects unrecognized delete options without deleting the connection",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
         "installed CLI reports saved partial connection and repairs/resumes without duplicates",
         "installed CLI joined dataset/catalog diagnostics/dashboard/scoped filtering and iframe URL",

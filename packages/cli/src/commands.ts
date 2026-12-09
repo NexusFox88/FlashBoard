@@ -1,0 +1,101 @@
+import { ApiError } from "@flashboard/client";
+
+interface Command {
+  path: readonly string[];
+  required: readonly string[];
+  optional?: readonly string[];
+  revision?: boolean;
+}
+const commands: readonly Command[] = [
+  { path: ["health"], required: [] },
+  { path: ["connectors"], required: [] },
+  { path: ["schemas"], required: [] },
+  { path: ["schema"], required: ["query|dashboard|connection|dataset|embed"] },
+  { path: ["init"], required: ["new-directory"] },
+  { path: ["example"], required: ["dataset-id"] },
+  { path: ["connect"], required: ["name"] },
+  { path: ["catalog"], required: ["connection-id"] },
+  ...["connections", "datasets", "dashboard"].flatMap((resource): Command[] => [
+    { path: [resource, "list"], required: [] },
+    { path: [resource, "create"], required: ["file|-"] },
+    { path: [resource, "delete"], required: ["id"] },
+    {
+      path: [resource, "update"],
+      required: ["id", "file|-"],
+      ...(resource === "dashboard" ? { revision: true } : {}),
+    },
+  ]),
+  { path: ["connections", "test"], required: ["id"] },
+  { path: ["connections", "connector"], required: ["id"] },
+  { path: ["datasets", "check"], required: ["id"] },
+  { path: ["dashboard", "get"], required: ["id"] },
+  { path: ["dashboard", "validate"], required: ["file|-"] },
+  { path: ["dashboard", "check"], required: ["file|-"] },
+  { path: ["dashboard", "revoke-embeds"], required: ["dashboard-id"] },
+  { path: ["query", "validate"], required: ["file|-"] },
+  { path: ["query"], required: ["file|-"] },
+  { path: ["embed"], required: ["dashboard-id", "file|-"] },
+  {
+    path: ["chart", "query"],
+    required: ["dashboard-id", "chart-id"],
+    optional: ["filters-file|-"],
+  },
+  {
+    path: ["chart", "page"],
+    required: ["dashboard-id", "chart-id", "zero-based-page"],
+    optional: ["filters-file|-"],
+  },
+  {
+    path: ["chart", "export"],
+    required: ["dashboard-id", "chart-id", "new-csv-file"],
+    optional: ["filters-file|-"],
+  },
+];
+function syntax(command: Command): string {
+  return [
+    ...command.path,
+    ...command.required.map((name) => `<${name}>`),
+    ...(command.optional ?? []).map((name) => `[${name}]`),
+    ...(command.revision ? ["[--if-revision <updatedAt>]"] : []),
+  ].join(" ");
+}
+export const commandSyntax = commands.map(syntax);
+
+/** Validate the whole invocation before credentials, input reads or side effects. */
+export function parseInvocation(input: readonly string[]): string[] {
+  const args = [...input];
+  if (args[0] === "dataset") args[0] = "datasets";
+  if (args[0] === "dashboards") args[0] = "dashboard";
+  if (!args.length) return args;
+  if (["help", "--help", "-h"].includes(args[0])) {
+    if (args.length === 1) return args;
+    throw new ApiError(0, "USAGE_ERROR", "Help accepts no arguments.");
+  }
+  // Prefer a specific subcommand over a positional-input command (query).
+  const command = commands
+    .filter((candidate) => candidate.path.every((part, i) => args[i] === part))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  if (!command)
+    throw new ApiError(
+      0,
+      "USAGE_ERROR",
+      "Unknown command or action. Use help for commands.",
+    );
+  const values = args.slice(command.path.length);
+  const minimum = command.required.length;
+  const ordinary =
+    values.length >= minimum &&
+    values.length <= minimum + (command.optional?.length ?? 0);
+  const revision =
+    command.revision &&
+    values.length === minimum + 2 &&
+    values[minimum] === "--if-revision";
+  if ((!ordinary && !revision) || values.some((value) => value.length === 0))
+    throw new ApiError(
+      0,
+      "USAGE_ERROR",
+      "Arguments do not match the command syntax.",
+      { usage: "flashboard " + syntax(command) },
+    );
+  return args;
+}
