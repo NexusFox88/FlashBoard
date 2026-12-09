@@ -88,6 +88,16 @@ export const sqlDialects = Object.freeze({
     page: limitPage(false),
     projection: "when-null-sorted",
   } satisfies SqlDialect),
+  starrocks: Object.freeze({
+    ...standard,
+    quoteIdentifier: (value: string) => "`" + value.replaceAll("`", "``") + "`",
+    parameter: () => "?",
+    contains: (field, parameter) => `instr(${field}, ${parameter}) > 0`,
+    timeBucket: (field: string, grain: TimeGrain) =>
+      `date_trunc('${grain}', ${field})`,
+    page: limitPage(false),
+    projection: "always",
+  } satisfies SqlDialect),
   sqlite: Object.freeze({
     ...standard,
     parameter: () => "?",

@@ -19,7 +19,11 @@ import { fail } from "../errors.js";
 
 export class MySQLExecutor implements DataExecutor {
   constructor(
-    private readonly engine: "mysql" | "mariadb" | "tidb" = "mysql",
+    private readonly engine:
+      | "mysql"
+      | "mariadb"
+      | "tidb"
+      | "starrocks" = "mysql",
   ) {}
   private options(credential: string): ConnectionOptions {
     try {
@@ -49,7 +53,9 @@ export class MySQLExecutor implements DataExecutor {
           ? Number(url.port)
           : this.engine === "tidb"
             ? 4000
-            : 3306,
+            : this.engine === "starrocks"
+              ? 9030
+              : 3306,
         user: decodeURIComponent(url.username),
         password: decodeURIComponent(url.password),
         database,
@@ -78,7 +84,12 @@ export class MySQLExecutor implements DataExecutor {
     this.options(credential);
   }
   validateQuery(query: Query, dataset: Dataset, filters: Filter[] = []) {
-    compileQuery(query, dataset, filters, "mysql");
+    compileQuery(
+      query,
+      dataset,
+      filters,
+      this.engine === "starrocks" ? "starrocks" : "mysql",
+    );
   }
   private async transaction<T>(
     credential: string,
@@ -94,22 +105,31 @@ export class MySQLExecutor implements DataExecutor {
         await connection
           .promise()
           .query(
-            this.engine === "mariadb"
-              ? "SET SESSION max_statement_time = 5"
-              : "SET SESSION MAX_EXECUTION_TIME = 5000",
+            this.engine === "starrocks"
+              ? "SET SESSION query_timeout = 5"
+              : this.engine === "mariadb"
+                ? "SET SESSION max_statement_time = 5"
+                : "SET SESSION MAX_EXECUTION_TIME = 5000",
           );
         await connection.promise().query("SET SESSION time_zone = '+00:00'");
-        // TiDB parses READ ONLY without enforcing it. Its SELECT-only database
-        // account is the write boundary; do not suggest this mode protects it.
-        await connection
-          .promise()
-          .query(
-            this.engine === "tidb"
-              ? "START TRANSACTION"
-              : "START TRANSACTION READ ONLY",
-          );
+        // StarRocks analytical SELECTs do not use MySQL transactions. For it and
+        // TiDB, SELECT-only grants are the write boundary, not compatibility flags.
+        if (this.engine === "starrocks") {
+          await connection
+            .promise()
+            .query("SET SESSION query_mem_limit = 268435456");
+        } else {
+          await connection
+            .promise()
+            .query(
+              this.engine === "tidb"
+                ? "START TRANSACTION"
+                : "START TRANSACTION READ ONLY",
+            );
+        }
         const result = await operation(connection);
-        await connection.promise().query("COMMIT");
+        if (this.engine !== "starrocks")
+          await connection.promise().query("COMMIT");
         return result;
       };
       return await Promise.race([
@@ -208,7 +228,12 @@ export class MySQLExecutor implements DataExecutor {
     dataset: Dataset,
     filters: Filter[],
   ): Promise<QueryResult> {
-    const compiled = compileQuery(query, dataset, filters, "mysql");
+    const compiled = compileQuery(
+      query,
+      dataset,
+      filters,
+      this.engine === "starrocks" ? "starrocks" : "mysql",
+    );
     return this.transaction(credential, async (c) => {
       const { rows: all, columns } = await this.collect(
         c,
@@ -237,5 +262,12 @@ export class MariaDBExecutor extends MySQLExecutor {
 export class TiDBExecutor extends MySQLExecutor {
   constructor() {
     super("tidb");
+  }
+}
+
+/** MySQL wire transport with StarRocks session limits and independent SQL syntax. */
+export class StarRocksExecutor extends MySQLExecutor {
+  constructor() {
+    super("starrocks");
   }
 }
