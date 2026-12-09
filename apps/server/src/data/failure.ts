@@ -170,7 +170,10 @@ export function classifyFailure(
     own(
       own(
         rules,
-        engine === "mariadb" || engine === "tidb" || engine === "starrocks"
+        engine === "mariadb" ||
+          engine === "tidb" ||
+          engine === "starrocks" ||
+          engine === "doris"
           ? "mysql"
           : engine,
       ) ?? {},

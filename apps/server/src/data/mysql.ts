@@ -23,7 +23,8 @@ export class MySQLExecutor implements DataExecutor {
       | "mysql"
       | "mariadb"
       | "tidb"
-      | "starrocks" = "mysql",
+      | "starrocks"
+      | "doris" = "mysql",
   ) {}
   private options(credential: string): ConnectionOptions {
     try {
@@ -53,7 +54,7 @@ export class MySQLExecutor implements DataExecutor {
           ? Number(url.port)
           : this.engine === "tidb"
             ? 4000
-            : this.engine === "starrocks"
+            : this.engine === "starrocks" || this.engine === "doris"
               ? 9030
               : 3306,
         user: decodeURIComponent(url.username),
@@ -88,7 +89,11 @@ export class MySQLExecutor implements DataExecutor {
       query,
       dataset,
       filters,
-      this.engine === "starrocks" ? "starrocks" : "mysql",
+      this.engine === "doris"
+        ? "doris"
+        : this.engine === "starrocks"
+          ? "starrocks"
+          : "mysql",
     );
   }
   private async transaction<T>(
@@ -105,7 +110,7 @@ export class MySQLExecutor implements DataExecutor {
         await connection
           .promise()
           .query(
-            this.engine === "starrocks"
+            this.engine === "starrocks" || this.engine === "doris"
               ? "SET SESSION query_timeout = 5"
               : this.engine === "mariadb"
                 ? "SET SESSION max_statement_time = 5"
@@ -114,10 +119,14 @@ export class MySQLExecutor implements DataExecutor {
         await connection.promise().query("SET SESSION time_zone = '+00:00'");
         // StarRocks analytical SELECTs do not use MySQL transactions. For it and
         // TiDB, SELECT-only grants are the write boundary, not compatibility flags.
-        if (this.engine === "starrocks") {
+        if (this.engine === "starrocks" || this.engine === "doris") {
           await connection
             .promise()
-            .query("SET SESSION query_mem_limit = 268435456");
+            .query(
+              this.engine === "doris"
+                ? "SET SESSION exec_mem_limit = 268435456"
+                : "SET SESSION query_mem_limit = 268435456",
+            );
         } else {
           await connection
             .promise()
@@ -128,7 +137,7 @@ export class MySQLExecutor implements DataExecutor {
             );
         }
         const result = await operation(connection);
-        if (this.engine !== "starrocks")
+        if (this.engine !== "starrocks" && this.engine !== "doris")
           await connection.promise().query("COMMIT");
         return result;
       };
@@ -232,7 +241,11 @@ export class MySQLExecutor implements DataExecutor {
       query,
       dataset,
       filters,
-      this.engine === "starrocks" ? "starrocks" : "mysql",
+      this.engine === "doris"
+        ? "doris"
+        : this.engine === "starrocks"
+          ? "starrocks"
+          : "mysql",
     );
     return this.transaction(credential, async (c) => {
       const { rows: all, columns } = await this.collect(
@@ -269,5 +282,12 @@ export class TiDBExecutor extends MySQLExecutor {
 export class StarRocksExecutor extends MySQLExecutor {
   constructor() {
     super("starrocks");
+  }
+}
+
+/** Doris analytical SELECTs use their own session limits and dialect. */
+export class DorisExecutor extends MySQLExecutor {
+  constructor() {
+    super("doris");
   }
 }
