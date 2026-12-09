@@ -22,3 +22,6 @@
 **/*.log
 **/.DS_Store
 !packages/cli/templates/.env.example
+
+**/__pycache__
+**/*.pyc

@@ -59,3 +59,20 @@ CONNECTOR_PYTHON="$PWD/.test-runtime/superset-python/bin/python" \
 ```
 
 Local Node → worker → upstream PostgreSQL checks passed: alpha sum preserved as Decimal string `5400.00`; an OR expression containing beta still returns only alpha's CN sum `2400.00`; malformed query inputs fail before spawn; direct worker JSON-schema validation rejects raw SQL fields. Scalar normalization tests cover exact large integers/decimals, timestamps and unsafe value rejection. These are transport integration tests, not installed CLI or iframe certification. Response serialization currently bounds the final encoded bytes, not peak worker memory while materializing a database value.
+
+## Opt-in server executor
+
+The built server exports `UpstreamExecutor`, implementing the existing `DataExecutor` interface. A trusted server entry point can pass it to `createServer(config, { executor: new UpstreamExecutor(pythonExecutable, schemas) })`. `pythonExecutable` points to the isolated locked runtime; `schemas` is the explicit discovery scope (default `[null]`, meaning the database default schema). This configuration is independent of the test fixture and contains no model SDK or agent dependency. Connection credentials continue to come from encrypted server metadata.
+
+The executor runs the public query schema, dataset relation checks and registered-field validation during preflight and execution. Unsupported literal search fails preflight with `UNSUPPORTED_QUERY`. The saved-dashboard HTTP layer still supplies mandatory row policies and permitted viewer filters. The default executor remains unchanged while compatibility work is incomplete.
+
+```sh
+npm run build
+CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
+  TEST_DATABASE_URL='<dedicated tests/fixture.sql URI>' \\
+  node --test apps/connectors/test_http.mjs
+```
+
+This test imports the compiled server, creates a real connection/dataset/dashboard, mints a signed embed session and queries it through HTTP. It checks the alpha aggregate, CN viewer filtering, denial of tenant-filter overrides and incorrect Origin, and preflight rejection of unsupported/unregistered fields. It tests the embed API, not browser iframe rendering or installed CLI onboarding.
+
+The base Docker image carries the integration module so the compiled export can load, but does not install Python/Superset. A dedicated upstream-enabled image, Linux runtime verification and user-facing configuration remain outstanding; the base image does not advertise upstream execution support yet.

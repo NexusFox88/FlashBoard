@@ -36,6 +36,7 @@ ENV NODE_ENV=production PORT=4170 DATA_DIR=/data STATIC_DIR=/app/apps/playground
 WORKDIR /app
 COPY --from=dependencies /app/ ./
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/apps/connectors ./apps/connectors
 COPY --from=build /app/apps/playground/dist ./apps/playground/dist
 COPY --from=build /app/packages/schema/dist ./packages/schema/dist
 COPY --from=build /app/packages/client/dist ./packages/client/dist
