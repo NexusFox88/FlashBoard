@@ -23,7 +23,7 @@ The product's core is a reusable service boundary: Database catalog → explicit
 2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs are currently available; no registry release has occurred.
 3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Offline connection-key rotation is implemented as a copy migration with rollback evidence. Public image publication, online rotation and multi-process persistence remain pending.
 4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
-5. Convert browser filtering/session renewal checks into a repeatable CI suite.
+5. A repeatable Chromium suite now covers iframe filtering, pagination, CSV, legend state, renewal and revocation at desktop and narrow viewports. Require it in CI; expand browser coverage and accessibility/visual review before broader compatibility claims.
 
 ## Before production multi-user deployments
 

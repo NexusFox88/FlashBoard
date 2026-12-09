@@ -218,3 +218,20 @@ Coverage is bounded: the shared nine-engine fixture uses self-lookups; the separ
 [Run 48194036726](https://github.com/NexusFox88/FlashBoard/actions/runs/48194036726), commit 54d5dd2, passed 126 tests, zero failures/skips, 30 independent distribution groups and 11 container groups. The new mounted-renderer test checks hidden-series marks and aria-pressed, stable colors, visible-only axis scaling, all-hidden recovery, complete detail/CSV data, no additional query on toggles, preservation across a pending filter query and client replacement, and reset on changed chart definitions. It also verifies a dashboard switch sends one query with empty filters, rather than using the prior dashboard's filters. The former mount effect that reset an already-empty filter state caused an extra initial query; synchronous identity-aware filter state removes that duplicate. Existing stale-response, renewal, pagination and nine-engine suites remain enabled.
 
 Local tests passed 107 with 19 unavailable-service skips and 25 distribution groups. Real Ego Lite interaction used the PostgreSQL-backed joined iframe: keyboard-hiding Total revenue survived US filtering and rescaled the chart to the visible 1800 series; details still showed total 3000.00. Hiding both series preserved controls/details, and the actual downloaded CSV retained both 3000.00/1800.00. Show all restored the bar series; the line chart's legend also toggled independently. The screenshot was visually inspected. Temporary browser space and services were closed. This is local browser evidence plus CI component tests, not a new automated CI browser suite. Visibility remains a display preference, not authorization or persisted dashboard configuration.
+
+## Repeatable iframe browser regression
+
+Run against the dedicated PostgreSQL database initialized from `tests/fixture.sql`, with its read-only reader URI supplied explicitly:
+
+```sh
+npm ci
+npm run build
+npx playwright install --with-deps chromium
+TEST_DATABASE_URL='<isolated fixture reader URI>' npm run test:browser
+```
+
+The [official Playwright browser installation](https://playwright.dev/docs/browsers) installs the Chromium test runtime and Linux system dependencies. This is a development-only dependency. The suite starts isolated API metadata and an actual CLI-generated host on separate loopback origins, generates temporary secrets, and removes its own services and files afterwards. It does not read local developer environment files, modify database fixtures or reuse an existing preview server. Missing database configuration fails explicitly.
+
+Three scenarios run at desktop (1280×900) and narrow (390×844) viewports: joined-field filtering, keyboard legend toggles, real CSV downloads and table pagination; automatic ten-second session renewal and manual renewal preserving the same iframe document, filters, expanded details and legend state; and real dashboard revocation clearing old data/export before authorized recovery. Renewal requires successful requests for all three charts with the newly issued credential. The revocation case deliberately injects host-signing unavailability; query execution and authorization still use the actual API and database.
+
+The suite uses no retries or mocked clocks. Trace/video recording is disabled to avoid retaining bearer credentials in network artifacts; failure screenshots contain only synthetic fixture data. Local Chromium passed all six checks. GitHub Actions runs the same suite after clean-installed distribution verification. This is Chromium viewport coverage, not Firefox/WebKit certification, a full accessibility audit or browser testing against every database engine; the separate real-engine suites cover SQL behavior.
