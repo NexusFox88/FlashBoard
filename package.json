@@ -24,9 +24,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:container": "node scripts/verify-container.mjs",
-    "rotate:key": "node scripts/rotate-connection-key.mjs"
+    "rotate:key": "node scripts/rotate-connection-key.mjs",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",

@@ -141,6 +141,10 @@ jobs:
       - run: npm test
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
+      - name: Install Chromium for browser regression
+        run: npx playwright install --with-deps chromium
+      - name: Verify embedded browser workflow
+        run: npm run test:browser
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

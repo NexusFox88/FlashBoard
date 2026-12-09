@@ -1,0 +1,211 @@
+import { createServer as createPortProbe } from "node:net";
+import { randomBytes } from "node:crypto";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawn, execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { createServer } from "../../apps/server/dist/index.js";
+import { createClient } from "../../packages/client/dist/index.js";
+const run = promisify(execFile);
+async function availablePort() {
+  const probe = createPortProbe();
+  await new Promise((done, fail) => {
+    probe.once("error", fail);
+    probe.listen(0, "127.0.0.1", done);
+  });
+  const port = probe.address().port;
+  await new Promise((done) => probe.close(done));
+  return port;
+}
+async function stopChild(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise((done) => {
+    const timer = setTimeout(() => child.kill("SIGKILL"), 3000);
+    child.once("close", () => {
+      clearTimeout(timer);
+      done();
+    });
+    child.kill("SIGTERM");
+  });
+}
+/** Isolated metadata/host; the caller supplies an already initialized, read-only test database. */
+export async function startBrowserRuntime(sessionTtl = 30) {
+  const uri = process.env.TEST_DATABASE_URL;
+  if (!uri)
+    throw new Error(
+      "TEST_DATABASE_URL is required; use the isolated tests/fixture.sql database",
+    );
+  const dir = await mkdtemp(join(tmpdir(), "flashboard-browser-"));
+  const adminToken = randomBytes(32).toString("hex");
+  const tokenSecret = randomBytes(32).toString("hex");
+  const connectionKey = randomBytes(32).toString("base64");
+  let api, host;
+  const dispose = async () => {
+    await stopChild(host);
+    if (api) {
+      api.closeAllConnections();
+      await new Promise((done) => api.close(() => done()));
+    }
+    await rm(dir, { recursive: true, force: true });
+  };
+  try {
+    // Bind failures are fatal, never reuse an unrelated process on a selected port.
+    const apiPort = await availablePort();
+    let hostPort = await availablePort();
+    while (hostPort === apiPort) hostPort = await availablePort();
+    const apiOrigin = `http://127.0.0.1:${apiPort}`;
+    const hostOrigin = `http://127.0.0.1:${hostPort}`;
+    api = await createServer({
+      dataDir: join(dir, "metadata"),
+      staticDir: resolve("apps/playground/dist"),
+      port: apiPort,
+      publicAppUrl: apiOrigin,
+      adminToken,
+      tokenSecret,
+      connectionKey,
+      embedParentOrigins: [hostOrigin],
+    });
+    await new Promise((done, fail) => {
+      api.once("error", fail);
+      api.listen(apiPort, "127.0.0.1", done);
+    });
+    const admin = createClient({ baseUrl: apiOrigin, token: adminToken });
+    const connection = await admin.createConnection({
+      name: "Isolated browser fixture",
+      connectionString: uri,
+    });
+    const dataset = await admin.createDataset({
+      name: "Joined sales",
+      connectionId: connection.id,
+      schema: "public",
+      table: "sales",
+      columns: ["id", "market", "month", "revenue", "tenant_id"],
+      joins: [
+        {
+          type: "left",
+          schema: "public",
+          table: "sales",
+          on: [
+            { base: "id", joined: "id" },
+            { base: "tenant_id", joined: "tenant_id" },
+          ],
+          columns: [{ field: "country", as: "market" }],
+        },
+      ],
+    });
+    const series = [
+      { field: "total", label: "Total revenue" },
+      { field: "large", label: "Large orders" },
+    ];
+    const metrics = [
+      { op: "sum", field: "revenue", as: "total" },
+      {
+        op: "sum",
+        field: "revenue",
+        as: "large",
+        filters: [{ field: "revenue", op: "gte", value: 1500 }],
+      },
+    ];
+    const dashboard = await admin.createDashboard({
+      title: "Browser verified analytics",
+      filters: [
+        {
+          field: "market",
+          label: "Market contains",
+          type: "text",
+          op: "contains",
+        },
+      ],
+      charts: [
+        {
+          id: "markets",
+          title: "Revenue by market",
+          type: "bar",
+          x: "market",
+          series,
+          query: {
+            datasetId: dataset.id,
+            dimensions: ["market"],
+            metrics,
+            orderBy: [{ field: "market", direction: "asc" }],
+          },
+        },
+        {
+          id: "trend",
+          title: "Monthly revenue",
+          type: "line",
+          x: "month",
+          series,
+          query: {
+            datasetId: dataset.id,
+            dimensions: ["month"],
+            metrics,
+            orderBy: [{ field: "month", direction: "asc" }],
+          },
+        },
+        {
+          id: "records",
+          title: "Sales records",
+          type: "table",
+          query: {
+            datasetId: dataset.id,
+            dimensions: ["id", "market", "revenue"],
+            orderBy: [{ field: "id", direction: "asc" }],
+            limit: 2,
+          },
+        },
+      ],
+    });
+    const hostDir = join(dir, "host");
+    await run(process.execPath, [
+      resolve("packages/cli/dist/index.js"),
+      "init",
+      hostDir,
+    ]);
+    await writeFile(
+      join(hostDir, ".env"),
+      `FLASHBOARD_URL=${apiOrigin}\nFLASHBOARD_IFRAME_ORIGIN=${apiOrigin}\nFLASHBOARD_ADMIN_TOKEN=${adminToken}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${hostOrigin}\nPORT=${hostPort}\nSESSION_TTL_SECONDS=${sessionTtl}\n`,
+      { mode: 0o600 },
+    );
+    host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
+      cwd: hostDir,
+      env: { PATH: process.env.PATH },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    host.stderr.resume();
+    await new Promise((done, fail) => {
+      const timer = setTimeout(
+        () => fail(new Error("Generated browser host startup timed out")),
+        10000,
+      );
+      const finish = (error) => {
+        clearTimeout(timer);
+        error ? fail(error) : done();
+      };
+      host.once("error", () =>
+        finish(new Error("Generated browser host could not start")),
+      );
+      host.once("exit", () =>
+        finish(new Error("Generated browser host exited before readiness")),
+      );
+      host.stdout.on("data", (chunk) => {
+        if (chunk.toString().includes("Embed starter listening at ")) finish();
+      });
+    });
+    return {
+      hostOrigin,
+      apiOrigin,
+      dashboardId: dashboard.id,
+      dispose,
+      revoke: () => admin.revokeEmbeds(dashboard.id),
+      containsSecret: (text) =>
+        [uri, adminToken, tokenSecret, connectionKey].some((value) =>
+          text.includes(value),
+        ),
+    };
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
+}
