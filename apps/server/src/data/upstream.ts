@@ -47,6 +47,32 @@ export class UpstreamExecutor implements DataExecutor {
       .max(100)
       .parse(schemas);
   }
+  async ready() {
+    try {
+      const result = await requestConnector(
+        this.python,
+        { version: 1, operation: "inventory" },
+        { timeoutMs: this.timeoutMs },
+      );
+      const inventory = z
+        .object({
+          connectors: z.array(
+            z.object({
+              engine: z.string(),
+              drivers: z.array(z.string()),
+              upstreamClass: z.string(),
+            }),
+          ),
+        })
+        .parse(result);
+      if (!inventory.connectors.some((item) => item.drivers.length))
+        throw new Error();
+    } catch {
+      throw new Error(
+        "Upstream connector runtime could not start; verify the isolated Python environment and locked dependencies",
+      );
+    }
+  }
   validateConnection(credential: string) {
     if (
       !credential ||

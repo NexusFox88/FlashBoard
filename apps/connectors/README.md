@@ -76,3 +76,22 @@ CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
 This test imports the compiled server, creates a real connection/dataset/dashboard, mints a signed embed session and queries it through HTTP. It checks the alpha aggregate, CN viewer filtering, denial of tenant-filter overrides and incorrect Origin, and preflight rejection of unsupported/unregistered fields. It tests the embed API, not browser iframe rendering or installed CLI onboarding.
 
 The base Docker image carries the integration module so the compiled export can load, but does not install Python/Superset. A dedicated upstream-enabled image, Linux runtime verification and user-facing configuration remain outstanding; the base image does not advertise upstream execution support yet.
+
+## Standard startup configuration
+
+A custom JavaScript entry point is no longer required. After building the project and installing the locked Python runtime as described above, set these alongside the ordinary server secrets and metadata settings:
+
+```dotenv
+DATA_EXECUTOR=upstream
+UPSTREAM_PYTHON=/absolute/path/to/isolated/python
+UPSTREAM_SCHEMAS=["public"]
+UPSTREAM_TIMEOUT_MS=30000
+```
+
+Run the ordinary `npm start` (`.env`) or `node apps/server/dist/index.js` (exported environment). `DATA_EXECUTOR` defaults to `native`. Upstream schemas default to `[null]` for the connection's default schema; select schema names appropriate to the source rather than assuming `public` for every database. Timeout is an integer 1–120000 ms. The Python path must be absolute. Nonempty upstream settings in native mode, invalid mode/schema/timeout settings and conflicting injected executors fail startup.
+
+The service probes upstream connector inventory before creating/opening metadata or accepting requests. Missing executables, broken dependencies and runtime startup failures produce a fixed diagnostic without echoing configuration values. This is a runtime health check, not a test of every saved connection or installed driver. Source credentials are supplied later through the ordinary authenticated connection workflow.
+
+The standard compiled entry point has been locally tested in a child process using environment configuration, a temporary metadata directory and a dedicated PostgreSQL fixture: create connection → register dataset → query alpha aggregate `5400.00`. Configuration tests also verify missing-runtime failure before metadata creation and redacted invalid-setting errors. Run `apps/connectors/test_startup.mjs` with the same two test environment variables as the other integration tests.
+
+This is an opt-in preview path. Driver installation for additional backends, Linux/container verification, browser/installed-CLI evidence and remaining query semantic compatibility work are still required. The base Docker image does not install the Python environment; setting these variables alone does not add it.
