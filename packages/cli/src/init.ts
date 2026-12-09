@@ -23,6 +23,10 @@ export async function initHost(target: string) {
         recursive: true,
       },
     );
+    await cp(
+      new URL("../LICENSE", import.meta.url),
+      resolve(directory, "LICENSE"),
+    );
     await writeFile(resolve(directory, ".gitignore"), ".env\nnode_modules/\n");
   } catch {
     await rm(directory, { recursive: true, force: true });
