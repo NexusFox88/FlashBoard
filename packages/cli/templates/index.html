@@ -110,6 +110,7 @@
           frame.src = session.url;
         },
         onStatus(event) {
+          if (event.clearSession) frame.removeAttribute("src");
           button.disabled = event.state === "renewing";
           status.className = event.state === "error" ? "error" : "";
           status.textContent =
