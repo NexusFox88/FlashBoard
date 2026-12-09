@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSessionController } from "../packages/cli/templates/session.mjs";
+import {
+  createSessionController,
+  SessionRequestError,
+} from "../packages/cli/templates/session.mjs";
 function harness(issue) {
   let time = 0,
     next = 0;
@@ -57,6 +60,9 @@ test("renewal uses bounded backoff, redacts failure and manual retry recovers", 
   assert.equal(h.statuses.at(-1).retryIn, null);
   assert.equal(h.timers.size, 0);
   assert.ok(!JSON.stringify(h.statuses).includes("private-token"));
+  const stoppedStatuses = h.statuses.length;
+  await h.controller.resume();
+  assert.equal(h.statuses.length, stoppedStatuses);
   fail = false;
   await h.controller.retry();
   assert.equal(h.sessions.length, 1);
@@ -81,6 +87,38 @@ test("stop ignores an outstanding response and invalid sessions never reach ifra
     await h.controller.refresh();
     assert.equal(h.sessions.length, 0);
     assert.equal(h.statuses.at(-1).state, "error");
+    h.controller.stop();
+  }
+});
+
+test("HTTP authorization and input errors stop automatic retries while transient errors back off", async () => {
+  for (const status of [400, 401, 403, 404, 409, 422]) {
+    let fail = true;
+    let calls = 0;
+    const h = harness(async () => {
+      calls++;
+      if (fail) throw new SessionRequestError(status);
+      return session(900000);
+    });
+    await h.controller.refresh();
+    assert.equal(h.statuses.at(-1).retryIn, null);
+    assert.equal(h.timers.size, 0);
+    assert.equal(h.sessions.length, 0);
+    await h.controller.resume();
+    assert.equal(calls, 1);
+    fail = false;
+    await h.controller.retry();
+    assert.equal(h.statuses.at(-1).state, "ready");
+    assert.equal(h.sessions.length, 1);
+    h.controller.stop();
+  }
+  for (const status of [408, 429, 500, 502, 503, 504]) {
+    const h = harness(async () => {
+      throw new SessionRequestError(status);
+    });
+    await h.controller.refresh();
+    assert.equal(h.statuses.at(-1).retryIn, 1000);
+    assert.equal(h.timers.size, 1);
     h.controller.stop();
   }
 });
