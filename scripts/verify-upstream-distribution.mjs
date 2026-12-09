@@ -1,6 +1,6 @@
 import { connectorFixture } from "../apps/connectors/test-fixtures.mjs";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { spawn } from "node:child_process";
@@ -58,6 +58,20 @@ function run(command, args, env = {}) {
   });
 }
 try {
+  const received = join(directory, "received-release");
+  await cp(join(root, "release"), received, { recursive: true });
+  const receivedManifest = JSON.parse(
+    await run(process.execPath, [
+      join(received, "verify-release.mjs"),
+      received,
+    ]),
+  );
+  assert.equal(receivedManifest.verified, true);
+  assert.deepEqual(receivedManifest.packages, release.packages);
+  assert.equal(
+    await readFile(join(received, "README.md"), "utf8"),
+    await readFile(join(root, "docs/PACKAGE_INSTALL.md"), "utf8"),
+  );
   const apiPort = await freePort();
   const iframeOrigin = `http://127.0.0.1:${apiPort}`;
   server = await createServer({
@@ -80,7 +94,7 @@ try {
     "install",
     "--no-audit",
     "--no-fund",
-    ...release.packages.map((item) => join(root, "release", item.filename)),
+    ...receivedManifest.packages.map((item) => join(received, item.filename)),
   ]);
   const environment = {
     FLASHBOARD_URL: base,
