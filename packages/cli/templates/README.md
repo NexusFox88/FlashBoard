@@ -8,6 +8,10 @@ This starter listens on loopback and uses a fixed policy for local integration. 
 
 The server must reach the database. Token Origin validation covers the iframe document's request origin. To restrict parent websites, separately set EMBED_PARENT_ORIGINS on the Flashboard service to include this host's origin. Tokens default to 15 minutes (SESSION_TTL_SECONDS accepts 10–3600). The host renews before expiry, deduplicates overlapping requests, retries transient errors at 1/2/4 seconds, and offers manual retry after repeated failure. Returning to a backgrounded tab checks expiry. Renewal updates the existing iframe URL. With the current renderer and an unchanged origin/dashboard path, filter values and expanded panels survive renewal. The renderer validates the new token, briefly hides prior content while validation is pending, and queries fresh data. A full page reload or navigation to a different dashboard still resets state. Click refresh to renew manually; reloading the host also creates a new session.
 
+## Authoring a dashboard
+
+The generated `authoring/` directory contains dataset, query, dashboard and embed-policy JSON examples plus a step-by-step guide. Start with [authoring/README.md](authoring/README.md), inspect your source catalog and replace all REPLACE\_\* values. The files do not create or modify source tables and do not assume the example reporting fields exist. Save the created dashboard ID before configuring this host.
+
 ## Configuration checklist
 
 | Setting                  | Meaning                                                             |
