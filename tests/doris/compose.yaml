@@ -6,6 +6,9 @@ services:
     environment:
       FE_SERVERS: fe1:127.0.0.1:9010
       FE_ID: "1"
+      # Bundled JDK cgroup-v2 detection crashes on the hosted runner kernel.
+      # Disposable host-network fixture only; not production sizing guidance.
+      JAVA_TOOL_OPTIONS: "-XX:-UseContainerSupport"
     network_mode: host
   be:
     image: apache/doris:be-3.0.8
