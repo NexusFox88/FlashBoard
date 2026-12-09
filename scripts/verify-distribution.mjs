@@ -60,6 +60,20 @@ try {
     "--no-fund",
     ...release.packages.map((item) => join(releaseDirectory, item.filename)),
   ]);
+  await run(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `
+    import assert from 'node:assert/strict';
+    import {readFile} from 'node:fs/promises';
+    const components = await import('@flashboard/react');
+    assert.equal(typeof components.EmbeddedDashboard, 'function');
+    assert.equal(typeof components.DashboardView, 'function');
+    const css = new URL(import.meta.resolve('@flashboard/react/styles.css'));
+    assert.ok((await readFile(css, 'utf8')).includes('.fb-dashboard'));
+    assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flashboard/react/styles.css'));
+  `,
+  ]);
   const page = await fetch(base);
   assert.equal(page.status, 200);
   const builtHtml = await page.text();
@@ -997,6 +1011,7 @@ try {
         ...connectorChecks,
         "built frontend and API served together",
         "tarballs installed in clean directory",
+        "installed React component exports, stylesheet and package guide",
         "release manifest and SHA-256 verified before installing matching package versions",
         "CLI has no workspace source dependency",
         "installed CLI returns precise bounded validation diagnostics without unknown keys",

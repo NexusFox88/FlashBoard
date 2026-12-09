@@ -99,6 +99,7 @@ Configure `PUBLIC_APP_URL` to the deployed Flashboard frontend. The iframe URL c
 
 ```tsx
 import { EmbeddedDashboard } from "@flashboard/react";
+import "@flashboard/react/styles.css";
 // baseUrl is the API origin or a same-origin proxy; never give this component ADMIN_TOKEN.
 <EmbeddedDashboard
   dashboardId={dashboardId}
@@ -106,6 +107,8 @@ import { EmbeddedDashboard } from "@flashboard/react";
   token={session.token}
 />;
 ```
+
+For direct React rendering, allowedOrigins must include the application document origin that makes API requests, rather than a separate iframe renderer origin. The application must renew the token prop before expiry; EmbeddedDashboard does not schedule renewal. See the [React package guide](../packages/react/README.md).
 
 For custom rendering, `createClient({baseUrl, token})` also accepts a token getter for refreshed credentials. `getDashboard(id)` uses `POST /api/dashboards/:id/read` so same-origin browser requests include the Origin header required for scoped tokens. It and `queryChart(id, chartId, filters)` accept scoped tokens; direct `query()` and administrative operations require admin credentials. User filters combine with saved chart filters and signed row restrictions using AND; clearing a UI filter cannot remove authorization restrictions. Refresh sessions through your backend before expiry. Updating a dashboard invalidates its existing embed sessions; mint new sessions after publishing an update. Use HTTPS and explicit deployment/proxy configuration for cross-origin requests.
 

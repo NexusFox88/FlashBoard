@@ -19,6 +19,7 @@ async function collect(path) {
 for (const path of [
   "README.md",
   "CONTRIBUTING.md",
+  "packages/react/README.md",
   "SECURITY.md",
   ".github/ISSUE_TEMPLATE",
   ".github/pull_request_template.md",
