@@ -80,3 +80,5 @@ Browser tests explicitly use equals filtering while contains remains unsupported
 The extracted Trino column hook preserves native types, falls back to quoted SHOW COLUMNS for empty-table reflection, and retains optional recursive named ROW expansion. Dots/quotes inside nested identifiers retain their field boundaries. The public Flashboard catalog currently exposes physical top-level columns; nested `query_as` metadata is internal and is not yet a public structured-query feature. ARRAY/MAP fields are not recursively expanded.
 
 Run `test_trino_catalog.py` with this profile for driver-type and cleanup tests. CI additionally starts the existing isolated Trino fixture and runs `probe_trino.py` with a required SELECT-only `TEST_TRINO_URL`; do not infer live certification from the offline tests alone.
+
+The shared HTTP embedding test accepts `TEST_CONNECTOR_BACKEND=trino` with `TEST_TRINO_URL` and `CONNECTOR_PYTHON`. It uses the same connection/dataset/dashboard/session API and authorization assertions as PostgreSQL. This is server/API coverage; it does not replace installed-CLI or browser verification for a new backend.
