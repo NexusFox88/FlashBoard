@@ -110,6 +110,21 @@ jobs:
         run: docker build --target upstream -t flashboard-upstream:test .
       - name: Verify non-root image against real PostgreSQL
         run: node scripts/verify-upstream-image.mjs
+      - name: Validate standalone connector Compose configuration
+        env:
+          ADMIN_TOKEN: compose-fixture-only
+          TOKEN_SECRET: compose-fixture-only
+          CONNECTION_KEY: compose-fixture-only
+          FLASHBOARD_CONNECTOR_PROFILE: trino
+        run: docker compose -f compose.yaml -f compose.connectors.yaml config --quiet
+      - name: Build standalone Trino driver image
+        run: docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-trino:test .
+      - name: Verify non-root Trino image against real database
+        env:
+          TEST_CONNECTOR_BACKEND: trino
+          TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture/default
+          UPSTREAM_TEST_IMAGE: flashboard-trino:test
+        run: node scripts/verify-upstream-image.mjs
       - run: npx playwright install --with-deps chromium
       - name: Verify installed CLI host and iframe against extracted Trino
         env:

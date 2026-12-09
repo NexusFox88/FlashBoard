@@ -1,9 +1,11 @@
+import { connectorFixture } from "../apps/connectors/test-fixtures.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-const credential = process.env.TEST_DATABASE_URL;
-if (!credential) throw new Error("Dedicated TEST_DATABASE_URL required");
+const fixture = connectorFixture();
+const credential = fixture.credential;
+if (!credential) throw new Error("Selected dedicated fixture URL required");
 const image = process.env.UPSTREAM_TEST_IMAGE ?? "flashboard-upstream:test";
 const name = "flashboard-upstream-" + randomBytes(6).toString("hex");
 const admin = randomBytes(32).toString("hex");
@@ -53,7 +55,7 @@ try {
     "-e",
     "PUBLIC_APP_URL=http://127.0.0.1:4179",
     "-e",
-    'UPSTREAM_SCHEMAS=["public"]',
+    `UPSTREAM_SCHEMAS=${JSON.stringify([fixture.schema])}`,
     image,
   ]);
   const base = "http://127.0.0.1:4179";
@@ -103,23 +105,24 @@ try {
   const dataset = await api("/api/datasets", {
     name: "Sales",
     connectionId: connection.id,
-    schema: "public",
-    table: "sales",
-    columns: ["tenant_id", "revenue"],
+    schema: fixture.schema,
+    table: fixture.table,
+    columns: [fixture.tenant, fixture.amount],
   });
   const result = await api("/api/query", {
     datasetId: dataset.id,
-    metrics: [{ op: "sum", field: "revenue", as: "total" }],
-    filters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+    metrics: [{ op: "sum", field: fixture.amount, as: "total" }],
+    filters: [{ field: fixture.tenant, op: "eq", value: "alpha" }],
   });
-  assert.equal(result.rows[0].total, "5400.00");
+  assert.equal(result.rows[0].total, fixture.total);
   assert.equal(await docker(["exec", name, "id", "-u"]), "1000");
   console.log(
     JSON.stringify({
+      backend: fixture.backend,
       passed: [
         "non-root upstream image readiness",
-        "real PostgreSQL connection and catalog",
-        "structured query decimal result",
+        "real database connection and catalog",
+        "structured query fixture result",
       ],
       published: false,
     }),
