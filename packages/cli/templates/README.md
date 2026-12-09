@@ -24,6 +24,8 @@ The generated `authoring/` directory contains dataset, query, dashboard and embe
 | HOST_ORIGIN              | Exact scheme/host/port used to open this starter                    |
 | PORT                     | Loopback listening port, normally the port in HOST_ORIGIN           |
 
+All three URL settings must be HTTP(S) origins with no credentials, path prefix, query or fragment (a final slash is accepted). PORT must be a decimal integer from 1 to 65535; SESSION_TTL_SECONDS must be 10–3600. The admin token must be 32–4096 printable ASCII characters without spaces. Malformed configuration stops startup and names the invalid setting without echoing its value. FLASHBOARD_ROW_FILTERS must be explicit JSON array syntax; the Flashboard API validates the individual filters against the saved dashboard when issuing a session.
+
 After editing `.env`, restart this host. If session creation reports ORIGIN_MISMATCH, correct the renderer origin instead of weakening access controls. If the page reports HOST_DENIED, open the exact HOST_ORIGIN (localhost and 127.0.0.1 differ). If the iframe is blocked, inspect Flashboard's EMBED_PARENT_ORIGINS and reverse-proxy framing headers. A deployment in which the API and renderer are separate must configure both addresses intentionally.
 
 ## Acceptance
