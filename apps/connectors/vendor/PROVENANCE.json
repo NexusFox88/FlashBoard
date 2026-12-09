@@ -1,0 +1,890 @@
+{
+  "origin": "Apache Superset",
+  "version": "6.1.0",
+  "license": "Apache-2.0",
+  "runtimeDependency": false,
+  "engines": [
+    {
+      "class": "ArcEngineSpec",
+      "module": "arc_ArcEngineSpec",
+      "source": "db_engine_specs/arc.py",
+      "sha256": "e55a94de854761860bbbc0f6d8245563b4fe43da4d414c0b6dc8cd1d2e5bded0",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "39581995b6e9a9d8bfc151aed45d8ce2a3fdd8406ac40ba2db27619640bec2d4"
+    },
+    {
+      "class": "AscendEngineSpec",
+      "module": "ascend_AscendEngineSpec",
+      "source": "db_engine_specs/ascend.py",
+      "sha256": "9f01637b5b916cb6bf98a3a8286d277d7241e9f091d11c7125ef22c40547043a",
+      "copiedMethods": ["get_schema_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "18bfad6c4c28ff2f32e654500d7bb96b2704108e576998be7b598f0abce284f4"
+    },
+    {
+      "class": "AthenaEngineSpec",
+      "module": "athena_AthenaEngineSpec",
+      "source": "db_engine_specs/athena.py",
+      "sha256": "966c5124d783929995564108422f8c70dadeb372e426b017678a2b9faedac4fb",
+      "copiedMethods": ["adjust_engine_params", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "ce500e68c540203ba7010302edccf9f4f719715970687ab8795b1c0c60e5b15d"
+    },
+    {
+      "class": "AuroraMySQLDataAPI",
+      "module": "aurora_AuroraMySQLDataAPI",
+      "source": "db_engine_specs/aurora.py",
+      "sha256": "0cb60e9b4a5e73c9af263cb1c4982d2e3580576b1b83143b73f9e41578cd790c",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "f97f3cfb45a50f91ccfab3715b5f30000222b73dfd52585316ba7ec1152c2b33"
+    },
+    {
+      "class": "AuroraMySQLEngineSpec",
+      "module": "aurora_AuroraMySQLEngineSpec",
+      "source": "db_engine_specs/aurora.py",
+      "sha256": "0cb60e9b4a5e73c9af263cb1c4982d2e3580576b1b83143b73f9e41578cd790c",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "a1c15666eec62c4e91b239d592ed9fd8efb8c0909da91ab37fbf4cb32825dd34"
+    },
+    {
+      "class": "AuroraPostgresDataAPI",
+      "module": "aurora_AuroraPostgresDataAPI",
+      "source": "db_engine_specs/aurora.py",
+      "sha256": "0cb60e9b4a5e73c9af263cb1c4982d2e3580576b1b83143b73f9e41578cd790c",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "4c6918397929c13f5d64aa808f7f525b7306c7e98f876c5466bf86a8a13a74f7"
+    },
+    {
+      "class": "AuroraPostgresEngineSpec",
+      "module": "aurora_AuroraPostgresEngineSpec",
+      "source": "db_engine_specs/aurora.py",
+      "sha256": "0cb60e9b4a5e73c9af263cb1c4982d2e3580576b1b83143b73f9e41578cd790c",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "545e50d27ffe83093da7b318820fe3f299b3535f6802a7d497880d57a8fa1311"
+    },
+    {
+      "class": "BigQueryEngineSpec",
+      "module": "bigquery_BigQueryEngineSpec",
+      "source": "db_engine_specs/bigquery.py",
+      "sha256": "6cdb620346386d44e2680afef2c4211e827e1dd668e8417d2a5aa0c29691cf93",
+      "copiedMethods": [
+        "adjust_engine_params",
+        "epoch_to_dttm",
+        "epoch_ms_to_dttm"
+      ],
+      "excludedMethods": {
+        "get_view_names": [
+          "get_default_catalog",
+          "get_raw_connection",
+          "logger",
+          "local imports or inherited super call"
+        ]
+      },
+      "localSha256": "7dd92826f455b75810cc1c7f37c901e2283a3b2cc70fb99e892c35535d49bcd4"
+    },
+    {
+      "class": "ClickHouseBaseEngineSpec",
+      "module": "clickhouse_ClickHouseBaseEngineSpec",
+      "source": "db_engine_specs/clickhouse.py",
+      "sha256": "3bba0dc44e9c33f4964fa97d3c4803c071b883a8bfa8221d468c132148fc7cbd",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "220f726dfa13e829693f7b2ad90b4cf9e41aa62c904f2ccd9351f6e3f820b315"
+    },
+    {
+      "class": "ClickHouseConnectEngineSpec",
+      "module": "clickhouse_ClickHouseConnectEngineSpec",
+      "source": "db_engine_specs/clickhouse.py",
+      "sha256": "3bba0dc44e9c33f4964fa97d3c4803c071b883a8bfa8221d468c132148fc7cbd",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "4c7a00ee551379d476a201b9e6772817fbf493d801b5a26d363ea32a5455f089"
+    },
+    {
+      "class": "ClickHouseEngineSpec",
+      "module": "clickhouse_ClickHouseEngineSpec",
+      "source": "db_engine_specs/clickhouse.py",
+      "sha256": "3bba0dc44e9c33f4964fa97d3c4803c071b883a8bfa8221d468c132148fc7cbd",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "298d7037396f82f3ed5b2a7f1dc020b7fab5620f4376bd45812979d084ff3c15"
+    },
+    {
+      "class": "CockroachDbEngineSpec",
+      "module": "cockroachdb_CockroachDbEngineSpec",
+      "source": "db_engine_specs/cockroachdb.py",
+      "sha256": "89c95bcd5510c5198132efacf3961886f662bb23e6ae6f4938e1170d1ea23340",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "ed4ceb1ff9e078e19589e59815d992be933d0b3f8d2d968d73a44f6c4f893755"
+    },
+    {
+      "class": "CouchbaseEngineSpec",
+      "module": "couchbase_CouchbaseEngineSpec",
+      "source": "db_engine_specs/couchbase.py",
+      "sha256": "bda5dfac0b935dfe47b45f9515e8c22c05c57d2bf5e8d1d3fa736254d2c4f283",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "08d6cd8c926c66c31b009dcf634c872cf51da8394af4ff95cd7f8a955de56005"
+    },
+    {
+      "class": "CrateEngineSpec",
+      "module": "crate_CrateEngineSpec",
+      "source": "db_engine_specs/crate.py",
+      "sha256": "61177c5415f1fe255892d9f2dc366aa03e0f2700af583640a9f01cf4fec4fcc6",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "93df313d018215691bf2c904f6f9dac8b8d206952b4cada648005376dc03f2d5"
+    },
+    {
+      "class": "CloudflareD1EngineSpec",
+      "module": "d1_CloudflareD1EngineSpec",
+      "source": "db_engine_specs/d1.py",
+      "sha256": "38755e14aa307fc5f8e6e4b2dbf2bab34fe47dfb21706f154e05b6c99ebe0340",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "9b10243f019edccae94d73cd0e553bb86d9419c8bf4cdfedad7bf21e9e10c1e0"
+    },
+    {
+      "class": "DatabendBaseEngineSpec",
+      "module": "databend_DatabendBaseEngineSpec",
+      "source": "db_engine_specs/databend.py",
+      "sha256": "8eb9decbf66446c5968f76d368990063856b5530651f4f1efe9578f81e98d2c3",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "5cfdde91d2533fb48a40b3d4a6e64c350dec06755a7bbda24a964304b295dc73"
+    },
+    {
+      "class": "DatabendConnectEngineSpec",
+      "module": "databend_DatabendConnectEngineSpec",
+      "source": "db_engine_specs/databend.py",
+      "sha256": "8eb9decbf66446c5968f76d368990063856b5530651f4f1efe9578f81e98d2c3",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "64b8ece17b009b1da1a3351413c8f16d1df3109abffcf45ab4a721b767493f9d"
+    },
+    {
+      "class": "DatabendEngineSpec",
+      "module": "databend_DatabendEngineSpec",
+      "source": "db_engine_specs/databend.py",
+      "sha256": "8eb9decbf66446c5968f76d368990063856b5530651f4f1efe9578f81e98d2c3",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "5eaf5b0e2a013aa0c211dfe0002a0501a634b0cc348e1f3c3d44857fc638813c"
+    },
+    {
+      "class": "DatabricksBaseEngineSpec",
+      "module": "databricks_DatabricksBaseEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "0c4e8dc9dd09eadaa98b0835903638f590ce1548c31467ba0f806c349cebdb6d"
+    },
+    {
+      "class": "DatabricksDynamicBaseEngineSpec",
+      "module": "databricks_DatabricksDynamicBaseEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "2e23b9420f4024f2248f8edd9174de54a659ebd1bdf8270aaf70a58502255c21"
+    },
+    {
+      "class": "DatabricksHiveEngineSpec",
+      "module": "databricks_DatabricksHiveEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": [
+        "get_columns",
+        "epoch_to_dttm",
+        "get_table_names",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {
+        "get_view_names": ["get_raw_connection"]
+      },
+      "localSha256": "2f0f6c30c4dcecefff952ba0bf31633076d9e957f5e1f406668240d1372b7e85"
+    },
+    {
+      "class": "DatabricksNativeEngineSpec",
+      "module": "databricks_DatabricksNativeEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "b2b80139fe2558666a02924b8e60ea2643468b26132fef620ad3cc01c7ccb2e8"
+    },
+    {
+      "class": "DatabricksODBCEngineSpec",
+      "module": "databricks_DatabricksODBCEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "c3f540e7d26587e0fb1b96a4f34ea54aa07117c196b9803ecdbb64ef7ce342d6"
+    },
+    {
+      "class": "DatabricksPythonConnectorEngineSpec",
+      "module": "databricks_DatabricksPythonConnectorEngineSpec",
+      "source": "db_engine_specs/databricks.py",
+      "sha256": "1306ffc2012ec9a6e7b3885f7e2238ab9752c7e21fbc0b4883fd150ef750e5ff",
+      "copiedMethods": [
+        "adjust_engine_params",
+        "get_table_names",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "a5ba4788d569b74caa30409c9d24838a0b9e17175154f713c61e9c09b16567dc"
+    },
+    {
+      "class": "DatastoreEngineSpec",
+      "module": "datastore_DatastoreEngineSpec",
+      "source": "db_engine_specs/datastore.py",
+      "sha256": "2718e0f0a24d59d8fb005f247488b0b689d7667948103c7ce7b12148b39a6e4a",
+      "copiedMethods": ["get_view_names", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "e7be769399e611f8a654c6cb7cd1c62bc44b7cfc835a0a191789ff603e6086c6"
+    },
+    {
+      "class": "Db2EngineSpec",
+      "module": "db2_Db2EngineSpec",
+      "source": "db_engine_specs/db2.py",
+      "sha256": "21c6540bd1d47d5c6884d90f709dda5f5d0a7672a6d34f4782f3b1d96b25ab42",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "662716ac0036ad98a6b5254c5a1348b9b5e98ae05d9a6f0e1c1da6e9c9676a0b"
+    },
+    {
+      "class": "DenodoEngineSpec",
+      "module": "denodo_DenodoEngineSpec",
+      "source": "db_engine_specs/denodo.py",
+      "sha256": "9677a0776e749d6f781464ca3dffb37fb346a6aab6561a592ca2adef7865b1cd",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "c5875e9fc1c860bef32e09792e231f554db0d4f5cb6ad04ddbd2f26e80687f78"
+    },
+    {
+      "class": "DorisEngineSpec",
+      "module": "doris_DorisEngineSpec",
+      "source": "db_engine_specs/doris.py",
+      "sha256": "562fbfd51489f909ab6c345a2b761bcfbb5ba4b42cab3f6afc46fb9ac6bc2de0",
+      "copiedMethods": ["adjust_engine_params", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "fcfc69145ef6dcdc53ec53bc040f031069e81c0da6be6f2fc3d6ad6bdb1adffd"
+    },
+    {
+      "class": "DremioEngineSpec",
+      "module": "dremio_DremioEngineSpec",
+      "source": "db_engine_specs/dremio.py",
+      "sha256": "4f0fdf6c1784a03f77437dc7112d8d3a9a56a806c8d253d624ab0acedeceb668",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "2b0418a99db1700177569929d0f82a0aa953544dceca23b973f37be463186ac5"
+    },
+    {
+      "class": "DrillEngineSpec",
+      "module": "drill_DrillEngineSpec",
+      "source": "db_engine_specs/drill.py",
+      "sha256": "931bb34d0aa738d4e69b099342bb7f6c976e945bba2807fe63af5e4ed3bb413d",
+      "copiedMethods": [
+        "epoch_to_dttm",
+        "epoch_ms_to_dttm",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {},
+      "localSha256": "463f213e80db6192849dc265ee51986cd303153c6f003c6b2168a627b497dfab"
+    },
+    {
+      "class": "DruidEngineSpec",
+      "module": "druid_DruidEngineSpec",
+      "source": "db_engine_specs/druid.py",
+      "sha256": "02dfc49e3095df3ad5ec858a11b5de431f0d1bc14a43f71c6f9418ba85c170d6",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "defa7b437e310d878c9ce911b681cd04612519fce25f4a3e4b739b0337994fcb"
+    },
+    {
+      "class": "DuckDBEngineSpec",
+      "module": "duckdb_DuckDBEngineSpec",
+      "source": "db_engine_specs/duckdb.py",
+      "sha256": "0bf8087beda23aed75feb010c4eab56321c3fb2f85a453d8ffcde173121d88f2",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "39ca5552c1f9ad2102e27f34c0558e27b64bf6730c1c3d48658cc40be27a9219"
+    },
+    {
+      "class": "MotherDuckEngineSpec",
+      "module": "duckdb_MotherDuckEngineSpec",
+      "source": "db_engine_specs/duckdb.py",
+      "sha256": "0bf8087beda23aed75feb010c4eab56321c3fb2f85a453d8ffcde173121d88f2",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "de16e0bc86b33765eb9fc8a24c8681fafaab18c845856c4738775e0d23602ae8"
+    },
+    {
+      "class": "DynamoDBEngineSpec",
+      "module": "dynamodb_DynamoDBEngineSpec",
+      "source": "db_engine_specs/dynamodb.py",
+      "sha256": "c77ec2daeebe9bb34642c5e60966e1a8ce0e1179a4cf500bc030096884e1bf99",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "f781ddb2dbccf0068972b82eb9cd59084233c0255546e24b05924b633415808d"
+    },
+    {
+      "class": "ElasticSearchEngineSpec",
+      "module": "elasticsearch_ElasticSearchEngineSpec",
+      "source": "db_engine_specs/elasticsearch.py",
+      "sha256": "b8b55c8cb182cf0ecdae0f584cc7c4ed0907a13eb4e00a0867846cce20e22c21",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "ae1c62b7ba565441323b69951c68036f05866dc72da9358c67d3a79642ea00f6"
+    },
+    {
+      "class": "OpenDistroEngineSpec",
+      "module": "elasticsearch_OpenDistroEngineSpec",
+      "source": "db_engine_specs/elasticsearch.py",
+      "sha256": "b8b55c8cb182cf0ecdae0f584cc7c4ed0907a13eb4e00a0867846cce20e22c21",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "d1a1418cf17f99ed4e066f29fc6af4269dc7619846413be9847da653e1898ef9"
+    },
+    {
+      "class": "ExasolEngineSpec",
+      "module": "exasol_ExasolEngineSpec",
+      "source": "db_engine_specs/exasol.py",
+      "sha256": "d748327927c0ab6374d53efde17fcc1e61cd5a9609d087c98c3e470d18550835",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "43fa9e4e402c219cf394e95f81f4ef0f6d15323efd16dda6507df1ca1196521a"
+    },
+    {
+      "class": "FirebirdEngineSpec",
+      "module": "firebird_FirebirdEngineSpec",
+      "source": "db_engine_specs/firebird.py",
+      "sha256": "e5793abd707495c0d4f4429f6b53f249e7ec38ab58e76f5f80f7e98884967a29",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "58807112b3a4220ace3cb5a8f4b4b079071820363eaad0e61a1ac5164f3ee3f0"
+    },
+    {
+      "class": "FireboltEngineSpec",
+      "module": "firebolt_FireboltEngineSpec",
+      "source": "db_engine_specs/firebolt.py",
+      "sha256": "4111210cf5ffb3a754ad355375a7181c1fcebff9184f5fbbb0e08b1decb4a90c",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "d42c0d67639decafa8a310786b604bb5afccb262c90b73be7d69712545fbe962"
+    },
+    {
+      "class": "GreenplumEngineSpec",
+      "module": "greenplum_GreenplumEngineSpec",
+      "source": "db_engine_specs/greenplum.py",
+      "sha256": "8a89c3b61604d1cd2ea81af3e6792c072a8b86a05144eba46031d00b52d09617",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "8ca185959b14e7f0ce26d263a78ee640bad0e3892cf943be33945a735373e471"
+    },
+    {
+      "class": "GSheetsEngineSpec",
+      "module": "gsheets_GSheetsEngineSpec",
+      "source": "db_engine_specs/gsheets.py",
+      "sha256": "56d1a63676b38897546afbb61c94ce0784e9e4adb2394bbc1fa4813599dccd77",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {
+        "get_table_names": [
+          "g",
+          "get_oauth2_access_token",
+          "get_oauth2_config",
+          "id",
+          "is_oauth2_enabled",
+          "start_oauth2_dance",
+          "local imports or inherited super call"
+        ]
+      },
+      "localSha256": "4776a7af0f0ea432efd34163ea5ca5e0fa0f866367aa28c13b9c8b00ca718c39"
+    },
+    {
+      "class": "HanaEngineSpec",
+      "module": "hana_HanaEngineSpec",
+      "source": "db_engine_specs/hana.py",
+      "sha256": "3a0be8399b5d0fdf1674db9b75b38b73b529a5cf6584bdbf214fa2e2cfe2cdbe",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "208e48aa9774481af3303ecb2619da0a80b47cba429e80ec48591a9520da37b8"
+    },
+    {
+      "class": "HiveEngineSpec",
+      "module": "hive_HiveEngineSpec",
+      "source": "db_engine_specs/hive.py",
+      "sha256": "2a710f0a7eafdb6c90e045286718f13f1a3d034d4961a6a8d27367c13f6459ac",
+      "copiedMethods": [
+        "get_columns",
+        "epoch_to_dttm",
+        "get_table_names",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {
+        "get_view_names": ["get_raw_connection"]
+      },
+      "localSha256": "26a75d8539e057af1db318e8acf22fd361594658b72785a062e4623fff6d0178"
+    },
+    {
+      "class": "HologresEngineSpec",
+      "module": "hologres_HologresEngineSpec",
+      "source": "db_engine_specs/hologres.py",
+      "sha256": "3e0115d6fba501d0c364fcf147251b714e6d9f7177eeb49a71e910dc0c7017da",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "f119fb4e0d8eb541f81128b5a213375ea26d58cfedddb6c275f9a554ac705bdc"
+    },
+    {
+      "class": "IBMiEngineSpec",
+      "module": "ibmi_IBMiEngineSpec",
+      "source": "db_engine_specs/ibmi.py",
+      "sha256": "57754df30fa156b28c5b85367fcdab2386b211811fa93c557791a664386f4b41",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "c299c2afeaa0ecbf4462f54652fd961fa2d51091d83451b1867d78fd97fa55af"
+    },
+    {
+      "class": "ImpalaEngineSpec",
+      "module": "impala_ImpalaEngineSpec",
+      "source": "db_engine_specs/impala.py",
+      "sha256": "5ac676d7cc5a44ce535e2bdb358b2a56d927967d04c869f9ee5d02f8784e59e0",
+      "copiedMethods": ["get_schema_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "28a5dd1e660d7d13881a72546f5f2b125362b6825f57094e900ba99949bc1e7e"
+    },
+    {
+      "class": "IoTDBEngineSpec",
+      "module": "iotdb_IoTDBEngineSpec",
+      "source": "db_engine_specs/iotdb.py",
+      "sha256": "9491115e0a1d654fd429694fc6969bf9bee7df73848d8d786d534212ffd565c9",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "4e18f903648c73a2eb1a01c559aa24d51aa32dd8d947eae59da6420fea13f5ed"
+    },
+    {
+      "class": "KustoKqlEngineSpec",
+      "module": "kusto_KustoKqlEngineSpec",
+      "source": "db_engine_specs/kusto.py",
+      "sha256": "ed1a779fba198218751ae2935d91637e55af34b512ee581b4435ce267da82da0",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "b6cf77e6f98d34bb36d2fa348b62f91392e7126c03760ed33a3afc8555d6be07"
+    },
+    {
+      "class": "KustoSqlEngineSpec",
+      "module": "kusto_KustoSqlEngineSpec",
+      "source": "db_engine_specs/kusto.py",
+      "sha256": "ed1a779fba198218751ae2935d91637e55af34b512ee581b4435ce267da82da0",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "6282eda6bc7da612b3d2fb174e01fbd5b8bf6c2e7771d577d7a8d67020e4609e"
+    },
+    {
+      "class": "KylinEngineSpec",
+      "module": "kylin_KylinEngineSpec",
+      "source": "db_engine_specs/kylin.py",
+      "sha256": "65f0bd6c466515f62ceb05779dfee7d4f7be0ab8bf9ab2638050fe64fa1c7448",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "765c3db3f58f4dfd07d347a1a76d46af5821f1e8d121b9f8acdbf71ab2405c9c"
+    },
+    {
+      "class": "MariaDBEngineSpec",
+      "module": "mariadb_MariaDBEngineSpec",
+      "source": "db_engine_specs/mariadb.py",
+      "sha256": "1bcfc0b3eef4f187dc4d5a55de220e3818fe1937fb50ad01b65663d46f0f14a3",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "a1dbf1b886cb29a4e765e59487ee8b8a53008884baaf5727e4c44fcb9d214d2a"
+    },
+    {
+      "class": "MonetDbEngineSpec",
+      "module": "monetdb_MonetDbEngineSpec",
+      "source": "db_engine_specs/monetdb.py",
+      "sha256": "cc0a0a600a57f1b1057f6a430edd7870077e70cc2bd43bbfb4b1a751f28c581e",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "183879b8415e66242cb40e1de970d473e742ad9e16978c91c4e1644101b37f3b"
+    },
+    {
+      "class": "MongoDBEngineSpec",
+      "module": "mongodb_MongoDBEngineSpec",
+      "source": "db_engine_specs/mongodb.py",
+      "sha256": "1a4fcc901b29cbaf12a139d812306c6c3cbb6fce804c63d5a793b868f911302f",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "cb7ee4a06bfbb9a71b56d173da9c8dfe84c2845f0e4872da4a5a40da1de0e35b"
+    },
+    {
+      "class": "AzureSynapseSpec",
+      "module": "mssql_AzureSynapseSpec",
+      "source": "db_engine_specs/mssql.py",
+      "sha256": "e32c554475e098788e361897f8bdea27ed41b869c28da5ddd9a3025db5dc229b",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "9d440957d6d6d538caa7ed55d244213ad3e697039f9bd3b3dab4c001c36a4a89"
+    },
+    {
+      "class": "MssqlEngineSpec",
+      "module": "mssql_MssqlEngineSpec",
+      "source": "db_engine_specs/mssql.py",
+      "sha256": "e32c554475e098788e361897f8bdea27ed41b869c28da5ddd9a3025db5dc229b",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "46b308734c0ca99522aa12169e44fc0a094e93dded0f8d0a77e7fd3181f1e438"
+    },
+    {
+      "class": "MySQLEngineSpec",
+      "module": "mysql_MySQLEngineSpec",
+      "source": "db_engine_specs/mysql.py",
+      "sha256": "a56ae833240e4085d188f5656d1747eeb569a7dee20470e7de6e96fd5cad3865",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "7ff2876eb6605a49eddbac6dd03024985d84c5ee452b421f8ef04f50afcae9a0"
+    },
+    {
+      "class": "NetezzaEngineSpec",
+      "module": "netezza_NetezzaEngineSpec",
+      "source": "db_engine_specs/netezza.py",
+      "sha256": "1c73fb1636a67aef50a3ab1de765e34252c6b538cd6fbeac7d00d77144b3884a",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "1f9db3017ab2651934548caebeb617a4d712f910322f5c5c86efbd7af228adeb"
+    },
+    {
+      "class": "OceanBaseEngineSpec",
+      "module": "oceanbase_OceanBaseEngineSpec",
+      "source": "db_engine_specs/oceanbase.py",
+      "sha256": "a36b9dc2827327f1478327a07d64457523229564354d959145ab14a09f7c4041",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "e75f8444049b9521bda74df90fcaf46a7d4a972ede2722f5b75c6caf07140717"
+    },
+    {
+      "class": "OcientEngineSpec",
+      "module": "ocient_OcientEngineSpec",
+      "source": "db_engine_specs/ocient.py",
+      "sha256": "9f197e97a9d41a6cb85e45067a4d629379f3e0f1d9568f717d02f9422a4a538d",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "ab3d89a73981d4e40a136b174518a971467f7641f5e1b5538f1ac5aa64f41660"
+    },
+    {
+      "class": "OracleEngineSpec",
+      "module": "oracle_OracleEngineSpec",
+      "source": "db_engine_specs/oracle.py",
+      "sha256": "d3beeee18f4fbc50def74e103e41ba6d158b801a77c161d12e179e3f1108e026",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "8d6a91f7121f5863be1e5aff23986dcedf79e369b4f16d0b4ef4ecac175660bf"
+    },
+    {
+      "class": "ParseableEngineSpec",
+      "module": "parseable_ParseableEngineSpec",
+      "source": "db_engine_specs/parseable.py",
+      "sha256": "540aa574eaaacc1070d3e46fde009169ae7f34ec4b6ceab2d5a1bc22b41da959",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "508a0d355c1e6a449491644c05f630d3bd7b368e234a0202b2138b2d937dfc7c"
+    },
+    {
+      "class": "PhoenixEngineSpec",
+      "module": "phoenix_PhoenixEngineSpec",
+      "source": "db_engine_specs/phoenix.py",
+      "sha256": "215279cd5c12d7e68354d7ebeb985a6669b380d8c9678fb4ddda21bdc9c39d44",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "dca0c37415fec4fa233168deac054b53857605e2401a03f30eb2f5de1dc12d17"
+    },
+    {
+      "class": "PinotEngineSpec",
+      "module": "pinot_PinotEngineSpec",
+      "source": "db_engine_specs/pinot.py",
+      "sha256": "836048243756b1a905590a8b9f3299ce3f6c892c481006e15f118b43b0c39d52",
+      "copiedMethods": ["epoch_to_dttm", "epoch_ms_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "27d9a490ac971efed238e5fca5a6de69766ab5e3327be18d7dc903ff36341f29"
+    },
+    {
+      "class": "PostgresEngineSpec",
+      "module": "postgres_PostgresEngineSpec",
+      "source": "db_engine_specs/postgres.py",
+      "sha256": "f5aa32cdfaed035508d4d7ec48471280980c47e361a283bce064e60b857c9151",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "1108b96e02aea7516e443be332168ab95cb5708f79b43bb94be857a690165a78"
+    },
+    {
+      "class": "PrestoBaseEngineSpec",
+      "module": "presto_PrestoBaseEngineSpec",
+      "source": "db_engine_specs/presto.py",
+      "sha256": "7ac972c1be5712bf22d902e6c9872814d61437d294efb81ec528574d8843ba6e",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {
+        "get_columns": [
+          "_create_column_info",
+          "_parse_structural_column",
+          "_show_columns",
+          "get_column_spec",
+          "is_feature_enabled",
+          "logger",
+          "types"
+        ]
+      },
+      "localSha256": "70f1e2b87b1dca3de6e9bcc72404ab3a1c5c6b1745c5d1ba4e7b0551ca062134"
+    },
+    {
+      "class": "PrestoEngineSpec",
+      "module": "presto_PrestoEngineSpec",
+      "source": "db_engine_specs/presto.py",
+      "sha256": "7ac972c1be5712bf22d902e6c9872814d61437d294efb81ec528574d8843ba6e",
+      "copiedMethods": [
+        "epoch_to_dttm",
+        "get_table_names",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {
+        "get_view_names": ["dedent", "get_raw_connection"],
+        "get_columns": [
+          "_create_column_info",
+          "_parse_structural_column",
+          "_show_columns",
+          "get_column_spec",
+          "is_feature_enabled",
+          "logger",
+          "types"
+        ]
+      },
+      "localSha256": "d0fc54d1725636075b190d36cd9bdd74546d24441ddafb1c53a07d6fc202b3d9"
+    },
+    {
+      "class": "RedshiftEngineSpec",
+      "module": "redshift_RedshiftEngineSpec",
+      "source": "db_engine_specs/redshift.py",
+      "sha256": "b29548e8c81f2ffe160843d8e3ee5fa8889e11b9497b1f5c44875b8dd0c610b2",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "c80904a2331f5e7ba87514036474e50ed6b7008966c46be59fa6ccd048b605bb"
+    },
+    {
+      "class": "RisingWaveDbEngineSpec",
+      "module": "risingwave_RisingWaveDbEngineSpec",
+      "source": "db_engine_specs/risingwave.py",
+      "sha256": "7b11e3890fb2b927cc3d4aefd9ba5ff0b833f965263059ebcc99b8a2a17c7609",
+      "copiedMethods": [
+        "get_table_names",
+        "adjust_engine_params",
+        "epoch_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "b7520101cf7af39616712d00a743adea467e68e1aaa3e54b12fcc71e1f17043e"
+    },
+    {
+      "class": "ShillelaghEngineSpec",
+      "module": "shillelagh_ShillelaghEngineSpec",
+      "source": "db_engine_specs/shillelagh.py",
+      "sha256": "c8b3bf2dcf80a76763c01e95fb95ebdde392005dcd36f84e0500c67ac800f55e",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "f116b6a99607d4fd90648b846114288999b67320e560a0d879c51968b7a5d9d7"
+    },
+    {
+      "class": "SingleStoreSpec",
+      "module": "singlestore_SingleStoreSpec",
+      "source": "db_engine_specs/singlestore.py",
+      "sha256": "183bdb63282b0eec0a8e18b82b9cb160f4b8f8822fbcc9f946607a1dccf8c577",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {
+        "adjust_engine_params": ["app", "parse"]
+      },
+      "localSha256": "29bf19b1d5a015b4f7c87d888cccd97cf86fc3108effaaf52e04d0a31f69458d"
+    },
+    {
+      "class": "SnowflakeEngineSpec",
+      "module": "snowflake_SnowflakeEngineSpec",
+      "source": "db_engine_specs/snowflake.py",
+      "sha256": "f5c0f660e95ea70f8d34a45344a67b3c9ba53ec4e182b029e7e56d19743533e3",
+      "copiedMethods": [
+        "adjust_engine_params",
+        "epoch_to_dttm",
+        "epoch_ms_to_dttm"
+      ],
+      "excludedMethods": {},
+      "localSha256": "5ee91e0a0918f54869326831adc23712b4ed4607c95be01e4ceb34aba6bfa8b1"
+    },
+    {
+      "class": "SolrEngineSpec",
+      "module": "solr_SolrEngineSpec",
+      "source": "db_engine_specs/solr.py",
+      "sha256": "a27d3115f5f164a17ee3f576f1d8760caa3215ab4b4574102621b5e18533fd85",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "268ab36f486e7f6da30637a82ee2cdfac56aca0c73d263891d11db6a0e6981ae"
+    },
+    {
+      "class": "SparkEngineSpec",
+      "module": "spark_SparkEngineSpec",
+      "source": "db_engine_specs/spark.py",
+      "sha256": "7fe21b6187c77357d87de655cecf3d8e7ba2abd736fd039313ccec307ae8223e",
+      "copiedMethods": [
+        "get_columns",
+        "epoch_to_dttm",
+        "get_table_names",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {
+        "get_view_names": ["get_raw_connection"]
+      },
+      "localSha256": "af52721e471d17f57865ec8d724c52462a3adb0a2258376863b4368599b24020"
+    },
+    {
+      "class": "SqliteEngineSpec",
+      "module": "sqlite_SqliteEngineSpec",
+      "source": "db_engine_specs/sqlite.py",
+      "sha256": "d343ac80cb32bc3787e7948cb6cf7b33ff0ad52a2e9de3f5535badff85b1b11f",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "b11df88035ba0af3b0d96e966499a751a820bed4401972393b8b0c3ff1e3960b"
+    },
+    {
+      "class": "StarRocksEngineSpec",
+      "module": "starrocks_StarRocksEngineSpec",
+      "source": "db_engine_specs/starrocks.py",
+      "sha256": "fd1553fa1119117a504fbce5fdb0c51fecd96ab7c4577ae0b92befc2fe5b33cb",
+      "copiedMethods": [
+        "epoch_to_dttm",
+        "get_schema_names",
+        "adjust_engine_params"
+      ],
+      "excludedMethods": {},
+      "localSha256": "9891b268fd62320554f33a792c5150adf6170336db1b19ae616d8fc791458032"
+    },
+    {
+      "class": "SupersetEngineSpec",
+      "module": "superset_SupersetEngineSpec",
+      "source": "db_engine_specs/superset.py",
+      "sha256": "37d2aef6fc9b93d8840f41d919811ba05f83313357e779f39678f7b3629c8848",
+      "copiedMethods": ["get_table_names", "epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "8e2c48ea6226e69e569f88f644a66c70217338628ea61cb2883660877356674b"
+    },
+    {
+      "class": "SybaseEngineSpec",
+      "module": "sybase_SybaseEngineSpec",
+      "source": "db_engine_specs/sybase.py",
+      "sha256": "fa65b6460552c96618632b2bf6e2486e5b711978b6faaea746497a0d4c521e2e",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "39aa1effadad32467a1390c9a036065279cf894816784831aabddf334ea51dbe"
+    },
+    {
+      "class": "TDengineEngineSpec",
+      "module": "tdengine_TDengineEngineSpec",
+      "source": "db_engine_specs/tdengine.py",
+      "sha256": "918f581f992b68861aecd5e0a456f2b883e569d5db1e6b6cbebf5d14dc2c51f3",
+      "copiedMethods": [],
+      "excludedMethods": {},
+      "localSha256": "0d43983b784ad87ed7c5df4466d359b2ac4ceedbb5fab8cb397dd38565dc7ab0"
+    },
+    {
+      "class": "TeradataEngineSpec",
+      "module": "teradata_TeradataEngineSpec",
+      "source": "db_engine_specs/teradata.py",
+      "sha256": "1106d898df744b8db2d0274048a9f6fb683a12cacb2e8d85464109a663d19da7",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "af488794881d1e20b10a3ef6b98c27092974fa44357474ddf0f337bf40fb9066"
+    },
+    {
+      "class": "TimescaleDBEngineSpec",
+      "module": "timescaledb_TimescaleDBEngineSpec",
+      "source": "db_engine_specs/timescaledb.py",
+      "sha256": "1973b48941410ed72b7520f13aed175cd1029b8da50a316043f39892db88bec8",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "057380b33f4157f26bfe8852e39842b7b0adb5e70c94e63543440ee514cefeac"
+    },
+    {
+      "class": "TrinoEngineSpec",
+      "module": "trino_TrinoEngineSpec",
+      "source": "db_engine_specs/trino.py",
+      "sha256": "93a84acfc0a77c2b95639f36f7253b8ffb770c0567d05220519075df6f6aa789",
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {
+        "get_columns": [
+          "NoSuchTableError",
+          "_expand_columns",
+          "convert_inspector_columns",
+          "local imports or inherited super call"
+        ]
+      },
+      "localSha256": "d9e03b0321dde412ad6f2a911e4d82b9bc8203b1fd8c5e8fb0b2cd01da6de432"
+    },
+    {
+      "class": "VerticaEngineSpec",
+      "module": "vertica_VerticaEngineSpec",
+      "source": "db_engine_specs/vertica.py",
+      "sha256": "27ed89b709bcd59dc45856a94b715aaa4e8fa94efcaa3d918e31d6323710cdf9",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "64c7d483d9a391190b8bd7d612f105be3f1234004b0852ca09ffd195c7ee8c6f"
+    },
+    {
+      "class": "YDBEngineSpec",
+      "module": "ydb_YDBEngineSpec",
+      "source": "db_engine_specs/ydb.py",
+      "sha256": "34656381f69456e2c7cd6aa2824a486f2719a2bd99a5c85cd6461e1ca61b9725",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "0e39d4ae53b62665fed6205518fc3d335f8204c70b85c2f89fa59c0bfe15893d"
+    },
+    {
+      "class": "YugabyteDBEngineSpec",
+      "module": "yugabytedb_YugabyteDBEngineSpec",
+      "source": "db_engine_specs/yugabytedb.py",
+      "sha256": "03302f785767121ec147464347bfd7ef80396126eca9e006a0a74585a3b5821e",
+      "copiedMethods": ["epoch_to_dttm"],
+      "excludedMethods": {},
+      "localSha256": "d997fa5cb0f9ebb86421ec15eccd35b26f1271f2e0d62eb1ea22fa651c4b4235"
+    }
+  ],
+  "extractionNotes": [
+    "Copied engine attributes are resolved inherited values from the source release.",
+    "Portable hook source is copied with local imports and a connector-only base class.",
+    "Application-specific hooks listed as excluded fail explicitly and are not certified.",
+    "No source checkout, application package, remote update or framework runtime is required."
+  ]
+}

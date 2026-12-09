@@ -91,7 +91,7 @@ def compile_query(query, dataset, authorization_filters, spec):
     for item in query.get("timeDimensions", []):
         grain = GRAINS[item["grain"]]
         if item["grain"] == "week":
-            from superset.constants import TimeGrain
+            from vendor.engine_specs.constants import TimeGrain
             # Prefer upstream's explicit Monday semantics over engine defaults.
             if TimeGrain.WEEK_STARTING_MONDAY in spec.get_time_grain_expressions():
                 grain = TimeGrain.WEEK_STARTING_MONDAY

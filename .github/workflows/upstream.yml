@@ -38,7 +38,7 @@ jobs:
           cache: pip
           cache-dependency-path: apps/connectors/requirements.lock
       - run: npm ci
-      - name: Install unchanged upstream runtime from hashed lock
+      - name: Install independent connector runtime from hashed lock
         run: |
           python -m venv .test-runtime/upstream
           "$CONNECTOR_PYTHON" -m pip install --require-hashes -r apps/connectors/requirements.lock
@@ -58,6 +58,7 @@ jobs:
       - name: Check generated input contract and shared connector semantics
         run: |
           node apps/connectors/generate-schema.mjs --check
+          "$CONNECTOR_PYTHON" apps/connectors/test_detached.py
           "$CONNECTOR_PYTHON" apps/connectors/probe.py
           "$CONNECTOR_PYTHON" apps/connectors/test_values.py
           "$CONNECTOR_PYTHON" apps/connectors/test_worker.py
