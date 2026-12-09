@@ -308,3 +308,47 @@
     font-size: 22px;
   }
 }
+
+.fb-legend-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fb-legend-button:hover {
+  background: #e9edf3;
+}
+.fb-legend-button:focus-visible {
+  outline: 2px solid #2e5bff;
+  outline-offset: 2px;
+}
+.fb-legend-button[aria-pressed="false"] {
+  color: #737987;
+  border-color: #dfe2e8;
+}
+.fb-legend-button[aria-pressed="false"] span {
+  text-decoration: line-through;
+}
+.fb-legend-button[aria-pressed="false"] svg {
+  opacity: 0.4;
+}
+.fb-series-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.fb-series-status .fb-note {
+  flex: 1 1 200px;
+  margin: 0;
+}
