@@ -15,7 +15,7 @@ npm run setup
 npm start
 ```
 
-`setup` generates independent secrets in `.env` (mode 0600); it refuses to overwrite existing configuration. Keep CONNECTION_KEY stable and back it up with the metadata: replacing it makes saved database credentials unreadable. `npm start` runs compiled server JavaScript and loads `.env` explicitly.
+`setup` generates independent secrets in `.env` (mode 0600); it refuses to overwrite existing configuration. Use `npm run setup -- --help` for usage without writes. Extra arguments are rejected; there is no --force or --dry-run option. Keep CONNECTION_KEY stable and back it up with the metadata: replacing it makes saved database credentials unreadable. `npm start` runs compiled server JavaScript and loads `.env` explicitly.
 
 API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the selected source; localhost and file paths refer to the backend machine.
 

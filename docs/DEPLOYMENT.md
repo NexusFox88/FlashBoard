@@ -11,6 +11,8 @@ npm run setup
 npm start
 ```
 
+Run `node scripts/setup.mjs --help` for usage without creating files. Setup accepts no positional arguments or mutation flags; unknown arguments such as --dry-run or --force fail before creating configuration.
+
 Open http://localhost:4170. Setup creates secrets and configuration with private file permissions. Never commit .env. For an existing configuration, set STATIC_DIR=./apps/playground/dist and PUBLIC_APP_URL=http://localhost:4170 yourself; setup deliberately refuses to replace your keys.
 
 For deployment set PUBLIC_APP_URL to the externally reachable HTTPS origin, e.g. https://analytics.example.com. Run behind your existing TLS reverse proxy, forwarding both UI and /api requests to PORT. Preserve Origin and Authorization headers. No special Vite proxy is needed. There is no automatic TLS certificate management. Avoid a subpath deployment; this build assumes the origin root.
