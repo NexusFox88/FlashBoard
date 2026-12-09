@@ -92,6 +92,7 @@ jobs:
           "$CONNECTOR_PYTHON" apps/connectors/test_catalog_bridge.py
           "$CONNECTOR_PYTHON" apps/connectors/probe.py
           "$CONNECTOR_PYTHON" apps/connectors/test_values.py
+          "$CONNECTOR_PYTHON" apps/connectors/test_response_encoding.py
           "$CONNECTOR_PYTHON" apps/connectors/test_worker.py
           "$CONNECTOR_PYTHON" apps/connectors/test_query.py
           "$CONNECTOR_PYTHON" apps/connectors/test_time.py

@@ -337,3 +337,9 @@ The isolated worker transports fixed `CONNECTOR_NOT_FOUND` and `DRIVER_UNAVAILAB
 Known private transport failures map into the existing safe database-failure vocabulary: `TIMEOUT` → `timeout`, `CANCELLED` → `cancelled`, and `RESULT_TOO_LARGE` → `resource_limit`. API database operations retain `DATABASE_ERROR` with structured reason and `retryable: false`; raw worker/driver exceptions are not retained. This mapping adds no public cancellation endpoint and does not guarantee database-server cancellation after worker termination.
 
 The response-size guard still runs after driver result materialization. It bounds transported output, not peak worker memory for a single large field. Tests exercise actual worker deadline termination and a real SQLite query exceeding the response bound, rather than only constructing error objects.
+
+### Bounded response encoding
+
+The private connector worker encodes normalized JSON into a byte-limited buffer. Strings and object keys are escaped in 1,024-character pieces; escaped bytes, punctuation and the version/result envelope all count toward the 16 MiB bound. A completed response is written only after encoding succeeds. On overflow the worker emits only the fixed `RESULT_TOO_LARGE` envelope, never a partial result followed by an error.
+
+Encoding preserves the prior compact ASCII-escaped JSON representation, including Unicode and surrogate escapes, and rejects non-finite numbers. It avoids creating a complete oversized escaped-string copy before checking the limit. Driver result materialization and normalization still precede encoding and remain outside this allocation bound; this is not a whole-process memory limit.
