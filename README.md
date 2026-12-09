@@ -59,6 +59,8 @@ npm run pack:release
 npm run verify:release
 ```
 
+For CI downloads, `node scripts/fetch-preview.mjs RUN_ID NEW_DIRECTORY` checks both verification workflows for the same source commit and saves a verified bundle with a source receipt; it requires an authenticated GitHub CLI.
+
 Install the matching schema/client/CLI archives into your application's Node project, using the filenames in `release/manifest.json`. Follow [the exact installation steps](docs/GETTING_STARTED.md#2-install-cli-in-the-users-project). Do not assume an npm registry package has been published.
 
 Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and a read-only FLASHBOARD_CONNECTION_STRING through the agent's execution environment. Do not paste secrets into a prompt. Then:
