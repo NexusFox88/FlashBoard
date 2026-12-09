@@ -1,5 +1,6 @@
 import type {
   Catalog,
+  ConnectorDescriptor,
   Dataset,
   Filter,
   Query,
@@ -8,6 +9,8 @@ import type {
 
 /** Trusted server extension. No HTTP, embedding tokens, model SDK or metadata storage. */
 export interface DataExecutor {
+  list?(): ConnectorDescriptor[];
+  describe?(credential: string): ConnectorDescriptor;
   validateConnection(credential: string): void;
   validateQuery(
     query: Query,

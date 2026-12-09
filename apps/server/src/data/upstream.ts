@@ -9,6 +9,7 @@ import {
   type Dataset,
   type Filter,
   type Catalog,
+  type ConnectorDescriptor,
 } from "@flashboard/schema";
 import { executeConnector } from "../../../connectors/client.mjs";
 import { requestConnector } from "../../../connectors/transport.mjs";
@@ -28,6 +29,7 @@ const catalogSchema = z.object({
 
 /** Opt-in trusted executor backed by unchanged upstream BI connector code. */
 export class UpstreamExecutor implements DataExecutor {
+  private descriptions: ConnectorDescriptor[] = [];
   private readonly schemas: (string | null)[];
   constructor(
     private readonly python: string,
@@ -60,11 +62,45 @@ export class UpstreamExecutor implements DataExecutor {
             z.object({
               engine: z.string(),
               drivers: z.array(z.string()),
+              schemes: z.array(z.string()),
               upstreamClass: z.string(),
             }),
           ),
         })
         .parse(result);
+      const grouped = new Map<string, ConnectorDescriptor>();
+      for (const item of inventory.connectors) {
+        let descriptor = grouped.get(item.engine);
+        if (!descriptor) {
+          descriptor = {
+            id: "upstream-" + item.engine,
+            schemes: [],
+            capabilities: null,
+            upstream: {
+              engine: item.engine,
+              drivers: [],
+              implementations: [],
+              verification: "not-certified",
+            },
+          };
+          grouped.set(item.engine, descriptor);
+        }
+        descriptor.schemes = [
+          ...new Set([...descriptor.schemes, ...item.schemes]),
+        ].sort();
+        descriptor.upstream!.drivers = [
+          ...new Set([...descriptor.upstream!.drivers, ...item.drivers]),
+        ].sort();
+        descriptor.upstream!.implementations = [
+          ...new Set([
+            ...descriptor.upstream!.implementations,
+            item.upstreamClass,
+          ]),
+        ].sort();
+      }
+      this.descriptions = [...grouped.values()].sort((a, b) =>
+        a.id.localeCompare(b.id),
+      );
       if (!inventory.connectors.some((item) => item.drivers.length))
         throw new Error();
     } catch {
@@ -72,6 +108,20 @@ export class UpstreamExecutor implements DataExecutor {
         "Upstream connector runtime could not start; verify the isolated Python environment and locked dependencies",
       );
     }
+  }
+  list(): ConnectorDescriptor[] {
+    return structuredClone(this.descriptions);
+  }
+  describe(credential: string): ConnectorDescriptor {
+    this.validateConnection(credential);
+    const scheme = credential.slice(0, credential.indexOf(":"));
+    return structuredClone(
+      this.descriptions.find((item) => item.schemes.includes(scheme)) ?? {
+        id: "upstream-unavailable",
+        schemes: [],
+        capabilities: null,
+      },
+    );
   }
   validateConnection(credential: string) {
     if (
