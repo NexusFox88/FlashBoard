@@ -79,4 +79,6 @@ cd received-preview
 node verify-release.mjs .
 ```
 
+New upstream CI runs also build this archive after the database, image/recovery, installed-package and browser checks, then save a separate flashboard-portable-COMMIT-ATTEMPT artifact on successful push/manual runs. Pull-request runs build it but do not upload it. The original flashboard-preview artifact remains unchanged for fetch-preview.mjs and received-directory verifiers. Downloading the portable artifact from GitHub yields a ZIP containing the .tar.gz and its .sha256; extract that outer ZIP first, then use the checksum/extraction steps above. Both CI artifacts retain the same 14-day limit. Check independent-distribution success for the exact same commit before treating either artifact as accepted release evidence.
+
 Store or attach both output files in your chosen release channel. Creating this archive does not publish a GitHub Release, extend GitHub artifact retention or publish npm/container packages. A server is not included: deploy the matching source revision as described in the recipient README.

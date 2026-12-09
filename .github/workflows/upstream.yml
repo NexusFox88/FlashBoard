@@ -136,6 +136,8 @@ jobs:
       - run: npm run test:browser:upstream
       - name: Recheck preview package integrity
         run: npm run verify:release
+      - name: Package portable preview archive
+        run: node scripts/bundle-preview.mjs release release/portable
       - name: Save verified preview packages
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -151,5 +153,15 @@ jobs:
             release/verify-release.mjs
             release/release-manifest.mjs
             release/README.md
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save portable preview archive
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flashboard-portable-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            release/portable/*.tar.gz
+            release/portable/*.tar.gz.sha256
           if-no-files-found: error
           retention-days: 14
