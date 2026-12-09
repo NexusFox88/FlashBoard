@@ -324,7 +324,7 @@ For the local extracted executor, connector descriptors optionally include `upst
 
 ### Literal search in the extracted executor
 
-The extracted executor supports bound, case-sensitive `contains` for PostgreSQL, SQLite, DuckDB and Trino using substring-position functions, not SQL LIKE. Wildcard characters are literal. Source expressions, conditional metrics, aggregate filters and signed restrictions share this compiler; mandatory policies remain ANDed with authored/viewer filters. NULL produces no match; the existing public schema requires a nonempty string needle.
+The extracted executor supports bound, case-sensitive `contains` for PostgreSQL, SQLite, DuckDB and Trino using substring-position functions, not SQL LIKE. Wildcard characters are literal. Source expressions, conditional metrics, aggregate filters and signed restrictions share this compiler; mandatory policies remain ANDed with authored/viewer filters. NULL produces no match; the existing public schema requires a string without NUL. An empty API needle matches non-NULL strings; an empty UI filter disables that control.
 
 For other extracted backends, execution rejects contains with `UNSUPPORTED_QUERY` before worker launch. Backend-independent query preflight validates shape/registered fields but does not establish this backend support; capabilities remain null. No additional database protocol adapter is introduced.
 

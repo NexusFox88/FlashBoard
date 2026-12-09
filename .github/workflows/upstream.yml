@@ -55,6 +55,7 @@ jobs:
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - run: npm run build
+      - run: npm run docs:check
       - name: Install optional standalone Trino profile
         run: |
           python -m venv .test-runtime/trino

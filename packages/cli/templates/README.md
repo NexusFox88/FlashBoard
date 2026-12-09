@@ -2,8 +2,26 @@
 
 Requires Node 22+. No npm dependencies. Copy `.env.example` to `.env` and fill in your own Flashboard URL, admin token, dashboard ID, iframe origin, and row policy. Run `npm start`, then visit HOST_ORIGIN. No fixture files or project-relative secret paths are used.
 
-The backend signs a short-lived dashboard session. Only its scoped URL reaches the browser. Every refresh replaces the iframe element: changing just the URL fragment would keep the old token in memory. The iframe origin must match the Flashboard server's PUBLIC_APP_URL.
+The backend signs a short-lived dashboard session. Only its scoped URL reaches the browser. Renewal updates the existing iframe URL. The current renderer validates the new fragment token and preserves filters and expanded panels when the dashboard path is unchanged. The iframe origin must match the Flashboard server's PUBLIC_APP_URL.
 
 This starter listens on loopback and uses a fixed policy for local integration. To embed in an existing application, move the `/api/session` handler into its authenticated backend, derive rowFilters from trusted user permissions, and mount the returned URL in your frontend. Never accept user-supplied row restrictions as authorization. Never bundle the admin credential into frontend code. Preserve credential rotation and TLS policies of your application.
 
-The server must reach the database. Origin validation covers the iframe's request origin; it does not restrict which parent site can frame the renderer. Tokens default to 15 minutes (SESSION_TTL_SECONDS accepts 10–3600). The host renews before expiry, deduplicates overlapping requests, retries transient errors at 1/2/4 seconds, and offers manual retry after repeated failure. Returning to a backgrounded tab checks expiry. Renewal updates the existing iframe URL. With the current renderer and an unchanged origin/dashboard path, filter values and expanded panels survive renewal. The renderer validates the new token, briefly hides prior content while validation is pending, and queries fresh data. A full page reload or navigation to a different dashboard still resets state. Click refresh to renew manually; reloading the host also creates a new session.
+The server must reach the database. Token Origin validation covers the iframe document's request origin. To restrict parent websites, separately set EMBED_PARENT_ORIGINS on the Flashboard service to include this host's origin. Tokens default to 15 minutes (SESSION_TTL_SECONDS accepts 10–3600). The host renews before expiry, deduplicates overlapping requests, retries transient errors at 1/2/4 seconds, and offers manual retry after repeated failure. Returning to a backgrounded tab checks expiry. Renewal updates the existing iframe URL. With the current renderer and an unchanged origin/dashboard path, filter values and expanded panels survive renewal. The renderer validates the new token, briefly hides prior content while validation is pending, and queries fresh data. A full page reload or navigation to a different dashboard still resets state. Click refresh to renew manually; reloading the host also creates a new session.
+
+## Configuration checklist
+
+| Setting                  | Meaning                                                             |
+| ------------------------ | ------------------------------------------------------------------- |
+| FLASHBOARD_URL           | API address reachable from this backend                             |
+| FLASHBOARD_IFRAME_ORIGIN | Browser-visible renderer origin, matching Flashboard PUBLIC_APP_URL |
+| FLASHBOARD_ADMIN_TOKEN   | Backend-only credential; never exposed to the iframe                |
+| FLASHBOARD_DASHBOARD_ID  | ID returned by dashboard creation                                   |
+| FLASHBOARD_ROW_FILTERS   | Explicit JSON policy; `[]` permits all rows                         |
+| HOST_ORIGIN              | Exact scheme/host/port used to open this starter                    |
+| PORT                     | Loopback listening port, normally the port in HOST_ORIGIN           |
+
+After editing `.env`, restart this host. If session creation reports ORIGIN_MISMATCH, correct the renderer origin instead of weakening access controls. If the page reports HOST_DENIED, open the exact HOST_ORIGIN (localhost and 127.0.0.1 differ). If the iframe is blocked, inspect Flashboard's EMBED_PARENT_ORIGINS and reverse-proxy framing headers. A deployment in which the API and renderer are separate must configure both addresses intentionally.
+
+## Acceptance
+
+Open the dashboard, compare totals to a known scoped query, filter and clear a value, download CSV and inspect whether it is truncated, then refresh the session with a filter active. Confirm the same dashboard retains the filter. Test a different user/tenant through your authenticated backend before a public rollout. The fixed local policy is a starter, not an authentication system.

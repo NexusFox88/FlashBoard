@@ -15,7 +15,7 @@ Open http://localhost:4170. Setup creates secrets and configuration with private
 
 For deployment set PUBLIC_APP_URL to the externally reachable HTTPS origin, e.g. https://analytics.example.com. Run behind your existing TLS reverse proxy, forwarding both UI and /api requests to PORT. Preserve Origin and Authorization headers. No special Vite proxy is needed. There is no automatic TLS certificate management. Avoid a subpath deployment; this build assumes the origin root.
 
-STATIC_DIR is optional. Omit it for an API-only process serving a renderer hosted elsewhere. If set, startup fails if index.html is missing or resolves outside that directory. Static serving exposes only root, embed routes, assets, fonts and logo.svg. Hashed assets have long cache lifetimes; HTML is revalidated. API requests remain authenticated separately. HEAD is supported; unknown static paths return 404. The renderer remains frameable by design; this version does not enforce a parent-site framing allowlist.
+STATIC_DIR is optional. Omit it for an API-only process serving a renderer hosted elsewhere. If set, startup fails if index.html is missing or resolves outside that directory. Static serving exposes only root, embed routes, assets, fonts and logo.svg. Hashed assets have long cache lifetimes; HTML is revalidated. API requests remain authenticated separately. HEAD is supported; unknown static paths return 404. The renderer supports an EMBED_PARENT_ORIGINS framing allowlist; the studio denies framing. Configure the parent policy explicitly for deployment (see below).
 
 Server configuration:
 
@@ -193,3 +193,14 @@ The supported build profiles are `base` (PostgreSQL/SQLite/DuckDB drivers) and `
 `UPSTREAM_SCHEMAS` is a JSON array of schema names, default `[null]` for each database's default schema. Use `["public"]` for a PostgreSQL-specific deployment or `["default"]` for the documented Trino fixture; this setting applies to catalog discovery across the instance, so select names appropriate to all connections. The URI still carries each connection's host/catalog/database. `UPSTREAM_TIMEOUT_MS` defaults to 30000. File-based databases must be mounted at the paths used in their server-side URIs, with readable permissions for UID 1000.
 
 For Docker without Compose, build with `docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-connectors:trino .` and provide the ordinary service secrets, persistence and origin configuration. Images are built locally; no registry publication is claimed. The default Docker target remains the native image. Use the same Compose file pair and profile for subsequent service operations, and back up metadata before switching executor deployments; driver profiles do not migrate existing connection URI schemes or certify dataset compatibility automatically.
+
+## Upgrade and rollback checklist
+
+1. Record the running source commit/image tag, driver profile, metadata path and last successful acceptance check. Preserve the current configuration and secrets privately.
+2. Schedule a maintenance window. Stop authoring/query traffic and the service for a consistent cutover. Create a verified metadata snapshot or stopped-directory copy using the procedures above; keep CONNECTION_KEY separately. Do not delete the volume.
+3. Build the intended source revision and matching client/CLI archives. Run the release verifier before distributing them. With the connector overlay, keep the same Compose file pair, profile and volume/project name.
+4. Inspect metadata format compatibility before startup. When a copy upgrade is required, use the offline metadata command to create a new directory, preserving the original. Do not experiment on the only copy.
+5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
+6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
+
+This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](USER_GUIDE.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).

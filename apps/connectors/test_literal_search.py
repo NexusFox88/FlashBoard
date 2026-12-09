@@ -9,6 +9,7 @@ from runtime import connection, execute_select
 
 def verify_search(engine):
     cases = [
+        ('abc', '', True), ('', '', True), (None, '', None),
         ('AbC', 'b', True), ('AbC', 'B', False),
         ('a%b_c\\d', '%', True), ('abc', '%', False),
         ('a%b_c\\d', '_', True), ('abc', '_', False),
@@ -32,7 +33,7 @@ class SearchTests(unittest.TestCase):
     def test_unverified_dialect_and_invalid_needles(self):
         with self.assertRaises(NotImplementedError):
             select(literal_contains(literal('x'), '%')).compile(dialect=mysql.dialect())
-        for needle in ('', None, 123, []):
+        for needle in ('\0', None, 123, []):
             with self.assertRaises(ValueError):
                 literal_contains(literal('x'), needle)
 

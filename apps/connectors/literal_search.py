@@ -10,8 +10,8 @@ class LiteralContains(FunctionElement):
 
 
 def literal_contains(target, needle):
-    if not isinstance(needle, str) or not needle:
-        raise ValueError('Literal search requires a nonempty string')
+    if not isinstance(needle, str) or "\0" in needle:
+        raise ValueError('Literal search requires a string without NUL')
     return LiteralContains(cast(target, String()), needle)
 
 
