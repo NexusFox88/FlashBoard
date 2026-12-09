@@ -31,7 +31,7 @@ Read the generated AGENTS.md and authoring/README.md, then:
 5. Save the returned dashboard ID and updatedAt. Validate scoped chart results, filtering and export with the intended row policy.
 6. Configure the generated host, or integrate session signing into the user's authenticated backend. Derive row restrictions from trusted permissions and verify the actual iframe, renewal and tenant isolation.
 
-Commands accept a JSON file or `-` for stdin. stdout is JSON; failures use JSON stderr and exit code 1. Never log embed command output: it contains bearer credentials. Follow help for exact positional arguments; there is no generic --dry-run/--force option. Surplus arguments are rejected before writes.
+Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes per document. Oversized input returns INPUT_TOO_LARGE before parsing or submitting it; send definitions, not database dumps. The server independently enforces its serialized request-body limit. stdout is JSON; failures use JSON stderr and exit code 1. Never log embed command output: it contains bearer credentials. Follow help for exact positional arguments; there is no generic --dry-run/--force option. Surplus arguments are rejected before writes.
 
 ## Recovery and maintenance
 
