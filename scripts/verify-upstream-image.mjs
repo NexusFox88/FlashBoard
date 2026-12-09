@@ -9,6 +9,10 @@ if (!credential) throw new Error("Selected dedicated fixture URL required");
 const image = process.env.UPSTREAM_TEST_IMAGE ?? "flashboard-upstream:test";
 const name = "flashboard-upstream-" + randomBytes(6).toString("hex");
 const admin = randomBytes(32).toString("hex");
+const tokenSecret = randomBytes(32).toString("hex");
+const connectionKey = randomBytes(32).toString("base64");
+const volume = name + "-metadata";
+const base = "http://127.0.0.1:4179";
 async function docker(args) {
   return new Promise((resolve, reject) => {
     const child = spawn("docker", args, {
@@ -16,8 +20,8 @@ async function docker(args) {
       env: {
         ...process.env,
         ADMIN_TOKEN: admin,
-        TOKEN_SECRET: randomBytes(32).toString("hex"),
-        CONNECTION_KEY: randomBytes(32).toString("base64"),
+        TOKEN_SECRET: tokenSecret,
+        CONNECTION_KEY: connectionKey,
       },
     });
     let stdout = "";
@@ -35,13 +39,17 @@ async function docker(args) {
     );
   });
 }
-try {
+async function start(dataDir) {
   // Linux CI host networking lets the container reach the isolated PG service.
   await docker([
     "run",
     "-d",
     "--name",
     name,
+    "--mount",
+    `type=volume,src=${volume},dst=/data`,
+    "-e",
+    `DATA_DIR=${dataDir}`,
     "--network",
     "host",
     "-e",
@@ -58,7 +66,6 @@ try {
     `UPSTREAM_SCHEMAS=${JSON.stringify([fixture.schema])}`,
     image,
   ]);
-  const base = "http://127.0.0.1:4179";
   let healthy = false;
   for (let attempt = 0; attempt < 60; attempt++) {
     try {
@@ -81,11 +88,28 @@ try {
     await delay(500);
   }
   assert.ok(healthy, "Image did not become ready");
-  const api = async (path, input) => {
+}
+async function maintenance(args) {
+  return docker([
+    "run",
+    "--rm",
+    "--mount",
+    `type=volume,src=${volume},dst=/data`,
+    "-e",
+    "CONNECTION_KEY",
+    image,
+    "node",
+    ...args,
+  ]);
+}
+try {
+  await start("/data");
+  const api = async (path, input, token = admin) => {
     const response = await fetch(base + path, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${admin}`,
+        Authorization: `Bearer ${token}`,
+        Origin: base,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(input),
@@ -116,6 +140,66 @@ try {
   });
   assert.equal(result.rows[0].total, fixture.total);
   assert.equal(await docker(["exec", name, "id", "-u"]), "1000");
+  const dashboard = await api("/api/dashboards", {
+    title: "Recovery fixture",
+    charts: [
+      {
+        id: "total",
+        title: "Revenue",
+        type: "metric",
+        query: {
+          datasetId: dataset.id,
+          metrics: [{ op: "sum", field: fixture.amount, as: "total" }],
+        },
+      },
+    ],
+  });
+  const session = await api(`/api/dashboards/${dashboard.id}/embed`, {
+    allowedOrigins: [base],
+    rowFilters: [{ field: fixture.tenant, op: "eq", value: "alpha" }],
+    expiresIn: 900,
+  });
+  const scopedPath = `/api/dashboards/${dashboard.id}/charts/total/query`;
+  assert.equal(
+    (await api(scopedPath, {}, session.token)).rows[0].total,
+    fixture.total,
+  );
+  await docker(["stop", "--time", "30", name]);
+  await maintenance([
+    "scripts/backup.mjs",
+    "create",
+    "/data",
+    "/data/snapshot.json",
+  ]);
+  await maintenance([
+    "scripts/backup.mjs",
+    "restore",
+    "/data/snapshot.json",
+    "/data/restored",
+  ]);
+  const inspected = JSON.parse(
+    await maintenance([
+      "scripts/metadata.mjs",
+      "inspect",
+      "/data/restored",
+      "--verify-key",
+    ]),
+  );
+  assert.equal(inspected.inspected, true);
+  assert.equal(inspected.credentialsVerified, true);
+  assert.deepEqual(inspected.counts, {
+    connections: 1,
+    datasets: 1,
+    dashboards: 1,
+  });
+  await docker(["rm", name]);
+  await start("/data/restored");
+  await api(`/api/connections/${connection.id}/test`, {});
+  assert.equal(
+    (await api(scopedPath, {}, session.token)).rows[0].total,
+    fixture.total,
+  );
+
   console.log(
     JSON.stringify({
       backend: fixture.backend,
@@ -123,10 +207,16 @@ try {
         "non-root upstream image readiness",
         "real database connection and catalog",
         "structured query fixture result",
+        "offline volume snapshot and restore with credential verification",
+        "restored saved dashboard and original scoped session query",
       ],
       published: false,
     }),
   );
 } finally {
-  await docker(["rm", "-f", name]);
+  try {
+    await docker(["rm", "-f", name]);
+  } finally {
+    await docker(["volume", "rm", "-f", volume]);
+  }
 }

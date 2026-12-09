@@ -295,3 +295,9 @@ The user subsequently corrected the expansion strategy: retain this verified wor
 ## Documentation and onboarding examples
 
 After `npm run build`, run `npm run docs:check`. This checks local inline Markdown link destinations and heading anchors in the README, docs, generated host guides and workflow examples, and validates the four JSON example files against the built public schemas. Remote URLs are not fetched. It does not prove database field existence or replace the installed-CLI/iframe workflow checks.
+
+## Independent connector image recovery drill
+
+`scripts/verify-upstream-image.mjs` now includes a stopped-volume recovery drill in both existing Linux image jobs (base/PostgreSQL and Trino). It uses a unique disposable named volume and retains the same randomly generated secrets across maintenance/restart. After creating a real connection, dataset, saved metric dashboard and tenant-scoped session, it stops the API, runs the shipped backup and restore commands in one-off containers, authenticates restored credentials with metadata inspect, and starts the image against the restored directory. It then tests the original connection and queries the original chart using the original scoped session, asserting the tenant's expected total. Containers and the test volume are removed afterward.
+
+This exercises image maintenance commands and volume persistence; it does not execute the Compose shell helper, off-host snapshot transfer or disaster recovery on a different machine. The drill is newly added and requires a successful CI run before its behavior can be claimed verified. It does not contact production databases or use operator secrets.
