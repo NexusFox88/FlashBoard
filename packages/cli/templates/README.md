@@ -31,3 +31,9 @@ After editing `.env`, restart this host. If session creation reports ORIGIN_MISM
 ## Acceptance
 
 Open the dashboard, compare totals to a known scoped query, filter and clear a value, download CSV and inspect whether it is truncated, then refresh the session with a filter active. Confirm the same dashboard retains the filter. Test a different user/tenant through your authenticated backend before a public rollout. The fixed local policy is a starter, not an authentication system.
+
+## Adapting session failures to your application's login
+
+The browser adapter throws SessionRequestError for unsuccessful HTTP responses. The renewal controller retries network failures, HTTP 408/429 and HTTP 5xx at 1/2/4 seconds, then stops. Other HTTP errors (including 401/403) stop automatic retries immediately; tab visibility changes do not restart stopped retries. After restoring login or fixing configuration, the refresh button calls retry() to reset the failure budget. Already displayed content is not cleared by this controller; the renderer independently enforces token expiry on requests.
+
+In your authenticated application, return 401 for a missing login and 403 for a denied policy, and adapt onStatus to your login/error interface. Keep session signing on the backend. The local starter has no application login and returns 502 for upstream signing failures; its upstreamStatus is diagnostic metadata, not the viewer's authentication status. Do not convert access failures into an unrestricted session. The controller's ready status means it obtained a session, not that iframe rendering or data queries have succeeded.
