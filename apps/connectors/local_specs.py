@@ -1,4 +1,5 @@
 """Local connector selection and installed dialect discovery. No BI application imports."""
+from connector_errors import ConnectorNotFound
 from functools import lru_cache
 from importlib.metadata import entry_points
 from sqlalchemy.engine import make_url
@@ -55,5 +56,5 @@ def get_engine_spec(backend, driver=None):
         if preferred:
             return preferred[0]
     if not matches:
-        raise ValueError("No locally extracted connector for this backend")
+        raise ConnectorNotFound()
     return matches[0]

@@ -8,6 +8,8 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
+from sqlalchemy.exc import NoSuchModuleError
+from connector_errors import DriverUnavailable
 from local_specs import get_engine_spec
 
 
@@ -63,9 +65,18 @@ def application():
 def connection(uri):
     """Use locally copied hooks and the independently installed SQLAlchemy driver."""
     url = make_url(uri)
-    spec = get_engine_spec(url.get_backend_name(), url.get_driver_name())
+    backend = url.get_backend_name()
+    get_engine_spec(backend)  # Distinguish absent local source from a missing driver.
+    try:
+        driver = url.get_driver_name()
+    except (NoSuchModuleError, ImportError):
+        raise DriverUnavailable() from None
+    spec = get_engine_spec(backend, driver)
     url, connect_args = spec.adjust_engine_params(url, {})
-    engine = create_engine(url, connect_args=connect_args, poolclass=NullPool)
+    try:
+        engine = create_engine(url, connect_args=connect_args, poolclass=NullPool)
+    except (NoSuchModuleError, ImportError):
+        raise DriverUnavailable() from None
     database = ConnectorDatabase(url, spec, engine)
     try:
         yield database, engine

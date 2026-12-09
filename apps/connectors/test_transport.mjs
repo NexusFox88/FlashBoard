@@ -41,7 +41,7 @@ test("bad executable and credentials do not escape in errors", async () => {
       operation: "test",
       credential: "unknown://secret:password@host",
     }),
-    { code: "CONNECTOR_ERROR", message: "CONNECTOR_ERROR" },
+    { code: "CONNECTOR_NOT_FOUND", message: "CONNECTOR_NOT_FOUND" },
   );
 });
 test("oversized requests are rejected before spawning", async () => {

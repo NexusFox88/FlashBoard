@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 
+from connector_errors import ConnectorSetupError
+
 MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 16 * 1024 * 1024
 
@@ -91,6 +93,8 @@ def main():
         encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode()
     except InvalidRequest:
         response = {"version": 1, "error": {"code": "INVALID_REQUEST"}}
+    except ConnectorSetupError as error:
+        response = {"version": 1, "error": {"code": error.code}}
     except Exception:
         response = {"version": 1, "error": {"code": "CONNECTOR_ERROR"}}
     if "error" in response:

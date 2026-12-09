@@ -12,10 +12,35 @@ import {
   type ConnectorDescriptor,
 } from "@flashboard/schema";
 import { executeConnector } from "../../../connectors/client.mjs";
-import { requestConnector } from "../../../connectors/transport.mjs";
+import {
+  requestConnector,
+  ConnectorTransportError,
+} from "../../../connectors/transport.mjs";
 import type { DataExecutor } from "./executor.js";
 import { resolveDatasetRelations } from "./relations.js";
 import { fail } from "../errors.js";
+
+async function connectorOperation<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof ConnectorTransportError) {
+      if (error.code === "CONNECTOR_NOT_FOUND")
+        fail(
+          400,
+          "CONNECTOR_NOT_FOUND",
+          "No local connector implementation matches this backend. Inspect the connectors command before choosing a connection scheme.",
+        );
+      if (error.code === "DRIVER_UNAVAILABLE")
+        fail(
+          400,
+          "DRIVER_UNAVAILABLE",
+          "The requested database driver is unavailable. Install its compatible dependency profile in the connector Python environment and restart the service.",
+        );
+    }
+    throw error;
+  }
+}
 
 const catalogSchema = z.object({
   tables: z.array(
@@ -206,19 +231,28 @@ export class UpstreamExecutor implements DataExecutor {
   }
   async test(credential: string) {
     this.validateConnection(credential);
-    await requestConnector(
-      this.python,
-      { version: 1, operation: "test", credential },
-      { timeoutMs: this.timeoutMs },
+    await connectorOperation(() =>
+      requestConnector(
+        this.python,
+        { version: 1, operation: "test", credential },
+        { timeoutMs: this.timeoutMs },
+      ),
     );
   }
   async catalog(credential: string): Promise<Catalog> {
     this.validateConnection(credential);
     return catalogSchema.parse(
-      await requestConnector(
-        this.python,
-        { version: 1, operation: "catalog", credential, schemas: this.schemas },
-        { timeoutMs: this.timeoutMs },
+      await connectorOperation(() =>
+        requestConnector(
+          this.python,
+          {
+            version: 1,
+            operation: "catalog",
+            credential,
+            schemas: this.schemas,
+          },
+          { timeoutMs: this.timeoutMs },
+        ),
       ),
     );
   }
@@ -251,11 +285,13 @@ export class UpstreamExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "Literal text search is not verified for this connector",
       );
-    return executeConnector(
-      this.python,
-      credential,
-      { query, dataset, authorizationFilters },
-      { timeoutMs: this.timeoutMs },
+    return connectorOperation(() =>
+      executeConnector(
+        this.python,
+        credential,
+        { query, dataset, authorizationFilters },
+        { timeoutMs: this.timeoutMs },
+      ),
     );
   }
 }

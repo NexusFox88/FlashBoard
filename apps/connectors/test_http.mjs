@@ -36,6 +36,27 @@ test(`real extracted ${backend} executor preserves saved dashboard and embed sco
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     const admin = createClient({ baseUrl, token: adminToken });
+    for (const [scheme, code] of [
+      ["unknown", "CONNECTOR_NOT_FOUND"],
+      ["postgresql+notinstalled", "DRIVER_UNAVAILABLE"],
+    ]) {
+      const unavailable = await admin.createConnection({
+        name: "Setup diagnostic fixture",
+        connectionString: `${scheme}://private-user:private-password@private-host/db`,
+      });
+      for (const operation of [
+        () => admin.testConnection(unavailable.id),
+        () => admin.catalog(unavailable.id),
+      ]) {
+        await assert.rejects(
+          operation(),
+          (error) =>
+            error instanceof ApiError &&
+            error.code === code &&
+            !JSON.stringify(error).includes("private-"),
+        );
+      }
+    }
     const connectors = await admin.listConnectors();
     const descriptor = connectors.find(
       (item) => item.id === `upstream-${backend}`,
