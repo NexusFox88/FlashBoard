@@ -271,3 +271,52 @@ test("saved layout respects proportions, row starts, reading order and component
       .evaluate((element) => element.scrollWidth <= element.clientWidth),
   ).toBe(true);
 });
+
+test("host stops on expired login and recovers through explicit retry", async ({
+  page,
+  runtime,
+}) => {
+  let attempts = 0;
+  let loginRestored = false;
+  await page.route(`${runtime.hostOrigin}/api/session`, async (route) => {
+    attempts++;
+    if (loginRestored) return route.continue();
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "private-login-diagnostic" } }),
+    });
+  });
+  await page.goto(runtime.hostOrigin);
+  await expect(page.locator("#status")).toContainText("无法续签。");
+  await expect(page.getByRole("button", { name: "刷新会话" })).toBeEnabled();
+  await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
+  // Let the former 1-second automatic retry deadline pass, then simulate tab return.
+  await page.waitForTimeout(1200);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await page.waitForTimeout(100);
+  expect(attempts).toBe(1);
+  await expect(page.locator("body")).not.toContainText(
+    "private-login-diagnostic",
+  );
+  loginRestored = true;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  const frame = page.frameLocator("#dashboard");
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    frame.getByRole("button", { name: "View data" }).first(),
+  ).toBeVisible();
+  const recovered = frame.locator("article").filter({
+    has: frame.getByRole("heading", { name: "Revenue by market", exact: true }),
+  });
+  await recovered.getByRole("button", { name: "View data" }).click();
+  await expect(recovered.getByRole("table")).toContainText("2400.00");
+  expect(attempts).toBe(2);
+});
