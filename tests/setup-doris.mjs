@@ -50,10 +50,10 @@ try {
   for (let attempt = 0; attempt < 90; attempt++) {
     try {
       await connection.query(
-        'CREATE TABLE IF NOT EXISTS flashboard_fixture.__readiness (id INT) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES("replication_num"="1")',
+        'CREATE TABLE IF NOT EXISTS flashboard_fixture.flashboard_readiness (id INT) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES("replication_num"="1")',
       );
       await connection.query(
-        "SELECT COUNT(*) FROM flashboard_fixture.__readiness",
+        "SELECT COUNT(*) FROM flashboard_fixture.flashboard_readiness",
       );
       storageReady = true;
       break;
@@ -65,7 +65,7 @@ try {
     throw new Error(
       "Doris storage did not become ready for table creation and reads",
     );
-  await connection.query("DROP TABLE flashboard_fixture.__readiness");
+  await connection.query("DROP TABLE flashboard_fixture.flashboard_readiness");
   const statements = (
     await readFile(new URL("./doris-fixture.sql", import.meta.url), "utf8")
   )
