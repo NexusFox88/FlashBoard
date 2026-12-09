@@ -33,9 +33,12 @@ def inventory():
     for spec in SPECS:
         matches = {}
         for backend in [spec.engine, *spec.engine_aliases]:
-            matches.update(available.get(backend, {}))
+            for scheme, driver in available.get(backend, {}).items():
+                if get_engine_spec(backend, driver) is spec:
+                    matches[scheme] = driver
         entries.append({"engine": spec.engine, "drivers": sorted(set(matches.values())),
                         "schemes": sorted(matches),
+                        "routes": [{"scheme": scheme, "driver": driver} for scheme, driver in sorted(matches.items())],
                         "upstreamClass": f"{spec.__module__}.{spec.__name__}",
                         "extractionGaps": spec.extraction_gaps})
     return entries

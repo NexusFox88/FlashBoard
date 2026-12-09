@@ -394,6 +394,12 @@ export interface ConnectorDescriptor {
     drivers: string[];
     implementations: string[];
     extractionGaps?: string[];
+    routes?: {
+      scheme: string;
+      driver: string;
+      implementation: string;
+      extractionGaps: string[];
+    }[];
     verification: "not-certified";
   };
   id: string;
