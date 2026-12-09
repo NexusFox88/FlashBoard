@@ -55,6 +55,34 @@ jobs:
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - run: npm run build
+      - name: Install optional standalone Trino profile
+        run: |
+          python -m venv .test-runtime/trino
+          .test-runtime/trino/bin/python -m pip install --require-hashes -r apps/connectors/requirements-trino.lock
+          .test-runtime/trino/bin/python apps/connectors/test_trino_catalog.py
+          .test-runtime/trino/bin/python apps/connectors/test_detached.py
+      - name: Start extracted-connector Trino fixture
+        run: |
+          docker run -d --name trino-extracted-fixture -p 127.0.0.1:8080:8080 \
+            -v "$PWD/tests/trino/flashboard_fixture.properties:/etc/trino/catalog/flashboard_fixture.properties:ro" \
+            -v "$PWD/tests/trino/jvm.config:/etc/trino/jvm.config:ro" \
+            -v "$PWD/tests/trino/access-control.properties:/etc/trino/access-control.properties:ro" \
+            -v "$PWD/tests/trino/access-rules.json:/etc/trino/access-rules.json:ro" \
+            trinodb/trino:484
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/v1/info | jq -e '.starting == false'; then exit 0; fi
+            sleep 2
+          done
+          docker logs trino-extracted-fixture
+          exit 1
+      - name: Verify extracted connector against real Trino
+        env:
+          TRINO_FIXTURE_SETUP: "1"
+          TEST_TRINO_ADMIN_URL: trino://fixture_owner@127.0.0.1:8080/flashboard_fixture
+          TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture/default
+        run: |
+          node tests/setup-trino.mjs
+          .test-runtime/trino/bin/python apps/connectors/probe_trino.py
       - name: Check generated input contract and shared connector semantics
         run: |
           node apps/connectors/generate-schema.mjs --check

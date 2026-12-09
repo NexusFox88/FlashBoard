@@ -852,16 +852,19 @@
       "module": "trino_TrinoEngineSpec",
       "source": "db_engine_specs/trino.py",
       "sha256": "93a84acfc0a77c2b95639f36f7253b8ffb770c0567d05220519075df6f6aa789",
-      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
-      "excludedMethods": {
-        "get_columns": [
-          "NoSuchTableError",
-          "_expand_columns",
-          "convert_inspector_columns",
-          "local imports or inherited super call"
-        ]
-      },
-      "localSha256": "d9e03b0321dde412ad6f2a911e4d82b9bc8203b1fd8c5e8fb0b2cd01da6de432"
+      "copiedMethods": [
+        "epoch_to_dttm",
+        "adjust_engine_params",
+        "get_columns",
+        "_expand_columns"
+      ],
+      "excludedMethods": {},
+      "localSha256": "6fcae03d658b92c900a4e15e53e9ccc9b94d04bf281f4d3ec7ceffb8c934efef",
+      "localModifications": [
+        "Inspector columns retain SQLAlchemy types without application metadata conversion.",
+        "Empty-table fallback adapts Presto _show_columns using the installed Trino type parser and explicit result/connection cleanup.",
+        "Nested field paths preserve literal dots and escape identifier quotes. Application-only datetime annotations omitted."
+      ]
     },
     {
       "class": "VerticaEngineSpec",
