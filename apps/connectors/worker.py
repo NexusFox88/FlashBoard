@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sys
+from pathlib import Path
 from contextlib import redirect_stderr, redirect_stdout
 
 MAX_REQUEST = 1024 * 1024
@@ -26,7 +27,7 @@ def parse_request(raw):
         raise InvalidRequest
     operation = request.get("operation")
     allowed = {"version", "operation"}
-    if operation in ("test", "catalog"):
+    if operation in ("test", "catalog", "execute"):
         allowed.add("credential")
         if not isinstance(request.get("credential"), str) or not request["credential"]:
             raise InvalidRequest
@@ -38,6 +39,15 @@ def parse_request(raw):
         if not isinstance(schemas, list) or not 1 <= len(schemas) <= 100:
             raise InvalidRequest
         if any(schema is not None and (not isinstance(schema, str) or len(schema) > 512) for schema in schemas):
+            raise InvalidRequest
+    if operation == "execute":
+        allowed.update(("query", "dataset", "authorizationFilters"))
+        from jsonschema import Draft202012Validator
+        schema = json.loads(Path(__file__).with_name("execute.schema.json").read_text())
+        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters") if key in request}
+        if not Draft202012Validator(schema).is_valid(payload):
+            raise InvalidRequest
+        if payload["query"]["datasetId"] != payload["dataset"]["id"]:
             raise InvalidRequest
     if request.keys() - allowed:
         raise InvalidRequest
@@ -58,6 +68,14 @@ def dispatch(request):
         with connection(request["credential"]) as (database, engine):
             if request["operation"] == "catalog":
                 return catalog(database, engine, request["schemas"])
+            if request["operation"] == "execute":
+                from query import compile_query
+                from runtime import execute_select
+                from values import normalize
+                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec)
+                result = execute_select(engine, statement, {}, request["query"].get("limit", 1000))
+                result["rowCount"] = len(result["rows"])
+                return normalize(result)
             with engine.connect():
                 return {"ok": True}
 
@@ -74,11 +92,13 @@ def main():
         with open(os.devnull, "w") as sink, redirect_stdout(sink), redirect_stderr(sink):
             result = dispatch(request)
         response = {"version": 1, "result": result}
+        encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode()
     except InvalidRequest:
         response = {"version": 1, "error": {"code": "INVALID_REQUEST"}}
     except Exception:
         response = {"version": 1, "error": {"code": "CONNECTOR_ERROR"}}
-    encoded = json.dumps(response, allow_nan=False, separators=(",", ":")).encode()
+    if "error" in response:
+        encoded = json.dumps(response, separators=(",", ":")).encode()
     if len(encoded) > MAX_RESPONSE:
         encoded = b'{"version":1,"error":{"code":"RESULT_TOO_LARGE"}}'
     sys.stdout.buffer.write(encoded + b"\n")
