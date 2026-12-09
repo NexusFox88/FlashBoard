@@ -94,6 +94,17 @@ try {
   await cli(["init", "host"]);
   const connected = await cli(["connect", "Upstream release verification"]);
   assert.ok(connected.catalog.tables.some((table) => table.name === "sales"));
+  const discovered = await cli(["connectors"]);
+  const selected = await cli([
+    "connections",
+    "connector",
+    connected.connection.id,
+  ]);
+  assert.equal(selected.id, "upstream-postgresql");
+  assert.ok(selected.schemes.includes("postgresql+psycopg2"));
+  assert.equal(selected.upstream.verification, "not-certified");
+  assert.ok(discovered.some((item) => item.id === selected.id));
+  assert.ok(!JSON.stringify(discovered).includes(credential));
   const dataset = await cli([
     "datasets",
     "create",

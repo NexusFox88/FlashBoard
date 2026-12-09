@@ -105,8 +105,8 @@ export async function createServer(
         config.upstream.timeoutMs,
       )
     : undefined;
-  if (upstream) await upstream.ready();
   const executor = dependencies.executor ?? upstream ?? routing;
+  if (executor instanceof UpstreamExecutor) await executor.ready();
   const body = (req: IncomingMessage) =>
     readJsonBody(req, config.bodyTimeoutMs);
   const serveFrontend = config.staticDir
@@ -403,9 +403,9 @@ export async function createServer(
         json(
           res,
           200,
-          executor !== routing
-            ? [{ id: "custom", schemes: [], capabilities: null }]
-            : routing.list(),
+          executor.list?.() ?? [
+            { id: "custom", schemes: [], capabilities: null },
+          ],
         );
         return;
       }
@@ -497,9 +497,11 @@ export async function createServer(
         json(
           res,
           200,
-          executor !== routing
-            ? { id: "custom", schemes: [], capabilities: null }
-            : routing.describe(decrypt(stored.secret, key)),
+          executor.describe?.(decrypt(stored.secret, key)) ?? {
+            id: "custom",
+            schemes: [],
+            capabilities: null,
+          },
         );
         return;
       }

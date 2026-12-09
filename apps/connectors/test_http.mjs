@@ -31,11 +31,26 @@ test("real upstream executor preserves saved dashboard and embed scope over HTTP
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     const admin = createClient({ baseUrl, token: adminToken });
+    const connectors = await admin.listConnectors();
+    const postgres = connectors.find(
+      (item) => item.id === "upstream-postgresql",
+    );
+    assert.ok(postgres.schemes.includes("postgresql"));
+    assert.ok(postgres.schemes.includes("postgresql+psycopg2"));
+    assert.ok(postgres.upstream.drivers.includes("psycopg2"));
+    assert.equal(postgres.upstream.verification, "not-certified");
+    assert.equal(postgres.capabilities, null);
+    assert.ok(connectors.some((item) => item.schemes.length === 0));
     const connection = await admin.createConnection({
       name: "Upstream fixture",
       connectionString: credential,
     });
     await admin.testConnection(connection.id);
+    assert.deepEqual(
+      await admin.getConnectionConnector(connection.id),
+      postgres,
+    );
+    assert.ok(!JSON.stringify(connectors).includes(credential));
     const dataset = await admin.createDataset({
       name: "Sales",
       connectionId: connection.id,
