@@ -2,8 +2,82 @@
 
 Requires Node 22+. No npm dependencies. Copy `.env.example` to `.env` and fill in your own Flashboard URL, admin token, dashboard ID, iframe origin, and row policy. Run `npm start`, then visit HOST_ORIGIN. No fixture files or project-relative secret paths are used.
 
-The backend signs a short-lived dashboard session. Only its scoped URL reaches the browser. Every refresh replaces the iframe element: changing just the URL fragment would keep the old token in memory. The iframe origin must match the Flashboard server's PUBLIC_APP_URL.
+The backend signs a short-lived dashboard session. Only its scoped URL reaches the browser. Renewal updates the existing iframe URL. The current renderer validates the new fragment token and preserves filters and expanded panels when the dashboard path is unchanged. The iframe origin must match the Flashboard server's PUBLIC_APP_URL.
 
 This starter listens on loopback and uses a fixed policy for local integration. To embed in an existing application, move the `/api/session` handler into its authenticated backend, derive rowFilters from trusted user permissions, and mount the returned URL in your frontend. Never accept user-supplied row restrictions as authorization. Never bundle the admin credential into frontend code. Preserve credential rotation and TLS policies of your application.
 
-The server must reach the database. Origin validation covers the iframe's request origin; it does not restrict which parent site can frame the renderer. Tokens default to 15 minutes (SESSION_TTL_SECONDS accepts 10–3600). The host renews before expiry, deduplicates overlapping requests, retries transient errors at 1/2/4 seconds, and offers manual retry after repeated failure. Returning to a backgrounded tab checks expiry. Renewal updates the existing iframe URL. With the current renderer and an unchanged origin/dashboard path, filter values and expanded panels survive renewal. The renderer validates the new token, briefly hides prior content while validation is pending, and queries fresh data. A full page reload or navigation to a different dashboard still resets state. Click refresh to renew manually; reloading the host also creates a new session.
+The server must reach the database. Token Origin validation covers the iframe document's request origin. To restrict parent websites, separately set EMBED_PARENT_ORIGINS on the Flashboard service to include this host's origin. Tokens default to 15 minutes (SESSION_TTL_SECONDS accepts 10–3600). The host renews before expiry, deduplicates overlapping requests, retries transient errors at 1/2/4 seconds, and offers manual retry after repeated failure. Returning to a backgrounded tab checks expiry. Renewal updates the existing iframe URL. With the current renderer and an unchanged origin/dashboard path, filter values and expanded panels survive renewal. The renderer validates the new token, briefly hides prior content while validation is pending, and queries fresh data. A full page reload or navigation to a different dashboard still resets state. Click refresh to renew manually; reloading the host also creates a new session.
+
+## Authoring a dashboard
+
+The generated `authoring/` directory contains dataset, query, dashboard and embed-policy JSON examples plus a step-by-step guide. Start with [authoring/README.md](authoring/README.md), inspect your source catalog and replace all REPLACE\_\* values. The files do not create or modify source tables and do not assume the example reporting fields exist. Save the created dashboard ID before configuring this host.
+
+## Configuration checklist
+
+| Setting                  | Meaning                                                             |
+| ------------------------ | ------------------------------------------------------------------- |
+| FLASHBOARD_URL           | API address reachable from this backend                             |
+| FLASHBOARD_IFRAME_ORIGIN | Browser-visible renderer origin, matching Flashboard PUBLIC_APP_URL |
+| FLASHBOARD_ADMIN_TOKEN   | Backend-only credential; never exposed to the iframe                |
+| FLASHBOARD_DASHBOARD_ID  | ID returned by dashboard creation                                   |
+| FLASHBOARD_ROW_FILTERS   | Explicit JSON policy; `[]` permits all rows                         |
+| HOST_ORIGIN              | Exact scheme/host/port used to open this starter                    |
+| PORT                     | Loopback listening port, normally the port in HOST_ORIGIN           |
+
+All three URL settings must be HTTP(S) origins with no credentials, path prefix, query or fragment (a final slash is accepted). PORT must be a decimal integer from 1 to 65535; SESSION_TTL_SECONDS must be 10–3600. The admin token must be 32–4096 printable ASCII characters without spaces. Malformed configuration stops startup and names the invalid setting without echoing its value. FLASHBOARD_ROW_FILTERS must be explicit JSON array syntax; the Flashboard API validates the individual filters against the saved dashboard when issuing a session.
+
+After editing `.env`, restart this host. If session creation reports ORIGIN_MISMATCH, correct the renderer origin instead of weakening access controls. If the page reports HOST_DENIED, open the exact HOST_ORIGIN (localhost and 127.0.0.1 differ). If the iframe is blocked, inspect Flashboard's EMBED_PARENT_ORIGINS and reverse-proxy framing headers. A deployment in which the API and renderer are separate must configure both addresses intentionally.
+
+## Acceptance
+
+Open the dashboard, compare totals to a known scoped query, filter and clear a value, download CSV and inspect whether it is truncated, then refresh the session with a filter active. Confirm the same dashboard retains the filter. Test a different user/tenant through your authenticated backend before a public rollout. The fixed local policy is a starter, not an authentication system.
+
+## Adapting session failures to your application's login
+
+The browser adapter throws SessionRequestError for unsuccessful HTTP responses. The renewal controller retries network failures, HTTP 408/429 and HTTP 5xx at 1/2/4 seconds, then stops. Other HTTP errors (including 401/403) stop automatic retries immediately; tab visibility changes do not restart stopped retries. After restoring login or fixing configuration, the refresh button calls retry() to reset the failure budget. HTTP 401/403 additionally emit clearSession=true; the generated page removes the iframe URL so already displayed data is cleared. Custom hosts must handle this signal too. After access is restored, a fresh iframe session resets interaction state. Network/5xx failures do not clear the existing iframe; the renderer independently enforces token expiry on requests. An application logout should proactively remove its iframe without waiting for the next renewal request.
+
+In your authenticated application, return 401 for a missing login and 403 for a denied policy, and adapt onStatus to your login/error interface. Keep session signing on the backend. The local starter has no application login and returns 502 for upstream signing failures; its upstreamStatus is diagnostic metadata, not the viewer's authentication status. Do not convert access failures into an unrestricted session. The controller's ready status means it obtained a session, not that iframe rendering or data queries have succeeded.
+
+## Integrate an existing authenticated backend
+
+[authenticated-session.mjs](authenticated-session.mjs) exports createAuthenticatedSessionHandler for frameworks that accept Web Request/Response objects. It is a backend-only adapter, not a login provider, and is not wired into the loopback starter server. Copy it into your application's backend and mount the returned handler only at your session endpoint. For a Node/Express-style framework, adapt its request/response through your framework's supported Web API bridge rather than passing IncomingMessage directly.
+
+```js
+import { createClient } from "@flashboard/client";
+import { createAuthenticatedSessionHandler } from "./authenticated-session.mjs";
+
+const admin = createClient({
+  baseUrl: privateConfig.flashboardApiOrigin,
+  token: privateConfig.flashboardAdminToken,
+  timeoutMs: 10000,
+});
+
+export const POST = createAuthenticatedSessionHandler({
+  hostOrigin: "https://your-app.example",
+  authenticate: async (request) => appAuth.getVerifiedUser(request),
+  authorize: async (user) => {
+    const access = await appPermissions.getAnalyticsAccess(user.id);
+    if (!access) return null;
+    return {
+      dashboardId: access.dashboardId,
+      rowFilters: [{ field: "tenant_id", op: "eq", value: access.tenantId }],
+    };
+  },
+  issue: ({ dashboardId, rowFilters }) =>
+    admin.createEmbed(dashboardId, {
+      expiresIn: 900,
+      allowedOrigins: [privateConfig.rendererOrigin],
+      rowFilters,
+    }),
+});
+```
+
+privateConfig, appAuth and appPermissions are your application's existing services, not Flashboard APIs. authenticate must verify the real login/session and return null when absent; authorize must consult current server-side permissions and return null when denied. The tenant_id field is illustrative: register your actual authorization field in every chart dataset. For multiple dashboard endpoints, bind the selected report through trusted route configuration and check permissions in authorize; this example intentionally does not read dashboard IDs or row policies from browser JSON or query parameters.
+
+The handler requires a same-origin browser POST, returns 401 for missing login, 403 for denied origin/access, 500 for a missing explicit policy, and a generic 503 on dependency exceptions. Every response is no-store. It forwards only the approved dashboardId/rowFilters to issue and returns only url/expiresAt to the frontend. An explicit empty rowFilters grants all rows; only return it for an intentional unrestricted permission. The Flashboard API still validates the actual policy and dataset fields. Apply your framework's normal login/CSRF protections and request limits; this adapter supplies no session store, identity provider or rate limiter. Keep it and its admin client out of browser bundles. Reuse session.mjs in the frontend, including clearSession handling and explicit iframe clearing on logout.
+
+Permission checks run when issuing each session. Removing an application login or permission prevents future issuance; it does not immediately revoke a bearer token already issued by Flashboard. That token remains bounded by its expiry and dashboard revision. Clear the user's iframe on logout, choose an appropriate short lifetime, and use dashboard-wide revokeEmbeds when the application intentionally needs to invalidate every session for that dashboard. Individual-token revocation is not implemented. Do not claim that clearing a browser frame revokes a copied token.
+
+## Starter source license
+
+The generated LICENSE preserves the MIT notice for Flashboard's starter code, including the backend/session adapters. Keep this notice when copying or distributing substantial portions of the starter. It describes the supplied Flashboard code; it does not change your existing application's license. The starter does not contain the separate Python connector engine extraction. Its Apache-2.0 license, notices and provenance remain with that server-side source distribution.

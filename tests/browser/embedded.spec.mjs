@@ -50,7 +50,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
   await records.getByRole("button", { name: /Next/ }).click();
   await expect(records.getByText("Page 2", { exact: true })).toBeVisible();
   await expect(records.getByRole("table")).toContainText("CN");
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await expect(records.getByText("Page 1", { exact: true })).toBeVisible();
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await expect(bar.getByRole("table")).not.toContainText("CN");
@@ -115,7 +115,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
     }
   });
   const { frame, bar } = await openDashboard(page, runtime);
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await bar.getByRole("button", { name: "View data" }).click();
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await legend(bar, "Total revenue").click();
@@ -131,7 +131,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
     )
     .toBe(true);
   await expect(
-    frame.getByRole("textbox", { name: "Market contains" }),
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
   ).toHaveValue("US");
   await expect(legend(bar, "Total revenue")).toHaveAttribute(
     "aria-pressed",
@@ -180,7 +180,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
     }),
   );
   await runtime.revoke();
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await expect(bar.getByRole("alert")).toContainText("Dashboard changed");
   await expect(bar.getByRole("table")).toHaveCount(0);
   await expect(
@@ -191,7 +191,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await expect(bar.getByRole("table")).not.toContainText("99000");
   await expect(
-    frame.getByRole("textbox", { name: "Market contains" }),
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
   ).toHaveValue("US");
 });
 
@@ -270,4 +270,66 @@ test("saved layout respects proportions, row starts, reading order and component
       .locator("body")
       .evaluate((element) => element.scrollWidth <= element.clientWidth),
   ).toBe(true);
+});
+
+test("host stops on expired login and recovers through explicit retry", async ({
+  page,
+  runtime,
+}) => {
+  let attempts = 0;
+  let loginRestored = false;
+  await page.route(`${runtime.hostOrigin}/api/session`, async (route) => {
+    attempts++;
+    if (loginRestored) return route.continue();
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "private-login-diagnostic" } }),
+    });
+  });
+  await page.goto(runtime.hostOrigin);
+  await expect(page.locator("#status")).toContainText("无法续签。");
+  await expect(page.getByRole("button", { name: "刷新会话" })).toBeEnabled();
+  await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
+  // Let the former 1-second automatic retry deadline pass, then simulate tab return.
+  await page.waitForTimeout(1200);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await page.waitForTimeout(100);
+  expect(attempts).toBe(1);
+  await expect(page.locator("body")).not.toContainText(
+    "private-login-diagnostic",
+  );
+  loginRestored = true;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  const frame = page.frameLocator("#dashboard");
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    frame.getByRole("button", { name: "View data" }).first(),
+  ).toBeVisible();
+  const recovered = frame.locator("article").filter({
+    has: frame.getByRole("heading", { name: "Revenue by market", exact: true }),
+  });
+  await recovered.getByRole("button", { name: "View data" }).click();
+  await expect(recovered.getByRole("table")).toContainText("2400.00");
+  expect(attempts).toBe(2);
+  // A later login loss must also remove already rendered data, not just stop retries.
+  loginRestored = false;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  await expect(page.locator("#status")).toContainText("无法续签。");
+  await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
+  await expect(frame.locator("article")).toHaveCount(0);
+  expect(attempts).toBe(3);
+  loginRestored = true;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  await expect(
+    recovered.getByRole("button", { name: "View data" }),
+  ).toBeVisible();
+  expect(attempts).toBe(4);
 });

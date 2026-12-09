@@ -12,7 +12,10 @@ if (!process.env.TEST_DATABASE_URL)
     "TEST_DATABASE_URL required; apply tests/fixture.sql to an isolated database first",
   );
 const root = resolve(".");
-const release = await verifyRelease(join(root, "release"));
+if (process.argv.length > 3)
+  throw new Error("Expected zero or one release directory argument");
+const releaseDirectory = resolve(process.argv[2] ?? "release");
+const release = await verifyRelease(releaseDirectory);
 const dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
 const admin = randomBytes(32).toString("hex");
 const server = await createServer({
@@ -55,7 +58,25 @@ try {
     "install",
     "--no-audit",
     "--no-fund",
-    ...release.packages.map((item) => join(root, "release", item.filename)),
+    ...release.packages.map((item) => join(releaseDirectory, item.filename)),
+  ]);
+  await run(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `
+    import assert from 'node:assert/strict';
+    import {readFile} from 'node:fs/promises';
+    const sdk = await import('@flashboard/client');
+    assert.equal(typeof sdk.createClient, 'function');
+    const sdkEntry = new URL(import.meta.resolve('@flashboard/client'));
+    assert.ok((await readFile(new URL('../README.md', sdkEntry), 'utf8')).includes('createEmbed'));
+    const components = await import('@flashboard/react');
+    assert.equal(typeof components.EmbeddedDashboard, 'function');
+    assert.equal(typeof components.DashboardView, 'function');
+    const css = new URL(import.meta.resolve('@flashboard/react/styles.css'));
+    assert.ok((await readFile(css, 'utf8')).includes('.fb-dashboard'));
+    assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flashboard/react/styles.css'));
+  `,
   ]);
   const page = await fetch(base);
   assert.equal(page.status, 200);
@@ -994,6 +1015,7 @@ try {
         ...connectorChecks,
         "built frontend and API served together",
         "tarballs installed in clean directory",
+        "installed React component exports, stylesheet and package guide",
         "release manifest and SHA-256 verified before installing matching package versions",
         "CLI has no workspace source dependency",
         "installed CLI returns precise bounded validation diagnostics without unknown keys",

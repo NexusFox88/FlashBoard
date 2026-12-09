@@ -7,7 +7,9 @@ interface Command {
   revision?: boolean;
 }
 const commands: readonly Command[] = [
+  { path: ["version"], required: [] },
   { path: ["health"], required: [] },
+  { path: ["doctor"], required: [] },
   { path: ["connectors"], required: [] },
   { path: ["schemas"], required: [] },
   { path: ["schema"], required: ["query|dashboard|connection|dataset|embed"] },
@@ -64,6 +66,7 @@ export const commandSyntax = commands.map(syntax);
 /** Validate the whole invocation before credentials, input reads or side effects. */
 export function parseInvocation(input: readonly string[]): string[] {
   const args = [...input];
+  if (args[0] === "--version") args[0] = "version";
   if (args[0] === "dataset") args[0] = "datasets";
   if (args[0] === "dashboards") args[0] = "dashboard";
   if (!args.length) return args;

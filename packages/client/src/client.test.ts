@@ -86,3 +86,63 @@ test("dashboard reads use POST so browsers send Origin for scoped authorization"
     method: "POST",
   });
 });
+
+test("client deadline covers stalled headers and JSON body without replaying writes", async () => {
+  const { createServer } = await import("node:http");
+  let requests = 0;
+  const server = createServer((req, res) => {
+    requests++;
+    if (req.url?.includes("connections")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.write('{"id":');
+    } else if (req.url?.includes("health")) {
+      res.end('{"status":"ok"}');
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address() as import("node:net").AddressInfo;
+  const client = createClient({
+    baseUrl: `http://127.0.0.1:${address.port}`,
+    token: "private-token",
+    timeoutMs: 200,
+  });
+  try {
+    for (const operation of [
+      () => client.listDatasets(),
+      () =>
+        client.createConnection({
+          name: "private-name",
+          connectionString: "private-uri",
+        }),
+    ]) {
+      await assert.rejects(operation(), (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.code, "REQUEST_TIMEOUT");
+        assert.equal(error.status, 0);
+        assert.ok(!JSON.stringify(error.toJSON()).includes("private"));
+        return true;
+      });
+    }
+    assert.equal(requests, 2);
+    assert.deepEqual(await client.health(), { status: "ok" });
+    assert.equal(requests, 3);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("client rejects invalid deadlines without echoing values", () => {
+  for (const timeoutMs of [0, -1, 300001, 1.5, NaN, Infinity]) {
+    assert.throws(
+      () =>
+        createClient({
+          baseUrl: "http://example.test",
+          token: "private",
+          timeoutMs,
+        }),
+      (error: unknown) =>
+        error instanceof ApiError && error.code === "INVALID_CLIENT_OPTIONS",
+    );
+  }
+});

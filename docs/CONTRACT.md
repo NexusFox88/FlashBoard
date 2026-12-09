@@ -315,3 +315,45 @@ New embed tokens use TOKEN_SECRET exclusively. PREVIOUS_TOKEN_SECRETS optionally
 The CLI validates the complete argument shape before reading credentials or JSON inputs, sending HTTP requests or creating files. Help and validation use the same command definitions. Missing, empty or surplus arguments, unknown commands/actions and malformed dashboard `--if-revision VALUE` pairs return exit 1, empty stdout and JSON stderr with code `USAGE_ERROR`. When a known command has invalid arguments, details.usage provides its expected syntax without echoing supplied values. Previously ignored extra arguments are now errors; dashboard revision argument errors also use USAGE_ERROR consistently.
 
 There is no generic `--dry-run` flag. Use `dashboard validate` for offline shape validation and `dashboard check` / `query validate` for server preflight; these do not perform mutations. A correctly shaped delete still performs the requested metadata deletion. `dataset` aliases `datasets`, and `dashboards` aliases `dashboard`, including offline validation. `-` still reads one JSON document from stdin; optional chart filters remain positional. To query a file literally named validate, use `./validate` because `query validate` names a subcommand. A filename supplied in a positional input slot is treated as a filename, not an implicit global option. Schema, page-number and server-side permission validation remain separate from command-shape validation.
+
+### Extracted connector route discovery
+
+For the local extracted executor, connector descriptors optionally include `upstream.routes: [{scheme, driver, implementation, extractionGaps}]`. Each route corresponds to a loadable installed SQLAlchemy scheme and the local implementation selected by the same routing function used to connect. A driver is not attributed to every implementation sharing its engine name. Both `connectors` and `connections connector ID` expose these descriptors; neither returns credentials.
+
+`upstream.implementations` and the aggregate `extractionGaps` enumerate the copied engine family, including implementations without an installed selected route. Use the matching route's gaps when evaluating a particular scheme. This metadata is a startup snapshot of installed packages, not a source connectivity check, a per-operation capability guarantee or production certification. Existing verification remains `not-certified` and capabilities remain null. Optional fields preserve custom executor compatibility.
+
+### Literal search in the extracted executor
+
+The extracted executor supports bound, case-sensitive `contains` for PostgreSQL, SQLite, DuckDB and Trino using substring-position functions, not SQL LIKE. Wildcard characters are literal. Source expressions, conditional metrics, aggregate filters and signed restrictions share this compiler; mandatory policies remain ANDed with authored/viewer filters. NULL produces no match; the existing public schema requires a string without NUL. An empty API needle matches non-NULL strings; an empty UI filter disables that control.
+
+For other extracted backends, execution rejects contains with `UNSUPPORTED_QUERY` before worker launch. Backend-independent query preflight validates shape/registered fields but does not establish this backend support; capabilities remain null. No additional database protocol adapter is introduced.
+
+### Extracted connector setup errors
+
+The isolated worker transports fixed `CONNECTOR_NOT_FOUND` and `DRIVER_UNAVAILABLE` codes for absent local connector source and unavailable dialect/DB-API imports respectively. The extracted executor maps these to HTTP 400 with the same code and fixed remediation text. Connection tests, catalogs and queries share the mapping. Raw import errors and connection strings never cross this diagnostic boundary; malformed URIs and other driver/database failures retain generic handling. These failures do not trigger dependency installation or automatic retries. Agent clients should inspect the installed route inventory and resume an existing saved connection after an operator repairs the Python environment.
+
+### Extracted worker resource diagnostics
+
+Known private transport failures map into the existing safe database-failure vocabulary: `TIMEOUT` → `timeout`, `CANCELLED` → `cancelled`, and `RESULT_TOO_LARGE` → `resource_limit`. API database operations retain `DATABASE_ERROR` with structured reason and `retryable: false`; raw worker/driver exceptions are not retained. This mapping adds no public cancellation endpoint and does not guarantee database-server cancellation after worker termination.
+
+The response-size guard still runs after driver result materialization. It bounds transported output, not peak worker memory for a single large field. Tests exercise actual worker deadline termination and a real SQLite query exceeding the response bound, rather than only constructing error objects.
+
+### Bounded response encoding
+
+The private connector worker encodes normalized JSON into a byte-limited buffer. Strings and object keys are escaped in 1,024-character pieces; escaped bytes, punctuation and the version/result envelope all count toward the 16 MiB bound. A completed response is written only after encoding succeeds. On overflow the worker emits only the fixed `RESULT_TOO_LARGE` envelope, never a partial result followed by an error.
+
+Encoding preserves the prior compact ASCII-escaped JSON representation, including Unicode and surrogate escapes, and rejects non-finite numbers. It avoids creating a complete oversized escaped-string copy before checking the limit. Driver result materialization and normalization still precede encoding and remain outside this allocation bound; this is not a whole-process memory limit.
+
+### Binary results from extracted connectors
+
+Binary DB-API values (`bytes`, `bytearray`, `memoryview`) serialize as standard padded Base64 strings. Empty binary values become an empty string; NULL remains null. This follows the existing native SQLite representation and avoids guessing a character encoding. Consumers use source catalog types when deciding to decode; no tagged binary object is added to QueryResult. CSV applies the existing string quoting and spreadsheet-formula neutralization; Base64 beginning with `+` receives a leading apostrophe. Use the JSON result for direct byte-for-byte Base64 decoding. Unknown driver objects and non-finite numbers still fail instead of being stringified. Large binary normalization is not covered by the encoder allocation bound.
+
+### Optional client request deadline
+
+createClient accepts timeoutMs, an optional integer from 1 to 300000 milliseconds. Omission preserves the existing transport-default behavior. Invalid values throw ApiError with status 0 and INVALID_CLIENT_OPTIONS before requests. Each request receives a new AbortSignal deadline covering fetch and response JSON consumption. A deadline abort returns status 0 and REQUEST_TIMEOUT without request values or raw transport errors. Custom fetch implementations must honor the supplied signal; no preemptive cancellation of arbitrary user transport code is promised.
+
+There is no automatic retry. Aborting HTTP waiting does not establish that server-side work was cancelled or that a metadata write did not commit. Inspect saved resources before retrying mutations. NETWORK_ERROR and INVALID_RESPONSE remain distinct for non-deadline transport and JSON failures. The CLI exposes the same optional per-request deadline through FLASHBOARD_TIMEOUT_MS (decimal digits, 1–300000). Invalid CLI values return USAGE_ERROR before network access; offline commands bypass the setting. It does not change server query budgets or the generated host's existing ten-second session-request deadline.
+
+### CLI input size
+
+JSON files and standard input are streamed with a 1 MiB UTF-8 byte limit per document. INPUT_TOO_LARGE stops reading before JSON parsing or API submission; diagnostics do not echo input or paths. Files and stdin have the same bound. Exactly 1 MiB reaches normal JSON/schema validation. Missing/unreadable inputs remain INPUT_ERROR and malformed JSON remains INVALID_JSON. This bounds the CLI reader, not arbitrary upstream producer processes; the API independently checks its serialized request-body size.

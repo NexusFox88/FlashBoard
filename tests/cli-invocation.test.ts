@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createServer } from "node:http";
-import { mkdtemp, access, rm } from "node:fs/promises";
+import { mkdtemp, access, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { AddressInfo } from "node:net";
@@ -126,5 +126,102 @@ test("compiled CLI rejects extra mutation arguments before network, input reads 
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI reports installed version offline without credentials or environment disclosure", async () => {
+  const run = promisify(execFile);
+  const pkg = JSON.parse(
+    await readFile(resolve("packages/cli/package.json"), "utf8"),
+  );
+  const env = {
+    ...process.env,
+    FLASHBOARD_URL: "invalid-private-url",
+    FLASHBOARD_ADMIN_TOKEN: "",
+    ADMIN_TOKEN: "",
+    FLASHBOARD_TOKEN: "",
+    FLASHBOARD_CONNECTION_STRING: "private-database-secret",
+  };
+  for (const command of ["version", "--version"]) {
+    const result = await run(
+      process.execPath,
+      [resolve("packages/cli/dist/index.js"), command],
+      { env },
+    );
+    assert.equal(result.stderr, "");
+    assert.deepEqual(JSON.parse(result.stdout), {
+      name: pkg.name,
+      version: pkg.version,
+      node: process.versions.node,
+      platform: process.platform,
+      arch: process.arch,
+    });
+    assert.ok(!result.stdout.includes("private"));
+  }
+  assert.throws(
+    () => parseInvocation(["--version", "extra"]),
+    (e: unknown) => e instanceof ApiError && e.code === "USAGE_ERROR",
+  );
+});
+
+test("CLI deadline rejects invalid configuration before requests and never replays timed-out mutations", async () => {
+  const run = promisify(execFile);
+  let requests = 0;
+  const server = createServer(() => {
+    requests++;
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const cli = resolve("packages/cli/dist/index.js");
+  const env = {
+    ...process.env,
+    FLASHBOARD_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    FLASHBOARD_TOKEN: "",
+    FLASHBOARD_ADMIN_TOKEN: "test-admin-".repeat(4),
+  };
+  try {
+    for (const value of [
+      "0",
+      "300001",
+      "1e3",
+      "",
+      "private-invalid-value",
+      " 100",
+    ]) {
+      await assert.rejects(
+        run(process.execPath, [cli, "health"], {
+          env: { ...env, FLASHBOARD_TIMEOUT_MS: value },
+          timeout: 5000,
+        }),
+        (error: unknown) => {
+          const output = (error as { stderr: string }).stderr;
+          assert.equal(JSON.parse(output).error.code, "USAGE_ERROR");
+          assert.ok(!output.includes("private"));
+          return true;
+        },
+      );
+    }
+    assert.equal(requests, 0);
+    await assert.rejects(
+      run(process.execPath, [cli, "dashboard", "delete", "id"], {
+        env: { ...env, FLASHBOARD_TIMEOUT_MS: "200" },
+        timeout: 5000,
+      }),
+      (error: unknown) => {
+        assert.equal(
+          JSON.parse((error as { stderr: string }).stderr).error.code,
+          "REQUEST_TIMEOUT",
+        );
+        return true;
+      },
+    );
+    assert.equal(requests, 1);
+    const offline = await run(process.execPath, [cli, "version"], {
+      env: { ...env, FLASHBOARD_TIMEOUT_MS: "invalid" },
+    });
+    assert.equal(JSON.parse(offline.stdout).name, "@flashboard/cli");
+    assert.equal(requests, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

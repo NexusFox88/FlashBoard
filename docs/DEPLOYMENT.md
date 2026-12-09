@@ -11,11 +11,13 @@ npm run setup
 npm start
 ```
 
+Run `node scripts/setup.mjs --help` for usage without creating files. Setup accepts no positional arguments or mutation flags; unknown arguments such as --dry-run or --force fail before creating configuration.
+
 Open http://localhost:4170. Setup creates secrets and configuration with private file permissions. Never commit .env. For an existing configuration, set STATIC_DIR=./apps/playground/dist and PUBLIC_APP_URL=http://localhost:4170 yourself; setup deliberately refuses to replace your keys.
 
 For deployment set PUBLIC_APP_URL to the externally reachable HTTPS origin, e.g. https://analytics.example.com. Run behind your existing TLS reverse proxy, forwarding both UI and /api requests to PORT. Preserve Origin and Authorization headers. No special Vite proxy is needed. There is no automatic TLS certificate management. Avoid a subpath deployment; this build assumes the origin root.
 
-STATIC_DIR is optional. Omit it for an API-only process serving a renderer hosted elsewhere. If set, startup fails if index.html is missing or resolves outside that directory. Static serving exposes only root, embed routes, assets, fonts and logo.svg. Hashed assets have long cache lifetimes; HTML is revalidated. API requests remain authenticated separately. HEAD is supported; unknown static paths return 404. The renderer remains frameable by design; this version does not enforce a parent-site framing allowlist.
+STATIC_DIR is optional. Omit it for an API-only process serving a renderer hosted elsewhere. If set, startup fails if index.html is missing or resolves outside that directory. Static serving exposes only root, embed routes, assets, fonts and logo.svg. Hashed assets have long cache lifetimes; HTML is revalidated. API requests remain authenticated separately. HEAD is supported; unknown static paths return 404. The renderer supports an EMBED_PARENT_ORIGINS framing allowlist; the studio denies framing. Configure the parent policy explicitly for deployment (see below).
 
 Server configuration:
 
@@ -93,6 +95,53 @@ Databases are not included in this Compose stack. Create connections through the
 For an operator-managed environment without Compose, build with `docker build -t flashboard:local .`, then supply ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY and PUBLIC_APP_URL at runtime and mount writable durable storage at /data. Never pass those secrets as build arguments or bake .env into an image. Keep third-party licenses in installed dependencies and the bundled font license with assets.
 
 A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
+
+## Compose backup and restore runbook
+
+Run from the same checkout directory and Compose project used to deploy the service. Keep the same private .env, driver profile and additional mount/network overrides. For the independent connector deployment, define this shell helper so every command uses the same files:
+
+```sh
+fbcompose() { docker compose -f compose.yaml -f compose.connectors.yaml "$@"; }
+```
+
+For a native deployment, define it as `fbcompose() { docker compose "$@"; }` instead. If you used `-p`, `--env-file` or more `-f` files when deploying, include those same options in the helper. Do not print `compose config` with real secrets into logs. Store FLASHBOARD_CONNECTOR_PROFILE and UPSTREAM_SCHEMAS in your protected deployment configuration when needed; an environment prefix on one earlier command does not persist them for future commands.
+
+### Stop and snapshot
+
+Choose a fresh snapshot filename for each run; the following example uses backup-before-upgrade.json. Stop application writes/traffic first, then execute each command only after the preceding one succeeds:
+
+```sh
+fbcompose stop flashboard
+fbcompose run --rm --no-deps flashboard sh -c 'node scripts/backup.mjs create "$DATA_DIR" /data/backup-before-upgrade.json'
+umask 077
+fbcompose cp flashboard:/data/backup-before-upgrade.json ./backup-before-upgrade.json
+chmod 600 ./backup-before-upgrade.json
+```
+
+The one-off container uses the configured metadata directory, including FLASHBOARD_DATA_DIR after a previous migration. It does not start the API or publish service ports. `cp` reads the shared volume through the stopped service container, so keep that container until the copy completes. Use a new local filename too: unlike the backup command, Docker cp may replace an existing destination. Copy the snapshot to protected storage outside the Docker host and separately preserve its CONNECTION_KEY. A snapshot left only in the same volume is not protection against loss of that volume. No reporting source data is included.
+
+For a backup without a cutover, resume with `fbcompose start flashboard`. If stopping failed or left a writer lock, investigate before doing a restore or upgrade; do not delete a potentially live lock.
+
+### Restore into a separate directory
+
+Keep the service stopped. If restoring a snapshot stored elsewhere, copy it into the stopped container's shared volume using a fresh name, then use that path below. Never overwrite the only surviving snapshot. Restore into a directory that does not exist:
+
+```sh
+fbcompose run --rm --no-deps flashboard node scripts/backup.mjs restore /data/backup-before-upgrade.json /data/restored-before-upgrade
+fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/restored-before-upgrade --verify-key
+```
+
+The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
+
+After success, set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private .env and retain that snapshot's CONNECTION_KEY. Start exactly one writer:
+
+```sh
+fbcompose up -d --force-recreate flashboard
+```
+
+Verify health, connection tests, a known dashboard result, tenant isolation and the actual iframe before reopening traffic. Keep the original directory and its matching configuration for rollback. A rollback after new writes discards those later changes; there is no automatic merge. Do not run `down -v`. For full host/volume loss, provision a new writable volume for UID 1000, transfer the snapshot and matching keys securely, then perform the same restore and verification before starting the API.
+
+The backup CLI accepts exactly `create SOURCE TARGET` or `restore SOURCE TARGET`. It has no dry-run, force or overwrite flags; unknown/surplus arguments fail before creating anything. A running snapshot is a committed point-in-time view; a stopped snapshot is required for the operational cutover above.
 
 ## Offline connection encryption-key rotation
 
@@ -177,3 +226,30 @@ The JSON shape is `[{"secret":"YOUR_PREVIOUS_SECRET","expiresAt":UNIX_SECONDS}]`
 Every request checks the old key's deadline, so expiration requires no second restart. A token's own expiry, exact Origin, dashboard revision and row restrictions still apply; overlap never extends token lifetime or reverses dashboard revocation. Rotation and session issuance do not rewrite metadata. The token wire format is unchanged. This is restart-based bounded overlap, not hot reload, a secret-management API or multi-replica availability.
 
 If a key is compromised, omit it from previous keys and remove it immediately: retaining it also permits tokens forged using that key during the overlap. To invalidate all sessions, replace TOKEN_SECRET and set PREVIOUS_TOKEN_SECRETS to `[]`. This affects signing only, not encrypted database credentials.
+
+## Independent connector Compose
+
+`compose.connectors.yaml` overlays the ordinary service definition, preserving the secrets, persistent metadata volume, read-only root filesystem and other settings from `compose.yaml`. Build/runtime require no originating BI application or source checkout.
+
+```sh
+node scripts/setup.mjs # Once; refuses to overwrite existing .env
+FLASHBOARD_CONNECTOR_PROFILE=trino UPSTREAM_SCHEMAS='["default"]' \
+  docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+```
+
+The supported build profiles are `base` (PostgreSQL/SQLite/DuckDB drivers) and `trino` (base plus the Trino driver). Unknown profiles fail the build. Both use hashed Python locks. The image runs as UID 1000 and sets the isolated interpreter path internally; do not point the container at a host Python environment. The API, CLI, saved dashboards and embed protocol remain the same.
+
+`UPSTREAM_SCHEMAS` is a JSON array of schema names, default `[null]` for each database's default schema. Use `["public"]` for a PostgreSQL-specific deployment or `["default"]` for the documented Trino fixture; this setting applies to catalog discovery across the instance, so select names appropriate to all connections. The URI still carries each connection's host/catalog/database. `UPSTREAM_TIMEOUT_MS` defaults to 30000. File-based databases must be mounted at the paths used in their server-side URIs, with readable permissions for UID 1000.
+
+For Docker without Compose, build with `docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-connectors:trino .` and provide the ordinary service secrets, persistence and origin configuration. Images are built locally; no registry publication is claimed. The default Docker target remains the native image. Use the same Compose file pair and profile for subsequent service operations, and back up metadata before switching executor deployments; driver profiles do not migrate existing connection URI schemes or certify dataset compatibility automatically.
+
+## Upgrade and rollback checklist
+
+1. Record the running source commit/image tag, driver profile, metadata path and last successful acceptance check. Preserve the current configuration and secrets privately.
+2. Schedule a maintenance window. Stop authoring/query traffic and the service for a consistent cutover. Create a verified metadata snapshot or stopped-directory copy using the procedures above; keep CONNECTION_KEY separately. Do not delete the volume.
+3. Build the intended source revision and matching client/CLI archives. Run the release verifier before distributing them. With the connector overlay, keep the same Compose file pair, profile and volume/project name.
+4. Inspect metadata format compatibility before startup. When a copy upgrade is required, use the offline metadata command to create a new directory, preserving the original. Do not experiment on the only copy.
+5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
+6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
+
+This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](USER_GUIDE.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).

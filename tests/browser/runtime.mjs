@@ -31,6 +31,11 @@ async function stopChild(child) {
 }
 /** Isolated metadata/host; the caller supplies an already initialized, read-only test database. */
 export async function startBrowserRuntime(sessionTtl = 30) {
+  const filterOperator = process.env.BROWSER_FILTER_OPERATOR ?? "contains";
+  if (!["contains", "eq"].includes(filterOperator))
+    throw new Error("BROWSER_FILTER_OPERATOR must be contains or eq");
+  const filterLabel =
+    filterOperator === "eq" ? "Market equals" : "Market contains";
   const uri = process.env.TEST_DATABASE_URL;
   if (!uri)
     throw new Error(
@@ -112,9 +117,9 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       filters: [
         {
           field: "market",
-          label: "Market contains",
+          label: filterLabel,
           type: "text",
-          op: "contains",
+          op: filterOperator,
         },
       ],
       charts: [
@@ -198,6 +203,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
     });
     return {
       hostOrigin,
+      filterLabel,
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,

@@ -389,6 +389,19 @@ export const connectorCapabilitiesSchema = z
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;
 export interface ConnectorDescriptor {
+  upstream?: {
+    engine: string;
+    drivers: string[];
+    implementations: string[];
+    extractionGaps?: string[];
+    routes?: {
+      scheme: string;
+      driver: string;
+      implementation: string;
+      extractionGaps: string[];
+    }[];
+    verification: "not-certified";
+  };
   id: string;
   schemes: string[];
   capabilities: ConnectorCapabilities | null;

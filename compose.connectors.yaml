@@ -1,0 +1,14 @@
+# Merge with compose.yaml; secrets, metadata volume and hardening stay shared.
+services:
+  flashboard:
+    build:
+      context: .
+      target: upstream
+      args:
+        CONNECTOR_PROFILE: ${FLASHBOARD_CONNECTOR_PROFILE:-base}
+    image: flashboard-connectors:${FLASHBOARD_CONNECTOR_PROFILE:-base}
+    environment:
+      DATA_EXECUTOR: upstream
+      UPSTREAM_PYTHON: /opt/flashboard-python/bin/python
+      UPSTREAM_SCHEMAS: ${UPSTREAM_SCHEMAS:-[null]}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-30000}

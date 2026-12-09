@@ -1,0 +1,76 @@
+"""Private transport checks against real upstream worker subprocesses."""
+import json
+from base64 import b64decode
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+
+WORKER = Path(__file__).with_name("worker.py")
+
+
+def invoke(value):
+    process = subprocess.run([sys.executable, str(WORKER)], input=json.dumps(value).encode(), capture_output=True, timeout=45)
+    assert process.returncode == 0
+    assert not process.stderr, "Worker must not emit upstream diagnostics"
+    return json.loads(process.stdout)
+
+
+class WorkerTests(unittest.TestCase):
+    def test_invalid_envelopes(self):
+        for request in ([], {"version": 2, "operation": "inventory"},
+                        {"version": 1, "operation": "sql", "sql": "DELETE FROM sales"},
+                        {"version": 1, "operation": "inventory", "credential": "secret"},
+                        {"version": 1, "operation": "catalog", "credential": "secret", "schemas": []}):
+            self.assertEqual(invoke(request)["error"]["code"], "INVALID_REQUEST")
+
+    def test_real_catalog(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.db"
+            with sqlite3.connect(path) as database:
+                database.execute("CREATE TABLE sales (tenant TEXT, amount INTEGER)")
+            credential = f"sqlite:///{path}"
+            request = {"version": 1, "operation": "test", "credential": credential}
+            self.assertEqual(invoke(request)["result"], {"ok": True})
+            result = invoke({**request, "operation": "catalog", "schemas": [None]})
+            self.assertEqual(result["result"]["tables"][0]["name"], "sales")
+
+    def test_binary_query_crosses_private_json_boundary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "fixture.db"
+            payload = bytes(range(256))
+            with sqlite3.connect(path) as database:
+                database.execute("CREATE TABLE binary_fixture (payload BLOB)")
+                database.execute("INSERT INTO binary_fixture VALUES (?)", (payload,))
+            response = invoke({
+                "version": 1, "operation": "execute", "credential": f"sqlite:///{path}",
+                "dataset": {"id": "binary", "name": "Binary fixture", "connectionId": "fixture", "schema": "main", "table": "binary_fixture", "columns": ["payload"]},
+                "query": {"datasetId": "binary"}, "authorizationFilters": [],
+            })
+            self.assertEqual(response['result']['rowCount'], 1)
+            self.assertEqual(b64decode(response['result']['rows'][0]['payload'], validate=True), payload)
+
+    def test_driver_error_redacted(self):
+        response = invoke({"version": 1, "operation": "test", "credential": "nonexistent://private-user:private-password@private-host/db"})
+        self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_NOT_FOUND"}})
+
+    def test_missing_driver_is_distinct_and_redacted(self):
+        response = invoke({"version": 1, "operation": "test", "credential": "postgresql+notinstalled://private-user:private-password@private-host/db"})
+        self.assertEqual(response, {"version": 1, "error": {"code": "DRIVER_UNAVAILABLE"}})
+
+    def test_database_open_failure_stays_generic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            credential = f"sqlite:///{directory}/missing-private-directory/private-password.db"
+            response = invoke({"version": 1, "operation": "test", "credential": credential})
+            self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_ERROR"}})
+
+    def test_inventory(self):
+        entries = invoke({"version": 1, "operation": "inventory"})["result"]["connectors"]
+        engines = {entry["engine"] for entry in entries if entry["drivers"]}
+        self.assertTrue({"sqlite", "duckdb", "postgresql"} <= engines)
+
+
+if __name__ == "__main__":
+    unittest.main()
