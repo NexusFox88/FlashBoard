@@ -20,7 +20,7 @@ from .base import *
 
 class SingleStoreSpec(BaseEngineSpec):
     selection_depth = 2
-    extraction_gaps = ['adjust_engine_params']
+    extraction_gaps = []
     engine = 'singlestoredb'
     engine_aliases = []
     drivers = {'singlestoredb': 'SingleStore Python client'}
@@ -31,8 +31,20 @@ class SingleStoreSpec(BaseEngineSpec):
     try_remove_schema_from_table_name = True
 
     @classmethod
-    def adjust_engine_params(cls, *args, **kwargs):
-        raise NotImplementedError("Connector hook requires local extraction review: adjust_engine_params")
+    def adjust_engine_params(
+        cls,
+        uri: URL,
+        connect_args: dict[str, Any],
+        catalog: str | None = None,
+        schema: str | None = None,
+    ) -> tuple[URL, dict[str, Any]]:
+        if schema:
+            uri = uri.set(database=parse.quote(schema, safe=""))
+
+        # Application version reporting is not part of database connectivity.
+        # Preserve explicit driver attributes without consulting a web app config.
+        connect_args.setdefault("conn_attrs", {"_connector_name": "Flashboard"})
+        return uri, connect_args
 
     @classmethod
     def epoch_to_dttm(cls) -> str:

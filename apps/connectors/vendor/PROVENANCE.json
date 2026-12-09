@@ -733,11 +733,12 @@
       "module": "singlestore_SingleStoreSpec",
       "source": "db_engine_specs/singlestore.py",
       "sha256": "183bdb63282b0eec0a8e18b82b9cb160f4b8f8822fbcc9f946607a1dccf8c577",
-      "copiedMethods": ["epoch_to_dttm"],
-      "excludedMethods": {
-        "adjust_engine_params": ["app", "parse"]
-      },
-      "localSha256": "29bf19b1d5a015b4f7c87d888cccd97cf86fc3108effaaf52e04d0a31f69458d"
+      "copiedMethods": ["epoch_to_dttm", "adjust_engine_params"],
+      "excludedMethods": {},
+      "localSha256": "670d5306a2643b539d2cd36d5c991335145c19dacfc424e2a1951f20c46fd38e",
+      "localModifications": [
+        "Connection attributes identify Flashboard; application-config version reporting removed. Explicit driver attributes are preserved."
+      ]
     },
     {
       "class": "SnowflakeEngineSpec",

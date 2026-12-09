@@ -9,9 +9,28 @@ from vendor.engine_specs.hive_HiveEngineSpec import HiveEngineSpec
 from vendor.engine_specs.spark_SparkEngineSpec import SparkEngineSpec
 from vendor.engine_specs.databricks_DatabricksHiveEngineSpec import DatabricksHiveEngineSpec
 from vendor.engine_specs.presto_PrestoEngineSpec import PrestoEngineSpec
+from vendor.engine_specs.singlestore_SingleStoreSpec import SingleStoreSpec
 
 
 class CatalogBridgeTests(unittest.TestCase):
+    def test_singlestore_connection_parameters_without_application(self):
+        original = make_url('singlestoredb://reader:fixture@localhost/initial?ssl_verify_cert=true')
+        for schema in (None, 'reporting', 'space / unicode 数据'):
+            with self.subTest(schema=schema):
+                args = {'ssl_ca': '/fixture/ca.pem'}
+                url, adjusted = SingleStoreSpec.adjust_engine_params(original, args, schema=schema)
+                self.assertEqual(adjusted['conn_attrs'], {'_connector_name': 'Flashboard'})
+                self.assertEqual(adjusted['ssl_ca'], '/fixture/ca.pem')
+                self.assertEqual(url.query, original.query)
+                self.assertEqual(url.username, original.username)
+                self.assertEqual(url.password, original.password)
+                from urllib.parse import unquote
+                self.assertEqual(unquote(url.database), schema or 'initial')
+                self.assertEqual(original.database, 'initial')
+        attrs = {'deployment': 'fixture'}
+        _, adjusted = SingleStoreSpec.adjust_engine_params(original, {'conn_attrs': attrs})
+        self.assertEqual(adjusted['conn_attrs'], attrs)
+
     def test_real_sqlite_raw_connection(self):
         with connection('sqlite:///:memory:') as (database, engine):
             with database.get_raw_connection() as raw:
