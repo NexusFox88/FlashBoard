@@ -260,7 +260,7 @@ jobs:
         if: failure()
         run: |
           docker compose -f tests/doris/compose.yaml ps -a
-          docker compose -f tests/doris/compose.yaml logs --tail=100
+          docker compose -f tests/doris/compose.yaml logs --tail=500
       - name: Stop disposable Doris
         if: always()
         run: docker compose -f tests/doris/compose.yaml down -v
