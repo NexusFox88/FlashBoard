@@ -31,6 +31,21 @@ class DetachedTests(unittest.TestCase):
         self.assertEqual(get_engine_spec("duckdb", "duckdb_engine").__name__, "DuckDBEngineSpec")
         self.assertTrue(all(item["upstreamClass"].startswith("vendor.") for item in inventory()))
 
+    def test_inventory_only_advertises_selected_implementation(self):
+        entries = inventory()
+        routes = {}
+        for entry in entries:
+            self.assertEqual(entry['schemes'], [route['scheme'] for route in entry['routes']])
+            for route in entry['routes']:
+                self.assertNotIn(route['scheme'], routes)
+                routes[route['scheme']] = entry['upstreamClass']
+                selected = get_engine_spec(route['scheme'].split('+')[0], route['driver'])
+                self.assertEqual(entry['upstreamClass'], f'{selected.__module__}.{selected.__name__}')
+        self.assertTrue(routes['postgresql+psycopg2'].endswith('.PostgresEngineSpec'))
+        aurora = next(entry for entry in entries if entry['upstreamClass'].endswith('.AuroraPostgresDataAPI'))
+        self.assertNotIn('psycopg2', aurora['drivers'])
+        self.assertNotIn('postgresql+psycopg2', aurora['schemes'])
+
 
 if __name__ == "__main__":
     unittest.main()

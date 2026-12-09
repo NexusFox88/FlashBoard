@@ -63,6 +63,9 @@ export class UpstreamExecutor implements DataExecutor {
               engine: z.string(),
               drivers: z.array(z.string()),
               schemes: z.array(z.string()),
+              routes: z.array(
+                z.object({ scheme: z.string(), driver: z.string() }),
+              ),
               extractionGaps: z.array(z.string()),
               upstreamClass: z.string(),
             }),
@@ -83,6 +86,7 @@ export class UpstreamExecutor implements DataExecutor {
               implementations: [],
               verification: "not-certified",
               extractionGaps: [],
+              routes: [],
             },
           };
           grouped.set(item.engine, descriptor);
@@ -90,6 +94,16 @@ export class UpstreamExecutor implements DataExecutor {
         descriptor.schemes = [
           ...new Set([...descriptor.schemes, ...item.schemes]),
         ].sort();
+        descriptor.upstream!.routes!.push(
+          ...item.routes.map((route) => ({
+            ...route,
+            implementation: item.upstreamClass,
+            extractionGaps: [...item.extractionGaps],
+          })),
+        );
+        descriptor.upstream!.routes!.sort((a, b) =>
+          a.scheme.localeCompare(b.scheme),
+        );
         descriptor.upstream!.drivers = [
           ...new Set([...descriptor.upstream!.drivers, ...item.drivers]),
         ].sort();

@@ -44,6 +44,19 @@ test(`real extracted ${backend} executor preserves saved dashboard and embed sco
     for (const scheme of fixture.schemes)
       assert.ok(descriptor.schemes.includes(scheme));
     assert.ok(descriptor.upstream.drivers.includes(fixture.driver));
+    for (const scheme of fixture.schemes) {
+      const routes = descriptor.upstream.routes.filter(
+        (route) => route.scheme === scheme,
+      );
+      assert.equal(routes.length, 1);
+      assert.equal(routes[0].driver, fixture.driver);
+      assert.ok(
+        routes[0].implementation.endsWith(
+          backend === "trino" ? ".TrinoEngineSpec" : ".PostgresEngineSpec",
+        ),
+      );
+      assert.deepEqual(routes[0].extractionGaps, []);
+    }
     assert.equal(descriptor.upstream.verification, "not-certified");
     assert.equal(descriptor.capabilities, null);
     assert.ok(connectors.some((item) => item.schemes.length === 0));
