@@ -28,7 +28,8 @@
     "test:browser": "playwright test",
     "verify:release": "node scripts/verify-release.mjs",
     "postinstall": "node scripts/patch-mysql2.mjs",
-    "test:distribution:upstream": "node scripts/verify-upstream-distribution.mjs"
+    "test:distribution:upstream": "node scripts/verify-upstream-distribution.mjs",
+    "test:browser:upstream": "node scripts/verify-upstream-browser.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

@@ -111,3 +111,19 @@ CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
 The verifier first checks release hashes, then installs the actual package archives into a fresh temporary project. Its installed CLI connects to the real source, creates a dataset, checks and creates a dashboard, issues a tenant-scoped session, queries with and without viewer filters, and exports scoped CSV. It also starts the installed CLI's generated host template, checks iframe markup, obtains a session from that host and uses it to execute the saved chart through the upstream runtime. Both service and host use temporary state/random secrets, are shut down and removed afterward; source fixtures are only read. Commands suppress subprocess diagnostics containing potential credentials.
 
 Local PostgreSQL verification passed with alpha total `5400.00`, CN filter total `2400.00`, matching CSV and a working generated-host session. The report explicitly sets `browserVerified: false`: this does not certify browser iframe rendering, interactive layout, or session renewal with the upstream executor. It also does not replace the broader existing native distribution suite, whose literal-search and multi-engine assertions remain intact. Packages are locally packed and installed, not published to npm.
+
+## Real iframe browser verification
+
+The existing Chromium suite can run with upstream execution using:
+
+```sh
+CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
+  TEST_DATABASE_URL='<dedicated tests/fixture.sql URI>' \\
+  npm run test:browser:upstream
+```
+
+The wrapper explicitly selects upstream mode, the locked Python environment and the `public` fixture schema. Browser fixtures use their own metadata, ports, generated host and temporary secrets. This mode explicitly uses an **equals** market filter because upstream literal `contains` is still unsupported. The default native suite keeps its existing contains filter and assertions; an upstream browser pass must not be cited as literal-search compatibility evidence.
+
+Both desktop (1280×900) and narrow (390×844) Chromium projects check joined saved charts inside a real iframe, viewer filtering, keyboard legend interaction, complete scoped CSV, table paging, automatic/manual renewal, retention of the iframe document and interaction state, successful queries from all three charts with renewed credentials, access revocation, recovery and responsive layout. The browser fixture uses the built CLI to generate its host; the separate distribution verifier installs packed CLI archives. These are complementary checks, not one single installed-package browser scenario. Traces/videos are disabled because requests carry bearer tokens.
+
+Local upstream result (2026-12-09, macOS ARM64, real PostgreSQL fixture): all 8 Chromium checks passed in approximately 1.9 minutes, with no retries. This establishes the scoped browser behaviors above for PostgreSQL through the upstream executor, not equivalent certification for every installed upstream driver or every BI query operation.

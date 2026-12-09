@@ -50,7 +50,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
   await records.getByRole("button", { name: /Next/ }).click();
   await expect(records.getByText("Page 2", { exact: true })).toBeVisible();
   await expect(records.getByRole("table")).toContainText("CN");
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await expect(records.getByText("Page 1", { exact: true })).toBeVisible();
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await expect(bar.getByRole("table")).not.toContainText("CN");
@@ -115,7 +115,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
     }
   });
   const { frame, bar } = await openDashboard(page, runtime);
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await bar.getByRole("button", { name: "View data" }).click();
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await legend(bar, "Total revenue").click();
@@ -131,7 +131,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
     )
     .toBe(true);
   await expect(
-    frame.getByRole("textbox", { name: "Market contains" }),
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
   ).toHaveValue("US");
   await expect(legend(bar, "Total revenue")).toHaveAttribute(
     "aria-pressed",
@@ -180,7 +180,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
     }),
   );
   await runtime.revoke();
-  await frame.getByRole("textbox", { name: "Market contains" }).fill("US");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await expect(bar.getByRole("alert")).toContainText("Dashboard changed");
   await expect(bar.getByRole("table")).toHaveCount(0);
   await expect(
@@ -191,7 +191,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await expect(bar.getByRole("table")).not.toContainText("99000");
   await expect(
-    frame.getByRole("textbox", { name: "Market contains" }),
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
   ).toHaveValue("US");
 });
 
