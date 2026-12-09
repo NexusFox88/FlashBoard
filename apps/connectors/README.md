@@ -1,6 +1,6 @@
 # Upstream connector runtime assessment
 
-Private runtime module with a development probe, not a shipped executor. Uses Apache Superset 6.1.0 unchanged as an installed dependency. Upstream engine specs are not translated into Flashboard adapters. Superset and its dependencies retain their respective licenses and notices in the installed distributions; no upstream code is vendored here.
+Opt-in upstream executor with a private worker, standard startup configuration and integration probes. Uses Apache Superset 6.1.0 unchanged as an installed dependency. Upstream engine specs are not translated into Flashboard adapters. Superset and its dependencies retain their respective licenses and notices in the installed distributions; no upstream code is vendored here.
 
 Use Python 3.12 and uv from the repository root:
 
@@ -12,11 +12,11 @@ uv pip sync --python .test-runtime/superset-python/bin/python apps/connectors/re
 
 The probe starts an in-process upstream application context without opening a listener, using temporary configuration and in-memory metadata. It creates only ephemeral SQLite and DuckDB fixtures and disposes their engines. Through the same code path it uses upstream `Database.get_sqla_engine` (including URI validation and engine parameter adjustment), discovers tables/views and columns via the actual upstream engine spec, and executes SQLAlchemy Select objects with bound parameters. It checks an injection-shaped parameter, result truncation and rejection of raw text statements. `runtime.py` owns this shared integration; the probe owns only fixture setup and assertions. Temporary files are removed on exit. Superset startup diagnostics are expected; the final JSON records the probe outcome.
 
-Local verification passed for SQLite, DuckDB and PostgreSQL on 2026-12-09 (macOS ARM64, Python 3.12). This verifies upstream loading and catalog delegation, not product authorization, cancellation, resource bounds, or CLI/iframe integration. The aggregates are SQLAlchemy expressions supplied by the probe, not a completed Flashboard structured-query compiler. Row limits are enforced in SQL and during fetch, but byte limits, transport serialization and deadlines remain outstanding. A SELECT expression can call functions with side effects, so this boundary still requires source-side read-only permissions. Upstream runtime logs are not yet suitable for public diagnostics. Set `TEST_DATABASE_URL` to the dedicated database already initialized using `tests/fixture.sql` to enable the PostgreSQL check. That check only reads the fixture, verifies catalog discovery and the alpha aggregate of 5400, and rejects an injection-shaped tenant value through parameter binding; it never initializes an external database. No claim is made that every upstream engine has its driver installed or has passed integration tests.
+Local verification passed for SQLite, DuckDB and PostgreSQL on 2026-12-09 (macOS ARM64, Python 3.12). This verifies upstream loading and catalog delegation, not product authorization, cancellation, resource bounds, or CLI/iframe integration. The aggregates are SQLAlchemy expressions supplied by the probe, not a completed Flashboard structured-query compiler. The probe itself exercises row bounds; the worker/client sections below document serialization, transport byte bounds and deadlines. A SELECT expression can call functions with side effects, so this boundary still requires source-side read-only permissions. Upstream runtime logs are not yet suitable for public diagnostics. Set `TEST_DATABASE_URL` to the dedicated database already initialized using `tests/fixture.sql` to enable the PostgreSQL check. That check only reads the fixture, verifies catalog discovery and the alpha aggregate of 5400, and rejects an injection-shaped tenant value through parameter binding; it never initializes an external database. No claim is made that every upstream engine has its driver installed or has passed integration tests.
 
-Dependency fixes discovered during the assessment: Flask-Caching is pinned to 2.3.1 because its newer memoization API is incompatible with this Superset release; cachetools is explicitly installed because upstream engine discovery imports its AWS IAM engine module. The hashed lock captures the resolved dependency set, including the large upstream application dependency graph. Linux/container verification remains outstanding.
+Dependency fixes discovered during the assessment: Flask-Caching is pinned to 2.3.1 because its newer memoization API is incompatible with this Superset release; cachetools is explicitly installed because upstream engine discovery imports its AWS IAM engine module. The hashed lock captures the resolved dependency set, including the large upstream application dependency graph. Linux runtime verification passed at the exact commit recorded below; container verification is tracked separately.
 
-Next: implement the private versioned process boundary and structured query bridge, preserve mandatory signed row policies, enforce deadlines/result bounds and redact diagnostics, then exercise installed CLI → saved dashboard → iframe. This development probe must not be exposed as an HTTP query endpoint.
+The private process boundary, structured query bridge and opt-in server integration are implemented and tested below. Remaining work includes query semantic compatibility, wider connector certification, resource limits and deployment/release readiness. The development probe is not an HTTP query endpoint.
 
 ## Private process boundary (development)
 
@@ -75,7 +75,7 @@ CONNECTOR_PYTHON='/absolute/path/to/isolated/python' \\
 
 This test imports the compiled server, creates a real connection/dataset/dashboard, mints a signed embed session and queries it through HTTP. It checks the alpha aggregate, CN viewer filtering, denial of tenant-filter overrides and incorrect Origin, and preflight rejection of unsupported/unregistered fields. It tests the embed API, not browser iframe rendering or installed CLI onboarding.
 
-The base Docker image carries the integration module so the compiled export can load, but does not install Python/Superset. A dedicated upstream-enabled image, Linux runtime verification and user-facing configuration remain outstanding; the base image does not advertise upstream execution support yet.
+The base Docker image carries the integration module so the compiled export can load, but does not install Python/Superset. Standard configuration and an explicit upstream image target are described below; the base image does not advertise upstream execution support.
 
 ## Standard startup configuration
 
@@ -94,7 +94,7 @@ The service probes upstream connector inventory before creating/opening metadata
 
 The standard compiled entry point has been locally tested in a child process using environment configuration, a temporary metadata directory and a dedicated PostgreSQL fixture: create connection → register dataset → query alpha aggregate `5400.00`. Configuration tests also verify missing-runtime failure before metadata creation and redacted invalid-setting errors. Run `apps/connectors/test_startup.mjs` with the same two test environment variables as the other integration tests.
 
-This is an opt-in preview path. Driver installation for additional backends, Linux/container verification, browser/installed-CLI evidence and remaining query semantic compatibility work are still required. The base Docker image does not install the Python environment; setting these variables alone does not add it.
+This is an opt-in preview path. Driver installation and certification for additional backends, container verification and remaining query semantic compatibility work are still required. Browser and installed-CLI evidence is recorded below. The base Docker image does not install the Python environment; setting these variables alone does not add it.
 
 ## Installed CLI and generated host verification
 
@@ -139,3 +139,9 @@ docker build --target upstream -t flashboard-upstream:local .
 It installs Python 3.12 and the hashed Superset dependency set in `/opt/flashboard-python`, preserves installed dependency notices, and runs the existing server as the non-root `node` user. The target sets `DATA_EXECUTOR=upstream` and `UPSTREAM_PYTHON` automatically. Provide the usual secrets, persistent `/data` volume and an appropriate `UPSTREAM_SCHEMAS` value. Source credentials are registered through the authenticated API/CLI, not baked into the image. Plain `docker build` still selects the native base image.
 
 The dedicated CI builds this target and runs `scripts/verify-upstream-image.mjs` against its disposable PostgreSQL service, checking runtime startup, non-root identity, catalog-backed dataset creation and a real parameterized aggregate. The script uses Linux host networking solely for CI's local database service. No registry image is published by this workflow. A Dockerfile or scheduled CI job is not evidence of a passing image build: consult the exact workflow run before claiming verification.
+
+## Remote Linux evidence
+
+At commit `d2f4bec122f9e0ba80f160740cb72cc6e17be441`, [GitHub Actions run 48223021261](https://github.com/NexusFox88/FlashBoard/actions/runs/48223021261) completed successfully on Ubuntu 24.04 with Node 22 and Python 3.12. The actual job log confirms hashed dependency installation; SQLite/DuckDB/PostgreSQL probes; 2 value tests, 4 worker tests, the cross-engine query suite; 6 transport tests, 3 execution tests, the HTTP integration test and standard-startup test; 6 installed-CLI/host checks; and all 8 desktop/narrow Chromium checks (approximately 2.6 minutes for the browser suite). Node test suites reported zero failures/skips. Browser mode used explicit equals filtering as documented above.
+
+This evidence applies to that commit's runtime and workflow. The Docker target was added in subsequent commit `2db84d5` and is **not** certified by this earlier passing run. Neither this result nor upstream driver inventory proves compatibility with every backend. The product remains a preview with native execution as its default.
