@@ -67,6 +67,7 @@ try {
   const env = {
     FLASHBOARD_URL: base,
     FLASHBOARD_ADMIN_TOKEN: admin,
+    FLASHBOARD_CONNECTION_STRING: process.env.TEST_DATABASE_URL,
     PG_CONNECTION_STRING: process.env.TEST_DATABASE_URL,
     FLASHBOARD_TOKEN: "",
     FLASHBOARD_ORIGIN: "",
@@ -155,6 +156,43 @@ try {
     await cli(["connections", "update", connected.connection.id, updatePath]),
     { id: connected.connection.id, name: "Updated connection" },
   );
+  const beforeSetup = await cli(["connections", "list"]);
+  const missingDatabase = new URL(process.env.TEST_DATABASE_URL);
+  missingDatabase.pathname = `/flashboard_absent_${randomBytes(12).toString("hex")}`;
+  const partial = await run(
+    process.execPath,
+    [
+      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      "connect",
+      "Repairable source",
+    ],
+    { ...env, FLASHBOARD_CONNECTION_STRING: missingDatabase.toString() },
+    dir,
+    1,
+  );
+  assert.equal(partial.out, "");
+  assert.ok(!partial.err.includes(missingDatabase.toString()));
+  const setupFailure = JSON.parse(partial.err).error;
+  assert.equal(setupFailure.code, "CONNECTION_SETUP_INCOMPLETE");
+  assert.equal(setupFailure.details.stage, "test");
+  assert.equal(setupFailure.details.saved, true);
+  const repairId = setupFailure.details.connectionId;
+  assert.equal(
+    (await cli(["connections", "list"])).length,
+    beforeSetup.length + 1,
+  );
+  await cli(["connections", "update", repairId, updatePath]);
+  assert.equal((await cli(setupFailure.details.resume[0])).ok, true);
+  assert.ok(
+    (await cli(setupFailure.details.resume[1])).tables.some(
+      (table) => table.name === "sales",
+    ),
+  );
+  assert.equal(
+    (await cli(["connections", "list"])).length,
+    beforeSetup.length + 1,
+  );
+  await cli(["connections", "delete", repairId]);
   const input = async (name, data) => {
     const file = join(dir, name + ".json");
     await writeFile(file, JSON.stringify(data));
@@ -935,6 +973,7 @@ try {
         "setup generates independent secrets and refuses overwrite",
         "compiled server rejects invalid deployment settings before creating state",
         "actual PostgreSQL connect/catalog/dataset/dashboard",
+        "installed CLI reports saved partial connection and repairs/resumes without duplicates",
         "installed CLI joined dataset/catalog diagnostics/dashboard/scoped filtering and iframe URL",
         "scoped CLI chart queries 5400/3000 and exclusion result 2400",
         "installed CLI table pagination preserves tenant and interactive filters",
