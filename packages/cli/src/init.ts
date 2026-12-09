@@ -16,6 +16,13 @@ export async function initHost(target: string) {
     await cp(new URL("../templates/", import.meta.url), directory, {
       recursive: true,
     });
+    await cp(
+      new URL("../dist/authoring/", import.meta.url),
+      resolve(directory, "authoring"),
+      {
+        recursive: true,
+      },
+    );
     await writeFile(resolve(directory, ".gitignore"), ".env\nnode_modules/\n");
   } catch {
     await rm(directory, { recursive: true, force: true });
@@ -27,7 +34,9 @@ export async function initHost(target: string) {
   }
   return {
     directory,
+    authoring: "authoring/README.md",
     next: [
+      "Inspect the real catalog and adapt the JSON examples in authoring/; replace every REPLACE_* value",
       "Copy .env.example to .env",
       "Set your API URL, admin token, dashboard ID, iframe origin and row policy",
       "Run npm start inside the generated directory",

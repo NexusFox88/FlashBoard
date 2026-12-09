@@ -105,7 +105,23 @@ try {
     await writeFile(path, JSON.stringify(value), { mode: 0o600 });
     return path;
   };
-  await cli(["init", "host"]);
+  const initialized = await cli(["init", "host"]);
+  assert.equal(initialized.authoring, "authoring/README.md");
+  for (const name of ["dataset", "query", "dashboard", "policy"]) {
+    const generated = await readFile(
+      join(directory, "host/authoring", name + ".json"),
+      "utf8",
+    );
+    assert.equal(
+      generated,
+      await readFile(join(root, "examples/workflow", name + ".json"), "utf8"),
+    );
+  }
+  await cli([
+    "dashboard",
+    "validate",
+    join(directory, "host/authoring/dashboard.json"),
+  ]);
   const connected = await cli(["connect", "Upstream release verification"]);
   assert.ok(
     connected.catalog.tables.some((table) => table.name === fixture.table),

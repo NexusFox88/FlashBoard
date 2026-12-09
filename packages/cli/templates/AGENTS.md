@@ -1,6 +1,6 @@
 # Flashboard integration instructions (Claude / Codex / other coding agents)
 
-This directory is a generated host starter. Never expose admin credentials or database URIs in output, committed files, browser bundles or command arguments. Never send email.
+This directory is a generated host starter. The authoring/ directory contains editable, credential-free example JSON; adapt it to the real catalog and replace every REPLACE\_\* value before mutations. Never expose admin credentials or database URIs in output, committed files, browser bundles or command arguments. Never send email.
 
 Use the installed `flashboard` CLI. `flashboard help` returns JSON commands. Commands accept JSON files or `-` stdin; parse stdout as JSON. On failure inspect stderr's error.code and exit code. Do not assume table or column names. On `USAGE_ERROR`, consult `error.details.usage` or `flashboard help` and correct the whole invocation. Missing/extra arguments fail before side effects. There is no generic `--dry-run`; use offline validation or server preflight before a mutation.
 

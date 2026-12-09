@@ -37,7 +37,7 @@ npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
-The new directory includes a dependency-free Node backend, iframe frontend, environment template and AGENTS.md instructions. Existing directories are never overwritten. For React integration also install the React archive alongside the matching schema/client archives. A future registry release can simplify installation; do not assume `npx @flashboard/cli` is already published.
+The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install the React archive alongside the matching schema/client archives. A future registry release can simplify installation; do not assume `npx @flashboard/cli` is already published.
 
 ## 3. Give your coding agent the interface and credentials
 
