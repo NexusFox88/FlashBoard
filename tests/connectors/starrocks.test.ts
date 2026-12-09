@@ -47,7 +47,7 @@ test("StarRocks exact results, denied writes, byte bounds and recovery", async (
   try {
     await c.query("SELECT id FROM exact_values LIMIT 1");
     await assert.rejects(
-      c.query("DELETE FROM exact_values"),
+      c.query("DELETE FROM exact_values WHERE id = 9007199254740993"),
       (error: unknown) => (error as { errno?: number }).errno === 1142,
     );
   } finally {
