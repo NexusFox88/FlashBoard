@@ -1,9 +1,15 @@
 import {
+  parseUpstreamConfig,
+  upstreamFromEnvironment,
+  type UpstreamConfig,
+} from "./upstream-config.js";
+import {
   parsePreviousTokenSecrets,
   type PreviousTokenSecret,
 } from "./embed-signing.js";
 import { parseEmbedParents } from "./frame-policy.js";
 export interface ServerConfig {
+  upstream?: UpstreamConfig;
   adminToken: string;
   tokenSecret: string;
   previousTokenSecrets?: readonly PreviousTokenSecret[];
@@ -34,6 +40,10 @@ export function loadConfig(
     embedParentOrigins: parseEmbedParents(
       process.env.EMBED_PARENT_ORIGINS || undefined,
     ),
+    upstream:
+      overrides.upstream === undefined
+        ? upstreamFromEnvironment(process.env)
+        : parseUpstreamConfig(overrides.upstream),
     ...overrides,
   };
   if (
@@ -116,5 +126,6 @@ export function loadConfig(
     config.tokenSecret,
   );
   config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
+  config.upstream = parseUpstreamConfig(config.upstream);
   return config;
 }
