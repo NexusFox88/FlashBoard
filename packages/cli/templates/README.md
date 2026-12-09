@@ -37,3 +37,41 @@ Open the dashboard, compare totals to a known scoped query, filter and clear a v
 The browser adapter throws SessionRequestError for unsuccessful HTTP responses. The renewal controller retries network failures, HTTP 408/429 and HTTP 5xx at 1/2/4 seconds, then stops. Other HTTP errors (including 401/403) stop automatic retries immediately; tab visibility changes do not restart stopped retries. After restoring login or fixing configuration, the refresh button calls retry() to reset the failure budget. HTTP 401/403 additionally emit clearSession=true; the generated page removes the iframe URL so already displayed data is cleared. Custom hosts must handle this signal too. After access is restored, a fresh iframe session resets interaction state. Network/5xx failures do not clear the existing iframe; the renderer independently enforces token expiry on requests. An application logout should proactively remove its iframe without waiting for the next renewal request.
 
 In your authenticated application, return 401 for a missing login and 403 for a denied policy, and adapt onStatus to your login/error interface. Keep session signing on the backend. The local starter has no application login and returns 502 for upstream signing failures; its upstreamStatus is diagnostic metadata, not the viewer's authentication status. Do not convert access failures into an unrestricted session. The controller's ready status means it obtained a session, not that iframe rendering or data queries have succeeded.
+
+## Integrate an existing authenticated backend
+
+[authenticated-session.mjs](authenticated-session.mjs) exports createAuthenticatedSessionHandler for frameworks that accept Web Request/Response objects. It is a backend-only adapter, not a login provider, and is not wired into the loopback starter server. Copy it into your application's backend and mount the returned handler only at your session endpoint. For a Node/Express-style framework, adapt its request/response through your framework's supported Web API bridge rather than passing IncomingMessage directly.
+
+```js
+import { createClient } from "@flashboard/client";
+import { createAuthenticatedSessionHandler } from "./authenticated-session.mjs";
+
+const admin = createClient({
+  baseUrl: privateConfig.flashboardApiOrigin,
+  token: privateConfig.flashboardAdminToken,
+  timeoutMs: 10000,
+});
+
+export const POST = createAuthenticatedSessionHandler({
+  hostOrigin: "https://your-app.example",
+  authenticate: async (request) => appAuth.getVerifiedUser(request),
+  authorize: async (user) => {
+    const access = await appPermissions.getAnalyticsAccess(user.id);
+    if (!access) return null;
+    return {
+      dashboardId: access.dashboardId,
+      rowFilters: [{ field: "tenant_id", op: "eq", value: access.tenantId }],
+    };
+  },
+  issue: ({ dashboardId, rowFilters }) =>
+    admin.createEmbed(dashboardId, {
+      expiresIn: 900,
+      allowedOrigins: [privateConfig.rendererOrigin],
+      rowFilters,
+    }),
+});
+```
+
+privateConfig, appAuth and appPermissions are your application's existing services, not Flashboard APIs. authenticate must verify the real login/session and return null when absent; authorize must consult current server-side permissions and return null when denied. The tenant_id field is illustrative: register your actual authorization field in every chart dataset. For multiple dashboard endpoints, bind the selected report through trusted route configuration and check permissions in authorize; this example intentionally does not read dashboard IDs or row policies from browser JSON or query parameters.
+
+The handler requires a same-origin browser POST, returns 401 for missing login, 403 for denied origin/access, 500 for a missing explicit policy, and a generic 503 on dependency exceptions. Every response is no-store. It forwards only the approved dashboardId/rowFilters to issue and returns only url/expiresAt to the frontend. An explicit empty rowFilters grants all rows; only return it for an intentional unrestricted permission. The Flashboard API still validates the actual policy and dataset fields. Apply your framework's normal login/CSRF protections and request limits; this adapter supplies no session store, identity provider or rate limiter. Keep it and its admin client out of browser bundles. Reuse session.mjs in the frontend, including clearSession handling and explicit iframe clearing on logout.

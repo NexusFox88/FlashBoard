@@ -135,6 +135,13 @@ try {
   assert.equal(installedVersion.version, receivedManifest.version);
   const initialized = await cli(["init", "host"]);
   assert.equal(initialized.authoring, "authoring/README.md");
+  assert.equal(
+    await readFile(join(directory, "host/authenticated-session.mjs"), "utf8"),
+    await readFile(
+      join(root, "packages/cli/templates/authenticated-session.mjs"),
+      "utf8",
+    ),
+  );
   for (const name of ["dataset", "query", "dashboard", "policy"]) {
     const generated = await readFile(
       join(directory, "host/authoring", name + ".json"),
