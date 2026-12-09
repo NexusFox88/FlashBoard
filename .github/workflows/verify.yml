@@ -256,6 +256,11 @@ jobs:
         run: npx tsx --test tests/connectors/doris.test.ts
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
+      - name: Diagnose disposable Doris startup
+        if: failure()
+        run: |
+          docker compose -f tests/doris/compose.yaml ps -a
+          docker compose -f tests/doris/compose.yaml logs --tail=100
       - name: Stop disposable Doris
         if: always()
         run: docker compose -f tests/doris/compose.yaml down -v
