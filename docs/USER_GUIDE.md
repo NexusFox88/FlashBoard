@@ -69,7 +69,11 @@ Generate the host with `flashboard init analytics-host` and follow its README. C
 
 For the local starter, use its exact HTTP loopback origins. For your deployed app, put session creation behind your authentication and derive row restrictions from trusted user identity. The starter's fixed policy is only a local integration scaffold. `[]` explicitly grants all rows. Every chart dataset must expose the restricted fields.
 
+Use the generated authenticated-session.mjs when integrating with an existing backend that supports Web Request/Response. Its [integration example](../packages/cli/templates/README.md#integrate-an-existing-authenticated-backend) shows verified login, current dashboard permissions and explicit row restrictions. The application supplies those callbacks; the adapter does not provide accounts or a login provider. Browser JSON is not accepted as an authorization policy.
+
 Keep a stable iframe element and update its src on renewal. The renderer validates the new token and preserves filters/panels for the same dashboard path. Do not use the token-bearing URL as a React key. The generated host handles automatic renewal and bounded retries; raw `<iframe>` markup alone does not. A full page reload resets local interaction state.
+
+On logout or user switching, proactively clear/unmount the iframe. The generated host also clears it on session endpoint HTTP 401/403 and waits for explicit retry. Transient network/5xx failures retain the current frame during bounded retries. Login removal prevents new sessions but does not revoke copied existing bearer tokens; use a short expiry and, when intended, dashboard-wide revocation. There is no individual-token revocation.
 
 Use [GETTING_STARTED](GETTING_STARTED.md#4-configure-the-iframe-host-or-adapt-your-existing-app) for setup and [deployment](DEPLOYMENT.md#restrict-iframe-parent-websites) for framing. A React component embedding alternative is documented in [AGENT.md](AGENT.md); database credentials remain on the server in either case.
 
@@ -106,6 +110,7 @@ Revocation invalidates all existing sessions for that dashboard, not just one pe
 - Open the real iframe at desktop and narrow widths; filter, clear and inspect data.
 - Verify CSV scope/truncation and ordered table paging if used.
 - Test two user/tenant policies through the authenticated host and reject an unauthorized Origin.
+- Log out or deny permission after data is visible: clear the iframe, reject new sessions, then verify explicit recovery after access is restored.
 - Renew a session while filters are active; verify revocation and authorized recovery.
 - Back up metadata and its encryption key separately; document upgrade/rollback ownership.
 
