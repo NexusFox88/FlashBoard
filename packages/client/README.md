@@ -10,6 +10,7 @@ import { createClient, type Filter } from "@flashboard/client";
 const admin = createClient({
   baseUrl: serverConfig.flashboardApiOrigin,
   token: serverConfig.flashboardAdminToken,
+  timeoutMs: 30000,
 });
 
 // Both the dashboard permission and row policy come from your authenticated
@@ -83,7 +84,7 @@ Inspect current state after a conflict rather than blindly replaying. Dashboard 
 
 ApiError exposes status, code and details, plus validated validationIssues/databaseFailure accessors for those error families. A network error has status=0 and code=NETWORK_ERROR; malformed JSON responses use INVALID_RESPONSE. Do not dump whole error objects or details into public logs without review. Errors from your own token getter or other application code are not necessarily ApiError.
 
-The client does not automatically retry requests or set a request deadline. A caller needing a deadline can supply a fetch wrapper using AbortSignal.timeout; transport failures, including abort, become NETWORK_ERROR. A timeout does not prove that a write was not committed. Inspect saved resources before retrying creates or updates. Never fall back to an administrator token when a viewer request fails.
+The client does not automatically retry requests. Set optional timeoutMs to an integer from 1 to 300000 to bound response headers and JSON body reading; omission retains the existing transport-default behavior. Each request gets a fresh deadline. Expiration returns ApiError with status=0 and code=REQUEST_TIMEOUT. Invalid settings fail client creation with INVALID_CLIENT_OPTIONS. A custom fetch transport must honor the provided AbortSignal. Other transport failures remain NETWORK_ERROR. A timeout does not prove that a write was not committed. Inspect saved resources before retrying creates or updates. Never fall back to an administrator token when a viewer request fails.
 
 exportChart returns CSV content and metadata in memory; it does not write a file. Check truncated before treating the result as complete. It applies the same saved query, filters, paging and signed restrictions as queryChart. Text formula prefixes are neutralized for spreadsheet safety. Use queryChart JSON when exact original text/type fidelity is required.
 

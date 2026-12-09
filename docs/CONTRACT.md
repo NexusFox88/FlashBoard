@@ -347,3 +347,9 @@ Encoding preserves the prior compact ASCII-escaped JSON representation, includin
 ### Binary results from extracted connectors
 
 Binary DB-API values (`bytes`, `bytearray`, `memoryview`) serialize as standard padded Base64 strings. Empty binary values become an empty string; NULL remains null. This follows the existing native SQLite representation and avoids guessing a character encoding. Consumers use source catalog types when deciding to decode; no tagged binary object is added to QueryResult. CSV applies the existing string quoting and spreadsheet-formula neutralization; Base64 beginning with `+` receives a leading apostrophe. Use the JSON result for direct byte-for-byte Base64 decoding. Unknown driver objects and non-finite numbers still fail instead of being stringified. Large binary normalization is not covered by the encoder allocation bound.
+
+### Optional client request deadline
+
+createClient accepts timeoutMs, an optional integer from 1 to 300000 milliseconds. Omission preserves the existing transport-default behavior. Invalid values throw ApiError with status 0 and INVALID_CLIENT_OPTIONS before requests. Each request receives a new AbortSignal deadline covering fetch and response JSON consumption. A deadline abort returns status 0 and REQUEST_TIMEOUT without request values or raw transport errors. Custom fetch implementations must honor the supplied signal; no preemptive cancellation of arbitrary user transport code is promised.
+
+There is no automatic retry. Aborting HTTP waiting does not establish that server-side work was cancelled or that a metadata write did not commit. Inspect saved resources before retrying mutations. NETWORK_ERROR and INVALID_RESPONSE remain distinct for non-deadline transport and JSON failures. This is an SDK setting; it does not change server query budgets, CLI defaults or the generated host's existing ten-second session-request deadline.
