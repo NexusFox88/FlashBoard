@@ -17,6 +17,7 @@ import { pathToFileURL } from "node:url";
 import { ApiError, fail } from "./errors.js";
 import { RoutingExecutor, type DataAdapter } from "./data/registry.js";
 import type { DataExecutor } from "./data/executor.js";
+export { UpstreamExecutor } from "./data/upstream.js";
 export { compileQuery } from "./data/structured-query.js";
 export { sqlDialects } from "./data/dialects.js";
 export type { SqlDialect } from "./data/sql-dialect.js";
