@@ -153,6 +153,8 @@ export function classifyFailure(
       return new DataSourceFailure("permission");
     if (fields.errno === 5205) return new DataSourceFailure("tls");
     if (fields.errno === 5024) return new DataSourceFailure("timeout");
+    if (fields.errno === 5501 || fields.errno === 5502 || fields.errno === 5509)
+      return new DataSourceFailure("source_changed");
   }
   // mysql2 names codes using MySQL constants; MariaDB-specific numbers may be unnamed.
   if (engine === "mariadb" && fields.errno === 1969)

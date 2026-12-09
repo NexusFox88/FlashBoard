@@ -74,3 +74,26 @@ test("StarRocks exact results, denied writes, byte bounds and recovery", async (
   );
   await executor.test(uri);
 });
+
+test("StarRocks missing source is classified without exposing driver details", async () => {
+  const executor = new RoutingExecutor(() => uri);
+  await assert.rejects(
+    executor.execute(
+      uri,
+      { datasetId: "d" },
+      {
+        id: "d",
+        name: "Absent",
+        connectionId: "c",
+        schema: "flashboard_fixture",
+        table: "missing_source",
+        columns: ["amount"],
+      },
+      [],
+    ),
+    (error) =>
+      error instanceof DataSourceFailure &&
+      error.reason === "source_changed" &&
+      !error.message.includes("missing_source"),
+  );
+});

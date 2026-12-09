@@ -46,6 +46,9 @@ test("StarRocks-specific numeric failures remain separate from MySQL codes", () 
     [5204, "permission"],
     [5205, "tls"],
     [5024, "timeout"],
+    [5501, "source_changed"],
+    [5502, "source_changed"],
+    [5509, "source_changed"],
   ] as const) {
     assert.equal(
       classifyFailure("starrocks", { errno, message: "private" }).reason,
