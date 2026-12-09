@@ -163,3 +163,65 @@ test("CLI reports installed version offline without credentials or environment d
     (e: unknown) => e instanceof ApiError && e.code === "USAGE_ERROR",
   );
 });
+
+test("CLI deadline rejects invalid configuration before requests and never replays timed-out mutations", async () => {
+  const run = promisify(execFile);
+  let requests = 0;
+  const server = createServer(() => {
+    requests++;
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const cli = resolve("packages/cli/dist/index.js");
+  const env = {
+    ...process.env,
+    FLASHBOARD_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    FLASHBOARD_TOKEN: "",
+    FLASHBOARD_ADMIN_TOKEN: "test-admin-".repeat(4),
+  };
+  try {
+    for (const value of [
+      "0",
+      "300001",
+      "1e3",
+      "",
+      "private-invalid-value",
+      " 100",
+    ]) {
+      await assert.rejects(
+        run(process.execPath, [cli, "health"], {
+          env: { ...env, FLASHBOARD_TIMEOUT_MS: value },
+          timeout: 5000,
+        }),
+        (error: unknown) => {
+          const output = (error as { stderr: string }).stderr;
+          assert.equal(JSON.parse(output).error.code, "USAGE_ERROR");
+          assert.ok(!output.includes("private"));
+          return true;
+        },
+      );
+    }
+    assert.equal(requests, 0);
+    await assert.rejects(
+      run(process.execPath, [cli, "dashboard", "delete", "id"], {
+        env: { ...env, FLASHBOARD_TIMEOUT_MS: "200" },
+        timeout: 5000,
+      }),
+      (error: unknown) => {
+        assert.equal(
+          JSON.parse((error as { stderr: string }).stderr).error.code,
+          "REQUEST_TIMEOUT",
+        );
+        return true;
+      },
+    );
+    assert.equal(requests, 1);
+    const offline = await run(process.execPath, [cli, "version"], {
+      env: { ...env, FLASHBOARD_TIMEOUT_MS: "invalid" },
+    });
+    assert.equal(JSON.parse(offline.stdout).name, "@flashboard/cli");
+    assert.equal(requests, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

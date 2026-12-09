@@ -46,6 +46,7 @@ Provide secrets through the agent's execution environment or secret manager. Do 
 - FLASHBOARD_URL: API base URL.
 - FLASHBOARD_ADMIN_TOKEN: the instance's ADMIN_TOKEN.
 - FLASHBOARD_CONNECTION_STRING: your dedicated read-only database login URI.
+- FLASHBOARD_TIMEOUT_MS (optional): per-request deadline in milliseconds, an integer from 1 to 300000; omission retains transport defaults.
 
 The CLI rejects missing or surplus arguments before any side effects; inspect JSON stderr `error.details.usage` or run `flashboard help` to repair the invocation. There is no `--dry-run` option: use the documented validation/preflight commands before saving.
 

@@ -23,6 +23,8 @@ const usage = {
   commands: commandSyntax,
   environment: {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
+    FLASHBOARD_TIMEOUT_MS:
+      "Optional per-request deadline, integer 1–300000 milliseconds; no automatic retries",
     FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
     PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
@@ -95,6 +97,21 @@ async function main() {
       valid: true,
       dashboard: dashboardInputSchema.parse(await json(arg)),
     };
+  const timeoutValue = process.env.FLASHBOARD_TIMEOUT_MS;
+  let timeoutMs: number | undefined;
+  if (timeoutValue !== undefined) {
+    if (
+      !/^\d+$/.test(timeoutValue) ||
+      Number(timeoutValue) < 1 ||
+      Number(timeoutValue) > 300000
+    )
+      throw new ApiError(
+        0,
+        "USAGE_ERROR",
+        "FLASHBOARD_TIMEOUT_MS must be an integer from 1 to 300000.",
+      );
+    timeoutMs = Number(timeoutValue);
+  }
   const token =
     command === "health"
       ? ""
@@ -110,6 +127,7 @@ async function main() {
       process.env.BASE_URL ??
       "http://localhost:4170",
     token,
+    timeoutMs,
     fetch: (url, init) => {
       const headers = new Headers(init?.headers);
       if (process.env.FLASHBOARD_ORIGIN)
