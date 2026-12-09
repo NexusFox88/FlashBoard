@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import mysql from "mysql2/promise";
+import { assertMySQLWorkflow } from "../assert-mysql-workflow.js";
+import { RoutingExecutor } from "../../apps/server/src/data/registry.js";
+import { DataSourceFailure } from "../../apps/server/src/data/failure.js";
+const uri = process.env.TEST_STARROCKS_URL;
+if (!uri)
+  throw new Error(
+    "TEST_STARROCKS_URL required for the dedicated StarRocks suite",
+  );
+test("real StarRocks catalog, joined/scoped BI, expressions, aggregates, time grains and export", async () => {
+  await assertMySQLWorkflow("starrocks", uri);
+});
+test("StarRocks exact results, denied writes, byte bounds and recovery", async () => {
+  const executor = new RoutingExecutor(() => uri);
+  const dataset = {
+    id: "d",
+    name: "Exact",
+    connectionId: "c",
+    schema: "flashboard_fixture",
+    table: "exact_values",
+    columns: ["id", "amount"],
+  };
+  const result = await executor.execute(uri, { datasetId: "d" }, dataset, []);
+  assert.equal(result.rows[0].id, "9007199254740993");
+  assert.equal(result.rows[0].amount, "12345678901234567890.123456789");
+  await assert.rejects(
+    executor.execute(
+      uri,
+      { datasetId: "d" },
+      { ...dataset, table: "wide_many", columns: ["payload"] },
+      [],
+    ),
+    (error) =>
+      error instanceof DataSourceFailure && error.reason === "resource_limit",
+  );
+  await executor.test(uri);
+  const url = new URL(uri);
+  const c = await mysql.createConnection({
+    host: url.hostname,
+    port: Number(url.port || 9030),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: "flashboard_fixture",
+  });
+  try {
+    await c.query("SELECT id FROM exact_values LIMIT 1");
+    await assert.rejects(
+      c.query("DELETE FROM exact_values"),
+      (error: unknown) => (error as { errno?: number }).errno === 1142,
+    );
+  } finally {
+    await c.end();
+  }
+  const started = Date.now();
+  await assert.rejects(
+    executor.execute(
+      uri,
+      { datasetId: "d" },
+      { ...dataset, table: "slow_query", columns: ["value"] },
+      [],
+    ),
+  );
+  const elapsed = Date.now() - started;
+  assert.ok(
+    elapsed >= 4000 && elapsed < 10000,
+    "real slow query reaches its bounded deadline",
+  );
+  await executor.test(uri);
+});
