@@ -147,6 +147,13 @@ export function classifyFailure(
     number?: unknown;
     cause?: unknown;
   };
+  // StarRocks 3.5 has native authorization/timeout codes beyond MySQL constants.
+  if (engine === "starrocks") {
+    if (fields.errno === 5203 || fields.errno === 5204)
+      return new DataSourceFailure("permission");
+    if (fields.errno === 5205) return new DataSourceFailure("tls");
+    if (fields.errno === 5024) return new DataSourceFailure("timeout");
+  }
   // mysql2 names codes using MySQL constants; MariaDB-specific numbers may be unnamed.
   if (engine === "mariadb" && fields.errno === 1969)
     return new DataSourceFailure("timeout");
