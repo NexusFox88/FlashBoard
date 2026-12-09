@@ -32,7 +32,7 @@ def application():
             # Upstream prints configuration paths; reserve stdout for our protocol.
             with redirect_stdout(sys.stderr):
                 from superset.app import create_app
-                app = create_app()
+                app = create_app("superset.config")
             with app.app_context():
                 yield
         finally:

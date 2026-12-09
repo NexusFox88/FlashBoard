@@ -17,3 +17,18 @@ Local verification passed for SQLite, DuckDB and PostgreSQL on 2026-12-09 (macOS
 Dependency fixes discovered during the assessment: Flask-Caching is pinned to 2.3.1 because its newer memoization API is incompatible with this Superset release; cachetools is explicitly installed because upstream engine discovery imports its AWS IAM engine module. The hashed lock captures the resolved dependency set, including the large upstream application dependency graph. Linux/container verification remains outstanding.
 
 Next: implement the private versioned process boundary and structured query bridge, preserve mandatory signed row policies, enforce deadlines/result bounds and redact diagnostics, then exercise installed CLI → saved dashboard → iframe. This development probe must not be exposed as an HTTP query endpoint.
+
+## Private process boundary (development)
+
+`worker.py` accepts exactly one JSON request on stdin, executes one operation and exits. `transport.mjs` is a Node caller with no shell invocation: credentials are transported in stdin, never argv. Protocol version 1 currently exposes `inventory`, `test`, and `catalog` only. Catalog requests supply an explicit bounded `schemas` array. Inventory distinguishes available upstream classes from installed drivers; neither implies integration certification. Unknown operations and extra request fields are rejected.
+
+The Node transport limits request JSON to 1 MiB and response bytes to 16 MiB plus a newline, drops stderr, checks response envelopes, and exposes only fixed error codes. Its default wall deadline is 30 seconds, configurable up to 120 seconds; timeout or AbortSignal cancellation kills the worker and waits for process closure before rejecting. This kills the local client, not a guaranteed server-side query cancellation. Parent admission control, source resource limits and read-only database permissions are still required. Forced termination may leave the worker's temporary configuration directory; it contains an ephemeral metadata secret but no source credentials. Worker startup is currently per request and incurs upstream initialization overhead.
+
+Run the dedicated tests after installing the locked Python dependencies:
+
+```sh
+.test-runtime/superset-python/bin/python apps/connectors/test_worker.py
+CONNECTOR_PYTHON="$PWD/.test-runtime/superset-python/bin/python" node --test apps/connectors/test_transport.mjs
+```
+
+These tests exercise real worker catalog discovery, inventory, credential-error redaction, malformed requests, deadline/cancellation, failed process startup and oversized transport data. The transport is not yet wired to the Flashboard server. Structured query execution is deliberately not an operation until the compiler and mandatory authorization filters are integrated and tested; do not add a raw SQL escape hatch.
