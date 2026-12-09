@@ -25,7 +25,8 @@ def application():
             "EXPLORE_FORM_DATA_CACHE_CONFIG = {'CACHE_TYPE': 'NullCache'}\n"
             "WTF_CSRF_ENABLED = False\n"
         )
-        names = {"SUPERSET_HOME": home, "SUPERSET_CONFIG_PATH": str(config)}
+        names = {"SUPERSET_HOME": home, "SUPERSET_CONFIG_PATH": str(config),
+                 "TZ": "UTC", "PGTZ": "UTC"}
         previous = {key: os.environ.get(key) for key in names}
         os.environ.update(names)
         try:

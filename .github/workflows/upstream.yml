@@ -62,6 +62,7 @@ jobs:
           "$CONNECTOR_PYTHON" apps/connectors/test_values.py
           "$CONNECTOR_PYTHON" apps/connectors/test_worker.py
           "$CONNECTOR_PYTHON" apps/connectors/test_query.py
+          "$CONNECTOR_PYTHON" apps/connectors/test_time.py
       - name: Verify process, server and standard startup boundaries
         run: |
           node --test apps/connectors/test_transport.mjs

@@ -67,3 +67,42 @@ test("direct worker input schema rejects arbitrary query fields", async () => {
     { code: "INVALID_REQUEST" },
   );
 });
+
+test("real PostgreSQL six UTC grains preserve offset timestamps, NULL and tenant policy", async () => {
+  const expected = {
+    hour: ["2026-02-01T01", "2026-02-01T05", "2026-02-02T00", "2026-03-01T00"],
+    day: ["2026-02-01T00", "2026-02-02T00", "2026-03-01T00"],
+    week: ["2026-01-26T00", "2026-02-02T00", "2026-02-23T00"],
+    month: ["2026-02-01T00", "2026-03-01T00"],
+    quarter: ["2026-01-01T00"],
+    year: ["2026-01-01T00"],
+  };
+  for (const [grain, buckets] of Object.entries(expected)) {
+    const result = await executeConnector(python, credential, {
+      dataset: {
+        ...dataset,
+        id: "times",
+        table: "time_events",
+        columns: ["occurred_at", "amount", "tenant_id"],
+      },
+      query: {
+        datasetId: "times",
+        timeDimensions: [{ field: "occurred_at", grain, as: "bucket" }],
+        metrics: [{ field: "amount", op: "sum", as: "total" }],
+        orderBy: [{ field: "bucket", direction: "asc", nulls: "last" }],
+      },
+      authorizationFilters,
+    });
+    assert.deepEqual(
+      result.rows.slice(0, -1).map((row) => row.bucket.slice(0, 13)),
+      buckets,
+      grain,
+    );
+    assert.equal(result.rows.at(-1).bucket, null);
+    assert.equal(result.rows.at(-1).total, "5.00");
+    assert.equal(
+      result.rows.reduce((sum, row) => sum + Number(row.total), 0),
+      105,
+    );
+  }
+});
