@@ -6,3 +6,6 @@ duckdb-engine==0.17.0
 # Superset 6.1 uses the Flask-Caching 2.x memoization API.
 Flask-Caching==2.3.1
 cachetools==6.2.1
+
+# Validate private requests against the generated public contract.
+jsonschema==4.26.0

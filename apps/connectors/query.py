@@ -48,6 +48,8 @@ def predicate(item, fields):
     value = item["value"]
     target = fields[item["field"]]
     op = item["op"]
+    if (op in ("in", "not_in")) != isinstance(value, list):
+        raise ValueError("Invalid predicate value")
     if op in ("in", "not_in"):
         nonnull = [entry for entry in value if entry is not None]
         if op == "in":
@@ -95,6 +97,8 @@ def compile_query(query, dataset, authorization_filters, spec):
         op = metric["op"]
         if op not in ("count", "count_distinct", "sum", "avg", "min", "max"):
             raise ValueError("Invalid aggregate")
+        if op != "count" and "field" not in metric:
+            raise ValueError("Aggregate requires a field")
         value = fields[metric["field"]] if "field" in metric else literal(1)
         conditions = [predicate(item, fields) for item in metric.get("filters", [])]
         if "where" in metric:

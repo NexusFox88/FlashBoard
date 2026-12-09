@@ -20,7 +20,7 @@ Next: implement the private versioned process boundary and structured query brid
 
 ## Private process boundary (development)
 
-`worker.py` accepts exactly one JSON request on stdin, executes one operation and exits. `transport.mjs` is a Node caller with no shell invocation: credentials are transported in stdin, never argv. Protocol version 1 currently exposes `inventory`, `test`, and `catalog` only. Catalog requests supply an explicit bounded `schemas` array. Inventory distinguishes available upstream classes from installed drivers; neither implies integration certification. Unknown operations and extra request fields are rejected.
+`worker.py` accepts exactly one JSON request on stdin, executes one operation and exits. `transport.mjs` is a Node caller with no shell invocation: credentials are transported in stdin, never argv. Protocol version 1 exposes `inventory`, `test`, `catalog` and validated structured `execute`. Catalog requests supply an explicit bounded `schemas` array. Inventory distinguishes available upstream classes from installed drivers; neither implies integration certification. Unknown operations and extra request fields are rejected.
 
 The Node transport limits request JSON to 1 MiB and response bytes to 16 MiB plus a newline, drops stderr, checks response envelopes, and exposes only fixed error codes. Its default wall deadline is 30 seconds, configurable up to 120 seconds; timeout or AbortSignal cancellation kills the worker and waits for process closure before rejecting. This kills the local client, not a guaranteed server-side query cancellation. Parent admission control, source resource limits and read-only database permissions are still required. Forced termination may leave the worker's temporary configuration directory; it contains an ephemeral metadata secret but no source credentials. Worker startup is currently per request and incurs upstream initialization overhead.
 
@@ -31,7 +31,7 @@ Run the dedicated tests after installing the locked Python dependencies:
 CONNECTOR_PYTHON="$PWD/.test-runtime/superset-python/bin/python" node --test apps/connectors/test_transport.mjs
 ```
 
-These tests exercise real worker catalog discovery, inventory, credential-error redaction, malformed requests, deadline/cancellation, failed process startup and oversized transport data. The transport is not yet wired to the Flashboard server. Structured query execution is deliberately not an operation until the compiler and mandatory authorization filters are integrated and tested; do not add a raw SQL escape hatch.
+These tests exercise real worker catalog discovery, inventory, credential-error redaction, malformed requests, deadline/cancellation, failed process startup and oversized transport data. The transport is not yet wired to the Flashboard server. Structured execution accepts a registered dataset, query and explicit authorization-filter array; it has no raw SQL operation. The trusted server must supply dataset and policy state, not the viewer.
 
 ## Structured query compiler (private library)
 
@@ -43,4 +43,19 @@ These tests exercise real worker catalog discovery, inventory, credential-error 
 
 The real SQLite/DuckDB test covers mandatory tenant policies with OR conditions, injection-shaped parameters, NULL-aware IN/NOT IN, six aggregate operations, conditional aggregates, ratios including zero denominators, aggregate predicates, explicit NULL ordering, offset/limit, day grouping, composite-key joins and rejection of unregistered fields (including authorization fields). These are local Python-library tests, not server or iframe tests.
 
-The compiler is not exposed through the worker yet. It requires the existing public schema validation before invocation; Python field resolution is an additional check, not a substitute for the complete schema contract. Literal `contains` explicitly raises unsupported pending case/collation equivalence verification. All six grain mappings exist, but only day grouping has been exercised here; timezone and week-boundary equivalence remain to be validated. Wire serialization, schema validation integration and product end-to-end checks remain required before replacing any default executor.
+The compiler is exposed through the private worker and `client.mjs`. The Node client runs the existing public Zod schemas (including refinements), checks dataset identity and requires explicit authorization filters. The worker checks generated JSON Schema as defense in depth, and the compiler checks registered fields. JSON Schema does not encode all Zod refinements, so private callers must use the Node client; this worker is not a public API. Literal `contains` explicitly raises unsupported pending case/collation equivalence verification. All six grain mappings exist, but only day grouping has been exercised here; timezone and week-boundary equivalence remain to be validated. Product executor integration and end-to-end checks remain required before replacing any default executor.
+
+## Structured execution over the wire
+
+`client.mjs` validates input before spawning. `execute.schema.json` is generated from the same Zod input definitions; after building the schema package, run `node apps/connectors/generate-schema.mjs` to regenerate, or append `--check` to detect drift. The public server must still enforce dataset ownership and obtain mandatory row policies from authenticated saved state. Supplying an empty policy array is appropriate only when the authenticated server intends unrestricted access.
+
+Results include columns, rows, rowCount and truncated. Integers outside JavaScript's safe range and Decimal values are returned as strings; dates/times are ISO strings without inventing an absent timezone. Nested JSON is bounded to 20 levels. Non-finite numbers, binary values and unknown objects fail with a redacted connector error instead of lossy/coercive stringification. This is a deliberately conservative initial value contract; more driver-specific values require explicit normalization evidence.
+
+```sh
+.test-runtime/superset-python/bin/python apps/connectors/test_values.py
+CONNECTOR_PYTHON="$PWD/.test-runtime/superset-python/bin/python" \
+  TEST_DATABASE_URL='<dedicated fixture URI>' \
+  node --test apps/connectors/test_execute.mjs
+```
+
+Local Node → worker → upstream PostgreSQL checks passed: alpha sum preserved as Decimal string `5400.00`; an OR expression containing beta still returns only alpha's CN sum `2400.00`; malformed query inputs fail before spawn; direct worker JSON-schema validation rejects raw SQL fields. Scalar normalization tests cover exact large integers/decimals, timestamps and unsafe value rejection. These are transport integration tests, not installed CLI or iframe certification. Response serialization currently bounds the final encoded bytes, not peak worker memory while materializing a database value.
