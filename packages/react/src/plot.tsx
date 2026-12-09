@@ -31,16 +31,22 @@ export function Plot({
   chart,
   data,
   onSelect,
+  hiddenFields = [],
+  onToggleSeries,
+  onShowAllSeries,
 }: {
   chart: Chart;
   data: QueryResult;
   onSelect: (field: string, value: unknown) => void;
+  hiddenFields?: string[];
+  onToggleSeries?: (field: string) => void;
+  onShowAllSeries?: () => void;
 }) {
   const x = chart.x ?? data.columns[0];
   const definitions = chart.series ?? [
     { field: chart.y ?? data.columns.find((c) => c !== x) ?? data.columns[0] },
   ];
-  const series = definitions.map((s, index) => ({
+  const allSeries = definitions.map((s, index) => ({
     ...s,
     label: s.label ?? s.field,
     color: s.color ?? palette[index % palette.length],
@@ -52,29 +58,16 @@ export function Plot({
       value: numeric(row[s.field]),
     })),
   }));
-  const values = series.flatMap((s) =>
-    s.points.flatMap((p) => (p.value === null ? [] : [p.value])),
+  const series = allSeries.filter(
+    (s) => !chart.series || !hiddenFields.includes(s.field),
   );
-  if (!values.length)
-    return (
-      <p className="fb-empty">No numeric values available for this chart.</p>
-    );
-  // Normalize first to keep coordinates finite even across opposite-sign extreme values.
-  const scale = Math.max(1, ...values.map(Math.abs));
-  const lo = Math.min(0, ...values.map((v) => v / scale));
-  const hi = Math.max(0, ...values.map((v) => v / scale));
-  const span = hi - lo || 1;
-  const sy = (v: number) => 190 - ((v / scale - lo) / span) * 155;
-  const sx = (i: number) => 60 + ((i + 0.5) * 490) / data.rows.length;
-  const zero = sy(0);
-  const groupWidth = Math.min(64, 380 / data.rows.length);
-  const barSlot = groupWidth / series.length;
-  return (
-    <div className="fb-plot-frame">
-      {chart.series && (
-        <ul className="fb-legend" aria-label={`${chart.title} series`}>
-          {series.map((s) => (
-            <li key={s.field}>
+  const legend = chart.series && (
+    <>
+      <ul className="fb-legend" aria-label={`${chart.title} series`}>
+        {allSeries.map((s) => {
+          const visible = !hiddenFields.includes(s.field);
+          const content = (
+            <>
               <svg
                 width="26"
                 height="12"
@@ -103,10 +96,73 @@ export function Plot({
                 )}
               </svg>
               <span>{s.label}</span>
+            </>
+          );
+          return (
+            <li key={s.field}>
+              {onToggleSeries ? (
+                <button
+                  type="button"
+                  className="fb-legend-button"
+                  aria-pressed={visible}
+                  title={`${visible ? "Hide" : "Show"} ${s.label}`}
+                  onClick={() => onToggleSeries(s.field)}
+                >
+                  {content}
+                </button>
+              ) : (
+                content
+              )}
             </li>
-          ))}
-        </ul>
+          );
+        })}
+      </ul>
+      {series.length < allSeries.length && (
+        <div className="fb-series-status">
+          <p className="fb-note" role="status">
+            Showing {series.length} of {allSeries.length} series. Data details
+            and CSV include all series.
+          </p>
+          {onShowAllSeries && (
+            <button
+              type="button"
+              className="fb-small-button"
+              onClick={onShowAllSeries}
+            >
+              Show all series
+            </button>
+          )}
+        </div>
       )}
+    </>
+  );
+  const values = series.flatMap((s) =>
+    s.points.flatMap((p) => (p.value === null ? [] : [p.value])),
+  );
+  if (!values.length)
+    return (
+      <div className="fb-plot-frame">
+        {legend}
+        <p className="fb-empty">
+          {series.length
+            ? "No numeric values available for the visible series."
+            : "All series are hidden. Select a series above to show it."}
+        </p>
+      </div>
+    );
+  // Normalize first to keep coordinates finite even across opposite-sign extreme values.
+  const scale = Math.max(1, ...values.map(Math.abs));
+  const lo = Math.min(0, ...values.map((v) => v / scale));
+  const hi = Math.max(0, ...values.map((v) => v / scale));
+  const span = hi - lo || 1;
+  const sy = (v: number) => 190 - ((v / scale - lo) / span) * 155;
+  const sx = (i: number) => 60 + ((i + 0.5) * 490) / data.rows.length;
+  const zero = sy(0);
+  const groupWidth = Math.min(64, 380 / data.rows.length);
+  const barSlot = groupWidth / series.length;
+  return (
+    <div className="fb-plot-frame">
+      {legend}
       <svg
         className="fb-plot"
         viewBox="0 0 580 240"

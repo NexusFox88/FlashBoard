@@ -66,6 +66,17 @@ function ChartPanel({
   const [details, setDetails] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
+  const definition = useMemo(
+    () => JSON.stringify([dashboardId, chart]),
+    [dashboardId, chart],
+  );
+  const [visibility, setVisibility] = useState<{
+    definition: string;
+    hidden: string[];
+  }>({ definition, hidden: [] });
+  const hiddenFields =
+    visibility.definition === definition ? visibility.hidden : [];
+
   const context = useMemo(() => ({}), [client, dashboardId, chart, filters]);
   const [paging, setPaging] = useState({ context, page: 0 });
   const page = paging.context === context ? paging.page : 0;
@@ -186,6 +197,20 @@ function ChartPanel({
             <Plot
               chart={chart}
               data={state.data}
+              hiddenFields={hiddenFields}
+              onToggleSeries={(field) =>
+                setVisibility((current) => {
+                  const hidden =
+                    current.definition === definition ? current.hidden : [];
+                  return {
+                    definition,
+                    hidden: hidden.includes(field)
+                      ? hidden.filter((f) => f !== field)
+                      : [...hidden, field],
+                  };
+                })
+              }
+              onShowAllSeries={() => setVisibility({ definition, hidden: [] })}
               onSelect={(field, value) => {
                 setDetails(true);
                 onSelect(field, value);
@@ -270,8 +295,30 @@ export function DashboardView({
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
-  useEffect(() => setValues({}), [dashboard.id]);
+  const [selection, setSelection] = useState<{
+    dashboardId: string;
+    values: Record<string, string>;
+  }>({ dashboardId: dashboard.id, values: {} });
+  // Reset synchronously when switching dashboards: no initial duplicate query,
+  // and no request for the new dashboard with the old dashboard's filters.
+  const values = useMemo(
+    () => (selection.dashboardId === dashboard.id ? selection.values : {}),
+    [selection, dashboard.id],
+  );
+  const setValues = (
+    next:
+      | Record<string, string>
+      | ((previous: Record<string, string>) => Record<string, string>),
+  ) => {
+    setSelection((current) => {
+      const previous =
+        current.dashboardId === dashboard.id ? current.values : {};
+      return {
+        dashboardId: dashboard.id,
+        values: typeof next === "function" ? next(previous) : next,
+      };
+    });
+  };
   const filters = useMemo<Filter[]>(
     () =>
       (dashboard.filters ?? [])
