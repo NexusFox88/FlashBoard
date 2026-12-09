@@ -35,6 +35,29 @@ for (let i = 0; i < 120; i++) {
 }
 if (!connection) throw new Error("StarRocks FE and BE did not become ready");
 try {
+  // Heartbeat Alive can precede the BE disk/tablet report. Probe actual storage
+  // before loading fixtures, instead of relaxing the engine's capacity guards.
+  await connection.query("CREATE DATABASE flashboard_fixture");
+  let storageReady = false;
+  for (let attempt = 0; attempt < 90; attempt++) {
+    try {
+      await connection.query(
+        'CREATE TABLE IF NOT EXISTS flashboard_fixture.__readiness (id INT) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES("replication_num"="1")',
+      );
+      await connection.query(
+        "SELECT COUNT(*) FROM flashboard_fixture.__readiness",
+      );
+      storageReady = true;
+      break;
+    } catch {
+      await new Promise((done) => setTimeout(done, 1000));
+    }
+  }
+  if (!storageReady)
+    throw new Error(
+      "StarRocks storage did not become ready for table creation and reads",
+    );
+  await connection.query("DROP TABLE flashboard_fixture.__readiness");
   const statements = (
     await readFile(new URL("./starrocks-fixture.sql", import.meta.url), "utf8")
   )
