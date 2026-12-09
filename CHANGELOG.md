@@ -1,17 +1,36 @@
 # Changelog
 
-## 0.1.0 — developer preview
+## 0.1.0 — developer preview (unpublished)
 
-- PostgreSQL catalog discovery and explicit datasets.
-- Structured, parameterized read-only queries with aggregations, filters, sorting, UTC time buckets and bounded results.
-- Saved dashboards with bar, line, metric and table rendering; interactive filtering and CSV export.
-- Scoped iframe and React embedding with expiring tokens and signed row restrictions.
-- Typed client and JSON CLI, including generic host generation and Claude/Codex instructions.
-- Dependency-aware resource deletion, metadata validation and checksummed backup/restore.
-- Single Node service for the built frontend and API.
-- Unit, real PostgreSQL integration and installed-distribution checks.
+Flashboard is an independently deployable embedded BI service for user-owned coding agents. Source and verified preview archives are available; this entry is not an npm, container-registry or permanent GitHub Release announcement. Multiple preview commits share version 0.1.0, so record the exact source commit and match the service to its integration packages.
 
-Known limits include single-process metadata, shared administrative credentials, no joins or configurable reporting timezone, limited layout configuration and no published registry artifacts. See docs/PRODUCT_READINESS.md.
+### Agent-to-dashboard workflow
+
+- Discover connector capabilities and the real catalog; register explicit datasets, preflight definitions, execute bounded queries and save interactive dashboards through the JSON CLI or typed client. No hosted model runtime is required.
+- Use doctor for read-only service diagnostics, live JSON Schemas for authoring and structured errors for repairs. Connection setup reports saved IDs and resume steps on partial failure. CLI JSON input is bounded; optional client/CLI deadlines do not automatically retry uncertain writes.
+- init generates editable authoring examples, an iframe host, authenticated-backend adapter, renewal controller, Agent instructions and the starter license. Its JSON output identifies local-preview and existing-application integration paths.
+
+### BI and embedding
+
+- Structured parameterized queries support aggregates, distinct counts, conditional metrics, ratios, Boolean filters, UTC time buckets, sorting, bounded same-connection registered joins and paged detail results.
+- Metric/table/bar/line charts support interactive filtering, multiple series, legend controls, declarative responsive layout and scoped CSV export. Revision-aware dashboard edits and dataset drift checks support ongoing maintenance.
+- Short-lived embed sessions bind dashboard, renderer origins and optional mandatory row restrictions. Ordinary renewal preserves iframe interaction state. Host 401/403 stops retries and clears displayed content; explicit recovery loads a fresh session. Applications own login and row-policy decisions; already issued tokens remain valid until expiry or applicable dashboard invalidation.
+
+### Deployment and delivery
+
+- Run a single Node API/renderer service or the source-built Compose deployment. The independent connector worker reuses locally extracted engine code and maintained driver dependencies without starting the originating BI application. Existing native adapters remain available for compatibility. Consult [connector coverage](docs/CONNECTORS.md) for verified operations and extraction gaps; an installed engine class is not a certification.
+- Single-writer metadata includes encrypted connection credentials, validated backups/restores, copy-based upgrades, offline connection-key rotation and bounded restart-based signing-key overlap. Preserve the matching data/key pair during upgrades.
+- Four matching npm archives include standalone guides and licenses, with manifest/checksum verification. Source-matched CI retrieval records workflow evidence. Portable preview archives add a checksum for the complete deliverable; the CI upload step is pending its first remote acceptance. See [release delivery](docs/RELEASING.md).
+
+### Upgrade notes and current limits
+
+Use the same source revision for service and packages. Keep the instance's secrets and metadata; do not run fresh setup over an existing deployment. A driver-profile change does not migrate saved connection schemes. Generate a new host in a separate directory and review its changes before updating an existing authenticated application; init does not migrate or overwrite existing projects.
+
+The preview retains shared administration and single-process metadata. Registered joins are bounded, same-connection root joins; chained relationships/cardinality inference are not implemented. Configurable reporting timezones, richer chart configuration, freeform layout editing, individual-token revocation, multi-user administration and HA persistence remain gaps. Public registry/permanent releases and signed provenance are not implemented. See [product readiness](docs/PRODUCT_READINESS.md) and [verification scope](docs/TESTING.md).
+
+## Earlier implementation notes
+
+The following entries record the implementation sequence within the same preview version. Their references to newly added adapters or checks describe those stages, not additional release versions or a current per-backend support guarantee.
 
 Connection maintenance: admin API, typed client and CLI now support renaming and validated credential replacement. Replacement preserves dataset/dashboard identifiers and revokes affected embed sessions; incompatible catalog changes are rejected atomically.
 
