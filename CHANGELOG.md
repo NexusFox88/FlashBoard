@@ -20,7 +20,7 @@ Flashboard is an independently deployable embedded BI service for user-owned cod
 
 - Run a single Node API/renderer service or the source-built Compose deployment. The independent connector worker reuses locally extracted engine code and maintained driver dependencies without starting the originating BI application. Existing native adapters remain available for compatibility. Consult [connector coverage](docs/CONNECTORS.md) for verified operations and extraction gaps; an installed engine class is not a certification.
 - Single-writer metadata includes encrypted connection credentials, validated backups/restores, copy-based upgrades, offline connection-key rotation and bounded restart-based signing-key overlap. Preserve the matching data/key pair during upgrades.
-- Four matching npm archives include standalone guides and licenses, with manifest/checksum verification. Source-matched CI retrieval records workflow evidence. Portable preview archives add a checksum for the complete deliverable; the CI upload step is pending its first remote acceptance. See [release delivery](docs/RELEASING.md).
+- Four matching npm archives include standalone guides and licenses, with manifest/checksum verification. Source-matched CI retrieval records workflow evidence. Portable preview archives add a checksum for the complete deliverable; the first CI-uploaded archive passed checksum, extraction and installed-workflow acceptance (see the testing guide). See [release delivery](docs/RELEASING.md).
 
 ### Upgrade notes and current limits
 
