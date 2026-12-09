@@ -256,11 +256,9 @@ try {
         await expect(
           frame.getByRole("heading", { name: definition.title, exact: true }),
         ).toBeVisible();
-        const card = frame
-          .locator("article")
-          .filter({
-            has: frame.getByRole("heading", { name: "Revenue", exact: true }),
-          });
+        const card = frame.locator("article").filter({
+          has: frame.getByRole("heading", { name: "Revenue", exact: true }),
+        });
         await card.getByRole("button", { name: "View data" }).click();
         await expect(card.getByRole("table")).toContainText(
           String(fixture.total),
