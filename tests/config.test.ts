@@ -88,3 +88,33 @@ test("invalid deployment configuration fails before creating metadata or acquiri
     await rm(dir, { recursive: true, force: true });
   }
 });
+test("previous signing keys load from environment, allow explicit empty override and fail before storage", async () => {
+  const config = valid();
+  const old = process.env.PREVIOUS_TOKEN_SECRETS;
+  const previous = [
+    {
+      secret: randomBytes(32).toString("hex"),
+      expiresAt: Math.floor(Date.now() / 1000) + 60,
+    },
+  ];
+  const dir = await mkdtemp(join(tmpdir(), "flashboard-invalid-rotation-"));
+  try {
+    process.env.PREVIOUS_TOKEN_SECRETS = JSON.stringify(previous);
+    assert.deepEqual(loadConfig(config).previousTokenSecrets, previous);
+    assert.deepEqual(
+      loadConfig({ ...config, previousTokenSecrets: [] }).previousTokenSecrets,
+      [],
+    );
+    process.env.PREVIOUS_TOKEN_SECRETS = "private-invalid-value";
+    const dataDir = join(dir, "uncreated");
+    await assert.rejects(
+      createServer({ ...config, dataDir }),
+      /PREVIOUS_TOKEN_SECRETS/,
+    );
+    await assert.rejects(access(dataDir));
+  } finally {
+    if (old === undefined) delete process.env.PREVIOUS_TOKEN_SECRETS;
+    else process.env.PREVIOUS_TOKEN_SECRETS = old;
+    await rm(dir, { recursive: true, force: true });
+  }
+});

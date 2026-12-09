@@ -35,7 +35,7 @@ If your process manager injects environment variables, run `node apps/server/dis
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.
 
-For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
+For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET without retaining a previous verification key invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
 
 ## Integration with a host application
 
@@ -122,7 +122,7 @@ For Compose, stop the service and inject NEW_CONNECTION_KEY into the maintenance
 
 SOURCE_UNAVAILABLE means a lock/path/permission problem; stop writers and follow the existing lock-recovery procedure instead of deleting a live lock. CREDENTIAL_DECRYPTION_FAILED rejects a wrong old key or damaged ciphertext without creating a destination. TARGET_EXISTS refuses to overwrite any existing path. Other failures leave source metadata unchanged and attempt destination cleanup; after a crash or failed cleanup, inspect any incomplete destination before retrying with a fresh path. A crash can retain writer locks, requiring the same stopped-process recovery procedure as normal storage.
 
-This is an offline rotation of encryption at rest. It preserves database passwords and signed session revisions. Database-password changes use connection updates; revoking all embed sessions requires rotating TOKEN_SECRET separately. Old backups remain encrypted under their old keys. Online rotation, secure erasure of old snapshots and managed secret-vault integration are not implemented.
+This is an offline rotation of encryption at rest. It preserves database passwords and signed session revisions. Database-password changes use connection updates; revoking all embed sessions requires rotating TOKEN_SECRET separately and removing all previous verification keys. Old backups remain encrypted under their old keys. Online rotation, secure erasure of old snapshots and managed secret-vault integration are not implemented.
 
 ## Restrict iframe parent websites
 
@@ -165,3 +165,15 @@ Build the server before running maintenance. Stop every process using the source
 The command uses the same schema normalization as server reads and preserves encrypted credential bytes, IDs and dashboard revisions. It does not rotate signing keys or revoke sessions. Start the service with the new DATA_DIR and the original CONNECTION_KEY; existing sessions continue only if TOKEN_SECRET and other authorization/deployment settings remain valid. Keep the stopped original for rollback before accepting new writes. Rolling back after new writes would discard those new changes; no bidirectional synchronization is performed.
 
 The runtime image includes `node scripts/metadata.mjs`. Run it in an offline container with the data volume writable and keys supplied through your private environment file; a read-only volume cannot acquire the directory lease. Do not run it via exec against a running server's DATA_DIR. The operation is copy-based and never changes the configured running directory automatically. An interrupted run may leave an incomplete destination or a fail-closed lock requiring operator inspection. Existing backup/restore and key rotation use the same metadata parser and version constant.
+
+## Bounded embed signing-key rotation
+
+`TOKEN_SECRET` is the only key used to issue new sessions. Optional `PREVIOUS_TOKEN_SECRETS` is a JSON array of at most two verification-only entries, each with `secret` (32–4096 characters, distinct from every other key) and `expiresAt` (positive integer Unix seconds). The deadline may be at most one hour ahead when the server starts. An expired entry is accepted at startup but never used to verify requests. The default is `[]`.
+
+For a routine rotation, retain the current signing secret privately, generate a new random TOKEN_SECRET, and add the former secret to PREVIOUS_TOKEN_SECRETS with a fixed deadline covering the intended overlap, at most one hour. Supply these through your deployment's secret manager or protected environment file; do not put real secrets in source control, agent prompts, browser code or command output. Restart the single service with the new configuration, keeping CONNECTION_KEY, DATA_DIR and ADMIN_TOKEN unchanged. Compose forwards the optional setting. Existing hosts renew through the same embed endpoint and receive sessions signed by the new key.
+
+The JSON shape is `[{"secret":"YOUR_PREVIOUS_SECRET","expiresAt":UNIX_SECONDS}]`; replace both placeholders in private deployment configuration. This illustration is not a valid ready-to-use key. Calculate the absolute deadline once, rather than extending it on each restart. Remove expired entries during the next configuration update.
+
+Every request checks the old key's deadline, so expiration requires no second restart. A token's own expiry, exact Origin, dashboard revision and row restrictions still apply; overlap never extends token lifetime or reverses dashboard revocation. Rotation and session issuance do not rewrite metadata. The token wire format is unchanged. This is restart-based bounded overlap, not hot reload, a secret-management API or multi-replica availability.
+
+If a key is compromised, omit it from previous keys and remove it immediately: retaining it also permits tokens forged using that key during the overlap. To invalidate all sessions, replace TOKEN_SECRET and set PREVIOUS_TOKEN_SECRETS to `[]`. This affects signing only, not encrypted database credentials.

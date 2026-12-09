@@ -1,7 +1,12 @@
+import {
+  parsePreviousTokenSecrets,
+  type PreviousTokenSecret,
+} from "./embed-signing.js";
 import { parseEmbedParents } from "./frame-policy.js";
 export interface ServerConfig {
   adminToken: string;
   tokenSecret: string;
+  previousTokenSecrets?: readonly PreviousTokenSecret[];
   connectionKey: string;
   dataDir: string;
   publicAppUrl: string;
@@ -104,6 +109,12 @@ export function loadConfig(
       "PUBLIC_APP_URL must be an HTTP(S) URL without credentials, query strings, fragments or whitespace; an optional proxy path prefix is allowed",
     );
   }
+  config.previousTokenSecrets = parsePreviousTokenSecrets(
+    overrides.previousTokenSecrets !== undefined
+      ? overrides.previousTokenSecrets
+      : process.env.PREVIOUS_TOKEN_SECRETS || "[]",
+    config.tokenSecret,
+  );
   config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
   return config;
 }

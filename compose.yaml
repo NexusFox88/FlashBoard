@@ -17,6 +17,7 @@ services:
     environment:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?Generate .env with node scripts/setup.mjs}
       TOKEN_SECRET: ${TOKEN_SECRET:?Generate .env with node scripts/setup.mjs}
+      PREVIOUS_TOKEN_SECRETS: ${PREVIOUS_TOKEN_SECRETS:-[]}
       CONNECTION_KEY: ${CONNECTION_KEY:?Generate .env with node scripts/setup.mjs}
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:4170}
       EMBED_PARENT_ORIGINS: ${EMBED_PARENT_ORIGINS:-}
