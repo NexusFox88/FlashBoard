@@ -205,6 +205,12 @@ export const chartSeriesSchema = z
       .optional(),
   })
   .strict();
+export const chartLayoutSchema = z
+  .object({
+    span: z.number().int().min(3).max(12).optional(),
+    newRow: z.boolean().optional(),
+  })
+  .strict();
 export const chartSchema = z
   .object({
     id: identifier,
@@ -214,6 +220,7 @@ export const chartSchema = z
     x: identifier.optional(),
     y: identifier.optional(),
     series: z.array(chartSeriesSchema).min(1).max(8).optional(),
+    layout: chartLayoutSchema.optional(),
   })
   .strict()
   .superRefine((chart, context) => {

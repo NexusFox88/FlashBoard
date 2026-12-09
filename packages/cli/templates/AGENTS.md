@@ -87,3 +87,9 @@ If business IDs repeat across tenants, include both the business ID equality and
 Register with `datasets create`, inspect `datasets check` (including `relations[].missingColumns` for non-exposed keys), preflight and run a bounded real query, then create the dashboard and verify a scoped `chart query`. Changing a join through `datasets update` revokes affected dashboards' old sessions; rename alone does not. Reissue through the authenticated host. Never omit tenant conditions or switch to admin queries to make an embed test pass.
 
 Multi-series bar/line charts automatically expose interactive legend toggles in the renderer. These affect only visible marks and axis scaling; data details/CSV retain all authorized output fields. Do not treat hiding a series as an authorization control or remove source restrictions. No additional query field or backend capability is needed. Visibility survives filter/session refresh for the same chart definition, and resets on definition changes or full reload.
+
+### Arranging an embedded dashboard
+
+Inspect `flashboard schema dashboard` before authoring. Each chart may declare `layout: {span: 3..12, newRow?: true}` in a twelve-column grid; omit it for the default half-width card. Use compact metric cards, an 8/4 primary/secondary split and full-width (12) detail tables as needed. `newRow: true` starts a new row. Array order is visual/reading/keyboard order; there is no automatic dense packing. At component widths of 751–1100px spans below six expand to six, and at 750px or below cards stack. Heights follow content; no arbitrary CSS or coordinates are accepted.
+
+Preflight, save, then inspect the actual embedded result at wide and narrow widths. Updating layout uses the normal conditional dashboard update and invalidates previous embed sessions; renew through the authorized host. Layout never changes SQL or access restrictions.

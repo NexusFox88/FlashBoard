@@ -14,6 +14,7 @@ export async function assertSeries(
     ],
     charts: [
       {
+        layout: { span: 8, newRow: true },
         id: "compare",
         title: "Amount and qualified subtotal",
         type: "bar",
@@ -69,6 +70,10 @@ export async function assertSeries(
   assert.deepEqual(
     (await viewer.getDashboard(saved.id)).charts[0].series,
     definition.charts[0].series,
+  );
+  assert.deepEqual(
+    (await viewer.getDashboard(saved.id)).charts[0].layout,
+    definition.charts[0].layout,
   );
   const raw = await client.query({
     datasetId,

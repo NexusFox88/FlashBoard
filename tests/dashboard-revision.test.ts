@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
+import { parseMetadata } from "../apps/server/src/metadata.js";
 import { createClient, ApiError } from "@flashboard/client";
 
 test("conditional dashboard updates allow one concurrent writer and preserve the winner on conflict", async () => {
@@ -158,12 +159,45 @@ test("conditional dashboard updates allow one concurrent writer and preserve the
       assert.equal(response.status, 400);
       assert.equal((await response.json()).error.code, "INVALID_PRECONDITION");
     }
+    await assert.rejects(
+      client.updateDashboard(winner.id, {
+        ...definition,
+        charts: definition.charts.map((chart) => ({
+          ...chart,
+          layout: { span: 13 },
+        })),
+      }),
+      (e: unknown) => e instanceof ApiError && e.code === "VALIDATION_ERROR",
+    );
+    assert.equal(
+      await readFile(join(dataDir, "metadata.json"), "utf8"),
+      before,
+    );
+    assert.equal(
+      (await viewer.getDashboard(winner.id)).updatedAt,
+      winner.updatedAt,
+    );
     const merged = await client.updateDashboard(
       winner.id,
-      { ...definition, title: winner.title + " merged" },
+      {
+        ...definition,
+        title: winner.title,
+        charts: definition.charts.map((chart) => ({
+          ...chart,
+          layout: { span: 12, newRow: true },
+        })),
+      },
       { expectedRevision: winner.updatedAt },
     );
     assert.ok(merged.updatedAt > winner.updatedAt);
+    const persisted = parseMetadata(
+      JSON.parse(await readFile(join(dataDir, "metadata.json"), "utf8")),
+    );
+    assert.deepEqual(persisted.dashboards[0].charts[0].layout, {
+      span: 12,
+      newRow: true,
+    });
+    assert.deepEqual(merged.charts[0].query, winner.charts[0].query);
     await assert.rejects(
       viewer.getDashboard(winner.id),
       (e: unknown) => e instanceof ApiError && e.code === "FORBIDDEN",

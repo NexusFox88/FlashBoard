@@ -1,4 +1,5 @@
 .fb-dashboard {
+  container: flashboard / inline-size;
   color: #18202e;
   font:
     14px "Host Grotesk",
@@ -81,11 +82,12 @@
 }
 .fb-chart-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 .fb-chart {
+  grid-column: auto / span 1;
   border-radius: 8px;
   background: #f7f8fa;
   overflow: hidden;
@@ -98,11 +100,13 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 15px;
+  flex-wrap: wrap;
 }
 .fb-chart h3 {
   font-size: 16px;
   letter-spacing: -0.35px;
   margin: 7px 0;
+  overflow-wrap: anywhere;
 }
 .fb-plot {
   width: 100%;
@@ -177,6 +181,7 @@
   font-variant-numeric: tabular-nums;
 }
 .fb-metric {
+  overflow-wrap: anywhere;
   font-size: 52px;
   letter-spacing: -2px;
   padding: 22px 0 35px;
@@ -206,10 +211,25 @@
     transform: rotate(360deg);
   }
 }
-@media (max-width: 750px) {
+/* Use the component's available width, including a narrow React host on a wide screen.
+   Sequential placement preserves reading/tab order; never backfill earlier gaps. */
+.fb-chart[data-new-row] {
+  grid-column-start: 1;
+}
+@container flashboard (min-width: 751px) {
   .fb-chart-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
+  .fb-chart {
+    grid-column-end: span max(6, var(--fb-span, 6));
+  }
+}
+@container flashboard (min-width: 1101px) {
+  .fb-chart {
+    grid-column-end: span var(--fb-span, 6);
+  }
+}
+@container flashboard (max-width: 750px) {
   .fb-dashboard-head {
     align-items: start;
   }

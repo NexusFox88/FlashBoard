@@ -194,3 +194,80 @@ test("revoked access clears chart data and exports, then authorized host renewal
     frame.getByRole("textbox", { name: "Market contains" }),
   ).toHaveValue("US");
 });
+
+test("saved layout respects proportions, row starts, reading order and component width", async ({
+  page,
+  runtime,
+}, info) => {
+  const { frame, bar } = await openDashboard(page, runtime);
+  const panels = frame.locator(".fb-chart-grid > article");
+  const bounds = () =>
+    panels.evaluateAll((items) =>
+      items.map((item) => {
+        const { x, y, width, height } = item.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    );
+  const assertStack = async () => {
+    const boxes = await bounds();
+    for (let i = 1; i < boxes.length; i++) {
+      expect(Math.abs(boxes[i].x - boxes[0].x)).toBeLessThan(1);
+      expect(Math.abs(boxes[i].width - boxes[0].width)).toBeLessThan(1);
+      expect(boxes[i].y).toBeGreaterThanOrEqual(
+        boxes[i - 1].y + boxes[i - 1].height,
+      );
+    }
+  };
+  await expect(panels.getByRole("heading")).toHaveText([
+    "Revenue by market",
+    "Monthly revenue",
+    "Sales records",
+  ]);
+  const wide = page.viewportSize().width > 1100;
+  if (wide) {
+    const [a, b, c] = await bounds();
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    expect(a.width / b.width).toBeGreaterThan(1.9);
+    expect(a.width / b.width).toBeLessThan(2.2);
+    expect(c.width).toBeGreaterThan(a.width);
+    expect(c.y).toBeGreaterThanOrEqual(
+      Math.max(a.y + a.height, b.y + b.height),
+    );
+  } else await assertStack();
+  await page.screenshot({
+    path: info.outputPath("layout.png"),
+    fullPage: true,
+  });
+  if (wide) {
+    // Resize the component inside an unchanged wide iframe/viewport, not the browser.
+    await frame.locator(".fb-dashboard").evaluate((element) => {
+      element.style.width = "700px";
+    });
+    await assertStack();
+    await frame.locator(".fb-dashboard").evaluate((element) => {
+      element.style.width = "900px";
+    });
+    const [a, b] = await bounds();
+    expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+    expect(b.width).toBeGreaterThan(430); // Four columns expand to six at medium widths.
+  }
+  await runtime.setLayouts([
+    { span: 3 },
+    { span: 3, newRow: true },
+    { span: 6 },
+  ]);
+  await page.reload();
+  await expect(bar.getByRole("button", { name: "View data" })).toBeVisible();
+  if (wide) {
+    const [a, b, c] = await bounds();
+    expect(Math.abs(a.x - b.x)).toBeLessThan(1);
+    expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+    expect(Math.abs(b.y - c.y)).toBeLessThan(1);
+    expect(c.x).toBeGreaterThan(b.x);
+  } else await assertStack();
+  expect(
+    await frame
+      .locator("body")
+      .evaluate((element) => element.scrollWidth <= element.clientWidth),
+  ).toBe(true);
+});

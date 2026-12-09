@@ -139,7 +139,11 @@ function ChartPanel({
     };
   }, [client, dashboardId, chart, filters, retry, request, page]);
   return (
-    <article className={`fb-chart fb-chart-${chart.type}`}>
+    <article
+      className={`fb-chart fb-chart-${chart.type}`}
+      data-new-row={chart.layout?.newRow || undefined}
+      style={{ "--fb-span": chart.layout?.span ?? 6 } as React.CSSProperties}
+    >
       <header className="fb-chart-head">
         <div>
           <span className="fb-eyebrow">

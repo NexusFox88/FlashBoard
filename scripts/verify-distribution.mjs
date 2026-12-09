@@ -532,6 +532,7 @@ try {
           },
         },
         {
+          layout: { span: 8, newRow: true },
           id: "comparison",
           title: "Revenue comparison",
           type: "bar",
@@ -660,6 +661,10 @@ try {
     dashboard.charts.find((c) => c.id === "comparison").series[1].color,
     "#087f74",
   );
+  assert.deepEqual(dashboard.charts.find((c) => c.id === "comparison").layout, {
+    span: 8,
+    newRow: true,
+  });
   const expression = await cli(
     ["chart", "query", dashboard.id, "expression"],
     scoped,
