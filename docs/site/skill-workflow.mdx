@@ -34,7 +34,7 @@ init writes a new host directory, with .env.example, AGENTS.md, authoring JSON e
 - FLASHBOARD_ROW_FILTERS: explicit policy agreed with the user; [] intentionally allows all rows.
 - HOST_ORIGIN and PORT: use the generated matching loopback defaults unless occupied.
 
-Do this with file APIs without logging values. Start npm start in the generated directory and verify the iframe at HOST_ORIGIN. The starter has no login and should not be exposed publicly. Never put an admin token in an iframe URL; only the backend-issued short-lived session goes to the browser.
+Transfer credentials with a local process that reads the authorized source configuration and writes the destination file directly with mode 0600. The process must not print secret values. Never read the token into model context, interpolate its value into tool arguments, or paste it into generated code. Tool arguments may contain configuration paths and variable names only. Start npm start in the generated directory and verify the iframe at HOST_ORIGIN. The starter has no login and should not be exposed publicly. Never put an admin token in an iframe URL; only the backend-issued short-lived session goes to the browser.
 
 ## Existing authenticated application
 
