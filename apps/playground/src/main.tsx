@@ -836,6 +836,7 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
         dashboardId={dashboardId}
         baseUrl=""
         token={session.token}
+        refreshKey={session.target?.channel}
         onStatusChange={notify}
         onQueryStatus={notify}
       />

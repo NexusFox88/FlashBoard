@@ -443,6 +443,7 @@ export function EmbeddedDashboard({
   dashboardId,
   baseUrl,
   token,
+  refreshKey,
   onStatusChange,
   onFilterChange,
   onQueryStatus,
@@ -450,6 +451,7 @@ export function EmbeddedDashboard({
   dashboardId: string;
   baseUrl: string;
   token: string;
+  refreshKey?: string;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
@@ -464,7 +466,7 @@ export function EmbeddedDashboard({
   }, [status]);
   const client = useMemo(
     () => createClient({ baseUrl, token }),
-    [baseUrl, token],
+    [baseUrl, token, refreshKey],
   );
   const [loaded, setLoaded] = useState<{
     dashboard: Dashboard;

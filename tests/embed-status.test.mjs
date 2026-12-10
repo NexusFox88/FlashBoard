@@ -30,13 +30,14 @@ test("embed lifecycle callbacks follow current credentials, redact failures and 
     filters = [];
   const onStatusChange = (event) => events.push(event);
   const onFilterChange = (event) => filters.push(event);
-  const render = (token, callback = onStatusChange) =>
+  const render = (token, callback = onStatusChange, refreshKey) =>
     React.act(async () =>
       root.render(
         React.createElement(EmbeddedDashboard, {
           dashboardId: "d",
           baseUrl: "https://service.test",
           token,
+          refreshKey,
           onStatusChange: callback,
           onFilterChange,
         }),
@@ -101,10 +102,20 @@ test("embed lifecycle callbacks follow current credentials, redact failures and 
       "US",
       "renewal preserves filters",
     );
+    await render("restored-secret", onStatusChange, "new-channel");
+    assert.equal(events.at(-1).status, "loading");
+    assert.equal(
+      pending.length,
+      5,
+      "same token with a new channel revalidates",
+    );
+    await resolve(4, dashboard);
+    assert.equal(events.at(-1).status, "loaded");
+    assert.equal(document.querySelector("input").value, "US");
     await render("pending-secret");
     const count = events.length;
     await React.act(async () => root.unmount());
-    await resolve(4, dashboard);
+    await resolve(5, dashboard);
     assert.equal(
       events.length,
       count,
