@@ -9,3 +9,6 @@ package-lock.json
 # Generated from canonical Markdown; checked by docs:site:check and Mintlify.
 docs/site/*.mdx
 !docs/site/index.mdx
+
+# Preserve upstream vendor license text verbatim.
+docs/brand/vendors/LICENSE.md
