@@ -48,7 +48,15 @@ Your coding agent does the authoring. FlashBoard runs the queries and renders th
 
 The Skill is the entry point; the CLI and typed API are the execution interface. It is a BI product for customer-facing analytics, not a task board. This release does not ship an MCP server.
 
+## Where FlashBoard fits
+
+![FlashBoard agentic BI architecture](docs/brand/architecture.svg)
+
+Your coding agent authors the analytics. FlashBoard runs the queries and serves the interactive view. Your application backend remains responsible for identity and row permissions.
+
 ## Built to fit your stack
+
+**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.site/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 

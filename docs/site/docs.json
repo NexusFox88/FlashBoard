@@ -20,7 +20,7 @@
       },
       {
         "group": "Build and embed",
-        "pages": ["installation", "connectors", "dashboards"]
+        "pages": ["installation", "data-sources", "connectors", "dashboards"]
       },
       {
         "group": "Deploy and operate",
