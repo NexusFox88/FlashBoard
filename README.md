@@ -4,7 +4,7 @@
 
 Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
 
-**Developer preview · 0.1.0.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3), or build from source. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.1.1.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.1). Public AMD64/ARM64 containers and matching package archives let you [install without building source](docs/REGISTRY_INSTALL.md). npm registry publication is still pending. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
 ## Start here
 
@@ -20,7 +20,9 @@ Flashboard provides the service, declarative query/dashboard interfaces and rend
 
 ## Run the service
 
-For the published preview, first follow [the version-matched download and checkout steps](docs/RELEASING.md#download-the-public-preview). For development, clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
+For the recommended prebuilt installation, follow [install without building source](docs/REGISTRY_INSTALL.md): install the verified CLI archive in your app, run `npx --no-install flashboard deploy analytics-service`, then use Docker Compose in that generated directory. The following commands are the optional source-build path.
+
+For the published preview, first follow [the version-matched download steps](docs/RELEASING.md#download-the-public-preview). For development, clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
 
 ```sh
 node scripts/setup.mjs
