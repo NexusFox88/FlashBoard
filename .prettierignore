@@ -5,3 +5,7 @@ release/
 package-lock.json
 *.png
 *.ttf
+
+# Generated from canonical Markdown; checked by docs:site:check and Mintlify.
+docs/site/*.mdx
+!docs/site/index.mdx

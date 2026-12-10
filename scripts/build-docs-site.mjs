@@ -29,6 +29,10 @@ const pages = {
   cli: ["docs/AGENT.md", "Agent and CLI reference"],
   api: ["docs/CONTRACT.md", "API contract"],
   architecture: ["docs/ARCHITECTURE.md", "Architecture"],
+  "skill-recovery": [
+    "skills/flashboard/references/recovery.md",
+    "Skill recovery",
+  ],
   "skill-service": [
     "skills/flashboard/references/service.md",
     "Skill service setup",

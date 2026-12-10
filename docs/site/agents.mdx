@@ -30,6 +30,10 @@ If no service exists and the user requested local setup, provision the version-p
 5. Integrate an iframe or React view in the user's app. Run init into a new directory to get a local host, backend session adapter, browser renewal/notification modules and authoring examples. Follow [authoring and embedding](/skill-workflow) for the exact command path and the local-vs-authenticated-host distinction.
 6. Verify the rendered result, filtering, data details/CSV and renewal. For tenant data, verify both allowed and excluded rows with a scoped session. Report the working URL or files, actual checks, and anything still missing; do not claim success from mocked data or an untested definition.
 
+## Recover without restarting the workflow
+
+When a command fails, read [recovery](/skill-recovery). Fix the failing stage and resume existing resource IDs. Do not rerun the entire creation sequence, remove row restrictions, regenerate keys or replace an existing deployment. If a required credential, authentication rule or system prerequisite is genuinely missing, report that specific input and preserve completed work.
+
 ## Essential boundaries
 
 - Keep database/admin credentials in private backend configuration. Never echo them, return bearer URLs in chat, commit them or put them in browser bundles. The runner protects configuration loading, not arbitrary agent shell commands.
