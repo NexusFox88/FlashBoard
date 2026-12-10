@@ -24,36 +24,42 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
-[Developer preview v0.1.0-preview.8697305](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) was published on 2026-12-09. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
+[Developer preview v0.1.0-preview.a0122e3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
+
+This preview includes iframe dashboard status, per-chart query notifications, the standard host observer and direct React callbacks. It also fixes renewal when the backend returns an identical token. The [previous preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) remains available for existing deployments.
 
 Download both attachments into a new directory:
 
-- [Integration package bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.8697305/flashboard-preview-0.1.0-869730516de6.tar.gz)
-- [Whole-bundle SHA-256 checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.8697305/flashboard-preview-0.1.0-869730516de6.tar.gz.sha256)
+- [Integration package bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.a0122e3/flashboard-preview-0.1.0-a0122e326277.tar.gz)
+- [Whole-bundle SHA-256 checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.a0122e3/flashboard-preview-0.1.0-a0122e326277.tar.gz.sha256)
 
 From that directory, verify and extract:
 
 ```sh
 # Linux; on macOS use shasum -a 256 -c with the same checksum filename.
-sha256sum -c flashboard-preview-0.1.0-869730516de6.tar.gz.sha256
+sha256sum -c flashboard-preview-0.1.0-a0122e326277.tar.gz.sha256
 mkdir received-preview
-tar -xzf flashboard-preview-0.1.0-869730516de6.tar.gz -C received-preview
+tar -xzf flashboard-preview-0.1.0-a0122e326277.tar.gz -C received-preview
 cd received-preview
 node verify-release.mjs .
 ```
 
-The verifier requires Node 22+. The expected archive SHA-256 is `c863b5be1ad2ddd441898a2b806dcf42c160ba687fa2c29225ac89333249b51d`; the manifest sourceCommit must be `869730516de6ac6d0076319163375b0a3a9af921`. Both public attachments were downloaded without credentials after publication, the archive was compared byte-for-byte with the accepted CI artifact, and all four package hashes passed the shipped verifier. Checksums establish byte consistency, not signed publisher identity.
+The verifier requires Node 22+. The expected archive SHA-256 is `a1cf665fc21c4450cc2c943266c3144b9778e8347e594b7420f35b5e71c81c3a`; the manifest sourceCommit must be `a0122e326277a0bddbd9242b06d5ce45c1dc37db`. Both public attachments were downloaded without credentials after publication, the archive was compared byte-for-byte with the accepted CI artifact, and all four package hashes passed the shipped verifier. Checksums establish byte consistency, not signed publisher identity.
 
 Follow the extracted README to install the matching archives in your application. The bundle contains schema, client, React and CLI packages; it does not contain the API/renderer server or a container image. Deploy the exact source revision in a separate new checkout:
 
 ```sh
 git clone https://github.com/NexusFox88/FlashBoard.git flashboard-service
 cd flashboard-service
-git checkout --detach 869730516de6ac6d0076319163375b0a3a9af921
+git checkout --detach a0122e326277a0bddbd9242b06d5ce45c1dc37db
 git rev-parse HEAD
 ```
 
 Confirm HEAD matches that full SHA, then follow docs/DEPLOYMENT.md in that checkout. Do not pair these packages with an arbitrary main revision merely because both report version 0.1.0. For a newer development build, use the matching CI bundle below or build packages from your deployed source. No npm or container registry publication is included.
+
+The published archive was installed in a clean project and its generated host verified with a real read-only PostgreSQL fixture and desktop/narrow Chromium, including scoped queries, filtering, CSV, query-status completion and renewal. This is evidence for the documented workflow, not certification of every database or identity provider.
+
+For an existing integration, back up metadata and its matching key, upgrade the service and packages together, then generate a new host in a separate directory. Copy and serve embed-events.mjs, wire observer.navigate into session delivery, and retain your own authentication/row-policy callbacks. Clear the observer on logout and stop it on teardown. init does not migrate existing hosts. Old iframe URLs continue to work without notifications; see the [notification contract](CONTRACT.md#iframe-notifications).
 
 ## Download a CI preview bundle
 
