@@ -25,7 +25,7 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 
 ## 2. Install CLI in the user's project
 
-There is currently no published npm registry release. Download [the public preview](RELEASING.md#download-the-public-preview) when using its matching service revision. For development builds, use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
+The current public preview includes iframe dashboard/query notifications in its generated host and fixes same-token renewal. There is currently no published npm registry release. Download [the public preview](RELEASING.md#download-the-public-preview) when using its matching service revision. For development builds, use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
 
 ```sh
 npm run pack:release

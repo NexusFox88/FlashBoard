@@ -4,7 +4,7 @@
 
 Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
 
-**Developer preview · 0.1.0.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305), or build from source. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.1.0.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3), or build from source. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
 ## Start here
 
