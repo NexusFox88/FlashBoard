@@ -10,8 +10,19 @@ For a new local instance, Node 22+ and a running Docker Engine with Compose are 
 ```sh
 npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
 npx --no-install flashboard deploy analytics-service
+```
+
+Before starting containers, identify the source engine and read the bundled [database recipes](/data-sources). Those recipes require the native profile: in the generated analytics-service/compose.yaml set image to ghcr.io/nexusfox88/flashboard:0.1.2-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS. Preserve every other setting. If using the default extracted profile instead, use its connector-specific configuration from [the connector reference](https://flashboard.mintlify.site/connectors), not the native recipes. Do not switch an existing service's profile to follow a new-service example.
+
+For SQLite or DuckDB, add the read-only source mount described in the recipe before starting. Then run:
+
+```sh
+docker compose --project-directory analytics-service config --quiet
+docker compose --project-directory analytics-service pull
 docker compose --project-directory analytics-service up -d
 ```
+
+Use config --quiet: the full rendered Compose configuration includes private instance keys. Once ready, run doctor and connectors through the runner and confirm the selected engine is present before registering a connection.
 
 Deployment generation writes independent private keys and pins the published 0.1.2 image; it does not start containers itself. Never overwrite an existing deployment directory. Preserve its .env and metadata volume. Do not use compose down -v as routine cleanup of a user's instance.
 

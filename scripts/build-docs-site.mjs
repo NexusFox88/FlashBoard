@@ -48,6 +48,21 @@ const routes = new Map(
   Object.entries(pages).map(([route, [file]]) => [resolve(file), route]),
 );
 routes.set(resolve("docs/brand/architecture.svg"), "images/architecture.svg");
+// Keep installed Skills usable without a checkout or a documentation fetch.
+const skillSources = resolve("skills/flashboard/references/data-sources.md");
+routes.set(skillSources, "data-sources");
+await emit(
+  skillSources,
+  (await readFile("docs/DATA_SOURCES.md", "utf8"))
+    .replaceAll(
+      "](CONNECTORS.md)",
+      "](https://flashboard.mintlify.site/connectors)",
+    )
+    .replaceAll(
+      "](CONNECTOR_REUSE.md)",
+      "](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONNECTOR_REUSE.md)",
+    ),
+);
 for (const [route, [file, title]] of Object.entries(pages)) {
   let text = await readFile(file, "utf8");
   text = text.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^# .*\n/, "");
