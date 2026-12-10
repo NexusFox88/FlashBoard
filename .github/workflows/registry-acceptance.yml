@@ -12,6 +12,12 @@ on:
         default: base
         type: choice
         options: [base, native]
+      source:
+        description: Data source used by the acceptance workflow
+        required: true
+        default: postgres
+        type: choice
+        options: [postgres, tutorial-sqlite]
 permissions:
   contents: read
 jobs:
@@ -62,6 +68,7 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
           TEST_REGISTRY_PROFILE: ${{ inputs.profile }}
+          TEST_TUTORIAL_SOURCE: ${{ inputs.source == 'tutorial-sqlite' && 'sqlite' || '' }}
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           node scripts/verify-registry.mjs

@@ -4,6 +4,8 @@ FlashBoard gives your coding agent an analytics workflow: inspect a real source,
 
 Want to see the result first? [Open the interactive demo](https://nexusfox88.github.io/FlashBoard/). It runs entirely in your browser with sample data; it does not connect a database or run an agent.
 
+Want a guided example before using your own data? Follow [Your first embedded dashboard](FIRST_DASHBOARD.md), using a real SQLite database with synthetic orders.
+
 ## 1. Install the Skill
 
 In your application's project directory, with Node 22.20+:

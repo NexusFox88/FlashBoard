@@ -5,14 +5,22 @@ import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createServer } from "node:net";
 import { pathToFileURL } from "node:url";
+import { parseEnv } from "node:util";
 import { verifyRelease } from "./release-manifest.mjs";
 const exec = promisify(execFile);
-if (process.platform !== "linux" || !process.env.TEST_DATABASE_URL)
+const tutorial = process.env.TEST_TUTORIAL_SOURCE === "sqlite";
+const localService = process.env.TEST_LOCAL_SERVICE === "1";
+if (
+  !tutorial &&
+  (process.platform !== "linux" || !process.env.TEST_DATABASE_URL)
+)
   throw new Error(
     "Use Linux with a dedicated initialized read-only PostgreSQL fixture",
   );
 const version = JSON.parse(await readFile("package.json", "utf8")).version;
-const profile = process.env.TEST_REGISTRY_PROFILE || "base";
+const profile = tutorial
+  ? "native"
+  : process.env.TEST_REGISTRY_PROFILE || "base";
 if (!["base", "native"].includes(profile))
   throw new Error("Unknown registry profile");
 const image =
@@ -20,7 +28,7 @@ const image =
   `ghcr.io/nexusfox88/flashboard:${version}${profile === "native" ? "-native" : ""}`;
 const tarballs = process.env.TEST_REGISTRY_TARBALLS;
 const dir = await mkdtemp(join(tmpdir(), "flashboard-registry-"));
-let host, browser, deployment, compose;
+let host, browser, deployment, compose, localApi;
 const run = async (program, args, options = {}) => {
   try {
     return (
@@ -84,6 +92,11 @@ try {
     throw new Error("Installed CLI version mismatch");
   deployment = join(dir, "service");
   await cli(["deploy", deployment]);
+  if (tutorial)
+    await run(process.execPath, [
+      resolve("skills/flashboard/scripts/create-demo-source.mjs"),
+      join(deployment, "reporting/orders.db"),
+    ]);
   if (profile === "native") {
     const composePath = join(deployment, "compose.yaml");
     const template = await readFile(composePath, "utf8");
@@ -126,8 +139,35 @@ try {
     "-f",
     join(deployment, "override.yaml"),
   ];
-  await run("docker", [...compose, "pull"]);
-  await run("docker", [...compose, "up", "-d", "--no-build"]);
+  if (tutorial) {
+    const overridePath = join(deployment, "override.yaml");
+    await writeFile(
+      overridePath,
+      (await readFile(overridePath, "utf8")) +
+        '    volumes:\n      - "./reporting:/sources:ro"\n',
+    );
+  }
+  if (localService) {
+    compose = undefined;
+    const { createServer } = await import("../apps/server/dist/index.js");
+    const secrets = parseEnv(await readFile(join(deployment, ".env"), "utf8"));
+    localApi = await createServer({
+      port,
+      publicAppUrl: origin,
+      adminToken: secrets.ADMIN_TOKEN,
+      tokenSecret: secrets.TOKEN_SECRET,
+      connectionKey: secrets.CONNECTION_KEY,
+      dataDir: join(dir, "metadata"),
+      staticDir: resolve("apps/playground/dist"),
+    });
+    await new Promise((done, fail) => {
+      localApi.once("error", fail);
+      localApi.listen(port, "127.0.0.1", done);
+    });
+  } else {
+    await run("docker", [...compose, "pull"]);
+    await run("docker", [...compose, "up", "-d", "--no-build"]);
+  }
   let ready = false;
   for (let i = 0; i < 90; i++) {
     try {
@@ -145,7 +185,11 @@ try {
     await new Promise((r) => setTimeout(r, 1000));
   }
   if (!ready) throw new Error("Published service did not become ready");
-  const source = new URL(process.env.TEST_DATABASE_URL);
+  const source = new URL(
+    tutorial
+      ? `sqlite://${localService ? join(deployment, "reporting/orders.db") : "/sources/orders.db"}`
+      : process.env.TEST_DATABASE_URL,
+  );
   if (["localhost", "127.0.0.1"].includes(source.hostname))
     source.hostname = "host.docker.internal";
   const env = {
@@ -167,15 +211,17 @@ try {
       await file("dataset.json", {
         name: "Sales",
         connectionId: connected.connection.id,
-        schema: "public",
-        table: "sales",
-        columns: ["tenant_id", "country", "revenue"],
+        schema: tutorial ? "main" : "public",
+        table: tutorial ? "orders" : "sales",
+        columns: tutorial
+          ? ["id", "tenant_id", "ordered_at", "country", "revenue"]
+          : ["tenant_id", "country", "revenue"],
       }),
     ],
     env,
   );
   const definition = {
-    title: "Registry installed analytics",
+    title: tutorial ? "Revenue overview" : "Registry installed analytics",
     charts: [
       {
         id: "total",
@@ -190,6 +236,48 @@ try {
     ],
     filters: [{ field: "country", label: "Country", type: "text" }],
   };
+  if (tutorial) {
+    const base = { datasetId: dataset.id };
+    definition.charts.push(
+      {
+        id: "monthly",
+        title: "Monthly revenue",
+        type: "line",
+        x: "month",
+        y: "revenue",
+        query: {
+          ...base,
+          timeDimensions: [
+            { field: "ordered_at", grain: "month", as: "month" },
+          ],
+          metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+          orderBy: [{ field: "month", direction: "asc" }],
+        },
+      },
+      {
+        id: "countries",
+        title: "Revenue by country",
+        type: "bar",
+        x: "country",
+        y: "revenue",
+        query: {
+          ...base,
+          dimensions: ["country"],
+          metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+        },
+      },
+      {
+        id: "details",
+        title: "Order details",
+        type: "table",
+        query: {
+          ...base,
+          dimensions: ["id", "tenant_id", "country", "revenue"],
+          orderBy: [{ field: "id", direction: "asc" }],
+        },
+      },
+    );
+  }
   await cli(
     ["dashboard", "check", await file("dashboard.json", definition)],
     env,
@@ -208,7 +296,9 @@ try {
   });
   const session = await adminClient.createEmbed(dashboard.id, {
     allowedOrigins: [origin],
-    rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+    rowFilters: [
+      { field: "tenant_id", op: "eq", value: tutorial ? "acme" : "alpha" },
+    ],
   });
   const scoped = clientModule.createClient({
     baseUrl: origin,
@@ -217,14 +307,111 @@ try {
       fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
   });
   const total = await scoped.queryChart(dashboard.id, "total");
-  if (Number(total.rows[0].total) !== 5400)
+  if (Number(total.rows[0].total) !== (tutorial ? 4000 : 5400))
     throw new Error("Scoped fixture total mismatch");
+  if (tutorial) {
+    const all = await adminClient.queryChart(dashboard.id, "total");
+    if (Number(all.rows[0].total) !== 13000)
+      throw new Error("Tutorial all-row total mismatch");
+    const details = await scoped.queryChart(dashboard.id, "details");
+    if (
+      details.rows.length !== 4 ||
+      details.rows.some((row) => row.tenant_id !== "acme")
+    )
+      throw new Error("Tutorial tenant isolation failed");
+    const betaSession = await adminClient.createEmbed(dashboard.id, {
+      allowedOrigins: [origin],
+      rowFilters: [{ field: "tenant_id", op: "eq", value: "beta" }],
+    });
+    const beta = clientModule.createClient({
+      baseUrl: origin,
+      token: betaSession.token,
+      fetch: (url, init) =>
+        fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
+    });
+    if (
+      Number((await beta.queryChart(dashboard.id, "total")).rows[0].total) !==
+      9000
+    )
+      throw new Error("Tutorial second tenant failed");
+  }
   const hostDir = join(dir, "host");
   await cli(["init", hostDir]);
+  if (tutorial) {
+    const { createAuthenticatedSessionHandler } = await import(
+      pathToFileURL(join(hostDir, "authenticated-session.mjs")).href
+    );
+    const handler = createAuthenticatedSessionHandler({
+      hostOrigin,
+      authenticate: (request) =>
+        request.headers.get("Cookie") === "test-session=acme"
+          ? { id: "acme-user" }
+          : null,
+      authorize: () => ({
+        dashboardId: dashboard.id,
+        rowFilters: [{ field: "tenant_id", op: "eq", value: "acme" }],
+      }),
+      issue: (grant) =>
+        adminClient.createEmbed(grant.dashboardId, {
+          allowedOrigins: [origin],
+          rowFilters: grant.rowFilters,
+        }),
+    });
+    const noLogin = await handler(
+      new Request(hostOrigin + "/api/session", {
+        method: "POST",
+        headers: { Origin: hostOrigin },
+      }),
+    );
+    if (noLogin.status !== 401)
+      throw new Error("Tutorial logged-out session was accepted");
+    const wrongOrigin = await handler(
+      new Request(hostOrigin + "/api/session", {
+        method: "POST",
+        headers: {
+          Origin: "https://outside.example",
+          Cookie: "test-session=acme",
+        },
+      }),
+    );
+    if (wrongOrigin.status !== 403)
+      throw new Error("Tutorial foreign origin was accepted");
+    const authorized = await handler(
+      new Request(hostOrigin + "/api/session", {
+        method: "POST",
+        headers: {
+          Origin: hostOrigin,
+          Cookie: "test-session=acme",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ rowFilters: [], tenant_id: "beta" }),
+      }),
+    );
+    if (authorized.status !== 200)
+      throw new Error("Tutorial authenticated session failed");
+    const authSession = await authorized.json();
+    const token = new URLSearchParams(
+      new URL(authSession.url).hash.slice(1),
+    ).get("token");
+    const authClient = clientModule.createClient({
+      baseUrl: origin,
+      token,
+      fetch: (url, init) =>
+        fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
+    });
+    if (
+      Number(
+        (await authClient.queryChart(dashboard.id, "total")).rows[0].total,
+      ) !== 4000
+    )
+      throw new Error("Browser policy replaced server authorization");
+  }
   const policyPath = join(dir, "host-policy.json");
   await writeFile(
     policyPath,
-    JSON.stringify([{ field: "tenant_id", op: "eq", value: "alpha" }]),
+    JSON.stringify([
+      { field: "tenant_id", op: "eq", value: tutorial ? "acme" : "alpha" },
+    ]),
   );
   const configureHost = join(dir, "configure-host.mjs");
   await copyFile(
@@ -287,15 +474,59 @@ try {
       frame.getByRole("heading", { name: definition.title, exact: true }),
     ).toBeVisible();
     await expect(page.locator("#query-status")).toContainText(
-      "1 已完成 · 0 进行中 · 0 失败",
+      `${definition.charts.length} 已完成 · 0 进行中 · 0 失败`,
     );
+    if (
+      tutorial &&
+      viewport.width === 1280 &&
+      process.env.TEST_TUTORIAL_SCREENSHOT
+    ) {
+      await page.locator("#dashboard").evaluate((frame) => {
+        frame.style.height = "1400px";
+      });
+      await page.screenshot({
+        path: resolve(process.env.TEST_TUTORIAL_SCREENSHOT),
+        fullPage: true,
+      });
+    }
     await frame
       .getByRole("textbox", { name: "Country", exact: true })
       .fill("US");
-    await expect(frame.locator(".fb-metric")).toContainText(/3,?000/);
+    await expect(frame.locator(".fb-metric")).toContainText(
+      tutorial ? /2,?600/ : /3,?000/,
+    );
+    if (tutorial) {
+      await page.waitForResponse(
+        (response) =>
+          response.url() === hostOrigin + "/api/session" &&
+          response.status() === 200,
+        { timeout: 35000 },
+      );
+      await expect(
+        frame.getByRole("textbox", { name: "Country", exact: true }),
+      ).toHaveValue("US");
+      await expect(frame.locator(".fb-metric")).toContainText(/2,?600/);
+      const detailsDownload = page.waitForEvent("download");
+      await frame
+        .getByRole("button", {
+          name: "Download CSV for Order details",
+          exact: true,
+        })
+        .click();
+      const detailsCsv = await readFile(
+        await (await detailsDownload).path(),
+        "utf8",
+      );
+      if (
+        !detailsCsv.includes("acme") ||
+        detailsCsv.includes("beta") ||
+        detailsCsv.includes("9000")
+      )
+        throw new Error("Tutorial CSV tenant leak");
+    }
     await page.getByRole("button", { name: "刷新会话" }).click();
     await expect(page.locator("#query-status")).toContainText(
-      "1 已完成 · 0 进行中 · 0 失败",
+      `${definition.charts.length} 已完成 · 0 进行中 · 0 失败`,
     );
     await expect(
       frame.getByRole("textbox", { name: "Country", exact: true }),
@@ -306,7 +537,8 @@ try {
       .click();
     const saved = await download;
     const csv = await readFile(await saved.path(), "utf8");
-    if (!csv.includes("3000")) throw new Error("Scoped CSV mismatch");
+    if (!csv.includes(tutorial ? "2600" : "3000"))
+      throw new Error("Scoped CSV mismatch");
     await page.close();
   }
   console.log(
@@ -316,13 +548,14 @@ try {
       version,
       profile,
       image,
-      sourceBuildPerformed: false,
-      scopedTotal: 5400,
+      sourceBuildPerformed: localService,
+      source: tutorial ? "tutorial-sqlite" : "postgresql-fixture",
+      scopedTotal: tutorial ? 4000 : 5400,
       browserViewports: 2,
       checks: [
         "install",
         "deploy generation",
-        "image pull",
+        localService ? "local built service" : "image pull",
         "doctor",
         "catalog",
         "dataset",
@@ -334,11 +567,25 @@ try {
         "CSV",
         "renewal",
         "notifications",
+        ...(tutorial
+          ? [
+              "two-tenant isolation",
+              "unauthenticated rejection",
+              "foreign-origin rejection",
+              "browser policy override rejected",
+              "automatic renewal",
+              "scoped details CSV",
+            ]
+          : []),
       ],
     }),
   );
 } finally {
   if (browser) await browser.close();
+  if (localApi) {
+    localApi.closeAllConnections();
+    await new Promise((done) => localApi.close(done));
+  }
   if (host && host.exitCode === null) {
     host.kill("SIGTERM");
     await new Promise((r) => host.once("exit", r));

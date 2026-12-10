@@ -41,7 +41,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.1.2`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.1.2-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](CONNECTOR_REFERENCE.md).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.1.2`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.1.2-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](reference/CONNECTORS.md).
 
 ## 4. Start and check the service
 
@@ -78,6 +78,6 @@ The current release is **0.1.2**. The CLI installs its matching schema and clien
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 
-[Public installation verification](https://github.com/NexusFox88/FlashBoard/actions/runs/48550777647) passed with the recommended native image on AMD64 and ARM64: real PostgreSQL queries, scoped embedding, filtering, CSV, renewal and notifications, without building product source. The [base image](https://github.com/NexusFox88/FlashBoard/actions/runs/48550423512) passed the same workflow. This acceptance uses PostgreSQL; other engines have separate coverage. see [tested versions and limits](CONNECTOR_REFERENCE.md).
+[Public installation verification](https://github.com/NexusFox88/FlashBoard/actions/runs/48550777647) passed with the recommended native image on AMD64 and ARM64: real PostgreSQL queries, scoped embedding, filtering, CSV, renewal and notifications, without building product source. The [base image](https://github.com/NexusFox88/FlashBoard/actions/runs/48550423512) passed the same workflow. This acceptance uses PostgreSQL; other engines have separate coverage. see [tested versions and limits](reference/CONNECTORS.md).
 
 Maintaining a release? Use the [publishing reference](REGISTRY_PUBLISHING.md).

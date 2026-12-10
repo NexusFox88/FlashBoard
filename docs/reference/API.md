@@ -1,0 +1,124 @@
+# API and SDK
+
+Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
+
+## Create a client
+
+```sh
+npm install --registry=https://registry.npmjs.org @flash_board/client@0.1.2
+```
+
+```ts
+import { createClient } from "@flash_board/client";
+
+// Backend code. These values come from your private configuration.
+const client = createClient({
+  baseUrl: process.env.FLASHBOARD_URL!,
+  token: process.env.FLASHBOARD_ADMIN_TOKEN!,
+  timeoutMs: 30_000,
+});
+
+const connections = await client.listConnections();
+```
+
+`baseUrl` is the service origin without `/api`. `token` accepts a string or a function returning the current token. `timeoutMs` is optional, from 1 to 300000 milliseconds. Requests are not automatically retried.
+
+For HTTP, send `Authorization: Bearer TOKEN` and `Content-Type: application/json` when providing a body. Successful requests return the resource directly, without a `data` wrapper.
+
+## Resources
+
+| Resource      | What it represents                                                                |
+| ------------- | --------------------------------------------------------------------------------- |
+| Connection    | A saved database connection. Responses omit the source credential.                |
+| Dataset       | An explicit set of reporting fields from a connection. Queries refer to its ID.   |
+| Dashboard     | Saved charts, layout and interactive filter definitions.                          |
+| Embed session | Short-lived read access to one dashboard, constrained by origins and row filters. |
+
+An admin credential can author resources. An embed token can read its dashboard and query its saved charts; it cannot connect databases, author queries or edit definitions.
+
+## Authoring endpoints
+
+All paths below start with `/api` and require admin authorization, except health.
+
+| HTTP                             | Client method                | Purpose                                              |
+| -------------------------------- | ---------------------------- | ---------------------------------------------------- |
+| `GET /health`                    | `health()`                   | Service health.                                      |
+| `GET /connectors`                | `listConnectors()`           | Installed drivers and capabilities.                  |
+| `GET /connections`               | `listConnections()`          | Saved connections.                                   |
+| `POST /connections`              | `createConnection(input)`    | Save `{name, connectionString}`.                     |
+| `POST /connections/:id/test`     | `testConnection(id)`         | Test access.                                         |
+| `GET /connections/:id/catalog`   | `catalog(id)`                | Discover tables and columns.                         |
+| `GET /connections/:id/connector` | `getConnectionConnector(id)` | Inspect this connection's capabilities.              |
+| `GET /datasets`                  | `listDatasets()`             | Saved datasets.                                      |
+| `POST /datasets`                 | `createDataset(input)`       | Register reporting fields.                           |
+| `POST /datasets/:id/check`       | `checkDataset(id)`           | Check source columns still exist and are accessible. |
+| `POST /query/validate`           | `validateQuery(input)`       | Validate without database execution.                 |
+| `POST /query`                    | `query(input)`               | Execute a structured query.                          |
+| `GET /dashboards`                | `listDashboards()`           | Saved dashboards.                                    |
+| `POST /dashboards/validate`      | `validateDashboard(input)`   | Validate a dashboard against registered datasets.    |
+| `POST /dashboards`               | `createDashboard(input)`     | Save a dashboard definition.                         |
+
+`PUT /connections/:id`, `/datasets/:id` and `/dashboards/:id` update resources; the client provides `updateConnection`, `updateDataset` and `updateDashboard`. Connection updates accept a partial input; dataset and dashboard updates take a full definition. The corresponding `DELETE` paths and `deleteConnection`, `deleteDataset`, `deleteDashboard` methods remove metadata, never source tables. Referenced resources cannot be deleted.
+
+## Request schemas
+
+Retrieve JSON Schema from `GET /api/schemas/:name`, or `client.getInputSchema(name)`. Names are `connection`, `dataset`, `query`, `dashboard` and `embed`. The schema package also exports TypeScript types and Zod validators.
+
+For example, a query against an existing dataset:
+
+```json
+{
+  "datasetId": "YOUR_DATASET_ID",
+  "dimensions": ["country"],
+  "metrics": [{ "field": "revenue", "op": "sum", "as": "revenue" }],
+  "orderBy": [{ "field": "revenue", "direction": "desc" }],
+  "limit": 20
+}
+```
+
+Replace the dataset ID and field names with values from your registered dataset. A query returns `columns`, `rows`, `rowCount` and `truncated`. Check `truncated` before interpreting the result as complete. JSON Schema describes the input shape; preflight and execution additionally check registered fields, connector support and source access.
+
+## Embed sessions
+
+Issue sessions on your authenticated backend after checking the user's access:
+
+```ts
+const session = await client.createEmbed(dashboardId, {
+  expiresIn: 900,
+  allowedOrigins: ["https://analytics.example.com"],
+  rowFilters: [{ field: "tenant_id", op: "eq", value: verifiedTenantId }],
+});
+```
+
+`dashboardId` is a saved dashboard; `verifiedTenantId` comes from your server-side identity. `allowedOrigins` contains the **renderer** origin. Configure allowed **parent application** origins separately through `EMBED_PARENT_ORIGINS`.
+
+The result contains `token`, `expiresAt` and an iframe `url`. Return it only to the authorized application user; do not log it. Default expiry is 900 seconds, maximum 3600. Restrictions apply to every chart, and each restricted field must be exposed by every chart's dataset.
+
+| HTTP                                         | Client method                                 | Authorization                 |
+| -------------------------------------------- | --------------------------------------------- | ----------------------------- |
+| `POST /dashboards/:id/embed`                 | `createEmbed(id, input)`                      | Admin                         |
+| `POST /dashboards/:id/read`                  | `getDashboard(id)`                            | Admin or matching embed token |
+| `POST /dashboards/:id/charts/:chartId/query` | `queryChart(id, chartId, filters?, options?)` | Admin or matching embed token |
+| `POST /dashboards/:id/embed/revoke`          | `revokeEmbeds(id)`                            | Admin                         |
+
+Scoped requests require the exact renderer `Origin`. Browser clients send it automatically; a backend testing a scoped token must supply it explicitly. Viewer filters are combined with the saved chart query and signed row restrictions. They cannot broaden access.
+
+`exportChart` uses the same chart-query endpoint and formats its bounded result as CSV in the client; there is no separate export endpoint. Use the [generated host](../../packages/cli/templates/README.md) for iframe renewal, logout handling and status notifications.
+
+## Updates and errors
+
+For concurrent edits, pass the observed dashboard `updatedAt` as `updateDashboard(id, definition, {expectedRevision})`. HTTP clients send it as a quoted `If-Match` value. A successful edit invalidates prior embed sessions.
+
+Failures return `{error: {code, message, details?}}`. The SDK throws `ApiError` with `status`, `code` and optional `details`.
+
+| Code                | Next action                                                   |
+| ------------------- | ------------------------------------------------------------- |
+| `VALIDATION_ERROR`  | Correct the reported input paths.                             |
+| `NOT_FOUND`         | Verify the resource ID and whether it was removed.            |
+| `REVISION_CONFLICT` | Reload the dashboard and reconcile your update.               |
+| `RESOURCE_IN_USE`   | Inspect dependent resources before deleting.                  |
+| `UNSUPPORTED_QUERY` | Check the connection's declared capabilities.                 |
+| `DATABASE_ERROR`    | Inspect safe diagnostic details and the source configuration. |
+| `REQUEST_TIMEOUT`   | SDK deadline expired. Inspect state before retrying a write.  |
+
+For implementation-level behavior, contributors can consult the repository's [implementation contract](../CONTRACT.md) and [client source](../../packages/client/src/index.ts).

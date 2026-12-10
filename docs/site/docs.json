@@ -16,11 +16,15 @@
     "groups": [
       {
         "group": "Start here",
-        "pages": ["index", "quickstart", "agents"]
+        "pages": ["index", "first-dashboard", "quickstart", "agents"]
       },
       {
         "group": "Build and embed",
         "pages": ["installation", "data-sources", "connectors", "dashboards"]
+      },
+      {
+        "group": "Embed in your app",
+        "pages": ["embedding", "react-embedding"]
       },
       {
         "group": "Deploy and operate",
@@ -28,16 +32,7 @@
       },
       {
         "group": "Reference",
-        "pages": [
-          "cli",
-          "cli-workflow",
-          "api",
-          "architecture",
-          "connector-reference",
-          "skill-service",
-          "skill-workflow",
-          "skill-recovery"
-        ]
+        "pages": ["cli", "api", "connector-reference", "architecture"]
       }
     ]
   },

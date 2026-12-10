@@ -21,6 +21,8 @@ Resolve the script path from this installed skill, not from a presumed repositor
 
 If no service exists and the user requested local setup, identify the source engine and follow [service setup](references/service.md) to choose the deployment profile before starting the version-pinned container. Check Node and Docker first; if Docker is unavailable, ask for an existing service URL or the missing prerequisite. Do not install a system daemon, create a cloud account, or invent a source. The skill is instructions and tooling; it does not eliminate the database/query service.
 
+For an explicitly requested sample-data tutorial, use [Your first embedded dashboard](https://flashboard.mintlify.site/first-dashboard) and the bundled scripts/create-demo-source.mjs. It creates synthetic SQLite orders in a new file. Never substitute this fixture for the user’s requested real database.
+
 ## Build the dashboard
 
 1. Identify the source engine and read the bundled [database recipes](references/data-sources.md) for its deployment profile and URI recipe. Do not assume the default image contains every named adapter or use native URI options with an extracted SQLAlchemy route. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.
