@@ -6,6 +6,8 @@ Requires Node 22+, npm, and access to a supported data source. Run `flashboard c
 
 ## 1. Run a Flashboard instance
 
+For the published preview, use [the public download and exact source checkout](RELEASING.md#download-the-public-preview) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
+
 From the Flashboard source distribution:
 
 ```sh
@@ -23,7 +25,7 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 
 ## 2. Install CLI in the user's project
 
-There is currently no published npm registry release. You can use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
+There is currently no published npm registry release. Download [the public preview](RELEASING.md#download-the-public-preview) when using its matching service revision. For development builds, use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
 
 ```sh
 npm run pack:release

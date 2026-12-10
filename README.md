@@ -4,7 +4,7 @@
 
 Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
 
-**Developer preview · 0.1.0.** Source builds and local npm archives are available. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.1.0.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305), or build from source. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
 ## Start here
 
@@ -20,7 +20,7 @@ Flashboard provides the service, declarative query/dashboard interfaces and rend
 
 ## Run the service
 
-Clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
+For the published preview, first follow [the version-matched download and checkout steps](docs/RELEASING.md#download-the-public-preview). For development, clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
 
 ```sh
 node scripts/setup.mjs
@@ -51,7 +51,7 @@ This path needs Node 22+, Python 3 and a C++ build toolchain for the native SQLi
 
 ## Connect your agent
 
-Obtain a complete preview bundle from a successful CI run following [the artifact download guide](docs/RELEASING.md#download-a-ci-preview-bundle), or build and verify the local package archives from the source checkout:
+Use [the public preview bundle](docs/RELEASING.md#download-the-public-preview) without a GitHub login. For newer development commits, obtain a matching bundle from a successful CI run following [the artifact download guide](docs/RELEASING.md#download-a-ci-preview-bundle), or build and verify local package archives from your service source checkout:
 
 ```sh
 npm ci
