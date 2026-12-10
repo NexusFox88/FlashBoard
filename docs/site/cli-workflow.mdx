@@ -30,7 +30,7 @@ Database addresses and file paths are resolved on the Flashboard server. Inspect
 
 [Example authoring files](https://github.com/NexusFox88/FlashBoard/blob/main/examples/workflow) illustrate a sales-shaped dataset; they do not create a database or match arbitrary schemas automatically. Copy them into your project, replace every REPLACE\_\* value, and adapt schema/table/column names to your real catalog. The `public.sales` example is illustrative, not a required backend layout. Keep credential-free definitions in version control.
 
-Dataset `columns` is an explicit allowlist. Include fields required by the host's row policy even if they are not plotted. For joins, use the [registered join contract](/api#registered-joins); include tenant keys in ON when business IDs repeat across tenants.
+Dataset `columns` is an explicit allowlist. Include fields required by the host's row policy even if they are not plotted. For joins, use the [registered join contract](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONTRACT.md#registered-joins); include tenant keys in ON when business IDs repeat across tenants.
 
 ```sh
 npx --no-install flashboard schema dataset
@@ -54,7 +54,7 @@ npx --no-install flashboard dashboard create dashboard.json
 npx --no-install flashboard dashboard get DASHBOARD_ID
 ```
 
-`validate` is offline shape validation; `check` uses server metadata without SQL execution. Create returns the dashboard ID and updatedAt revision. Layout uses a twelve-column grid with spans from 3 through 12; cards stack on narrow screens. See [layout](/api#declarative-dashboard-layout), [series](/api#multi-series-charts) and [query contracts](/api) for complete formats.
+`validate` is offline shape validation; `check` uses server metadata without SQL execution. Create returns the dashboard ID and updatedAt revision. Layout uses a twelve-column grid with spans from 3 through 12; cards stack on narrow screens. See [layout](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONTRACT.md#declarative-dashboard-layout), [series](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONTRACT.md#multi-series-charts) and [query contracts](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONTRACT.md) for complete formats.
 
 The studio at the service's public origin provides manual authoring/preview. The saved dashboard, not the preview's local state, is what embed sessions read. There is no freeform drag-and-drop layout editor.
 
@@ -78,7 +78,7 @@ Keep a stable iframe element and update its src on renewal. The renderer validat
 
 On logout or user switching, proactively clear/unmount the iframe. The generated host also clears it on session endpoint HTTP 401/403 and waits for explicit retry. Transient network/5xx failures retain the current frame during bounded retries. Login removal prevents new sessions but does not revoke copied existing bearer tokens; use a short expiry and, when intended, dashboard-wide revocation. There is no individual-token revocation.
 
-Use [GETTING_STARTED](https://github.com/NexusFox88/FlashBoard/blob/main/docs/GETTING_STARTED.md#4-configure-the-iframe-host-or-adapt-your-existing-app) for setup and [deployment](/deployment#restrict-iframe-parent-websites) for framing. A React component embedding alternative is documented in [AGENT.md](/cli); database credentials remain on the server in either case.
+Use [GETTING_STARTED](https://github.com/NexusFox88/FlashBoard/blob/main/docs/GETTING_STARTED.md#4-configure-the-iframe-host-or-adapt-your-existing-app) for setup and [deployment](/deployment#restrict-iframe-parent-websites) for framing. A React component embedding alternative is documented in [AGENT.md](https://github.com/NexusFox88/FlashBoard/blob/main/docs/AGENT.md); database credentials remain on the server in either case.
 
 ## Modify an existing dashboard safely
 

@@ -15,7 +15,7 @@ Open your database’s setup guide for the connection string, permissions and se
 
 These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.1.2-native` image before starting it.
 
-**Using Snowflake, BigQuery, Databricks or another database?** There is no verified setup guide for those engines yet. Tell us your database and authentication method in a [GitHub issue](https://github.com/NexusFox88/FlashBoard/issues). Do not include credentials. See [version and feature coverage](CONNECTOR_REFERENCE.md) if you need to assess a specific deployment.
+**Using Snowflake, BigQuery, Databricks or another database?** There is no verified setup guide for those engines yet. Tell us your database and authentication method in a [GitHub issue](https://github.com/NexusFox88/FlashBoard/issues). Do not include credentials. See [version and feature coverage](reference/CONNECTORS.md) if you need to assess a specific deployment.
 
 ## Give your agent the connection
 
@@ -69,4 +69,4 @@ The agent authors the dashboard through FlashBoard’s CLI/API. The FlashBoard s
 
 The agent may read catalog information and query results while verifying the dashboard. Use a reporting account limited to the data you want it to access, and follow your coding agent provider’s data policy.
 
-For driver behavior, tested versions, query limits or custom adapters, open the [connector reference](CONNECTOR_REFERENCE.md).
+For driver behavior, tested versions, query limits or custom adapters, open the [connector reference](reference/CONNECTORS.md).

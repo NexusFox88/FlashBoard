@@ -56,7 +56,7 @@ Your application’s backend decides who can view the dashboard and which rows t
 
 The iframe is the straightforward integration path. If your application needs a React component, ask the agent to use FlashBoard’s React renderer instead. Both use short-lived sessions issued by your backend; database and admin credentials stay out of the browser.
 
-The generated iframe integration includes renewal and dashboard/query status notifications. Ask the agent to connect those events to your app’s loading or error UI if needed. See the [embedding reference](CLI_WORKFLOW.md#embed-in-your-project) for the exact host configuration and authentication adapter.
+The generated iframe integration includes renewal and dashboard/query status notifications. Ask the agent to connect those events to your app’s loading or error UI if needed. See the [iframe integration guide](EMBEDDING.md) for the exact host configuration and authentication adapter.
 
 ## Make changes later
 

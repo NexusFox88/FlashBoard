@@ -29,7 +29,7 @@ Then ask your agent:
 
 The Skill guides your agent through setup, source discovery, query validation, saved charts and iframe integration. You stay in your editor; your users get interactive analytics in your product.
 
-**First time?** Follow the [three-step quickstart](docs/QUICKSTART.md). Real data needs a running FlashBoard service and read-only database access. Your agent can provision the published container with Docker Compose; no source build is required. The browser-only demo needs neither and uses clearly labeled sample data.
+**First time?** Follow the [first embedded dashboard tutorial](docs/FIRST_DASHBOARD.md). Real data needs a running FlashBoard service and read-only database access. Your agent can provision the published container with Docker Compose; no source build is required. The browser-only demo needs neither and uses clearly labeled sample data.
 
 [![A real FlashBoard dashboard showing revenue charts and records](docs/dashboard-demo.gif)](https://nexusfox88.github.io/FlashBoard/)
 
@@ -69,7 +69,7 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 | Install the Skill and build your first dashboard | [Quickstart](docs/QUICKSTART.md)                                                      |
 | Install or operate the service directly          | [Published installation](docs/REGISTRY_INSTALL.md) · [Deployment](docs/DEPLOYMENT.md) |
 | Author and maintain analytics                    | [User guide](docs/USER_GUIDE.md) · [Agent reference](docs/AGENT.md)                   |
-| Understand the interfaces                        | [API contract](docs/CONTRACT.md) · [Architecture](docs/ARCHITECTURE.md)               |
+| Understand the interfaces                        | [API and SDK](docs/reference/API.md) · [Architecture](docs/reference/ARCHITECTURE.md) |
 | Diagnose a failed step                           | [Troubleshooting](docs/TROUBLESHOOTING.md)                                            |
 | Build, test or contribute                        | [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING.md)                          |
 | Download release archives                        | [Releases](https://github.com/NexusFox88/FlashBoard/releases)                         |

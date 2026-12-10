@@ -19,20 +19,26 @@ const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
   quickstart: ["docs/QUICKSTART.md", "Quickstart"],
+  "first-dashboard": ["docs/FIRST_DASHBOARD.md", "Your first dashboard"],
+  embedding: ["docs/EMBEDDING.md", "Embed with iframe"],
+  "react-embedding": ["docs/reference/REACT.md", "Embed with React"],
   agents: ["skills/flashboard/SKILL.md", "Connect your agent"],
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
   "registry-publishing": ["docs/REGISTRY_PUBLISHING.md", "Registry publishing"],
   "data-sources": ["docs/DATA_SOURCES.md", "Choose your database"],
   connectors: ["docs/CONNECTORS.md", "Connect your data"],
-  "connector-reference": ["docs/CONNECTOR_REFERENCE.md", "Connector reference"],
+  "connector-reference": [
+    "docs/reference/CONNECTORS.md",
+    "Database capabilities",
+  ],
   dashboards: ["docs/USER_GUIDE.md", "Build and embed"],
   "cli-workflow": ["docs/CLI_WORKFLOW.md", "CLI workflow"],
   deployment: ["docs/DEPLOYMENT.md", "Deployment"],
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
   readiness: ["docs/PRODUCT_READINESS.md", "Preview limitations"],
-  cli: ["docs/AGENT.md", "Agent and CLI reference"],
-  api: ["docs/CONTRACT.md", "API contract"],
-  architecture: ["docs/ARCHITECTURE.md", "Architecture"],
+  cli: ["docs/reference/CLI.md", "CLI"],
+  api: ["docs/reference/API.md", "API and SDK"],
+  architecture: ["docs/reference/ARCHITECTURE.md", "Architecture"],
   "skill-recovery": [
     "skills/flashboard/references/recovery.md",
     "Skill recovery",
@@ -51,6 +57,10 @@ const routes = new Map(
   Object.entries(pages).map(([route, [file]]) => [resolve(file), route]),
 );
 routes.set(resolve("docs/brand/architecture.svg"), "images/architecture.svg");
+routes.set(
+  resolve("docs/brand/tutorial-dashboard.png"),
+  "images/tutorial-dashboard.png",
+);
 // Keep installed Skills usable without a checkout or a documentation fetch.
 const skillSources = resolve("skills/flashboard/references/data-sources.md");
 routes.set(skillSources, "data-sources");
@@ -58,7 +68,7 @@ await emit(
   skillSources,
   (await readFile("docs/DATA_SOURCES.md", "utf8"))
     .replaceAll(
-      "](CONNECTOR_REFERENCE.md)",
+      "](reference/CONNECTORS.md)",
       "](https://flashboard.mintlify.site/connector-reference)",
     )
     .replaceAll(
@@ -107,6 +117,7 @@ if (!check) await mkdir(resolve(out, "images"), { recursive: true });
 for (const [source, target] of [
   ["docs/brand/logo-transparent.svg", "logo.svg"],
   ["docs/brand/architecture.svg", "architecture.svg"],
+  ["docs/brand/tutorial-dashboard.png", "tutorial-dashboard.png"],
   ["apps/playground/public/favicon.svg", "favicon.svg"],
   ["docs/dashboard-demo.gif", "dashboard-demo.gif"],
 ])

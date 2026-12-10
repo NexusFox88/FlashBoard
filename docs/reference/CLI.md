@@ -1,0 +1,87 @@
+# CLI
+
+Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
+
+```sh
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
+npx --no-install flashboard help
+```
+
+The commands below use `flashboard` as shorthand for `npx --no-install flashboard`. Run them from the application project where the package is installed.
+
+## Configuration
+
+| Variable                       | Purpose                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `FLASHBOARD_URL`               | Service address. Defaults to `http://localhost:4170`.                   |
+| `FLASHBOARD_ADMIN_TOKEN`       | Backend administration credential for authoring.                        |
+| `FLASHBOARD_CONNECTION_STRING` | Read-only source URI used by `connect`.                                 |
+| `FLASHBOARD_TIMEOUT_MS`        | Optional request deadline, 1–300000 milliseconds.                       |
+| `FLASHBOARD_TOKEN`             | Scoped token for testing an embedded view. Overrides admin credentials. |
+| `FLASHBOARD_ORIGIN`            | Exact renderer origin required when using a scoped token.               |
+
+The CLI reads process environment variables, not dotenv files. The [Skill runner](../../skills/flashboard/SKILL.md) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
+
+## Discover and connect
+
+| Command                               | Result                                                              |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| `doctor`                              | Diagnose service readiness and the configured runtime.              |
+| `connectors`                          | List the running service's connector IDs, schemes and capabilities. |
+| `connections list`                    | Find saved connections and their IDs.                               |
+| `connect Reporting`                   | Register and test a source using `FLASHBOARD_CONNECTION_STRING`.    |
+| `connections test CONNECTION_ID`      | Retest a saved connection.                                          |
+| `connections connector CONNECTION_ID` | Inspect the adapter used by that connection.                        |
+| `catalog CONNECTION_ID`               | List accessible tables and columns.                                 |
+
+If `connect` returns `CONNECTION_SETUP_INCOMPLETE`, the connection already exists. Use `details.connectionId` and `details.resume` from the error to continue; do not register it again.
+
+## Author and validate
+
+Pass one JSON file, or `-` to read one JSON document from stdin. Inspect `schema query`, `schema dataset`, `schema dashboard` or `schema embed` for the current input format.
+
+```sh
+flashboard datasets create dataset.json
+flashboard datasets check DATASET_ID
+flashboard query validate query.json
+flashboard query query.json
+flashboard dashboard check dashboard.json
+flashboard dashboard create dashboard.json
+```
+
+`query validate` and `dashboard check` check the definition against service metadata without querying the database. `query` executes it. `dashboard validate` is an offline structural check and cannot verify saved datasets. A successful validation is not proof that the numbers are correct.
+
+## Update a dashboard
+
+```sh
+flashboard dashboard get DASHBOARD_ID
+flashboard dashboard check dashboard.json
+flashboard dashboard update DASHBOARD_ID dashboard.json --if-revision OBSERVED_UPDATED_AT
+```
+
+Use the exact `updatedAt` returned by `get`. The update file contains the dashboard definition, without `id`, `createdAt` or `updatedAt`. On `REVISION_CONFLICT`, load the latest version and reconcile the edit. Saving an update invalidates old embed sessions; obtain a fresh session to verify it.
+
+## Embed and export
+
+| Command                                         | Purpose                                                                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `init analytics-host`                           | Generate a new iframe host and authenticated-backend integration examples. Refuses existing directories. |
+| `embed DASHBOARD_ID policy.json`                | Issue a scoped session. Output contains a bearer token and URL; keep it private.                         |
+| `chart query DASHBOARD_ID CHART_ID`             | Query a saved chart.                                                                                     |
+| `chart page DASHBOARD_ID CHART_ID 1`            | Fetch page 1 (the second page) of an ordered table chart.                                                |
+| `chart export DASHBOARD_ID CHART_ID report.csv` | Write bounded chart data to a new CSV file. Refuses overwrite.                                           |
+| `dashboard revoke-embeds DASHBOARD_ID`          | Invalidate all existing sessions for this dashboard.                                                     |
+
+Chart query, page and export also accept an optional filter JSON file or stdin. Inspect `truncated` before treating an export as complete. For a working host integration, follow [Build and embed](../USER_GUIDE.md).
+
+## Errors and retries
+
+Success produces one JSON value on stdout. Failure produces an error on stderr and exits with code 1:
+
+```json
+{ "error": { "code": "REVISION_CONFLICT", "message": "…" } }
+```
+
+Optional `details` can identify invalid fields or a resumable operation. Use the code and details rather than matching message text. After a request timeout, inspect saved state before retrying a write; it may have completed.
+
+For all commands, including resource updates and deletion, run `flashboard help`. For a worked sequence, see the [CLI workflow](../CLI_WORKFLOW.md).
