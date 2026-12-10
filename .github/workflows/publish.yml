@@ -1,0 +1,208 @@
+name: Publish registry distribution
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA with both verification workflows successful
+        required: true
+        type: string
+      containers:
+        description: Publish versioned GHCR images
+        type: boolean
+        default: true
+      npm:
+        description: Publish the four npm packages (requires npm trusted publishing or NPM_TOKEN)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: registry-publication
+  cancel-in-progress: false
+jobs:
+  gate:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: gate
+        run: node scripts/publish-gate.mjs
+        env:
+          RELEASE_COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+  images:
+    if: inputs.containers
+    needs: gate
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {
+              runner: ubuntu-24.04,
+              arch: amd64,
+              profile: base,
+              target: upstream,
+            }
+          - {
+              runner: ubuntu-24.04-arm,
+              arch: arm64,
+              profile: base,
+              target: upstream,
+            }
+          - {
+              runner: ubuntu-24.04,
+              arch: amd64,
+              profile: trino,
+              target: upstream,
+            }
+          - {
+              runner: ubuntu-24.04-arm,
+              arch: arm64,
+              profile: trino,
+              target: upstream,
+            }
+          - {
+              runner: ubuntu-24.04,
+              arch: amd64,
+              profile: native,
+              target: runtime,
+            }
+          - {
+              runner: ubuntu-24.04-arm,
+              arch: arm64,
+              profile: native,
+              target: runtime,
+            }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_PASSWORD: fixture-owner-ci-only
+          POSTGRES_DB: flashboard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d flashboard_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      IMAGE: ghcr.io/nexusfox88/flashboard:${{ needs.gate.outputs.version }}-${{ matrix.profile }}-${{ matrix.arch }}
+      TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Prepare isolated read-only database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 < tests/fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE fixture_reader LOGIN PASSWORD 'fixture-reader-ci-only';
+          GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
+          GRANT USAGE ON SCHEMA public TO fixture_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
+          SQL
+      - name: Build exact-source image
+        env:
+          SOURCE: ${{ inputs.commit }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          PROFILE: ${{ matrix.profile }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          profile="$PROFILE"
+          if [ "$profile" = native ]; then profile=base; fi
+          docker build --target "$TARGET" --build-arg "CONNECTOR_PROFILE=$profile" --label org.opencontainers.image.source=https://github.com/NexusFox88/FlashBoard --label "org.opencontainers.image.revision=$SOURCE" --label "org.opencontainers.image.version=$VERSION" -t "$IMAGE" .
+      - name: Verify image before upload
+        env:
+          PROFILE: ${{ matrix.profile }}
+          UPSTREAM_TEST_IMAGE: ${{ env.IMAGE }}
+          TEST_CONTAINER_IMAGE: ${{ env.IMAGE }}
+        run: |
+          if [ "$PROFILE" = native ]; then
+            node scripts/verify-container.mjs
+          else
+            node scripts/verify-upstream-image.mjs
+          fi
+      - name: Push tested image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+      - name: Verify pulled image with clean-installed packages and a real iframe
+        if: matrix.profile == 'base'
+        env:
+          TEST_REGISTRY_IMAGE: ${{ env.IMAGE }}
+          TEST_REGISTRY_TARBALLS: release
+          GITHUB_SHA: ${{ inputs.commit }}
+        run: |
+          node scripts/pack.mjs
+          npx playwright install --with-deps chromium
+          node scripts/verify-registry.mjs
+  manifests:
+    if: inputs.containers
+    needs: [gate, images]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - name: Publish multi-platform tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for profile in base trino native; do
+            tag="$VERSION-$profile"
+            if [ "$profile" = base ]; then tag="$VERSION"; fi
+            docker buildx imagetools create -t "ghcr.io/nexusfox88/flashboard:$tag" "ghcr.io/nexusfox88/flashboard:$VERSION-$profile-amd64" "ghcr.io/nexusfox88/flashboard:$VERSION-$profile-arm64"
+            docker buildx imagetools inspect "ghcr.io/nexusfox88/flashboard:$tag"
+          done
+          docker buildx imagetools create -t ghcr.io/nexusfox88/flashboard:latest "ghcr.io/nexusfox88/flashboard:$VERSION"
+  npm:
+    if: inputs.npm
+    needs: gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/pack.mjs
+        env:
+          GITHUB_SHA: ${{ inputs.commit }}
+      - name: Publish matching packages in dependency order
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/publish-npm.mjs

@@ -2,6 +2,7 @@
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
+import { initDeployment } from "./deploy.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
 import { readFile, writeFile } from "node:fs/promises";
@@ -102,6 +103,8 @@ async function main() {
       arch: process.arch,
     };
   }
+  if (command === "deploy")
+    return initDeployment(required(action, "new directory"));
   if (command === "init") return initHost(required(action, "new directory"));
   if (command === "example")
     return exampleDashboard(required(action, "dataset ID"));

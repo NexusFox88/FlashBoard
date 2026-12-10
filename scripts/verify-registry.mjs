@@ -1,0 +1,293 @@
+import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawn, execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { createServer } from "node:net";
+import { pathToFileURL } from "node:url";
+import { verifyRelease } from "./release-manifest.mjs";
+const exec = promisify(execFile);
+if (process.platform !== "linux" || !process.env.TEST_DATABASE_URL)
+  throw new Error(
+    "Use Linux with a dedicated initialized read-only PostgreSQL fixture",
+  );
+const version = JSON.parse(await readFile("package.json", "utf8")).version;
+const image =
+  process.env.TEST_REGISTRY_IMAGE ?? `ghcr.io/nexusfox88/flashboard:${version}`;
+const tarballs = process.env.TEST_REGISTRY_TARBALLS;
+const dir = await mkdtemp(join(tmpdir(), "flashboard-registry-"));
+let host, browser, deployment, compose;
+const run = async (program, args, options = {}) => {
+  try {
+    return (
+      await exec(program, args, {
+        timeout: 120000,
+        maxBuffer: 1024 * 1024,
+        ...options,
+      })
+    ).stdout;
+  } catch {
+    throw new Error(
+      `${program} operation failed; output withheld to protect credentials`,
+    );
+  }
+};
+const freePort = async () => {
+  const probe = createServer();
+  await new Promise((r) => probe.listen(0, "127.0.0.1", r));
+  const port = probe.address().port;
+  await new Promise((r) => probe.close(r));
+  return port;
+};
+try {
+  await writeFile(join(dir, ".npmrc"), "registry=https://registry.npmjs.org\n");
+  const install = tarballs
+    ? (await verifyRelease(resolve(tarballs))).packages.map((p) =>
+        resolve(tarballs, p.filename),
+      )
+    : ["schema", "client", "react", "cli"].map(
+        (p) => `@flashboard/${p}@${version}`,
+      );
+  await run("npm", [
+    "install",
+    "--prefix",
+    dir,
+    "--userconfig",
+    join(dir, ".npmrc"),
+    "--registry=https://registry.npmjs.org",
+    "--ignore-scripts",
+    ...install,
+  ]);
+  const cliPath = join(dir, "node_modules/@flashboard/cli/dist/index.js");
+  const cli = async (args, env = {}) =>
+    JSON.parse(
+      await run(process.execPath, [cliPath, ...args], {
+        cwd: dir,
+        env: { PATH: process.env.PATH, ...env },
+      }),
+    );
+  if ((await cli(["version"])).version !== version)
+    throw new Error("Installed CLI version mismatch");
+  deployment = join(dir, "service");
+  await cli(["deploy", deployment]);
+  const port = await freePort();
+  let hostPort = await freePort();
+  while (hostPort === port) hostPort = await freePort();
+  const origin = `http://127.0.0.1:${port}`,
+    hostOrigin = `http://127.0.0.1:${hostPort}`;
+  const config = await readFile(join(deployment, ".env"), "utf8");
+  const admin = config.match(/^ADMIN_TOKEN=(.+)$/m)[1];
+  await writeFile(
+    join(deployment, ".env"),
+    config
+      .replace("FLASHBOARD_PORT=4170", `FLASHBOARD_PORT=${port}`)
+      .replace(
+        "PUBLIC_APP_URL=http://localhost:4170",
+        `PUBLIC_APP_URL=${origin}`,
+      ),
+    { mode: 0o600 },
+  );
+  await writeFile(
+    join(deployment, "override.yaml"),
+    `services:\n  flashboard:\n    image: ${JSON.stringify(image)}\n    extra_hosts:\n      - "host.docker.internal:host-gateway"\n`,
+  );
+  compose = [
+    "compose",
+    "--project-name",
+    dir.split("/").at(-1).toLowerCase(),
+    "--project-directory",
+    deployment,
+    "-f",
+    join(deployment, "compose.yaml"),
+    "-f",
+    join(deployment, "override.yaml"),
+  ];
+  await run("docker", [...compose, "pull"]);
+  await run("docker", [...compose, "up", "-d", "--no-build"]);
+  let ready = false;
+  for (let i = 0; i < 90; i++) {
+    try {
+      if (
+        (
+          await fetch(origin + "/api/health", {
+            signal: AbortSignal.timeout(1000),
+          })
+        ).ok
+      ) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (!ready) throw new Error("Published service did not become ready");
+  const source = new URL(process.env.TEST_DATABASE_URL);
+  if (["localhost", "127.0.0.1"].includes(source.hostname))
+    source.hostname = "host.docker.internal";
+  const env = {
+    FLASHBOARD_URL: origin,
+    FLASHBOARD_ADMIN_TOKEN: admin,
+    FLASHBOARD_CONNECTION_STRING: source.href,
+  };
+  await cli(["doctor"], env);
+  const connected = await cli(["connect", "Registry acceptance"], env);
+  const file = async (name, value) => {
+    const p = join(dir, name);
+    await writeFile(p, JSON.stringify(value), { mode: 0o600 });
+    return p;
+  };
+  const dataset = await cli(
+    [
+      "datasets",
+      "create",
+      await file("dataset.json", {
+        name: "Sales",
+        connectionId: connected.connection.id,
+        schema: "public",
+        table: "sales",
+        columns: ["tenant_id", "country", "revenue"],
+      }),
+    ],
+    env,
+  );
+  const definition = {
+    title: "Registry installed analytics",
+    charts: [
+      {
+        id: "total",
+        title: "Revenue",
+        type: "metric",
+        y: "total",
+        query: {
+          datasetId: dataset.id,
+          metrics: [{ field: "revenue", op: "sum", as: "total" }],
+        },
+      },
+    ],
+    filters: [{ field: "country", label: "Country", type: "text" }],
+  };
+  await cli(
+    ["dashboard", "check", await file("dashboard.json", definition)],
+    env,
+  );
+  const dashboard = await cli(
+    ["dashboard", "create", join(dir, "dashboard.json")],
+    env,
+  );
+  const clientModule = await import(
+    pathToFileURL(join(dir, "node_modules/@flashboard/client/dist/index.js"))
+      .href
+  );
+  const adminClient = clientModule.createClient({
+    baseUrl: origin,
+    token: admin,
+  });
+  const session = await adminClient.createEmbed(dashboard.id, {
+    allowedOrigins: [origin],
+    rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+  });
+  const scoped = clientModule.createClient({
+    baseUrl: origin,
+    token: session.token,
+    fetch: (url, init) =>
+      fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
+  });
+  const total = await scoped.queryChart(dashboard.id, "total");
+  if (Number(total.rows[0].total) !== 5400)
+    throw new Error("Scoped fixture total mismatch");
+  const hostDir = join(dir, "host");
+  await cli(["init", hostDir]);
+  await writeFile(
+    join(hostDir, ".env"),
+    `FLASHBOARD_URL=${origin}\nFLASHBOARD_IFRAME_ORIGIN=${origin}\nFLASHBOARD_ADMIN_TOKEN=${admin}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${hostOrigin}\nPORT=${hostPort}\nSESSION_TTL_SECONDS=30\n`,
+    { mode: 0o600 },
+  );
+  host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
+    cwd: hostDir,
+    env: { PATH: process.env.PATH },
+    stdio: "ignore",
+  });
+  let hostReady = false;
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch(hostOrigin + "/health")).ok) {
+        hostReady = true;
+        break;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  if (!hostReady) throw new Error("Generated host did not start");
+  const { chromium, expect } = await import("@playwright/test");
+  browser = await chromium.launch({ headless: true });
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const page = await browser.newPage({ viewport });
+    await page.goto(hostOrigin);
+    const frame = page.frameLocator("#dashboard");
+    await expect(
+      frame.getByRole("heading", { name: definition.title, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("#query-status")).toContainText(
+      "1 已完成 · 0 进行中 · 0 失败",
+    );
+    await frame
+      .getByRole("textbox", { name: "Country", exact: true })
+      .fill("US");
+    await expect(frame.locator(".fb-metric")).toContainText(/3,?000/);
+    await page.getByRole("button", { name: "刷新会话" }).click();
+    await expect(page.locator("#query-status")).toContainText(
+      "1 已完成 · 0 进行中 · 0 失败",
+    );
+    await expect(
+      frame.getByRole("textbox", { name: "Country", exact: true }),
+    ).toHaveValue("US");
+    const download = page.waitForEvent("download");
+    await frame
+      .getByRole("button", { name: "Download CSV for Revenue", exact: true })
+      .click();
+    const saved = await download;
+    const csv = await readFile(await saved.path(), "utf8");
+    if (!csv.includes("3000")) throw new Error("Scoped CSV mismatch");
+    await page.close();
+  }
+  console.log(
+    JSON.stringify({
+      passed: true,
+      packageSource: tarballs ? "verified-tarballs" : "npm",
+      version,
+      image,
+      sourceBuildPerformed: false,
+      scopedTotal: 5400,
+      browserViewports: 2,
+      checks: [
+        "install",
+        "deploy generation",
+        "image pull",
+        "doctor",
+        "catalog",
+        "dataset",
+        "dashboard",
+        "scoped query",
+        "iframe",
+        "filter",
+        "CSV",
+        "renewal",
+        "notifications",
+      ],
+    }),
+  );
+} finally {
+  if (browser) await browser.close();
+  if (host && host.exitCode === null) {
+    host.kill("SIGTERM");
+    await new Promise((r) => host.once("exit", r));
+  }
+  if (compose)
+    try {
+      await run("docker", [...compose, "down", "-v"]);
+    } catch {}
+  await rm(dir, { recursive: true, force: true });
+}

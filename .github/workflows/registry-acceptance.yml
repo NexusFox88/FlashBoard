@@ -1,0 +1,58 @@
+name: Verify public registry installation
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full source commit matching published package version and image
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  public-install:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_PASSWORD: fixture-owner-ci-only
+          POSTGRES_DB: flashboard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d flashboard_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install verification harness only
+        run: npm ci
+      - name: Prepare dedicated read-only fixture
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 < tests/fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE fixture_reader LOGIN PASSWORD 'fixture-reader-ci-only';
+          GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
+          GRANT USAGE ON SCHEMA public TO fixture_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
+          SQL
+      - run: npx playwright install --with-deps chromium
+      - name: Install public npm packages and pull published service without credentials or source build
+        env:
+          TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          node scripts/verify-registry.mjs

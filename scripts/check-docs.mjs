@@ -30,6 +30,7 @@ for (const path of [
   "docs",
   "examples/workflow",
   "packages/cli/templates",
+  "packages/cli/deployment",
 ])
   await collect(resolve(root, path));
 const failures = [];

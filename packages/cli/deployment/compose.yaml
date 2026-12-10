@@ -1,0 +1,32 @@
+services:
+  flashboard:
+    image: ghcr.io/nexusfox88/flashboard:0.1.1
+    pull_policy: always
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${FLASHBOARD_PORT:-4170}:4170"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?Create a new deployment with flashboard deploy}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Create a new deployment with flashboard deploy}
+      PREVIOUS_TOKEN_SECRETS: ${PREVIOUS_TOKEN_SECRETS:-[]}
+      CONNECTION_KEY: ${CONNECTION_KEY:?Create a new deployment with flashboard deploy}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:4170}
+      EMBED_PARENT_ORIGINS: ${EMBED_PARENT_ORIGINS:-}
+      PORT: "4170"
+      DATA_DIR: ${FLASHBOARD_DATA_DIR:-/data}
+      STATIC_DIR: /app/apps/playground/dist
+      UPSTREAM_SCHEMAS: ${UPSTREAM_SCHEMAS:-[null]}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-30000}
+    volumes:
+      - metadata:/data
+volumes:
+  metadata:
