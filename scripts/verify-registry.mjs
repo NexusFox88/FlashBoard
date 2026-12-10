@@ -12,8 +12,12 @@ if (process.platform !== "linux" || !process.env.TEST_DATABASE_URL)
     "Use Linux with a dedicated initialized read-only PostgreSQL fixture",
   );
 const version = JSON.parse(await readFile("package.json", "utf8")).version;
+const profile = process.env.TEST_REGISTRY_PROFILE || "base";
+if (!["base", "native"].includes(profile))
+  throw new Error("Unknown registry profile");
 const image =
-  process.env.TEST_REGISTRY_IMAGE ?? `ghcr.io/nexusfox88/flashboard:${version}`;
+  process.env.TEST_REGISTRY_IMAGE ??
+  `ghcr.io/nexusfox88/flashboard:${version}${profile === "native" ? "-native" : ""}`;
 const tarballs = process.env.TEST_REGISTRY_TARBALLS;
 const dir = await mkdtemp(join(tmpdir(), "flashboard-registry-"));
 let host, browser, deployment, compose;
@@ -80,6 +84,16 @@ try {
     throw new Error("Installed CLI version mismatch");
   deployment = join(dir, "service");
   await cli(["deploy", deployment]);
+  if (profile === "native") {
+    const composePath = join(deployment, "compose.yaml");
+    const template = await readFile(composePath, "utf8");
+    await writeFile(
+      composePath,
+      template
+        .replace(/^    image: .+$/m, `    image: ${image}`)
+        .replace(/^      UPSTREAM_(?:SCHEMAS|TIMEOUT_MS):.*\n/gm, ""),
+    );
+  }
   const port = await freePort();
   let hostPort = await freePort();
   while (hostPort === port) hostPort = await freePort();
@@ -300,6 +314,7 @@ try {
       passed: true,
       packageSource: tarballs ? "verified-tarballs" : "npm",
       version,
+      profile,
       image,
       sourceBuildPerformed: false,
       scopedTotal: 5400,

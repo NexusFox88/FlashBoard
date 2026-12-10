@@ -6,6 +6,12 @@ on:
         description: Full source commit matching published package version and image
         required: true
         type: string
+      profile:
+        description: Published service profile to verify
+        required: true
+        default: base
+        type: choice
+        options: [base, native]
 permissions:
   contents: read
 jobs:
@@ -55,6 +61,7 @@ jobs:
       - name: Install public packages and pull published service without credentials or source build
         env:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
+          TEST_REGISTRY_PROFILE: ${{ inputs.profile }}
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           node scripts/verify-registry.mjs
