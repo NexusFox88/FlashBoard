@@ -81,3 +81,30 @@ Permission checks run when issuing each session. Removing an application login o
 ## Starter source license
 
 The generated LICENSE preserves the MIT notice for Flashboard's starter code, including the backend/session adapters. Keep this notice when copying or distributing substantial portions of the starter. It describes the supplied Flashboard code; it does not change your existing application's license. The starter does not contain the separate Python connector engine extraction. Its Apache-2.0 license, notices and provenance remain with that server-side source distribution.
+
+## Observe iframe queries
+
+embed-events.mjs exports observeEmbed({frame,onEvent}) for browser use. The starter wires it before the first navigation and calls observer.navigate(session.url) from onSession. Each session gets a new notification channel; same-document renewal preserves filters. The host displays dashboard load and per-chart query progress separately from session expiration.
+
+For an existing app, keep session signing in the authenticated backend and use the same browser wiring:
+
+```js
+import { observeEmbed } from "./embed-events.mjs";
+const observer = observeEmbed({
+  frame,
+  onEvent(event) {
+    // Update application UI. Events contain status/resource IDs, not data or tokens.
+    updateAnalyticsStatus(event);
+  },
+});
+// In the session controller's onSession callback:
+observer.navigate(session.url);
+// On logout or identity change:
+observer.clear();
+// On component/page teardown:
+observer.stop();
+```
+
+Serve this module with your application's other browser assets. navigate accepts only HTTP(S) /embed/ID URLs with a token; never derive them from untrusted browser input. The observer validates the actual frame window, exact renderer origin, protocol version, per-session channel and increasing sequence. Do not use wildcard origin checks. Use HTTPS or localhost for browser crypto support.
+
+Dashboard statuses are loading/loaded/error; loaded only acknowledges the authorized definition. Chart statuses are loading/success/error with chartId/requestId. New filters, pages, retries and sessions create new request IDs. Discard old request state when a chart starts again; cancelled/superseded requests need not finish. Completion means the query returned, not that rendering or every chart finished. Notifications never grant permissions and must not trigger fallback to admin credentials. The module sends no commands to the iframe. Missing notifications from an old/blocked renderer are not success; no replay or delivery guarantee is provided.

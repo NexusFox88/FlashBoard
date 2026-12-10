@@ -145,6 +145,17 @@ try {
     "dashboard-permissions",
     "server-derived-row-policy",
   ]);
+  assert.equal(
+    initialized.integrations.existingApplication.notifications,
+    "embed-events.mjs",
+  );
+  assert.equal(
+    await readFile(join(directory, "host/embed-events.mjs"), "utf8"),
+    await readFile(
+      join(root, "packages/cli/templates/embed-events.mjs"),
+      "utf8",
+    ),
+  );
   assert.equal(initialized.license, "LICENSE");
   assert.equal(
     await readFile(join(directory, "host/LICENSE"), "utf8"),

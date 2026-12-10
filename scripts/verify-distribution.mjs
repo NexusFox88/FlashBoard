@@ -932,6 +932,10 @@ try {
   const controller = await fetch(origin + "/session.mjs");
   assert.equal(controller.status, 200);
   assert.match(await controller.text(), /createSessionController/);
+  const observer = await fetch(origin + "/embed-events.mjs");
+  assert.equal(observer.status, 200);
+  assert.match(await observer.text(), /export function observeEmbed/);
+  assert.match(html, /observer.navigate\(session.url\)/);
   assert.ok(!html.includes(admin));
   const response = await fetch(origin + "/api/session", {
     method: "POST",

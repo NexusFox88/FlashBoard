@@ -44,18 +44,27 @@ function DataTable({
     </div>
   );
 }
+let querySequence = 0;
+export type ChartQueryStatus = {
+  dashboardId: string;
+  chartId: string;
+  requestId: string;
+  status: "loading" | "success" | "error";
+};
 function ChartPanel({
   chart,
   dashboardId,
   client,
   filters,
   onSelect,
+  onQueryStatus,
 }: {
   chart: Chart;
   dashboardId: string;
   client: DashboardClient;
   filters: Filter[];
   onSelect: (field: string, value: unknown) => void;
+  onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const [result, setResult] = useState<{
     request?: object;
@@ -63,6 +72,14 @@ function ChartPanel({
     data?: QueryResult;
     error?: string;
   }>({ loading: true });
+  const callback = useRef(onQueryStatus);
+  useEffect(() => {
+    callback.current = onQueryStatus;
+  }, [onQueryStatus]);
+  const [queryEvent, setQueryEvent] = useState<ChartQueryStatus>();
+  useEffect(() => {
+    if (queryEvent) callback.current?.(queryEvent);
+  }, [queryEvent]);
   const [details, setDetails] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
@@ -119,20 +136,31 @@ function ChartPanel({
   }
   useEffect(() => {
     let active = true;
+    const event = {
+      dashboardId,
+      chartId: chart.id,
+      requestId: `query-${++querySequence}`,
+    };
+    setQueryEvent({ ...event, status: "loading" });
     setResult({ request, loading: true });
     setExportStatus("");
     client
       .queryChart(dashboardId, chart.id, filters, { page })
       .then((data) => {
-        if (active) setResult({ request, loading: false, data });
+        if (active) {
+          setResult({ request, loading: false, data });
+          setQueryEvent({ ...event, status: "success" });
+        }
       })
       .catch((e) => {
-        if (active)
+        if (active) {
+          setQueryEvent({ ...event, status: "error" });
           setResult({
             request,
             loading: false,
             error: e instanceof Error ? e.message : String(e),
           });
+        }
       });
     return () => {
       active = false;
@@ -294,10 +322,12 @@ export function DashboardView({
   dashboard,
   client,
   onFilterChange,
+  onQueryStatus,
 }: {
   dashboard: Dashboard;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
+  onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const [selection, setSelection] = useState<{
     dashboardId: string;
@@ -384,6 +414,7 @@ export function DashboardView({
             dashboardId={dashboard.id}
             client={client}
             filters={filters}
+            onQueryStatus={onQueryStatus}
             onSelect={(field, value) => {
               const filter = dashboard.filters?.find((f) => f.field === field);
               if (
@@ -414,12 +445,14 @@ export function EmbeddedDashboard({
   token,
   onStatusChange,
   onFilterChange,
+  onQueryStatus,
 }: {
   dashboardId: string;
   baseUrl: string;
   token: string;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
+  onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const [status, setStatus] = useState<EmbedStatus>();
   const statusCallback = useRef(onStatusChange);
@@ -508,6 +541,7 @@ export function EmbeddedDashboard({
             dashboard={loaded.dashboard}
             client={loaded.client}
             onFilterChange={ready && !error ? onFilterChange : undefined}
+            onQueryStatus={ready && !error ? onQueryStatus : undefined}
           />
         )}
       </div>
