@@ -1,23 +1,54 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-const source = await readFile(
-  new URL("../docs/brand/logo-source.jpg", import.meta.url),
-);
-const data = source.toString("base64");
-// Preserve the supplied JPEG byte-for-byte. Viewports remove exterior whitespace only.
-const asset = (viewBox, width, height, title) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${title}"><title>${title}</title><image x="0" y="0" width="1792" height="1008" xlink:href="data:image/jpeg;base64,${data}"/></svg>\n`;
-await writeFile(
-  new URL("../apps/playground/public/logo.svg", import.meta.url),
-  asset("318 414 1160 190", 1160, 190, "FlashBoard"),
-);
-await writeFile(
-  new URL("../apps/playground/public/favicon.svg", import.meta.url),
-  asset("316 419 174 174", 174, 174, "FlashBoard lightning F"),
-);
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+const sourceUrl = new URL("../docs/brand/logo-source.jpg", import.meta.url);
+const source = await readFile(sourceUrl);
+// jpegtran preserves JPEG coefficients: no resize, quality reduction or re-encoding.
+// Crop on 16-pixel MCU boundaries with padding outside the visible SVG viewport.
+const variants = [
+  {
+    name: "logo",
+    crop: "1184x208+304+400",
+    imageWidth: 1184,
+    imageHeight: 208,
+    viewBox: "14 14 1160 190",
+    width: 1160,
+    height: 190,
+    title: "FlashBoard",
+  },
+  {
+    name: "favicon",
+    crop: "192x192+304+416",
+    imageWidth: 192,
+    imageHeight: 192,
+    viewBox: "12 3 174 174",
+    width: 174,
+    height: 174,
+    title: "FlashBoard lightning F",
+  },
+];
+const sizes = {};
+for (const v of variants) {
+  const jpeg = execFileSync("jpegtran", [
+    "-copy",
+    "none",
+    "-optimize",
+    "-crop",
+    v.crop,
+    fileURLToPath(sourceUrl),
+  ]);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${v.viewBox}" width="${v.width}" height="${v.height}" role="img" aria-label="${v.title}"><title>${v.title}</title><image width="${v.imageWidth}" height="${v.imageHeight}" xlink:href="data:image/jpeg;base64,${jpeg.toString("base64")}"/></svg>\n`;
+  await writeFile(
+    new URL(`../apps/playground/public/${v.name}.svg`, import.meta.url),
+    svg,
+  );
+  sizes[v.name] = Buffer.byteLength(svg);
+}
 console.log(
   JSON.stringify({
     sourceSha256: createHash("sha256").update(source).digest("hex"),
-    format: "SVG with original embedded JPEG; not path-only vector artwork",
+    bytes: sizes,
+    format: "SVG with losslessly cropped JPEG; not path-only vector artwork",
   }),
 );
