@@ -29,9 +29,7 @@ test("host helper transfers private credentials without output and refuses overw
       join(dir, "analytics-service/.env"),
       `ADMIN_TOKEN=${token}\nPUBLIC_APP_URL=http://localhost:4170\n`,
     );
-    const policy = [
-      { field: "tenant_id", operator: "eq", value: "sample-tenant" },
-    ];
+    const policy = [{ field: "tenant_id", op: "eq", value: "sample-tenant" }];
     await writeFile(join(dir, "policy.json"), JSON.stringify(policy));
     const invoke = () =>
       spawnSync(
