@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 export async function assertPagination(
   client: ReturnType<typeof createClient>,
   baseUrl: string,

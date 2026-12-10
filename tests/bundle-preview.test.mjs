@@ -23,10 +23,10 @@ test("portable bundle preserves verified files, excludes unrelated data and refu
     await mkdir(source);
     const packages = [];
     for (const name of ["schema", "client", "react", "cli"]) {
-      const filename = `flashboard-${name}-0.1.0.tgz`;
+      const filename = `flash_board-${name}-0.1.0.tgz`;
       await writeFile(join(source, filename), `synthetic archive ${name}`);
       packages.push({
-        name: `@flashboard/${name}`,
+        name: `@flash_board/${name}`,
         filename,
         ...(await artifactInfo(source, filename)),
       });

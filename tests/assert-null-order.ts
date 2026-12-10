@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { createClient } from "@flashboard/client";
+import type { createClient } from "@flash_board/client";
 
 /** Real-engine contract: null placement must not depend on direction or dialect. */
 export async function assertNullOrdering(

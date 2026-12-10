@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createClient } from "@flashboard/client";
-import { DashboardView, EmbeddedDashboard } from "@flashboard/react";
+import { createClient } from "@flash_board/client";
+import { DashboardView, EmbeddedDashboard } from "@flash_board/react";
 import {
   dashboardInputSchema,
   type Dashboard,
@@ -9,8 +9,8 @@ import {
   type Connection,
   type Catalog,
   type EmbedSession,
-} from "@flashboard/schema";
-import "@flashboard/react/styles.css";
+} from "@flash_board/schema";
+import "@flash_board/react/styles.css";
 import "./style.css";
 import {
   createEmbedNotifier,

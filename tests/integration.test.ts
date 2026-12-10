@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient, ApiError } from "@flashboard/client";
-import { dashboardInputSchema } from "@flashboard/schema";
+import { createClient, ApiError } from "@flash_board/client";
+import { dashboardInputSchema } from "@flash_board/schema";
 import type { AddressInfo } from "node:net";
 
 const connectionString = process.env.TEST_DATABASE_URL;

@@ -63,7 +63,7 @@ Mint tokens only in a trusted backend using the admin client. Derive row restric
 
 ```ts
 // Your backend, after authenticating the application user:
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const admin = createClient({
   baseUrl: "http://localhost:4170",
   token: process.env.ADMIN_TOKEN!,
@@ -98,8 +98,8 @@ The returned token and URL are intentionally sensitive bearer credentials. Keep 
 Configure `PUBLIC_APP_URL` to the deployed Flashboard frontend. The iframe URL carries its token in the fragment; the embed page reads it and clears the fragment. A reload needs a fresh session URL from the parent application.
 
 ```tsx
-import { EmbeddedDashboard } from "@flashboard/react";
-import "@flashboard/react/styles.css";
+import { EmbeddedDashboard } from "@flash_board/react";
+import "@flash_board/react/styles.css";
 // baseUrl is the API origin or a same-origin proxy; never give this component ADMIN_TOKEN.
 <EmbeddedDashboard
   dashboardId={dashboardId}

@@ -17,13 +17,13 @@ const staging = await mkdtemp(join(output, ".pack-"));
 try {
   const packages = [];
   for (const name of releasePackages) {
-    const filename = `flashboard-${name}-${version}.tgz`;
+    const filename = `flash_board-${name}-${version}.tgz`;
     const result = spawnSync(
       "npm",
       [
         "pack",
         "--workspace",
-        `@flashboard/${name}`,
+        `@flash_board/${name}`,
         "--pack-destination",
         staging,
         "--ignore-scripts",
@@ -32,17 +32,17 @@ try {
       { encoding: "utf8" },
     );
     if (result.status !== 0)
-      throw new Error(`Packing @flashboard/${name} failed`);
+      throw new Error(`Packing @flash_board/${name} failed`);
     const packed = JSON.parse(result.stdout);
     if (
       packed.length !== 1 ||
       packed[0].filename !== filename ||
-      packed[0].name !== `@flashboard/${name}` ||
+      packed[0].name !== `@flash_board/${name}` ||
       packed[0].version !== version
     )
       throw new Error("Unexpected packed artifact identity");
     packages.push({
-      name: `@flashboard/${name}`,
+      name: `@flash_board/${name}`,
       filename,
       ...(await artifactInfo(staging, filename)),
     });

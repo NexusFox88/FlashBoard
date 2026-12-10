@@ -1,4 +1,4 @@
-import type { Catalog } from "@flashboard/schema";
+import type { Catalog } from "@flash_board/schema";
 import { resolveDatasetRelations, type DatasetRelations } from "./relations.js";
 
 /** Catalog snapshots establish name/access dependencies, not type equivalence or relationship cardinality. */

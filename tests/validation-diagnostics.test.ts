@@ -6,8 +6,8 @@ import {
   querySchema,
   validationIssues,
   validationIssuesSchema,
-} from "@flashboard/schema";
-import { ApiError } from "@flashboard/client";
+} from "@flash_board/schema";
+import { ApiError } from "@flash_board/client";
 
 const query = {
   datasetId: "d",

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, createClient } from "@flashboard/client";
-import { inputSchemaNameSchema } from "@flashboard/schema";
+import { ApiError, createClient } from "@flash_board/client";
+import { inputSchemaNameSchema } from "@flash_board/schema";
 import { diagnoseService } from "../packages/cli/src/doctor.js";
 
 test("doctor performs only ordered read-only service checks", async () => {

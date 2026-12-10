@@ -31,7 +31,8 @@ test("deploy creates private independent configuration for registry images witho
     assert.equal(Buffer.from(values.CONNECTION_KEY, "base64").length, 32);
     assert(!JSON.stringify(result).includes(values.ADMIN_TOKEN));
     const yaml = await readFile(join(destination, "compose.yaml"), "utf8");
-    assert.match(yaml, /ghcr.io\/nexusfox88\/flashboard:0\.1\.1/);
+    const version = JSON.parse(await readFile("package.json", "utf8")).version;
+    assert(yaml.includes(`image: ghcr.io/nexusfox88/flashboard:${version}\n`));
     assert.doesNotMatch(yaml, /\bbuild:/);
     assert.throws(() => run("deploy", destination));
     assert.equal(await readFile(join(destination, ".env"), "utf8"), env);

@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../apps/server/src/index.ts";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 import { createAuthenticatedSessionHandler } from "../packages/cli/templates/authenticated-session.mjs";
 
 test(

@@ -1,14 +1,14 @@
-# @flashboard/react
+# @flash_board/react
 
 React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
-Install this archive together with the matching @flashboard/schema and @flashboard/client archives from a verified preview bundle. Public npm publication is not assumed. The consuming application supplies React 19 and a bundler with CSS imports.
+Install this archive together with the matching @flash_board/schema and @flash_board/client archives from a verified preview bundle. Public npm publication is not assumed. The consuming application supplies React 19 and a bundler with CSS imports.
 
 ## Render a saved dashboard
 
 ```tsx
-import { EmbeddedDashboard } from "@flashboard/react";
-import "@flashboard/react/styles.css";
+import { EmbeddedDashboard } from "@flash_board/react";
+import "@flash_board/react/styles.css";
 
 export function Analytics({
   dashboardId,

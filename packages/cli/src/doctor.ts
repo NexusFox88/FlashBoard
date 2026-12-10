@@ -1,5 +1,5 @@
-import { ApiError, type FlashboardClient } from "@flashboard/client";
-import { inputSchemaNameSchema } from "@flashboard/schema";
+import { ApiError, type FlashboardClient } from "@flash_board/client";
+import { inputSchemaNameSchema } from "@flash_board/schema";
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const strings = (value: unknown): value is string[] =>

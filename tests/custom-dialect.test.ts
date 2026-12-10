@@ -13,8 +13,8 @@ import {
   type SqlDialect,
   type DataExecutor,
 } from "../apps/server/dist/index.js";
-import { createClient, ApiError } from "@flashboard/client";
-import type { Query, Filter } from "@flashboard/schema";
+import { createClient, ApiError } from "@flash_board/client";
+import type { Query, Filter } from "@flash_board/schema";
 
 // A trusted test adapter demonstrates a new placeholder convention without core dispatch edits.
 const named: SqlDialect = {

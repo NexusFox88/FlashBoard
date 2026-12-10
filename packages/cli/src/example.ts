@@ -1,4 +1,4 @@
-import { dashboardInputSchema } from "@flashboard/schema";
+import { dashboardInputSchema } from "@flash_board/schema";
 export function exampleDashboard(datasetId: string) {
   return dashboardInputSchema.parse({
     title: "Sales overview",

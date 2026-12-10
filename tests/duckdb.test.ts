@@ -11,7 +11,7 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 test("real DuckDB catalog, aggregates, time buckets and scoped embedding use default connector routing", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-duckdb-"));

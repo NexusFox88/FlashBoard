@@ -6,7 +6,7 @@ import {
   expressionFilters,
   describeInputSchema,
   type FilterExpression,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { RoutingExecutor } from "../apps/server/src/data/registry.js";
 const leaf = { field: "amount", op: "gt" as const, value: 0 };

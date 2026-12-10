@@ -43,7 +43,7 @@ import {
   type Dataset,
   type Catalog,
   type QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 const connectionUpdateInput = connectionInput
   .partial()

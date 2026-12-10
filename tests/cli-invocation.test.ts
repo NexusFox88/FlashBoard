@@ -7,7 +7,7 @@ import { mkdtemp, access, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { AddressInfo } from "node:net";
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 import { parseInvocation } from "../packages/cli/src/commands.js";
 
 test("CLI grammar preserves positional stdin, aliases and paired revision checks", () => {
@@ -218,7 +218,7 @@ test("CLI deadline rejects invalid configuration before requests and never repla
     const offline = await run(process.execPath, [cli, "version"], {
       env: { ...env, FLASHBOARD_TIMEOUT_MS: "invalid" },
     });
-    assert.equal(JSON.parse(offline.stdout).name, "@flashboard/cli");
+    assert.equal(JSON.parse(offline.stdout).name, "@flash_board/cli");
     assert.equal(requests, 1);
   } finally {
     server.closeAllConnections();

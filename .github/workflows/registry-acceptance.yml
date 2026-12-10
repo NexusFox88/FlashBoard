@@ -6,11 +6,6 @@ on:
         description: Full source commit matching published package version and image
         required: true
         type: string
-      package_source:
-        description: Install from npm or the pinned public 0.1.1 GitHub release
-        type: choice
-        options: [npm, github-release]
-        default: npm
 permissions:
   contents: read
 jobs:
@@ -55,16 +50,6 @@ jobs:
           GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           SQL
       - run: npx playwright install --with-deps chromium
-      - name: Download and verify public release without credentials
-        if: inputs.package_source == 'github-release'
-        run: |
-          test "$(node -p 'require("./package.json").version')" = "0.1.1"
-          curl -q --fail --location --silent --show-error https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.1/flashboard-preview-0.1.1-1d749744991b.tar.gz -o "$RUNNER_TEMP/flashboard-bundle.tar.gz"
-          echo "846c87ca1e1125c987b960f4a7a951dfc62a7fcf9d420403d99e8982c386a00d  $RUNNER_TEMP/flashboard-bundle.tar.gz" | sha256sum -c -
-          mkdir "$RUNNER_TEMP/flashboard-public"
-          tar -xzf "$RUNNER_TEMP/flashboard-bundle.tar.gz" -C "$RUNNER_TEMP/flashboard-public"
-          node "$RUNNER_TEMP/flashboard-public/verify-release.mjs" "$RUNNER_TEMP/flashboard-public"
-          echo "TEST_REGISTRY_TARBALLS=$RUNNER_TEMP/flashboard-public" >> "$GITHUB_ENV"
       - name: Install public packages and pull published service without credentials or source build
         env:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test

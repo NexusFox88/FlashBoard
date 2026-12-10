@@ -8,7 +8,7 @@ import {
   querySchema,
   type Query,
   type Filter,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { compileQuery, sqlDialects } from "../apps/server/dist/index.js";
 import type { RelationalDataset } from "../apps/server/src/data/relations.js";
 

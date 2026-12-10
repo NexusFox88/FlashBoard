@@ -1,4 +1,4 @@
-# @flashboard/schema
+# @flash_board/schema
 
 Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
 
@@ -7,7 +7,7 @@ Install the matching archive from the same preview bundle as your client/CLI/Rea
 ## Validate an authored definition
 
 ```ts
-import { dashboardInputSchema, validationIssues } from "@flashboard/schema";
+import { dashboardInputSchema, validationIssues } from "@flash_board/schema";
 
 // authoredDefinition is an unknown JSON value read by your application.
 const result = dashboardInputSchema.safeParse(authoredDefinition);

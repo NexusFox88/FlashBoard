@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import type { Catalog } from "@flashboard/schema";
+import type { Catalog } from "@flash_board/schema";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 test("dataset checks diagnose catalog drift without mutation and reject stale discovery results", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-dataset-check-"));

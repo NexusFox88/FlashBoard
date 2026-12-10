@@ -1,4 +1,4 @@
-import type { EmbedStatus, ChartQueryStatus } from "@flashboard/react";
+import type { EmbedStatus, ChartQueryStatus } from "@flash_board/react";
 
 export function readNotificationTarget(hash: string) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));

@@ -64,11 +64,11 @@ test("preview installs only verified matching bytes, records evidence and preser
       await writeFile(join(source, filename), "synthetic companion fixture");
     const packages = [];
     for (const name of ["schema", "client", "react", "cli"]) {
-      const filename = `flashboard-${name}-0.1.0.tgz`;
+      const filename = `flash_board-${name}-0.1.0.tgz`;
       const content = Buffer.from(`synthetic integrity fixture ${name}`);
       await writeFile(join(source, filename), content);
       packages.push({
-        name: `@flashboard/${name}`,
+        name: `@flash_board/${name}`,
         filename,
         size: content.length,
         sha256: createHash("sha256").update(content).digest("hex"),

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ApiError, createClient } from "@flashboard/client";
+import { ApiError, createClient } from "@flash_board/client";
 import { connectSource } from "../packages/cli/src/connect.js";
 
 test("connect reports committed registration and safe resumable discovery failure", async () => {

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { connect, type AddressInfo } from "node:net";
 import { createServer, loadConfig } from "../apps/server/src/index.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 
 const secrets = () => ({
   adminToken: randomBytes(32).toString("hex"),

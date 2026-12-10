@@ -21,7 +21,7 @@ import {
 } from "../apps/server/src/credential-crypto.js";
 import { acquireDirectoryLease } from "../apps/server/src/directory-lease.js";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const run = promisify(execFile);
 const script = resolve("scripts/rotate-connection-key.mjs");
 const rotate = (

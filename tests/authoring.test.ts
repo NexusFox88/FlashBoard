@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 test("authoring schema discovery and preflight use live metadata without database execution or writes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-authoring-"));

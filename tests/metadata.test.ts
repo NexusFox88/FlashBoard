@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const run = promisify(execFile);
 test("metadata accepts previous unversioned format but rejects unsupported versions and dangling references", () => {
   assert.equal(

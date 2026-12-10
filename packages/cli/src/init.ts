@@ -1,6 +1,6 @@
 import { cp, mkdir, writeFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 export async function initHost(target: string) {
   const directory = resolve(target);
   try {

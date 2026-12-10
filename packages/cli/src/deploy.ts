@@ -1,7 +1,7 @@
 import { cp, mkdir, writeFile, rm } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 
 export async function initDeployment(target: string) {
   const directory = resolve(target);

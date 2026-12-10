@@ -1,4 +1,4 @@
-import type { Dataset, Filter, Query, QueryResult } from "@flashboard/schema";
+import type { Dataset, Filter, Query, QueryResult } from "@flash_board/schema";
 export function executeConnector(
   python: string,
   credential: string,

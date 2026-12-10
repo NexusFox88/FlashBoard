@@ -9,7 +9,7 @@ import {
   type Dataset,
   type Filter,
   type Query,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
 import {

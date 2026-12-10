@@ -1,7 +1,7 @@
 # V1 implementation contract
 
 Node >=22, TypeScript strict, npm workspaces, ESM. Original implementation, no legacy dependencies.
-Packages @flashboard/schema, @flashboard/client, @flashboard/react; apps/server and apps/playground; packages/cli.
+Packages @flash_board/schema, @flash_board/client, @flash_board/react; apps/server and apps/playground; packages/cli.
 Shared imports use workspace names. Build schema → client → React → CLI with tsc; package exports resolve compiled dist JavaScript and declarations. Vite builds the playground. Run build after modifying package sources.
 
 Server HTTP port 4170. Playground Vite 4173 proxy /api ->4170. API JSON success returns resource directly; error {error:{code,message,details?}}. Admin requests Authorization: Bearer ADMIN_TOKEN. Embed requests Authorization: Bearer signed capability. Credentials never returned. JSON limited to 1MB. Default admin token must be configured (test env can explicitly set synthetic values).

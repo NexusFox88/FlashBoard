@@ -1,5 +1,5 @@
 /** Run with: npx tsx examples/create-sales-dashboard.ts */
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 import { exampleDashboard } from "../packages/cli/src/example.ts";
 async function main() {
   const token = process.env.ADMIN_TOKEN;

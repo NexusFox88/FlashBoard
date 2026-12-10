@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 /** Shared real-engine contract: literal search, scope and aggregate NULL semantics. */
 export async function assertTextSearch(

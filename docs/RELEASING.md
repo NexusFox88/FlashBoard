@@ -1,6 +1,6 @@
 # Developer-preview package artifacts
 
-From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:release`. This builds the packages and UI before packing. The four public workspace packages (schema, client, React and CLI) must have the same version as the root package. Every internal @flashboard dependency must pin exactly that version. Update the lockfile along with version changes. External peer ranges such as React remain independent.
+From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:release`. This builds the packages and UI before packing. The four public workspace packages (schema, client, React and CLI) must have the same version as the root package. Every internal @flash_board dependency must pin exactly that version. Update the lockfile along with version changes. External peer ranges such as React remain independent.
 
 Packing creates these files in `release/`:
 

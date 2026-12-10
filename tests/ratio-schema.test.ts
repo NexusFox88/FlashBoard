@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { querySchema, queryOutputFields } from "@flashboard/schema";
+import { querySchema, queryOutputFields } from "@flash_board/schema";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
 test("ratio definitions require base aggregates and reject arbitrary expressions, cycles and invalid scales", () => {
   const base = { datasetId: "d", metrics: [{ op: "count" as const, as: "n" }] };

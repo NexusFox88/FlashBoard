@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createClient, ApiError } from "@flashboard/client";
-import type { DashboardInput } from "@flashboard/schema";
+import { createClient, ApiError } from "@flash_board/client";
+import type { DashboardInput } from "@flash_board/schema";
 export async function assertSeries(
   client: ReturnType<typeof createClient>,
   baseUrl: string,
