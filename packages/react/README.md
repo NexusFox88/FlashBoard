@@ -37,7 +37,7 @@ Your authenticated backend requests a short-lived dashboard session from Flashbo
 
 The application obtains renewed sessions from its authenticated backend before expiresAt and updates the token prop. EmbeddedDashboard does not schedule renewal or call an application login endpoint. Keep the component mounted with the same dashboardId and baseUrl; do not key it by the changing token. It revalidates access, hides previous content while validation is pending and preserves same-dashboard filter/panel state. Changing dashboard or API address, unmounting or reloading resets that local state.
 
-Saved-dashboard edits and revocation can invalidate a still-unexpired session. Renew only after rechecking the user's permission; never retry with an administrator token. The component displays loading/error states internally. It has no host-ready/error callback or iframe postMessage protocol.
+Saved-dashboard edits and revocation can invalidate a still-unexpired session. Renew only after rechecking the user's permission; never retry with an administrator token. The component displays loading/error states internally and exposes the optional callbacks below. The iframe route does not yet expose a postMessage protocol.
 
 Charts provide filters, detail tables, applicable paging, series legend toggles and scoped CSV export. CSV contains the bounded displayed result, not the entire database. Clearing a visual filter cannot remove signed row restrictions. Hiding a series does not restrict data access.
 
@@ -46,3 +46,26 @@ Charts provide filters, detail tables, applicable paging, series legend toggles 
 DashboardView accepts a saved Dashboard, a client with queryChart, and an optional onFilterChange callback. Use the public client to load the dashboard with the same scoped credentials. The callback reports interactive filters, not authorization policy. A custom client is responsible for preserving the server's authorization boundary; never replace signed restrictions with browser-selected filters.
 
 For a plain iframe integration, use the generated host from `flashboard init`. React components are optional for that route; a stable iframe element and backend session renewal are sufficient. This package ships JavaScript, TypeScript declarations, the stylesheet and MIT license.
+
+## Observe React embedding
+
+`EmbeddedDashboard` accepts `onStatusChange(event)` and `onFilterChange(filters)`. The exported `EmbedStatus` union reports loading, loaded, or error with dashboardId. Error events also include httpStatus (0 for transport failures) and accessDenied (true for 401/403). Events omit tokens, API URLs, raw error text and query results.
+
+```tsx
+<EmbeddedDashboard
+  dashboardId={dashboardId}
+  baseUrl={apiOrigin}
+  token={sessionToken}
+  onStatusChange={(event) => {
+    if (event.status === "error" && event.accessDenied) {
+      // Recheck login/permissions through your backend; never substitute admin credentials.
+      setSessionNeedsReview(true);
+    }
+  }}
+  onFilterChange={(filters) => setCurrentFilters(filters)}
+/>
+```
+
+loaded means the dashboard definition was authorized and loaded, not that every chart query succeeded or the browser finished painting. Loading and completion events repeat for credential, dashboard or API changes. Late responses from replaced requests and unmounted components do not emit completion. Changing the status callback alone does not fetch again or replay the last event; callbacks should tolerate development Strict Mode effect replay. Callback exceptions are application errors, not service failures.
+
+Filter callbacks report the current interactive filters after loading and when those filters change. They can contain viewer-entered business values: keep them in application state rather than logging them indiscriminately. They never include signed row policy and cannot change it. Same-dashboard renewal preserves filters; callback replacement can report the current selection again. Use stable callback references where appropriate. These hooks are for direct React embedding, not cross-window iframe messaging.

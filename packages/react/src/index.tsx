@@ -1,7 +1,7 @@
 import { Plot } from "./plot.js";
 import { valueText, numberText } from "./format.js";
-import React, { useEffect, useMemo, useState } from "react";
-import { createClient, queryResultToCsv } from "@flashboard/client";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { ApiError, createClient, queryResultToCsv } from "@flashboard/client";
 import type { Chart, Dashboard, Filter, QueryResult } from "@flashboard/schema";
 export type DashboardClient = Pick<
   ReturnType<typeof createClient>,
@@ -335,7 +335,9 @@ export function DashboardView({
         })),
     [values, dashboard.filters],
   );
-  useEffect(() => onFilterChange?.(filters), [filters, onFilterChange]);
+  useEffect(() => {
+    onFilterChange?.(filters);
+  }, [filters, onFilterChange]);
   return (
     <div className="fb-dashboard">
       <header className="fb-dashboard-head">
@@ -397,15 +399,36 @@ export function DashboardView({
     </div>
   );
 }
+export type EmbedStatus =
+  | { status: "loading" | "loaded"; dashboardId: string }
+  | {
+      status: "error";
+      dashboardId: string;
+      httpStatus: number;
+      accessDenied: boolean;
+    };
+
 export function EmbeddedDashboard({
   dashboardId,
   baseUrl,
   token,
+  onStatusChange,
+  onFilterChange,
 }: {
   dashboardId: string;
   baseUrl: string;
   token: string;
+  onStatusChange?: (event: EmbedStatus) => void;
+  onFilterChange?: (filters: Filter[]) => void;
 }) {
+  const [status, setStatus] = useState<EmbedStatus>();
+  const statusCallback = useRef(onStatusChange);
+  useEffect(() => {
+    statusCallback.current = onStatusChange;
+  }, [onStatusChange]);
+  useEffect(() => {
+    if (status) statusCallback.current?.(status);
+  }, [status]);
   const client = useMemo(
     () => createClient({ baseUrl, token }),
     [baseUrl, token],
@@ -423,22 +446,32 @@ export function EmbeddedDashboard({
   }>();
   useEffect(() => {
     let active = true;
+    setStatus({ status: "loading", dashboardId });
     client
       .getDashboard(dashboardId)
       .then((dashboard) => {
         if (active) {
           setFailure(undefined);
           setLoaded({ dashboard, client, dashboardId, baseUrl });
+          setStatus({ status: "loaded", dashboardId });
         }
       })
       .catch((e) => {
-        if (active)
+        if (active) {
           setFailure({
             client,
             dashboardId,
             message:
               e instanceof Error ? e.message : "Unable to load dashboard",
           });
+          const httpStatus = e instanceof ApiError ? e.status : 0;
+          setStatus({
+            status: "error",
+            dashboardId,
+            httpStatus,
+            accessDenied: httpStatus === 401 || httpStatus === 403,
+          });
+        }
       });
     return () => {
       active = false;
@@ -474,6 +507,7 @@ export function EmbeddedDashboard({
             key={`${loaded.baseUrl}::${loaded.dashboardId}`}
             dashboard={loaded.dashboard}
             client={loaded.client}
+            onFilterChange={ready && !error ? onFilterChange : undefined}
           />
         )}
       </div>

@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.1.0 — developer preview (unpublished)
+## Unreleased
 
-Flashboard is an independently deployable embedded BI service for user-owned coding agents. Source and verified preview archives are available; this entry is not an npm, container-registry or permanent GitHub Release announcement. Multiple preview commits share version 0.1.0, so record the exact source commit and match the service to its integration packages.
+- Direct React embedding exposes typed definition loading/error events and interactive filter callbacks. Stale requests cannot emit completion, and errors omit raw diagnostics/credentials. Definition loaded does not imply chart queries completed.
+- Fixed filter callbacks returning values being mistaken for React effect cleanup functions.
+
+## 0.1.0 — developer preview
+
+Flashboard is an independently deployable embedded BI service for user-owned coding agents. Source and verified preview archives are available; the [public preview](docs/RELEASING.md#download-the-public-preview) is available on GitHub, while npm and container-registry packages remain unpublished. Multiple preview commits share version 0.1.0, so record the exact source commit and match the service to its integration packages.
 
 ### Agent-to-dashboard workflow
 
@@ -26,7 +31,7 @@ Flashboard is an independently deployable embedded BI service for user-owned cod
 
 Use the same source revision for service and packages. Keep the instance's secrets and metadata; do not run fresh setup over an existing deployment. A driver-profile change does not migrate saved connection schemes. Generate a new host in a separate directory and review its changes before updating an existing authenticated application; init does not migrate or overwrite existing projects.
 
-The preview retains shared administration and single-process metadata. Registered joins are bounded, same-connection root joins; chained relationships/cardinality inference are not implemented. Configurable reporting timezones, richer chart configuration, freeform layout editing, individual-token revocation, multi-user administration and HA persistence remain gaps. Public registry/permanent releases and signed provenance are not implemented. See [product readiness](docs/PRODUCT_READINESS.md) and [verification scope](docs/TESTING.md).
+The preview retains shared administration and single-process metadata. Registered joins are bounded, same-connection root joins; chained relationships/cardinality inference are not implemented. Configurable reporting timezones, richer chart configuration, freeform layout editing, individual-token revocation, multi-user administration and HA persistence remain gaps. Public registry releases and signed provenance are not implemented. See [product readiness](docs/PRODUCT_READINESS.md) and [verification scope](docs/TESTING.md).
 
 ## Earlier implementation notes
 
