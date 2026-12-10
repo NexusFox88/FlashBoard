@@ -18,9 +18,42 @@ Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEAS
 
 Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. The server/container remains a source-built deployment and is not one of these four npm packages.
 
-No npm registry publication, public container publication or GitHub release is performed by these commands. Versioned public publishing, provenance and release automation remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview below was published separately from accepted CI artifacts. Registry publishing, signed provenance and automated public release promotion remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
 
 Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
+
+## Download the public preview
+
+[Developer preview v0.1.0-preview.8697305](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) was published on 2026-12-09. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
+
+Download both attachments into a new directory:
+
+- [Integration package bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.8697305/flashboard-preview-0.1.0-869730516de6.tar.gz)
+- [Whole-bundle SHA-256 checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.8697305/flashboard-preview-0.1.0-869730516de6.tar.gz.sha256)
+
+From that directory, verify and extract:
+
+```sh
+# Linux; on macOS use shasum -a 256 -c with the same checksum filename.
+sha256sum -c flashboard-preview-0.1.0-869730516de6.tar.gz.sha256
+mkdir received-preview
+tar -xzf flashboard-preview-0.1.0-869730516de6.tar.gz -C received-preview
+cd received-preview
+node verify-release.mjs .
+```
+
+The verifier requires Node 22+. The expected archive SHA-256 is `c863b5be1ad2ddd441898a2b806dcf42c160ba687fa2c29225ac89333249b51d`; the manifest sourceCommit must be `869730516de6ac6d0076319163375b0a3a9af921`. Both public attachments were downloaded without credentials after publication, the archive was compared byte-for-byte with the accepted CI artifact, and all four package hashes passed the shipped verifier. Checksums establish byte consistency, not signed publisher identity.
+
+Follow the extracted README to install the matching archives in your application. The bundle contains schema, client, React and CLI packages; it does not contain the API/renderer server or a container image. Deploy the exact source revision in a separate new checkout:
+
+```sh
+git clone https://github.com/NexusFox88/FlashBoard.git flashboard-service
+cd flashboard-service
+git checkout --detach 869730516de6ac6d0076319163375b0a3a9af921
+git rev-parse HEAD
+```
+
+Confirm HEAD matches that full SHA, then follow docs/DEPLOYMENT.md in that checkout. Do not pair these packages with an arbitrary main revision merely because both report version 0.1.0. For a newer development build, use the matching CI bundle below or build packages from your deployed source. No npm or container registry publication is included.
 
 ## Download a CI preview bundle
 
