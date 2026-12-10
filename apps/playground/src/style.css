@@ -81,7 +81,7 @@ a {
 }
 .brand img {
   display: block;
-  width: 194px;
+  width: 150px;
   max-width: 100%;
   height: auto;
 }
@@ -767,7 +767,7 @@ legend {
     padding: 0;
   }
   .brand img {
-    width: 194px;
+    width: 140px;
   }
   .workspace,
   .nav-label,
