@@ -21,6 +21,7 @@ const pages = {
   quickstart: ["docs/QUICKSTART.md", "Quickstart"],
   agents: ["skills/flashboard/SKILL.md", "Connect your agent"],
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
+  "registry-publishing": ["docs/REGISTRY_PUBLISHING.md", "Registry publishing"],
   "data-sources": ["docs/DATA_SOURCES.md", "Choose your database"],
   connectors: ["docs/CONNECTORS.md", "Connect your data"],
   "connector-reference": ["docs/CONNECTOR_REFERENCE.md", "Connector reference"],
