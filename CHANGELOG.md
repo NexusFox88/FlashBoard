@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — registry distribution candidate
+
+- Added deploy to generate a private, version-pinned Compose deployment without a source checkout or container build.
+- Added gated npm/GHCR publication and independent public-registry acceptance on AMD64 and ARM64. Registry availability remains subject to successful publication and anonymous installation verification; candidate files alone do not establish availability.
+
 ## v0.1.0-preview.a0122e3 — 2026-12-10
 
 [Public preview download](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3). Use service source a0122e326277a0bddbd9242b06d5ce45c1dc37db with its matching package archives. Package version remains 0.1.0; the commit suffix identifies this build. Existing hosts need the notification module and wiring; generate a separate starter and preserve your authenticated backend policy when upgrading.

@@ -1,12 +1,12 @@
 {
   "name": "@flashboard/playground",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@flashboard/client": "*",
-    "@flashboard/react": "*",
-    "@flashboard/schema": "*",
+    "@flashboard/client": "0.1.1",
+    "@flashboard/react": "0.1.1",
+    "@flashboard/schema": "0.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

@@ -1,6 +1,6 @@
 {
   "name": "@flashboard/react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "exports": {
     ".": {
@@ -13,8 +13,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flashboard/client": "0.1.0",
-    "@flashboard/schema": "0.1.0"
+    "@flashboard/client": "0.1.1",
+    "@flashboard/schema": "0.1.1"
   },
   "license": "MIT",
   "files": [
@@ -22,5 +22,17 @@
     "LICENSE"
   ],
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "packages/react"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }

@@ -44,10 +44,10 @@ After the service is running, install the CLI below, provide its environment var
 
 ## Install in your application
 
-Use the exact filenames from the verified manifest. For version 0.1.0, from your application's Node project:
+Use the exact filenames from the verified manifest. For version 0.1.1, from your application's Node project:
 
 ```sh
-npm install /path/to/release/flashboard-schema-0.1.0.tgz /path/to/release/flashboard-client-0.1.0.tgz /path/to/release/flashboard-cli-0.1.0.tgz
+npm install /path/to/release/flashboard-schema-0.1.1.tgz /path/to/release/flashboard-client-0.1.1.tgz /path/to/release/flashboard-cli-0.1.1.tgz
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
