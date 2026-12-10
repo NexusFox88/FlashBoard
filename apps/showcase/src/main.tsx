@@ -6,7 +6,7 @@ import { dashboard, sampleClient } from "./sample";
 import logo from "../../../docs/brand/logo-transparent.svg";
 import "./style.css";
 const repo = "https://github.com/NexusFox88/FlashBoard";
-const guide = `${repo}/blob/main/docs/QUICKSTART.md`;
+const guide = "https://flashboard.mintlify.site/quickstart";
 const prompt =
   "Use the flashboard skill and my configured read-only data source to build a revenue dashboard. Inspect the real schema first, verify the queries, then embed the saved dashboard in my app with filtering, CSV export and my backend's user permissions. Keep credentials out of browser code and output.";
 const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";

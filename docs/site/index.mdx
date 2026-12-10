@@ -1,0 +1,71 @@
+---
+title: "Your agent builds it. Your app owns it."
+description: "Open-source embedded BI for your own Claude, Codex or coding agent."
+---
+
+Turn a question about your data into an interactive dashboard inside your app.
+FlashBoard gives your coding agent the tools to inspect a real data source, verify queries, create charts and embed the result. Your application keeps control of identity and permissions.
+
+<CardGroup cols={2}>
+  <Card title="Build your first dashboard" icon="bolt" href="/quickstart">
+    Install one Skill. Give your agent a business question. Verify the embedded
+    result.
+  </Card>
+  <Card
+    title="Try it before setup"
+    icon="chart-line"
+    href="https://nexusfox88.github.io/FlashBoard/"
+  >
+    Filter a working iframe dashboard and export CSV. No account required;
+    sample data only.
+  </Card>
+</CardGroup>
+
+## Install the Skill
+
+Run in your application's project directory with Node 22.20+:
+
+```sh
+npx skills add NexusFox88/FlashBoard --skill flashboard
+```
+
+Then ask your agent:
+
+> Use the flashboard skill to build a revenue dashboard from my configured read-only data source. Inspect the real schema, verify monthly revenue and orders, and embed the saved dashboard in this app with country filters and CSV export. Use my backend's user permissions.
+
+<img
+  src="/images/dashboard-demo.gif"
+  alt="Actual dashboard captures: all markets, then filtered to US"
+/>
+
+The animation shows real renderer captures with sample data. The [interactive demo](https://nexusfox88.github.io/FlashBoard/) runs in the browser; it does not run an agent or connect your database.
+
+## From request to embedded analytics
+
+<Steps>
+  <Step title="Connect and discover">
+    Your agent uses read-only source credentials, inspects the real catalog and
+    registers the reporting fields.
+  </Step>
+  <Step title="Query and verify">
+    FlashBoard executes bounded queries. Your agent checks the numbers before
+    saving charts and filters.
+  </Step>
+  <Step title="Embed and own">
+    Add an iframe or React view to your app. Your backend issues scoped
+    sessions; the browser never needs admin or database credentials.
+  </Step>
+</Steps>
+
+<Note>
+  The Skill simplifies setup; real-data analytics still needs a running
+  FlashBoard service. Your agent can provision the published container with
+  Docker Compose. There is no internal model subscription or MCP server
+  required.
+</Note>
+
+<Warning>
+  Developer preview 0.1.2: administration uses a shared token and metadata has a
+  single writer. The generated local host has no application login. Read
+  [preview limitations](/readiness) before production deployment.
+</Warning>
