@@ -12,6 +12,10 @@ import {
 } from "@flashboard/schema";
 import "@flashboard/react/styles.css";
 import "./style.css";
+import {
+  createEmbedNotifier,
+  readNotificationTarget,
+} from "./embed-notifications.js";
 function example(dataset: Dataset) {
   const country = dataset.columns.includes("country"),
     revenue = dataset.columns.includes("revenue"),
@@ -802,18 +806,25 @@ function Studio() {
 }
 const embedMatch = window.location.pathname.match(/^\/embed\/([^/]+)$/);
 function consumeEmbedToken() {
-  const token =
-    new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("token") ?? "";
+  const target = readNotificationTarget(window.location.hash);
   window.history.replaceState(
     window.history.state,
     "",
     window.location.pathname + window.location.search,
   );
-  return token;
+  return { token, target };
 }
-const initialEmbedToken = embedMatch ? consumeEmbedToken() : "";
+const initialEmbedToken = embedMatch
+  ? consumeEmbedToken()
+  : { token: "", target: undefined };
 function EmbedPage({ dashboardId }: { dashboardId: string }) {
-  const [token, setToken] = useState(initialEmbedToken);
+  const [session, setToken] = useState(initialEmbedToken);
+  const notify = useMemo(
+    () => createEmbedNotifier(session.target, dashboardId),
+    [session, dashboardId],
+  );
   useEffect(() => {
     const refresh = () => setToken(consumeEmbedToken());
     window.addEventListener("hashchange", refresh);
@@ -821,7 +832,13 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
   }, []);
   return (
     <main className="embed-page">
-      <EmbeddedDashboard dashboardId={dashboardId} baseUrl="" token={token} />
+      <EmbeddedDashboard
+        dashboardId={dashboardId}
+        baseUrl=""
+        token={session.token}
+        onStatusChange={notify}
+        onQueryStatus={notify}
+      />
     </main>
   );
 }

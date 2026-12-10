@@ -48,6 +48,7 @@ export async function initHost(target: string) {
       existingApplication: {
         backend: "authenticated-session.mjs",
         browser: "session.mjs",
+        notifications: "embed-events.mjs",
         guide: "README.md#integrate-an-existing-authenticated-backend",
         requires: [
           "verified-login",

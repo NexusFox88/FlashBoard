@@ -333,3 +333,101 @@ test("host stops on expired login and recovers through explicit retry", async ({
   ).toBeVisible();
   expect(attempts).toBe(4);
 });
+
+test("generated host receives scoped iframe lifecycle and chart completion across filters, failures and renewal", async ({
+  page,
+  runtime,
+}) => {
+  await page.addInitScript(() => {
+    window.embedNotices = [];
+    window.addEventListener("message", (event) => {
+      if (event.data?.protocol === "flashboard.embed")
+        window.embedNotices.push(event.data);
+    });
+  });
+  const { frame } = await openDashboard(page, runtime);
+  await expect(page.locator("#query-status")).toContainText(
+    "0 进行中 · 0 失败",
+  );
+  const notices = await page.evaluate(() => window.embedNotices);
+  expect(
+    notices.some((e) => e.kind === "dashboard" && e.status === "loaded"),
+  ).toBe(true);
+  const successes = notices.filter(
+    (e) => e.kind === "chart" && e.status === "success",
+  );
+  expect(successes.length).toBeGreaterThan(0);
+  for (const event of successes)
+    expect(
+      notices.some(
+        (e) => e.requestId === event.requestId && e.status === "loading",
+      ),
+    ).toBe(true);
+  expect(JSON.stringify(notices)).not.toMatch(
+    /token|rows|filters|revenue|tenant/,
+  );
+  expect(runtime.containsSecret(JSON.stringify(notices))).toBe(false);
+  const firstChannel = notices[0].channel;
+  await page.evaluate(() => {
+    window.embedNotices = [];
+  });
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          window.embedNotices.filter(
+            (e) => e.kind === "chart" && e.status === "success",
+          ).length,
+      ),
+    )
+    .toBeGreaterThan(0);
+  let fail = true;
+  await page.route("**/charts/*/query", (route) =>
+    fail
+      ? route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              code: "DATABASE_ERROR",
+              message: "Simulated unavailable source",
+            },
+          }),
+        })
+      : route.continue(),
+  );
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("CN");
+  await expect(page.locator("#query-status")).not.toContainText("0 失败");
+  fail = false;
+  await page.getByRole("button", { name: "刷新会话" }).click();
+  await expect(page.locator("#query-status")).toContainText(
+    "0 进行中 · 0 失败",
+  );
+  await expect(
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
+  ).toHaveValue("CN");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (first) =>
+          window.embedNotices.some(
+            (e) =>
+              e.channel !== first &&
+              e.kind === "chart" &&
+              e.status === "success",
+          ),
+        firstChannel,
+      ),
+    )
+    .toBe(true);
+  // An unrelated window cannot forge a renderer error for the current observer.
+  const text = await page.locator("#query-status").textContent();
+  await page.evaluate(() =>
+    window.postMessage(
+      { protocol: "flashboard.embed", version: 1, status: "error" },
+      location.origin,
+    ),
+  );
+  await expect(page.locator("#query-status")).toHaveText(text);
+});

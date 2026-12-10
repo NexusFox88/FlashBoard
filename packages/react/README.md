@@ -37,7 +37,7 @@ Your authenticated backend requests a short-lived dashboard session from Flashbo
 
 The application obtains renewed sessions from its authenticated backend before expiresAt and updates the token prop. EmbeddedDashboard does not schedule renewal or call an application login endpoint. Keep the component mounted with the same dashboardId and baseUrl; do not key it by the changing token. It revalidates access, hides previous content while validation is pending and preserves same-dashboard filter/panel state. Changing dashboard or API address, unmounting or reloading resets that local state.
 
-Saved-dashboard edits and revocation can invalidate a still-unexpired session. Renew only after rechecking the user's permission; never retry with an administrator token. The component displays loading/error states internally and exposes the optional callbacks below. The iframe route does not yet expose a postMessage protocol.
+Saved-dashboard edits and revocation can invalidate a still-unexpired session. Renew only after rechecking the user's permission; never retry with an administrator token. The component displays loading/error states internally and exposes the optional callbacks below. The generated iframe host supports the notification protocol described in [the embedding contract](../../docs/CONTRACT.md#iframe-notifications).
 
 Charts provide filters, detail tables, applicable paging, series legend toggles and scoped CSV export. CSV contains the bounded displayed result, not the entire database. Clearing a visual filter cannot remove signed row restrictions. Hiding a series does not restrict data access.
 
@@ -69,3 +69,9 @@ For a plain iframe integration, use the generated host from `flashboard init`. R
 loaded means the dashboard definition was authorized and loaded, not that every chart query succeeded or the browser finished painting. Loading and completion events repeat for credential, dashboard or API changes. Late responses from replaced requests and unmounted components do not emit completion. Changing the status callback alone does not fetch again or replay the last event; callbacks should tolerate development Strict Mode effect replay. Callback exceptions are application errors, not service failures.
 
 Filter callbacks report the current interactive filters after loading and when those filters change. They can contain viewer-entered business values: keep them in application state rather than logging them indiscriminately. They never include signed row policy and cannot change it. Same-dashboard renewal preserves filters; callback replacement can report the current selection again. Use stable callback references where appropriate. These hooks are for direct React embedding, not cross-window iframe messaging.
+
+## Observe chart queries
+
+DashboardView and EmbeddedDashboard accept `onQueryStatus(event)` with exported type ChartQueryStatus: `{dashboardId, chartId, requestId, status}`. Status is loading, success or error. Each new query gets a new requestId; its terminal event uses the same ID. This includes filters, pagination, retry and credential refresh. Completion means the query promise settled, not that browser painting finished. Errors contain no raw diagnostic; neither event includes result rows, counts, filters or credentials.
+
+Superseded/unmounted requests may emit loading without a terminal event; discard their state when a new request for that chart starts or the dashboard/session changes. Changing a callback alone does not requery. Callbacks should tolerate development Strict Mode and must not be treated as authorization. The iframe bridge forwards these events using an independently scoped notification channel; React callbacks do not create that channel themselves.
