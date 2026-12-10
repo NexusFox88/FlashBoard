@@ -1,0 +1,23 @@
+name: Verify documentation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check generated pages and brand assets without modifying them
+        run: npm run docs:site:check
+      - name: Validate Mintlify build
+        working-directory: docs/site
+        run: npx --yes --registry=https://registry.npmjs.org mint validate
+      - name: Check Mintlify links
+        working-directory: docs/site
+        run: npx --yes --registry=https://registry.npmjs.org mint broken-links

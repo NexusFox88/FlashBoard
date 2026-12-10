@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, readFile, rm, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn, execFile } from "node:child_process";
@@ -58,14 +58,24 @@ try {
     "--ignore-scripts",
     ...install,
   ]);
-  const cliPath = join(dir, "node_modules/@flash_board/cli/dist/index.js");
-  const cli = async (args, env = {}) =>
-    JSON.parse(
+  // Exercise the distributed Skill runner against published npm packages.
+  const cliPath = join(dir, "flashboard-skill.mjs");
+  await copyFile(resolve("skills/flashboard/scripts/flashboard.mjs"), cliPath);
+  const cli = async (args, env = {}) => {
+    await writeFile(
+      join(dir, ".flashboard.env"),
+      Object.entries(env)
+        .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+        .join("\n"),
+      { mode: 0o600 },
+    );
+    return JSON.parse(
       await run(process.execPath, [cliPath, ...args], {
         cwd: dir,
-        env: { PATH: process.env.PATH, ...env },
+        env: { PATH: process.env.PATH },
       }),
     );
+  };
   if ((await cli(["version"])).version !== version)
     throw new Error("Installed CLI version mismatch");
   deployment = join(dir, "service");
