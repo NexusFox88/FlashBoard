@@ -1,0 +1,13 @@
+# Registry publishing
+
+Maintainer reference for publishing packages and containers. For user installation, see [install the service](REGISTRY_INSTALL.md).
+
+## Publishing and acceptance
+
+The manually dispatched Publish registry distribution workflow requires both existing verification workflows to have succeeded for the exact full source SHA. Image jobs build and test on native AMD64/ARM64 runners before pushing architecture tags; a final job creates multi-platform tags only after every image job succeeds. New GHCR packages may initially be private: publication is incomplete until their owner makes them public and anonymous pulls pass.
+
+npm publication requires ownership of @flash_board and npm trusted publishing configured for .github/workflows/publish.yml, or a valid repository NPM_TOKEN secret with publish access. For a granular token, Packages and scopes must permit publishing @flash_board packages; organization-management permissions alone do not grant package publishing. Unattended token publication also requires the token-specific Bypass two-factor authentication setting. Keep account 2FA enabled. Never place tokens in tracked files or prompts. All four packages use version 0.1.2 and exact internal dependency pins. The npm job publishes in dependency order with provenance.
+
+Verify public registry installation runs on fresh AMD64/ARM64 runners, uses an empty Docker credential directory, installs packages from registry.npmjs.org into a temporary project, generates deployment files and pulls the published image. It does not build Flashboard source. A dedicated read-only PostgreSQL fixture then exercises catalog, dataset/dashboard creation, scoped query, iframe filtering, CSV, notification completion and renewal at desktop/narrow sizes. The source checkout supplies only the verification harness. For manual archive installation, follow the release download instructions and verify the pinned SHA-256. Archive installation is distinct from npm registry acceptance.
+
+Publication success can precede public availability while npm performs publish-time scanning. The acceptance workflow waits up to 15 minutes for anonymous package metadata before installing. A timeout is not permission to republish an already accepted version: inspect npm status and retry acceptance instead.
