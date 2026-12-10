@@ -16,6 +16,8 @@ Select your coding agent in the installer. The repository includes the [Skill in
 
 ## 2. Make your data available privately
 
+First [choose your database](DATA_SOURCES.md). Each recipe lists its image profile, connection URI, access requirements and verification steps.
+
 You need a read-only account for the data system you want to query. Put its connector URI in a private .flashboard.env file in your application directory:
 
 ```dotenv

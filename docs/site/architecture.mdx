@@ -3,6 +3,10 @@ title: "Architecture"
 ---
 
 
+![FlashBoard ecosystem](/images/architecture.svg)
+
+The overview separates authoring from runtime access. The Skill runner invokes the CLI (skills/flashboard/scripts/flashboard.mjs); apps/server owns catalog/query/dashboard/session APIs; packages/cli/templates supplies the authenticated host adapter; packages/react supplies the renderer. The arrows represent requests, with responses omitted. Database inventory in the figure is profile-dependent, not a claim that every driver ships in the default image.
+
 Flashboard is a structured-query service and embedded renderer. User-owned coding agents interact through the same JSON CLI and typed HTTP client as ordinary applications. No model SDK or agent lifecycle is required by the server.
 
 ## Data execution boundary

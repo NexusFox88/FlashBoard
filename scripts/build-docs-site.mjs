@@ -21,6 +21,7 @@ const pages = {
   quickstart: ["docs/QUICKSTART.md", "Quickstart"],
   agents: ["skills/flashboard/SKILL.md", "Connect your agent"],
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
+  "data-sources": ["docs/DATA_SOURCES.md", "Choose your database"],
   connectors: ["docs/CONNECTORS.md", "Connect your data"],
   dashboards: ["docs/USER_GUIDE.md", "Build and embed"],
   deployment: ["docs/DEPLOYMENT.md", "Deployment"],
@@ -46,6 +47,7 @@ if (!check) await mkdir(out, { recursive: true });
 const routes = new Map(
   Object.entries(pages).map(([route, [file]]) => [resolve(file), route]),
 );
+routes.set(resolve("docs/brand/architecture.svg"), "images/architecture.svg");
 for (const [route, [file, title]] of Object.entries(pages)) {
   let text = await readFile(file, "utf8");
   text = text.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^# .*\n/, "");
@@ -86,6 +88,7 @@ for (const [route, [file, title]] of Object.entries(pages)) {
 if (!check) await mkdir(resolve(out, "images"), { recursive: true });
 for (const [source, target] of [
   ["docs/brand/logo-transparent.svg", "logo.svg"],
+  ["docs/brand/architecture.svg", "architecture.svg"],
   ["apps/playground/public/favicon.svg", "favicon.svg"],
   ["docs/dashboard-demo.gif", "dashboard-demo.gif"],
 ])

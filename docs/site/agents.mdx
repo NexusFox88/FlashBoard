@@ -23,7 +23,7 @@ If no service exists and the user requested local setup, provision the version-p
 
 ## Build the dashboard
 
-1. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.
+1. Identify the source engine and read https://flashboard.mintlify.site/data-sources for its deployment profile and URI recipe. Do not assume the default image contains every named adapter or use native URI options with an extracted SQLAlchemy route. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.
 2. Learn real tables, fields and supported capabilities before choosing the query. Inspect only the relevant CLI schema and bounded catalog/sample results; do not dump datasets into context. Ask about the desired metric or authorization rule only when it cannot be inferred from the request or project.
 3. Register an explicit dataset exposing the required reporting and policy fields. Author bounded queries, preflight, execute and compare results with a known source value where available. Successful schema validation alone is not evidence of a working query.
 4. Save a dashboard with useful filters and a small set of metric/bar/line/table charts. Use JSON files or stdin, not hand-escaped shell JSON. Record returned IDs. Use expected revisions when updating existing dashboards.
