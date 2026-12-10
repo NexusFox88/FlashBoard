@@ -33,7 +33,8 @@
     "docs:check": "node scripts/check-docs.mjs",
     "build:showcase": "vite build --config apps/showcase/vite.config.ts",
     "test:showcase": "playwright test --config playwright.showcase.config.mjs",
-    "docs:site": "node scripts/build-docs-site.mjs"
+    "docs:site": "node scripts/build-docs-site.mjs",
+    "docs:site:check": "node scripts/build-docs-site.mjs --check"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

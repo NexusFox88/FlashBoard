@@ -1,5 +1,20 @@
-import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve, dirname, relative } from "node:path";
+const check = process.argv.includes("--check");
+const stale = [];
+async function emit(path, content) {
+  if (!check) {
+    await writeFile(path, content);
+    return;
+  }
+  const expected = Buffer.from(content);
+  const actual = await readFile(path).catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!actual || !actual.equals(expected))
+    stale.push(relative(resolve("."), path));
+}
 const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
@@ -23,7 +38,7 @@ const pages = {
     "Skill authoring workflow",
   ],
 };
-await mkdir(out, { recursive: true });
+if (!check) await mkdir(out, { recursive: true });
 const routes = new Map(
   Object.entries(pages).map(([route, [file]]) => [resolve(file), route]),
 );
@@ -59,24 +74,27 @@ for (const [route, [file, title]] of Object.entries(pages)) {
         .join("");
     })
     .join("\n");
-  await writeFile(
+  await emit(
     resolve(out, route + ".mdx"),
     `---\ntitle: ${JSON.stringify(title)}\n---\n\n${text}`,
   );
 }
-await mkdir(resolve(out, "images"), { recursive: true });
-await copyFile(
-  "docs/brand/logo-transparent.svg",
-  resolve(out, "images/logo.svg"),
-);
-await copyFile(
-  "apps/playground/public/favicon.svg",
-  resolve(out, "images/favicon.svg"),
-);
-await copyFile(
-  "docs/dashboard-demo.gif",
-  resolve(out, "images/dashboard-demo.gif"),
-);
-console.log(
-  `Generated ${Object.keys(pages).length} documentation pages from canonical source files.`,
-);
+if (!check) await mkdir(resolve(out, "images"), { recursive: true });
+for (const [source, target] of [
+  ["docs/brand/logo-transparent.svg", "logo.svg"],
+  ["apps/playground/public/favicon.svg", "favicon.svg"],
+  ["docs/dashboard-demo.gif", "dashboard-demo.gif"],
+])
+  await emit(resolve(out, "images", target), await readFile(source));
+if (stale.length) {
+  console.error(
+    "Documentation is out of sync. Run npm run docs:site and commit the generated files:\n" +
+      stale.join("\n"),
+  );
+  process.exitCode = 1;
+} else
+  console.log(
+    check
+      ? "Documentation pages and assets are synchronized."
+      : `Generated ${Object.keys(pages).length} documentation pages.`,
+  );
