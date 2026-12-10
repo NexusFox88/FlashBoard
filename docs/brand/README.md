@@ -7,3 +7,9 @@ Run node scripts/brand-assets.mjs from the repository root to regenerate the pub
 The original logo region is 318 414 1160 190; the icon region is 316 419 174 174. After padded lossless crops, their SVG viewports are 14 14 1160 190 and 12 3 174 174. Logo SVG is 66,340 bytes and favicon SVG is 10,768 bytes, down from about 230 KB each. Keep the original aspect ratios, colors and white background. Do not invert or recolor the logo in dark mode. Use the wordmark on white and keep it separate from customer-owned iframe content.
 
 UI primary blue is #0756b8; supporting teal is #009da5, with #008b92 for chart contrast on light surfaces. These are interface palette choices, not claims that the JPEG contains a single flat color. Preserve semantic error/warning colors and additional categorical chart colors. The studio, renderer and generated host share this direction without changing protocol/package names.
+
+## Transparent marketing wordmark
+
+README and the interactive showcase use logo-transparent.svg (a self-contained SVG wrapping alpha-enabled WebP), with logo-transparent.webp as its source. This derivative removes the white background with the image-generation tool; it is not claimed to preserve every source pixel. The original JPEG and existing lossless product assets remain available unchanged.
+
+The edit prompt was: “Remove ONLY the white background, output genuine transparent alpha. Preserve the existing blue lightning-shaped F and the exact lashBoard lettering, typography, contours, relative spacing, proportions, blue and teal colors. Do not redesign, add a second F, shadows, outlines, textures, a checkerboard or a background.” The generated PNG was encoded as WebP with alpha preserved, then framed in SVG without a background rectangle. Do not run the lossless JPEG generator to regenerate this transparent derivative.
