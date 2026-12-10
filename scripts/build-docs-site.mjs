@@ -23,6 +23,7 @@ const pages = {
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
   "data-sources": ["docs/DATA_SOURCES.md", "Choose your database"],
   connectors: ["docs/CONNECTORS.md", "Connect your data"],
+  "connector-reference": ["docs/CONNECTOR_REFERENCE.md", "Connector reference"],
   dashboards: ["docs/USER_GUIDE.md", "Build and embed"],
   deployment: ["docs/DEPLOYMENT.md", "Deployment"],
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
@@ -55,8 +56,8 @@ await emit(
   skillSources,
   (await readFile("docs/DATA_SOURCES.md", "utf8"))
     .replaceAll(
-      "](CONNECTORS.md)",
-      "](https://flashboard.mintlify.site/connectors)",
+      "](CONNECTOR_REFERENCE.md)",
+      "](https://flashboard.mintlify.site/connector-reference)",
     )
     .replaceAll(
       "](CONNECTOR_REUSE.md)",

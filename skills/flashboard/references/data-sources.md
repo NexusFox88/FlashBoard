@@ -1,6 +1,6 @@
 # Choose and configure your data source
 
-Start here before installing a driver. These are the 11 named adapters with real-engine verification in the project; the exact test scope differs by engine. The running service's connectors command is authoritative for what your deployment actually contains. See [technical evidence](https://flashboard.mintlify.site/connectors) for version and operation limits.
+Start here before installing a driver. These are the 11 named adapters with real-engine verification in the project; the exact test scope differs by engine. The running service's connectors command is authoritative for what your deployment actually contains. See [tested versions and limits](https://flashboard.mintlify.site/connector-reference) for version and operation limits.
 
 ## Pick a deployment profile
 

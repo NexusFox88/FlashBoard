@@ -32,6 +32,7 @@
           "cli",
           "api",
           "architecture",
+          "connector-reference",
           "skill-service",
           "skill-workflow",
           "skill-recovery"
