@@ -338,6 +338,13 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
   page,
   runtime,
 }) => {
+  // Deterministic same-token renewal: signing twice in one second can return
+  // identical claims/signatures, but the observer channel still rotates.
+  let issuedSession;
+  await page.route("**/api/session", async (route) => {
+    if (!issuedSession) issuedSession = await (await route.fetch()).json();
+    await route.fulfill({ json: issuedSession });
+  });
   await page.addInitScript(() => {
     window.embedNotices = [];
     window.addEventListener("message", (event) => {

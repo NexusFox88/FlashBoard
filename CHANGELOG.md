@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed same-token iframe renewal: rotating the notification channel now revalidates and requeries even when the backend returns an identical signed token. A deterministic browser regression reuses the first real session to cover this case.
+
 - Standard iframe hosts now receive origin/source/channel-validated dashboard status and per-chart query completion notifications. Session renewal rotates channels; logout clears the observer. Direct React consumers receive the same chart lifecycle through onQueryStatus.
 
 - Direct React embedding exposes typed definition loading/error events and interactive filter callbacks. Stale requests cannot emit completion, and errors omit raw diagnostics/credentials. Definition loaded does not imply chart queries completed.
