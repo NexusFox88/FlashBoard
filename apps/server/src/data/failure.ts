@@ -1,7 +1,7 @@
 import {
   databaseFailureSchema,
   type DatabaseFailure,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 /** A safe, closed vocabulary. Never retain driver errors as message, details or cause. */
 export class DataSourceFailure extends Error {

@@ -5,7 +5,7 @@ import {
   querySchema,
   dashboardInputSchema,
   embedInputSchema,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 const root = resolve(".");
 const documents = [];

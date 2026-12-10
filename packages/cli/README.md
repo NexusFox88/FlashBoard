@@ -1,10 +1,10 @@
-# @flashboard/cli
+# @flash_board/cli
 
 JSON command-line interface for agent-authored embedded analytics. Requires Node 22+. Your own Claude/Codex or another coding agent runs the CLI; Flashboard does not host a model or agent runtime.
 
 ## Installation and discovery
 
-Install this archive together with the matching @flashboard/schema and @flashboard/client archives from a verified preview bundle. Do not assume a public npm registry release exists. Run commands from the application project where the CLI is installed:
+Install this archive together with the matching @flash_board/schema and @flash_board/client archives from a verified preview bundle. Do not assume a public npm registry release exists. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version

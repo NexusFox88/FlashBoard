@@ -1,4 +1,4 @@
-import type { QueryResult } from "@flashboard/schema";
+import type { QueryResult } from "@flash_board/schema";
 
 /** RFC-style comma separated records. Strings are neutralized for spreadsheet formula execution. */
 export function queryResultToCsv(result: QueryResult): string {

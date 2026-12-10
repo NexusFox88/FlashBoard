@@ -5,7 +5,7 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 /** Trusted server extension. No HTTP, embedding tokens, model SDK or metadata storage. */
 export interface DataExecutor {

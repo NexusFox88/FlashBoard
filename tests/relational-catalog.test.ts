@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Catalog } from "@flashboard/schema";
+import type { Catalog } from "@flash_board/schema";
 import { inspectDatasetCatalog } from "../apps/server/src/data/dataset-catalog.js";
 import {
   resolveDatasetRelations,

@@ -9,7 +9,7 @@ import Database from "better-sqlite3";
 import { createServer } from "../apps/server/src/index.js";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { RoutingExecutor } from "../apps/server/src/data/registry.js";
-import { createClient, ApiError, type DatasetInput } from "@flashboard/client";
+import { createClient, ApiError, type DatasetInput } from "@flash_board/client";
 
 test("public joined dataset survives restart, isolates duplicate tenant keys and diagnoses actual key loss", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-joins-"));

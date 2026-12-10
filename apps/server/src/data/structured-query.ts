@@ -10,7 +10,7 @@ import {
   type Query,
   type Filter,
   type FilterExpression,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { fail } from "../errors.js";
 import { compileRelations, type RelationalDataset } from "./relations.js";
 /** Compile only structured, validated queries; every identifier is checked and quoted. */

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 import type { DataExecutor } from "../apps/server/src/data/executor.js";
 
 test("dashboard-wide embed revocation persists, preserves content and isolates dashboards", async () => {

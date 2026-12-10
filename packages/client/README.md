@@ -1,11 +1,11 @@
-# @flashboard/client
+# @flash_board/client
 
-Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flashboard/schema archive together with this package from a verified preview bundle; public npm publication is not assumed.
+Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; public npm publication is not assumed.
 
 ## Trusted backend: issue an embed session
 
 ```ts
-import { createClient, type Filter } from "@flashboard/client";
+import { createClient, type Filter } from "@flash_board/client";
 
 const admin = createClient({
   baseUrl: serverConfig.flashboardApiOrigin,
@@ -34,7 +34,7 @@ For iframe embedding, rendererOrigin is the iframe document's origin. For direct
 ## Scoped viewer
 
 ```ts
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 
 const viewer = createClient({
   baseUrl: apiOrigin,

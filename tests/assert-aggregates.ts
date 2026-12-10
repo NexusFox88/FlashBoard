@@ -3,8 +3,8 @@ import { assertSeries } from "./assert-series.js";
 import { assertConditionalAggregates } from "./assert-conditional-aggregates.js";
 import { assertRatios } from "./assert-ratios.js";
 import assert from "node:assert/strict";
-import { createClient } from "@flashboard/client";
-import type { Query } from "@flashboard/schema";
+import { createClient } from "@flash_board/client";
+import type { Query } from "@flash_board/schema";
 
 export async function assertAggregates(
   client: ReturnType<typeof createClient>,

@@ -10,7 +10,7 @@ import {
   type Filter,
   type Catalog,
   type ConnectorDescriptor,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { executeConnector } from "../../../connectors/client.mjs";
 import {
   requestConnector,

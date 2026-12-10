@@ -1,4 +1,4 @@
-import { ApiError, type createClient } from "@flashboard/client";
+import { ApiError, type createClient } from "@flash_board/client";
 /** Registration commits before remote discovery. Preserve that fact on later failure. */
 export async function connectSource(
   client: ReturnType<typeof createClient>,

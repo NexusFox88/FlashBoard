@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — npm distribution candidate
+
+- Migrated integration packages and all internal imports to @flash_board, the verified npm organization. The CLI executable remains flashboard.
+- Includes the supplied FlashBoard identity, losslessly optimized SVG assets, favicon routing and smaller studio logo.
+- Pins generated deployments to the matching 0.1.2 image. Registry publication and anonymous installation must pass before announcing availability.
+
 ## 0.1.1 — registry distribution candidate
 
 - Added deploy to generate a private, version-pinned Compose deployment without a source checkout or container build.

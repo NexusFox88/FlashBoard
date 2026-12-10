@@ -12,14 +12,14 @@ import {
   ApiError,
   type ConnectionInput,
   type DatasetInput,
-} from "@flashboard/client";
+} from "@flash_board/client";
 import {
   validationIssues,
   dashboardInputSchema,
   inputSchemaNameSchema,
   embedInputSchema,
   querySchema,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 const usage = {
   usage: "flashboard <command> [arguments]",
@@ -174,7 +174,7 @@ async function main() {
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
           args[5]
-            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
+            ? ((await json(args[5])) as import("@flash_board/schema").Filter[])
             : [],
         );
         try {
@@ -211,7 +211,7 @@ async function main() {
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
           args[5]
-            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
+            ? ((await json(args[5])) as import("@flash_board/schema").Filter[])
             : [],
           { page: Number(page) },
         );
@@ -221,7 +221,7 @@ async function main() {
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
           args[4]
-            ? ((await json(args[4])) as import("@flashboard/schema").Filter[])
+            ? ((await json(args[4])) as import("@flash_board/schema").Filter[])
             : [],
         );
       break;

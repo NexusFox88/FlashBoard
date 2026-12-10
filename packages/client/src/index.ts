@@ -1,7 +1,7 @@
 import {
   databaseFailureSchema,
   validationIssuesSchema,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
@@ -22,8 +22,8 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
-export type * from "@flashboard/schema";
+} from "@flash_board/schema";
+export type * from "@flash_board/schema";
 
 /** Server errors preserve machine-readable codes without exposing request credentials. */
 export class ApiError extends Error {

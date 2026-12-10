@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createServer, UpstreamExecutor } from "../server/dist/index.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 const python = process.env.CONNECTOR_PYTHON;
 const fixture = connectorFixture();

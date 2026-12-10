@@ -21,7 +21,7 @@ export async function releaseVersion(root) {
     const pkg = JSON.parse(
       await readFile(join(root, "packages", name, "package.json"), "utf8"),
     );
-    if (pkg.name !== `@flashboard/${name}` || pkg.version !== version)
+    if (pkg.name !== `@flash_board/${name}` || pkg.version !== version)
       throw new Error(
         "Release package names and versions must match the workspace release",
       );
@@ -33,8 +33,11 @@ export async function releaseVersion(root) {
     ])
       for (const [dependency, range] of Object.entries(pkg[section] ?? {}))
         if (
-          dependency.startsWith("@flashboard/") &&
-          (!releasePackages.includes(dependency.slice(12)) || range !== version)
+          dependency.startsWith("@flash_board/") &&
+          (!releasePackages.includes(
+            dependency.slice("@flash_board/".length),
+          ) ||
+            range !== version)
         )
           throw new Error(
             "Internal release dependencies must pin the matching release version",
@@ -71,10 +74,10 @@ export async function verifyRelease(directory) {
     throw new Error("Invalid release manifest");
   for (const [i, name] of releasePackages.entries()) {
     const item = manifest.packages[i];
-    const filename = `flashboard-${name}-${manifest.version}.tgz`;
+    const filename = `flash_board-${name}-${manifest.version}.tgz`;
     if (
       !item ||
-      item.name !== `@flashboard/${name}` ||
+      item.name !== `@flash_board/${name}` ||
       item.filename !== filename ||
       !Number.isSafeInteger(item.size) ||
       item.size <= 0 ||

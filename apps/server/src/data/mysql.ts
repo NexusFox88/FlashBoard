@@ -12,7 +12,7 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import type { DataExecutor } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";

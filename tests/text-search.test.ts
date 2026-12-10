@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filterSchema, dashboardInputSchema } from "@flashboard/schema";
+import { filterSchema, dashboardInputSchema } from "@flash_board/schema";
 import {
   compileQuery,
   sqlDialects,

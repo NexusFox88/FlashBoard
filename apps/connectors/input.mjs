@@ -3,7 +3,7 @@ import {
   datasetInputSchema,
   filterSchema,
   querySchema,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 export const executeInput = z
   .object({

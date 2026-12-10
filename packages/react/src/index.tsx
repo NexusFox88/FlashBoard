@@ -1,8 +1,13 @@
 import { Plot } from "./plot.js";
 import { valueText, numberText } from "./format.js";
 import React, { useEffect, useMemo, useState, useRef } from "react";
-import { ApiError, createClient, queryResultToCsv } from "@flashboard/client";
-import type { Chart, Dashboard, Filter, QueryResult } from "@flashboard/schema";
+import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
+import type {
+  Chart,
+  Dashboard,
+  Filter,
+  QueryResult,
+} from "@flash_board/schema";
 export type DashboardClient = Pick<
   ReturnType<typeof createClient>,
   "queryChart"

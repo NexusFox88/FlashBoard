@@ -7,7 +7,7 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import type { SQLiteJob, SQLiteReply } from "./sqlite-worker.js";
 import type { DataExecutor } from "./executor.js";
 import { DataSourceFailure } from "./failure.js";

@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
 import { parseMetadata } from "../apps/server/src/metadata.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 test("conditional dashboard updates allow one concurrent writer and preserve the winner on conflict", async () => {
   const dataDir = await mkdtemp(join(tmpdir(), "flashboard-revisions-"));

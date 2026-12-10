@@ -1,4 +1,4 @@
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 
 interface Command {
   path: readonly string[];

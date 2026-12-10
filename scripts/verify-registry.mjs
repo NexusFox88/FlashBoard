@@ -46,7 +46,7 @@ try {
         resolve(tarballs, p.filename),
       )
     : ["schema", "client", "react", "cli"].map(
-        (p) => `@flashboard/${p}@${version}`,
+        (p) => `@flash_board/${p}@${version}`,
       );
   await run("npm", [
     "install",
@@ -58,7 +58,7 @@ try {
     "--ignore-scripts",
     ...install,
   ]);
-  const cliPath = join(dir, "node_modules/@flashboard/cli/dist/index.js");
+  const cliPath = join(dir, "node_modules/@flash_board/cli/dist/index.js");
   const cli = async (args, env = {}) =>
     JSON.parse(
       await run(process.execPath, [cliPath, ...args], {
@@ -175,7 +175,7 @@ try {
     env,
   );
   const clientModule = await import(
-    pathToFileURL(join(dir, "node_modules/@flashboard/client/dist/index.js"))
+    pathToFileURL(join(dir, "node_modules/@flash_board/client/dist/index.js"))
       .href
   );
   const adminClient = clientModule.createClient({

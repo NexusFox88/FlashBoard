@@ -66,16 +66,16 @@ try {
     `
     import assert from 'node:assert/strict';
     import {readFile} from 'node:fs/promises';
-    const sdk = await import('@flashboard/client');
+    const sdk = await import('@flash_board/client');
     assert.equal(typeof sdk.createClient, 'function');
-    const sdkEntry = new URL(import.meta.resolve('@flashboard/client'));
+    const sdkEntry = new URL(import.meta.resolve('@flash_board/client'));
     assert.ok((await readFile(new URL('../README.md', sdkEntry), 'utf8')).includes('createEmbed'));
-    const components = await import('@flashboard/react');
+    const components = await import('@flash_board/react');
     assert.equal(typeof components.EmbeddedDashboard, 'function');
     assert.equal(typeof components.DashboardView, 'function');
-    const css = new URL(import.meta.resolve('@flashboard/react/styles.css'));
+    const css = new URL(import.meta.resolve('@flash_board/react/styles.css'));
     assert.ok((await readFile(css, 'utf8')).includes('.fb-dashboard'));
-    assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flashboard/react/styles.css'));
+    assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flash_board/react/styles.css'));
   `,
   ]);
   const page = await fetch(base);
@@ -98,7 +98,7 @@ try {
       (
         await run(
           process.execPath,
-          [join(dir, "node_modules/@flashboard/cli/dist/index.js"), ...args],
+          [join(dir, "node_modules/@flash_board/cli/dist/index.js"), ...args],
           { ...env, ...overrides },
         )
       ).out,
@@ -118,7 +118,7 @@ try {
   );
   const rejected = await run(
     process.execPath,
-    [join(dir, "node_modules/@flashboard/cli/dist/index.js"), "init", "host"],
+    [join(dir, "node_modules/@flash_board/cli/dist/index.js"), "init", "host"],
     env,
     dir,
     1,
@@ -162,7 +162,7 @@ try {
   const invalidDelete = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "connections",
       "delete",
       connected.connection.id,
@@ -209,7 +209,7 @@ try {
   const partial = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "connect",
       "Repairable source",
     ],
@@ -260,7 +260,7 @@ try {
   const authoringFailure = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "dashboard",
       "validate",
       invalidAuthoring,
@@ -483,7 +483,7 @@ try {
   const failure = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "query",
       invalidQueryFile,
     ],
@@ -681,7 +681,7 @@ try {
   const conflict = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "dashboard",
       "update",
       dashboardId,
@@ -883,7 +883,7 @@ try {
   const duplicate = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "chart",
       "export",
       dashboard.id,
@@ -976,7 +976,7 @@ try {
   const rejectedSession = await run(
     process.execPath,
     [
-      join(dir, "node_modules/@flashboard/cli/dist/index.js"),
+      join(dir, "node_modules/@flash_board/cli/dist/index.js"),
       "chart",
       "query",
       dashboard.id,

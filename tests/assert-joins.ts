@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createClient, ApiError, type DatasetInput } from "@flashboard/client";
+import { createClient, ApiError, type DatasetInput } from "@flash_board/client";
 
 /** Real-engine public contract, including SQL NULL keys and flat aliased output. */
 export async function assertJoins(

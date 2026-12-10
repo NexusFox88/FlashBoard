@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { querySchema } from "@flashboard/schema";
+import { querySchema } from "@flash_board/schema";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { RoutingExecutor } from "../apps/server/src/data/registry.js";
 test("conditional metrics are bounded and persisted condition fields remain dataset dependencies", () => {

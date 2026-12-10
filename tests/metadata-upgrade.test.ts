@@ -21,7 +21,7 @@ import {
   parseMetadata,
   CURRENT_METADATA_VERSION,
 } from "../apps/server/src/metadata.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const run = promisify(execFile);
 const script = resolve("scripts/metadata.mjs");
 const empty = { connections: [], datasets: [], dashboards: [] };

@@ -6,7 +6,7 @@ import type {
   Query,
   Filter,
   QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { fileURLToPath } from "node:url";
 import { stat } from "node:fs/promises";
 import { compileQuery } from "./structured-query.js";

@@ -1,5 +1,5 @@
 import React from "react";
-import type { Chart, QueryResult } from "@flashboard/schema";
+import type { Chart, QueryResult } from "@flash_board/schema";
 import { valueText, numberText } from "./format.js";
 const palette = [
   "#0756b8",

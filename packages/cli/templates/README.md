@@ -43,7 +43,7 @@ In your authenticated application, return 401 for a missing login and 403 for a 
 [authenticated-session.mjs](authenticated-session.mjs) exports createAuthenticatedSessionHandler for frameworks that accept Web Request/Response objects. It is a backend-only adapter, not a login provider, and is not wired into the loopback starter server. Copy it into your application's backend and mount the returned handler only at your session endpoint. For a Node/Express-style framework, adapt its request/response through your framework's supported Web API bridge rather than passing IncomingMessage directly.
 
 ```js
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 import { createAuthenticatedSessionHandler } from "./authenticated-session.mjs";
 
 const admin = createClient({

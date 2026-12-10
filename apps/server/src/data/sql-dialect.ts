@@ -1,4 +1,4 @@
-import type { Query } from "@flashboard/schema";
+import type { Query } from "@flash_board/schema";
 
 export type TimeGrain = NonNullable<Query["timeDimensions"]>[number]["grain"];
 export type AggregateOperation = NonNullable<Query["metrics"]>[number]["op"];

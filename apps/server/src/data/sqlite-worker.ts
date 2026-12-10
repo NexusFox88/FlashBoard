@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import type { Catalog } from "@flashboard/schema";
+import type { Catalog } from "@flash_board/schema";
 export type SQLiteJob = {
   path: string;
   kind: "catalog" | "query";

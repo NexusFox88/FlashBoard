@@ -1,6 +1,6 @@
 # Install the Flashboard developer-preview packages
 
-This directory is a local package distribution, not a published npm release. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. Version 0.1.1 has public container images; see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
+This directory is a local package distribution, not a published npm release. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. Version 0.1.2 has public container images; see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
 
 ## Verify the received files
 
@@ -44,17 +44,17 @@ After the service is running, install the CLI below, provide its environment var
 
 ## Install in your application
 
-Use the exact filenames from the verified manifest. For version 0.1.1, from your application's Node project:
+Use the exact filenames from the verified manifest. For version 0.1.2, from your application's Node project:
 
 ```sh
-npm install /path/to/release/flashboard-schema-0.1.1.tgz /path/to/release/flashboard-client-0.1.1.tgz /path/to/release/flashboard-cli-0.1.1.tgz
+npm install /path/to/release/flash_board-schema-0.1.2.tgz /path/to/release/flash_board-client-0.1.2.tgz /path/to/release/flash_board-cli-0.1.2.tgz
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
 Replace /path/to/release with the actual directory, quoting paths containing spaces. Replace the version in all filenames if your manifest has a different version. Install matching schema/client/CLI archives together; do not use a wildcard that might include older archives. npm may need network access for external dependencies. Keep the archives available at their recorded paths for subsequent npm ci, or distribute them at stable paths within your application's build inputs. Commit the dependency and lockfile changes according to your project's policy.
 
-For direct React rendering, also install the matching flashboard-react-VERSION.tgz archive and satisfy its React peer dependencies. An iframe host needs no React dependency.
+For direct React rendering, also install the matching flash_board-react-VERSION.tgz archive and satisfy its React peer dependencies. An iframe host needs no React dependency.
 
 ## Connect your coding agent
 

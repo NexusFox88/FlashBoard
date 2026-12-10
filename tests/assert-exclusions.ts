@@ -1,8 +1,8 @@
 import { assertJoins } from "./assert-joins.js";
 import { assertTextSearch } from "./assert-text-search.js";
 import assert from "node:assert/strict";
-import { createClient, ApiError } from "@flashboard/client";
-import type { Filter } from "@flashboard/schema";
+import { createClient, ApiError } from "@flash_board/client";
+import type { Filter } from "@flash_board/schema";
 /** An IN set and its NOT_IN complement must partition the same authorized rows. */
 export async function assertExclusions(
   client: ReturnType<typeof createClient>,

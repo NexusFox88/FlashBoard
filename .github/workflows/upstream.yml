@@ -144,10 +144,10 @@ jobs:
         with:
           name: flashboard-preview-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            release/flashboard-schema-*.tgz
-            release/flashboard-client-*.tgz
-            release/flashboard-react-*.tgz
-            release/flashboard-cli-*.tgz
+            release/flash_board-schema-*.tgz
+            release/flash_board-client-*.tgz
+            release/flash_board-react-*.tgz
+            release/flash_board-cli-*.tgz
             release/manifest.json
             release/SHA256SUMS
             release/verify-release.mjs

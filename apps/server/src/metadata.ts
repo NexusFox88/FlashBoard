@@ -5,7 +5,7 @@ import {
   queryOutputFields,
   expressionFilters,
   type Dashboard,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 export const CURRENT_METADATA_VERSION = 2 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(

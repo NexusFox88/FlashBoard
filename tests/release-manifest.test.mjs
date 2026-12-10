@@ -33,10 +33,10 @@ test("release verification rejects altered, missing, linked and path-substituted
   };
   try {
     for (const name of releasePackages) {
-      const filename = `flashboard-${name}-${version}.tgz`;
+      const filename = `flash_board-${name}-${version}.tgz`;
       await writeFile(join(dir, filename), `test-${name}`);
       packages.push({
-        name: `@flashboard/${name}`,
+        name: `@flash_board/${name}`,
         filename,
         ...(await artifactInfo(dir, filename)),
       });
@@ -98,28 +98,28 @@ test("release packages require consistent identities, versions and pinned intern
       await mkdir(join(root, "packages", name), { recursive: true });
       await writeFile(
         join(root, "packages", name, "package.json"),
-        JSON.stringify({ name: `@flashboard/${name}`, version }),
+        JSON.stringify({ name: `@flash_board/${name}`, version }),
       );
     }
     assert.equal(await releaseVersion(root), version);
     const path = join(root, "packages", "react", "package.json");
     for (const pkg of [
-      { name: "@flashboard/react", version: "2.3.5" },
+      { name: "@flash_board/react", version: "2.3.5" },
       { name: "other", version },
       {
-        name: "@flashboard/react",
+        name: "@flash_board/react",
         version,
-        dependencies: { "@flashboard/schema": "*" },
+        dependencies: { "@flash_board/schema": "*" },
       },
       {
-        name: "@flashboard/react",
+        name: "@flash_board/react",
         version,
-        peerDependencies: { "@flashboard/client": "^2.3.4" },
+        peerDependencies: { "@flash_board/client": "^2.3.4" },
       },
       {
-        name: "@flashboard/react",
+        name: "@flash_board/react",
         version,
-        dependencies: { "@flashboard/unknown": version },
+        dependencies: { "@flash_board/unknown": version },
       },
     ]) {
       await writeFile(path, JSON.stringify(pkg));
@@ -128,9 +128,9 @@ test("release packages require consistent identities, versions and pinned intern
     await writeFile(
       path,
       JSON.stringify({
-        name: "@flashboard/react",
+        name: "@flash_board/react",
         version,
-        dependencies: { "@flashboard/schema": version },
+        dependencies: { "@flash_board/schema": version },
         peerDependencies: { react: "^19" },
       }),
     );

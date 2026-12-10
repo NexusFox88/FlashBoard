@@ -1,6 +1,6 @@
 {
-  "name": "@flashboard/client",
-  "version": "0.1.1",
+  "name": "@flash_board/client",
+  "version": "0.1.2",
   "type": "module",
   "exports": {
     ".": {
@@ -9,7 +9,7 @@
     }
   },
   "dependencies": {
-    "@flashboard/schema": "0.1.1"
+    "@flash_board/schema": "0.1.2"
   },
   "license": "MIT",
   "files": [

@@ -1,4 +1,4 @@
-import { datasetJoinsSchema, type Dataset } from "@flashboard/schema";
+import { datasetJoinsSchema, type Dataset } from "@flash_board/schema";
 import type { SqlDialect } from "./sql-dialect.js";
 import { fail } from "../errors.js";
 export type RelationalDataset = Dataset;
