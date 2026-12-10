@@ -30,6 +30,7 @@
         "group": "Reference",
         "pages": [
           "cli",
+          "cli-workflow",
           "api",
           "architecture",
           "connector-reference",

@@ -252,4 +252,4 @@ For Docker without Compose, build with `docker build --target upstream --build-a
 5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
 6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
 
-This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](USER_GUIDE.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
+This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](CLI_WORKFLOW.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).

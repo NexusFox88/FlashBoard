@@ -25,6 +25,7 @@ const pages = {
   connectors: ["docs/CONNECTORS.md", "Connect your data"],
   "connector-reference": ["docs/CONNECTOR_REFERENCE.md", "Connector reference"],
   dashboards: ["docs/USER_GUIDE.md", "Build and embed"],
+  "cli-workflow": ["docs/CLI_WORKFLOW.md", "CLI workflow"],
   deployment: ["docs/DEPLOYMENT.md", "Deployment"],
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
   readiness: ["docs/PRODUCT_READINESS.md", "Preview limitations"],
