@@ -22,16 +22,15 @@ Inspect help and the specific schema instead of loading every schema. connect ta
 
 ## Local iframe verification
 
-init writes a new host directory, with .env.example, AGENTS.md, authoring JSON examples, server.mjs and browser modules. To verify locally, create its private .env from the example and set:
+init writes a new host directory, with .env.example, AGENTS.md, authoring JSON examples, server.mjs and browser modules. Create a credential-free policy.json containing the explicit row-filter array agreed for this preview; [] deliberately allows all rows. Then run the bundled helper from the application directory:
 
-- FLASHBOARD_URL: service address reachable by the host backend.
-- FLASHBOARD_IFRAME_ORIGIN: browser-visible service origin matching PUBLIC_APP_URL.
-- FLASHBOARD_ADMIN_TOKEN: the existing service admin token, backend-only.
-- FLASHBOARD_DASHBOARD_ID: the saved dashboard ID.
-- FLASHBOARD_ROW_FILTERS: explicit policy agreed with the user; [] intentionally allows all rows.
-- HOST_ORIGIN and PORT: use the generated matching loopback defaults unless occupied.
+```sh
+node /path/to/this/skill/scripts/configure-host.mjs analytics-host DASHBOARD_ID policy.json
+```
 
-Transfer credentials with a local process that reads the authorized source configuration and writes the destination file directly with mode 0600. The process must not print secret values. Never read the token into model context, interpolate its value into tool arguments, or paste it into generated code. Tool arguments may contain configuration paths and variable names only. Start npm start in the generated directory and verify the iframe at HOST_ORIGIN. The starter has no login and should not be exposed publicly. Never put an admin token in an iframe URL; only the backend-issued short-lived session goes to the browser.
+It reads the same private project/service config paths as the runner and creates the host .env with owner-only permissions, excluding it from Git. It never prints credentials or overwrites an existing .env. Do not read tokens into model context or pass their literal values through tool arguments. The helper uses the generated loopback host defaults; inspect .env.example for public settings. For a remote service, ensure its browser-visible PUBLIC_APP_URL is configured correctly; do not invent an origin.
+
+Start npm start in the generated directory and verify the iframe at http://127.0.0.1:4175. If that port is occupied, adapt the public host settings with a local script without printing or copying private values into tool arguments. The starter has no login and should not be exposed publicly. Only the backend-issued short-lived session goes to the browser.
 
 ## Existing authenticated application
 
