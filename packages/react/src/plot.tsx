@@ -2,8 +2,8 @@ import React from "react";
 import type { Chart, QueryResult } from "@flashboard/schema";
 import { valueText, numberText } from "./format.js";
 const palette = [
-  "#2e5bff",
-  "#087f74",
+  "#0756b8",
+  "#008b92",
   "#b85b09",
   "#8e4d9b",
   "#b53c57",

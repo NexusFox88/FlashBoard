@@ -1,4 +1,6 @@
-# Flashboard
+# FlashBoard
+
+<p align="left"><img src="apps/playground/public/logo.svg" alt="FlashBoard" width="520" /></p>
 
 **Open-source embedded BI for your own coding agent.** Connect a read-only data source, let Claude/Codex author a saved interactive dashboard, and embed it in your application through an iframe or React component.
 
