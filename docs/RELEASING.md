@@ -18,44 +18,37 @@ Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEAS
 
 Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. The server/container remains a source-built deployment and is not one of these four npm packages.
 
-No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview below was published separately from accepted CI artifacts. Registry publishing, signed provenance and automated public release promotion remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview below was published separately from accepted CI artifacts. npm registry publishing, signed provenance and automated public release promotion remain pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
 
 Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
 
 ## Download the public preview
 
-[Developer preview v0.1.0-preview.a0122e3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
+[Developer preview v0.1.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.1) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
 
 This preview includes iframe dashboard status, per-chart query notifications, the standard host observer and direct React callbacks. It also fixes renewal when the backend returns an identical token. The [previous preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) remains available for existing deployments.
 
 Download both attachments into a new directory:
 
-- [Integration package bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.a0122e3/flashboard-preview-0.1.0-a0122e326277.tar.gz)
-- [Whole-bundle SHA-256 checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.0-preview.a0122e3/flashboard-preview-0.1.0-a0122e326277.tar.gz.sha256)
+- [Integration package bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.1/flashboard-preview-0.1.1-1d749744991b.tar.gz)
+- [Whole-bundle SHA-256 checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.1/flashboard-preview-0.1.1-1d749744991b.tar.gz.sha256)
 
 From that directory, verify and extract:
 
 ```sh
 # Linux; on macOS use shasum -a 256 -c with the same checksum filename.
-sha256sum -c flashboard-preview-0.1.0-a0122e326277.tar.gz.sha256
+sha256sum -c flashboard-preview-0.1.1-1d749744991b.tar.gz.sha256
 mkdir received-preview
-tar -xzf flashboard-preview-0.1.0-a0122e326277.tar.gz -C received-preview
+tar -xzf flashboard-preview-0.1.1-1d749744991b.tar.gz -C received-preview
 cd received-preview
 node verify-release.mjs .
 ```
 
-The verifier requires Node 22+. The expected archive SHA-256 is `a1cf665fc21c4450cc2c943266c3144b9778e8347e594b7420f35b5e71c81c3a`; the manifest sourceCommit must be `a0122e326277a0bddbd9242b06d5ce45c1dc37db`. Both public attachments were downloaded without credentials after publication, the archive was compared byte-for-byte with the accepted CI artifact, and all four package hashes passed the shipped verifier. Checksums establish byte consistency, not signed publisher identity.
+The verifier requires Node 22+. The expected archive SHA-256 is `846c87ca1e1125c987b960f4a7a951dfc62a7fcf9d420403d99e8982c386a00d`; the manifest sourceCommit must be `1d749744991b6e1b2697ec5f32ba5ecc94dffa29`. Both public attachments were downloaded without credentials after publication, the archive was compared byte-for-byte with the accepted CI artifact, and all four package hashes passed the shipped verifier. Checksums establish byte consistency, not signed publisher identity.
 
-Follow the extracted README to install the matching archives in your application. The bundle contains schema, client, React and CLI packages; it does not contain the API/renderer server or a container image. Deploy the exact source revision in a separate new checkout:
+Install the matching schema/client/CLI archives in your application, then follow [the prebuilt deployment guide](REGISTRY_INSTALL.md). Run flashboard deploy to generate Compose configuration for the public ghcr.io/nexusfox88/flashboard:0.1.1 image. No source checkout or product build is required. The bundle's original README also describes an optional source deployment; use the prebuilt guide for container installation. npm publication remains pending.
 
-```sh
-git clone https://github.com/NexusFox88/FlashBoard.git flashboard-service
-cd flashboard-service
-git checkout --detach a0122e326277a0bddbd9242b06d5ce45c1dc37db
-git rev-parse HEAD
-```
-
-Confirm HEAD matches that full SHA, then follow docs/DEPLOYMENT.md in that checkout. Do not pair these packages with an arbitrary main revision merely because both report version 0.1.0. For a newer development build, use the matching CI bundle below or build packages from your deployed source. No npm or container registry publication is included.
+All three public image profiles (0.1.1, 0.1.1-trino, 0.1.1-native) support linux/amd64 and linux/arm64. The base image manifest digest is sha256:50ea4a45083fa576c44d632e7e3c17be29156766414978c5eee18806e1397fd1. [Publication and installed-flow verification](https://github.com/NexusFox88/FlashBoard/actions/runs/48513479561) passed for both architectures; anonymous manifest reads confirmed public access. These checks used package archives, not npm registry packages.
 
 The published archive was installed in a clean project and its generated host verified with a real read-only PostgreSQL fixture and desktop/narrow Chromium, including scoped queries, filtering, CSV, query-status completion and renewal. This is evidence for the documented workflow, not certification of every database or identity provider.
 

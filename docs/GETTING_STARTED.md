@@ -1,12 +1,14 @@
 # Standard integration: your agent → data source → iframe
 
+For installation without a source checkout or build, start with [the prebuilt package and container guide](REGISTRY_INSTALL.md), then continue with agent authoring below. The source-build alternatives follow.
+
 For the independent extracted-connector deployment, use [the Compose overlay](DEPLOYMENT.md#independent-connector-compose). It packages the local connector source with either the base driver set or base plus Trino, while keeping the same CLI/agent/iframe workflow below. Plain Compose and the Node quick start retain the native adapters for compatibility.
 
 Requires Node 22+, npm, and access to a supported data source. Run `flashboard connectors` against the running service to discover registered adapters. This walkthrough uses PostgreSQL with a SELECT-only role; DuckDB uses an existing file mounted on the server. See [connector coverage](CONNECTORS.md). No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
 
 ## 1. Run a Flashboard instance
 
-For the published preview, use [the public download and exact source checkout](RELEASING.md#download-the-public-preview) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
+For the published preview, use [the public download instructions](RELEASING.md#download-the-public-preview) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
 
 From the Flashboard source distribution:
 
@@ -34,7 +36,7 @@ npm run pack:release
 Copy the complete `release/` directory to the user's machine or supply it with a release. From that directory, run `node verify-release.mjs .` before installing; the included README explains the standalone steps. In a separate Node project, install the three archives together (substitute the directory containing your archives):
 
 ```sh
-npm install /path/to/release/flashboard-schema-0.1.0.tgz /path/to/release/flashboard-client-0.1.0.tgz /path/to/release/flashboard-cli-0.1.0.tgz
+npm install /path/to/release/flashboard-schema-0.1.1.tgz /path/to/release/flashboard-client-0.1.1.tgz /path/to/release/flashboard-cli-0.1.1.tgz
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
