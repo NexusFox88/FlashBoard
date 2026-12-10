@@ -13,3 +13,7 @@ UI primary blue is #0756b8; supporting teal is #009da5, with #008b92 for chart c
 README and the interactive showcase use logo-transparent.svg (a self-contained SVG wrapping alpha-enabled WebP), with logo-transparent.webp as its source. This derivative removes the white background with the image-generation tool; it is not claimed to preserve every source pixel. The original JPEG and existing lossless product assets remain available unchanged.
 
 The edit prompt was: “Remove ONLY the white background, output genuine transparent alpha. Preserve the existing blue lightning-shaped F and the exact lashBoard lettering, typography, contours, relative spacing, proportions, blue and teal colors. Do not redesign, add a second F, shadows, outlines, textures, a checkerboard or a background.” The generated PNG was encoded as WebP with alpha preserved, then framed in SVG without a background rectangle. Do not run the lossless JPEG generator to regenerate this transparent derivative.
+
+## Data architecture illustration
+
+architecture.svg is the canonical, hand-authored flat SVG used in README and Mintlify. It embeds the project's Host Grotesk font and selected vendor paths for standalone rendering. Vendor originals and their CC0 license/source notice are in vendors/. No 2.5D projection or externally loaded image is required. The diagram groups data sources at the deployment boundary; logos do not imply default-image availability or vendor endorsement. Text-only names are intentional where no suitable icon was available.
