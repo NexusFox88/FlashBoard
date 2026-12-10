@@ -28,6 +28,7 @@ for (const path of [
   ".github/ISSUE_TEMPLATE",
   ".github/pull_request_template.md",
   "docs",
+  "skills/flashboard",
   "examples/workflow",
   "packages/cli/templates",
   "packages/cli/deployment",

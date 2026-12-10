@@ -1,58 +1,75 @@
-# FlashBoard
+<div align="center">
 
-<p align="left"><img src="apps/playground/public/logo.svg" alt="FlashBoard" width="520" /></p>
+<img src="docs/brand/logo-transparent.svg" alt="FlashBoard" width="340" />
 
-**Open-source embedded BI for your own coding agent.** Connect a read-only data source, let Claude/Codex author a saved interactive dashboard, and embed it in your application through an iframe or React component.
+# Your agent builds it. Your app owns it.
 
-Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
+**Turn a question about your data into an interactive dashboard inside your app.**
 
-**Developer preview · 0.1.2.** Public npm packages use **@flash_board**. Matching AMD64/ARM64 containers let you [install without building source](docs/REGISTRY_INSTALL.md). [Release downloads](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.2) remain available for archive-based installation. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your agent the tools to connect data, build charts and ship embedded analytics.
 
-## Start here
+[![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
+[![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-| You want to…                                               | Guide                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Deploy and connect your own Claude/Codex                   | [Getting started](docs/GETTING_STARTED.md)                        |
-| Create, edit, filter, export and embed dashboards          | [User guide](docs/USER_GUIDE.md)                                  |
-| Configure HTTPS/origins, persistence, backups and upgrades | [Deployment and operations](docs/DEPLOYMENT.md)                   |
-| Resolve connection, validation or iframe problems          | [Troubleshooting](docs/TROUBLESHOOTING.md)                        |
-| Inspect exact JSON/CLI behavior                            | [Agent guide](docs/AGENT.md) · [API contract](docs/CONTRACT.md)   |
-| Build/install distributable archives                       | [Release workflow](docs/RELEASING.md)                             |
-| Contribute or assess verification                          | [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) |
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](docs/QUICKSTART.md) · [Read the Skill](skills/flashboard/SKILL.md)
 
-## Run the service
+</div>
 
-Install Node 22+ and Docker with Compose. In your application's Node project:
+## One skill. From data to dashboard.
+
+Install into your coding agent's project (Node 22.20+):
 
 ```sh
-npm install @flash_board/schema@0.1.2 @flash_board/client@0.1.2 @flash_board/cli@0.1.2
-npx --no-install flashboard deploy analytics-service
-cd analytics-service
-docker compose pull
-docker compose up -d
+npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
-Open http://localhost:4170. Follow [the deployment and agent guide](docs/REGISTRY_INSTALL.md) to configure your own read-only data source and authenticated iframe host. The generated .env contains private instance keys; preserve it with your metadata backups. The following commands are optional source-build alternatives.
+Then ask your agent:
 
-For the published preview, first follow [the version-matched download steps](docs/RELEASING.md#download-the-public-preview). For development, clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
+> Use the flashboard skill to build a revenue dashboard from my configured read-only data source. Show monthly revenue, orders and revenue by country. Inspect the real schema, verify the numbers, and embed the dashboard in my app with filters and CSV export. Use my backend's user permissions.
 
-```sh
-node scripts/setup.mjs
-docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
-```
+The Skill guides your agent through setup, source discovery, query validation, saved charts and iframe integration. You stay in your editor; your users get interactive analytics in your product.
 
-Setup needs Node 22+ and creates private `.env` secrets once; it refuses to overwrite an existing configuration. Open **http://localhost:4170**. Keep `.env` private and preserve CONNECTION_KEY with your metadata backups.
+**First time?** Follow the [three-step quickstart](docs/QUICKSTART.md). Real data needs a running FlashBoard service and read-only database access. Your agent can provision the published container with Docker Compose; no source build is required. The browser-only demo needs neither and uses clearly labeled sample data.
 
-The base connector profile includes PostgreSQL, SQLite and DuckDB drivers. To include Trino as well:
+[![A real FlashBoard dashboard showing revenue charts and records](docs/dashboard-demo.gif)](https://nexusfox88.github.io/FlashBoard/)
 
-```sh
-FLASHBOARD_CONNECTOR_PROFILE=trino UPSTREAM_SCHEMAS='["default"]' \
-  docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
-```
+_Actual before/after browser captures with sample data: all markets → US. [Try filtering, chart details and CSV export in the live iframe demo.](https://nexusfox88.github.io/FlashBoard/)_
 
-Choose schemas for your actual data source. Database addresses and file paths refer to the service's environment, not the browser. File-based sources need appropriate mounts. Use the same Compose file pair and profile for later operations. See [deployment details](docs/DEPLOYMENT.md#independent-connector-compose).
+## Give your agent the analytics plumbing
 
-For Node development or compatibility with existing native adapters:
+| You ask for…                         | FlashBoard supplies…                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| “Use our real data.”                 | Connector discovery, catalog inspection and bounded, validated queries.                                  |
+| “Make this useful.”                  | Saved metric, line, bar and table charts with filters, responsive layouts and CSV export.                |
+| “Put it in our app.”                 | An iframe renderer, React components and a generated host with session renewal and status notifications. |
+| “Each customer sees their own data.” | Backend-issued sessions and enforced row policies derived from your application's verified identity.     |
+
+Your coding agent does the authoring. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
+
+The Skill is the entry point; the CLI and typed API are the execution interface. It is a BI product for customer-facing analytics, not a task board. This release does not ship an MCP server.
+
+## Built to fit your stack
+
+Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
+
+**Developer preview · 0.1.2.** Administration currently uses a shared token and metadata has a single writer. The generated local host has no application login; production embedding requires your authenticated backend. Read the [readiness assessment](docs/PRODUCT_READINESS.md) before production deployment.
+
+## Go deeper when you need to
+
+| Next step                                        | Guide                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Install the Skill and build your first dashboard | [Quickstart](docs/QUICKSTART.md)                                                      |
+| Install or operate the service directly          | [Published installation](docs/REGISTRY_INSTALL.md) · [Deployment](docs/DEPLOYMENT.md) |
+| Author and maintain analytics                    | [User guide](docs/USER_GUIDE.md) · [Agent reference](docs/AGENT.md)                   |
+| Understand the interfaces                        | [API contract](docs/CONTRACT.md) · [Architecture](docs/ARCHITECTURE.md)               |
+| Diagnose a failed step                           | [Troubleshooting](docs/TROUBLESHOOTING.md)                                            |
+| Build, test or contribute                        | [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING.md)                          |
+| Download release archives                        | [Releases](https://github.com/NexusFox88/FlashBoard/releases)                         |
+
+<details>
+<summary>Develop from source</summary>
+
+Node 22+, Python 3 and a C++ toolchain are required for the native SQLite dependency.
 
 ```sh
 npm ci
@@ -61,54 +78,10 @@ npm run setup
 npm start
 ```
 
-This path needs Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency. On macOS use Xcode Command Line Tools; Debian/Ubuntu needs python3, make and g++. Plain `docker compose up --build -d` retains the native runtime. The service serves the built frontend directly; a separate Vite process is only needed for frontend development.
+Open http://localhost:4170. Keep the generated .env private and preserve its keys with metadata backups. See [deployment](docs/DEPLOYMENT.md) for container builds, connector profiles and configuration.
 
-## Connect your agent
+Run npm test and npm run docs:check for local checks. The [testing guide](docs/TESTING.md) covers real-source, installed-package, container and browser verification.
 
-Install the npm packages above in your application's Node project. For direct React rendering, also install @flash_board/react@0.1.2 and its React peer dependency. [Verified package archives](docs/RELEASING.md#download-the-public-preview) are an alternative for controlled distribution; development builds should use matching source/package versions.
+</details>
 
-Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and a read-only FLASHBOARD_CONNECTION_STRING through the agent's execution environment. Do not paste secrets into a prompt. Then:
-
-```sh
-npx --no-install flashboard health
-npx --no-install flashboard connectors
-npx --no-install flashboard init analytics-host
-```
-
-Give Claude/Codex this task:
-
-> Read analytics-host/AGENTS.md. Inspect the configured data source's actual catalog. Register the required reporting and authorization fields, verify a bounded query, then create an interactive dashboard for my analysis requirement. Integrate it into my application using my backend's authenticated user/tenant policy. Verify filtering, scoped access and session renewal. Keep credentials and bearer URLs out of output and committed files.
-
-The [user guide](docs/USER_GUIDE.md) walks through every step, with [credential-free example definitions](examples/workflow/). CLI commands accept JSON files or stdin, return JSON stdout, and report structured errors on stderr. Save IDs from responses; names are not unique. On partial connection setup, resume the saved connection instead of repeating creation.
-
-## Embed and maintain
-
-`flashboard init` creates a dependency-free local host with environment configuration, backend session signing, an iframe frontend, automatic session renewal and Agent instructions. Adapt its session handler to your existing authenticated backend; derive row filters from trusted user permissions. The browser receives a short-lived scoped URL, never the database or admin credentials.
-
-For an existing authenticated app, init also supplies a backend-only Request/Response adapter with separate identity, permission and signing callbacks. Follow [authenticated backend integration](packages/cli/templates/README.md#integrate-an-existing-authenticated-backend); your application retains ownership of login and tenant policy.
-
-Keep the iframe mounted during renewal to preserve interaction state. Configure the renderer's PUBLIC_APP_URL separately from the parent application's framing policy. See [embedding and origin configuration](docs/USER_GUIDE.md#embed-in-your-project). Dashboard edits invalidate old sessions; conditional updates protect against concurrent edits.
-
-Current BI features include aggregations, date grouping, bounded registered joins, structured filters, conditional metrics and ratios, table paging, metric/table/bar/line charts, multiple series, responsive layouts, legend interactions and scoped CSV export. Capability support varies by runtime/backend: inspect the running inventory and verify the actual query. There is no arbitrary public SQL endpoint, internal LLM, enterprise billing platform or drag-and-drop layout editor.
-
-A running renderer with synthetic PostgreSQL data, scoped to one tenant. The preview shows grouped series, a monthly line chart, filtering, CSV export and paged records; it is an actual browser capture, not a design mockup.
-
-![Flashboard renderer with grouped revenue bars, monthly trends and a paged records table](docs/dashboard-preview.png)
-
-## Project structure and verification
-
-| Component       | Responsibility                                                    |
-| --------------- | ----------------------------------------------------------------- |
-| packages/schema | Validated public data/query/dashboard contracts                   |
-| packages/client | Typed API operations, errors and export helpers                   |
-| packages/cli    | JSON commands and generated host starter                          |
-| packages/react  | Interactive dashboard rendering                                   |
-| apps/server     | Persistence, authorization, embed sessions and execution boundary |
-| apps/connectors | Independent local connector source and driver runtime             |
-| apps/playground | Studio, preview and iframe entry point                            |
-
-The Flashboard implementation is independently authored; the connector package includes locally extracted Apache-2.0 engine code with its notices preserved. It does not install or start the originating BI application. [Connector coverage](docs/CONNECTORS.md) and [source reuse boundaries](docs/CONNECTOR_REUSE.md) distinguish installed code from tested support.
-
-Run `npm run build`, `npm run docs:check` and `npm test` for local development. Database, installed-package, container and browser checks use isolated synthetic fixtures; see [testing](docs/TESTING.md). A green unit suite alone is not evidence of a complete deployment. For release artifacts, use the [release checklist](docs/RELEASING.md), preserve licenses/notices, and record unverified workflows honestly.
-
-For contributions, follow [the contributor guide](CONTRIBUTING.md). Use the repository issue templates for reproducible workflow failures and feature requests, and [the security policy](SECURITY.md) for suspected vulnerabilities.
+FlashBoard's implementation is independently authored. The connector package contains locally extracted Apache-2.0 engine code with its notices preserved; it does not install or start the originating BI application. See [reuse boundaries](docs/CONNECTOR_REUSE.md). Report vulnerabilities using the [security policy](SECURITY.md).

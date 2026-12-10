@@ -30,7 +30,9 @@
     "postinstall": "node scripts/patch-mysql2.mjs",
     "test:distribution:upstream": "node scripts/verify-upstream-distribution.mjs",
     "test:browser:upstream": "node scripts/verify-upstream-browser.mjs",
-    "docs:check": "node scripts/check-docs.mjs"
+    "docs:check": "node scripts/check-docs.mjs",
+    "build:showcase": "vite build --config apps/showcase/vite.config.ts",
+    "test:showcase": "playwright test --config playwright.showcase.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

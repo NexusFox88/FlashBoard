@@ -1,0 +1,41 @@
+---
+name: flashboard
+description: Build and embed interactive BI dashboards from a user's real data source with FlashBoard. Use for customer-facing analytics, revenue or usage dashboards, scoped iframe integration, and updating existing FlashBoard charts through the CLI. This is data analytics, not task or project management.
+---
+
+# FlashBoard
+
+Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required.
+
+## Start from what exists
+
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.1.2 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+
+Use the bundled runner instead of copying credentials into commands:
+
+```sh
+node /path/to/this/skill/scripts/flashboard.mjs doctor
+```
+
+Resolve the script path from this installed skill, not from a presumed repository checkout. It loads the project's analytics-service/.env and optional .flashboard.env without printing them; explicit process environment takes precedence. For a different deployment file set FLASHBOARD_SERVICE_ENV. FLASHBOARD_CONFIG selects a different agent config file. Environment/config requirements and provisioning commands are in [service setup](references/service.md); read it only when the service or credentials are missing.
+
+If no service exists and the user requested local setup, provision the version-pinned container using the published CLI and Docker Compose. Check Node and Docker first; if Docker is unavailable, ask for an existing service URL or the missing prerequisite. Do not install a system daemon, create a cloud account, or invent a source. The skill is instructions and tooling; it does not eliminate the database/query service.
+
+## Build the dashboard
+
+1. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.
+2. Learn real tables, fields and supported capabilities before choosing the query. Inspect only the relevant CLI schema and bounded catalog/sample results; do not dump datasets into context. Ask about the desired metric or authorization rule only when it cannot be inferred from the request or project.
+3. Register an explicit dataset exposing the required reporting and policy fields. Author bounded queries, preflight, execute and compare results with a known source value where available. Successful schema validation alone is not evidence of a working query.
+4. Save a dashboard with useful filters and a small set of metric/bar/line/table charts. Use JSON files or stdin, not hand-escaped shell JSON. Record returned IDs. Use expected revisions when updating existing dashboards.
+5. Integrate an iframe or React view in the user's app. Run init into a new directory to get a local host, backend session adapter, browser renewal/notification modules and authoring examples. Follow [authoring and embedding](references/workflow.md) for the exact command path and the local-vs-authenticated-host distinction.
+6. Verify the rendered result, filtering, data details/CSV and renewal. For tenant data, verify both allowed and excluded rows with a scoped session. Report the working URL or files, actual checks, and anything still missing; do not claim success from mocked data or an untested definition.
+
+## Essential boundaries
+
+- Keep database/admin credentials in private backend configuration. Never echo them, return bearer URLs in chat, commit them or put them in browser bundles. The runner protects configuration loading, not arbitrary agent shell commands.
+- Use the existing application's verified identity to derive dashboard permissions and row filters on its backend. Never accept browser-provided restrictions as authorization. Do not guess a tenant ID or remove a failing restriction.
+- The generic host is loopback-only with a fixed policy and no application login. It is useful for local verification, not a replacement for the application's authentication.
+- Connector inventory is not proof that a query works. Use connectors and live preflight/queries; do not narrow the product to PostgreSQL or promise support for an untested backend.
+- Reuse the published CLI/API, including structured errors. Do not fork the server or add a new connector merely to complete ordinary dashboard authoring.
+
+The online sample at https://nexusfox88.github.io/FlashBoard/ uses browser-only sample data. Use it for interaction discovery, never as evidence that the user's database or access policy is connected.
