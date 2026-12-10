@@ -5,7 +5,7 @@ Use an existing instance if FLASHBOARD_URL and an admin credential are already c
 For a new local instance, Node 22+ and a running Docker Engine with Compose are required. Execute within the user's project:
 
 ```sh
-npm install @flash_board/cli@0.1.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
 npx --no-install flashboard deploy analytics-service
 docker compose --project-directory analytics-service up -d
 ```
