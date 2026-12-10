@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.2 — npm distribution candidate
+## 0.1.2 — 2026-12-10
 
 - Migrated integration packages and all internal imports to @flash_board, the verified npm organization. The CLI executable remains flashboard.
 - Includes the supplied FlashBoard identity, losslessly optimized SVG assets, favicon routing and smaller studio logo.
-- Pins generated deployments to the matching 0.1.2 image. Registry publication and anonymous installation must pass before announcing availability.
+- Pins generated deployments to the matching 0.1.2 image. All four npm packages are published under @flash_board with provenance; multi-platform containers use the matching 0.1.2 tags.
 
 ## 0.1.1 — registry distribution candidate
 

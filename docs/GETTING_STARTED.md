@@ -27,21 +27,17 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 
 ## 2. Install CLI in the user's project
 
-The current public preview includes iframe dashboard/query notifications in its generated host and fixes same-token renewal. There is currently no published npm registry release. Download [the public preview](RELEASING.md#download-the-public-preview) when using its matching service revision. For development builds, use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
+Install the published packages from npm inside your application's Node project:
 
 ```sh
-npm run pack:release
-```
-
-Copy the complete `release/` directory to the user's machine or supply it with a release. From that directory, run `node verify-release.mjs .` before installing; the included README explains the standalone steps. In a separate Node project, install the three archives together (substitute the directory containing your archives):
-
-```sh
-npm install /path/to/release/flash_board-schema-0.1.2.tgz /path/to/release/flash_board-client-0.1.2.tgz /path/to/release/flash_board-cli-0.1.2.tgz
+npm install @flash_board/schema@0.1.2 @flash_board/client@0.1.2 @flash_board/cli@0.1.2
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
-The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install the React archive alongside the matching schema/client archives. A future registry release can simplify installation; do not assume `npx @flash_board/cli` is already published.
+For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-the-public-preview). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
+
+The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.1.2 alongside the matching schema/client packages.
 
 ## 3. Give your coding agent the interface and credentials
 

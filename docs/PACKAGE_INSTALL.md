@@ -1,6 +1,6 @@
 # Install the Flashboard developer-preview packages
 
-This directory is a local package distribution, not a published npm release. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. Version 0.1.2 has public container images; see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
+This directory is an archive distribution. Version 0.1.2 is also available directly from npm under @flash_board; use the registry installation guide for the simplest setup. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. Version 0.1.2 has public container images; see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
 
 ## Verify the received files
 

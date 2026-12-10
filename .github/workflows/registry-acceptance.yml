@@ -15,7 +15,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17
@@ -50,6 +50,8 @@ jobs:
           GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           SQL
       - run: npx playwright install --with-deps chromium
+      - name: Wait for public npm availability after publish-time scanning
+        run: node scripts/wait-registry.mjs
       - name: Install public packages and pull published service without credentials or source build
         env:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
