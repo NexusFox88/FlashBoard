@@ -64,7 +64,8 @@ export async function frontend(
       decoded === "/" || /^\/embed\/[A-Za-z0-9_-]+\/?$/.test(decoded);
     const isAsset =
       /^\/(assets|fonts)\/[A-Za-z0-9_./-]+$/.test(decoded) ||
-      decoded === "/logo.svg";
+      decoded === "/logo.svg" ||
+      decoded === "/favicon.svg";
     if (!isPage && !isAsset) return error(404);
     const candidate = resolve(root, isPage ? "index.html" : decoded.slice(1));
     if (!candidate.startsWith(root + sep)) return error(404);

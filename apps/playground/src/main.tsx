@@ -152,8 +152,7 @@ function Studio() {
     <div className="studio">
       <aside className="sidebar">
         <a className="brand" href="/">
-          <img src="/logo.svg" alt="" />
-          flashboard<span className="brand-dot">.</span>
+          <img src="/logo.svg" alt="FlashBoard" width="1160" height="190" />
         </a>
         <div className="workspace">
           <span className="workspace-icon">F</span>

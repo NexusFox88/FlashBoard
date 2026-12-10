@@ -19,6 +19,10 @@ test("built frontend serves embed routes and assets without exposing secrets or 
     join(root, "assets", "app-123.js"),
     "export const ready=true;",
   );
+  await writeFile(
+    join(root, "favicon.svg"),
+    '<svg xmlns="http://www.w3.org/2000/svg"/>',
+  );
   await writeFile(join(dir, "secret.js"), "SECRET");
   await writeFile(join(root, ".env"), "SECRET");
   await symlink(join(dir, "secret.js"), join(root, "assets", "escape.js"));
@@ -45,6 +49,11 @@ test("built frontend serves embed routes and assets without exposing secrets or 
         path === "/" ? "frame-ancestors 'none'" : null,
       );
     }
+    const favicon = await fetch(url + "/favicon.svg");
+    assert.equal(favicon.status, 200);
+    assert.equal(favicon.headers.get("content-type"), "image/svg+xml");
+    assert.equal(favicon.headers.get("cache-control"), "no-cache");
+    assert.match(await favicon.text(), /<svg/);
     const asset = await fetch(url + "/assets/app-123.js");
     assert.match(asset.headers.get("content-type")!, /javascript/);
     assert.match(asset.headers.get("cache-control")!, /immutable/);
