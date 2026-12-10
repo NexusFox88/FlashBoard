@@ -6,7 +6,7 @@
 
 Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
 
-**Developer preview · 0.1.1.** [Download the public preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.1). Public AMD64/ARM64 containers and matching package archives let you [install without building source](docs/REGISTRY_INSTALL.md). npm registry publication is still pending. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.1.2.** Public npm packages use **@flash_board**. Matching AMD64/ARM64 containers let you [install without building source](docs/REGISTRY_INSTALL.md). [Release downloads](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.2) remain available for archive-based installation. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
 
 ## Start here
 
@@ -22,7 +22,17 @@ Flashboard provides the service, declarative query/dashboard interfaces and rend
 
 ## Run the service
 
-For the recommended prebuilt installation, follow [install without building source](docs/REGISTRY_INSTALL.md): install the verified CLI archive in your app, run `npx --no-install flashboard deploy analytics-service`, then use Docker Compose in that generated directory. The following commands are the optional source-build path.
+Install Node 22+ and Docker with Compose. In your application's Node project:
+
+```sh
+npm install @flash_board/schema@0.1.2 @flash_board/client@0.1.2 @flash_board/cli@0.1.2
+npx --no-install flashboard deploy analytics-service
+cd analytics-service
+docker compose pull
+docker compose up -d
+```
+
+Open http://localhost:4170. Follow [the deployment and agent guide](docs/REGISTRY_INSTALL.md) to configure your own read-only data source and authenticated iframe host. The generated .env contains private instance keys; preserve it with your metadata backups. The following commands are optional source-build alternatives.
 
 For the published preview, first follow [the version-matched download steps](docs/RELEASING.md#download-the-public-preview). For development, clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
 
@@ -55,17 +65,7 @@ This path needs Node 22+, Python 3 and a C++ build toolchain for the native SQLi
 
 ## Connect your agent
 
-Use [the public preview bundle](docs/RELEASING.md#download-the-public-preview) without a GitHub login. For newer development commits, obtain a matching bundle from a successful CI run following [the artifact download guide](docs/RELEASING.md#download-a-ci-preview-bundle), or build and verify local package archives from your service source checkout:
-
-```sh
-npm ci
-npm run pack:release
-npm run verify:release
-```
-
-For CI downloads, `node scripts/fetch-preview.mjs RUN_ID NEW_DIRECTORY` checks both verification workflows for the same source commit and saves a verified bundle with a source receipt; it requires an authenticated GitHub CLI.
-
-Install the matching schema/client/CLI archives into your application's Node project, using the filenames in `release/manifest.json`. Follow [the exact installation steps](docs/GETTING_STARTED.md#2-install-cli-in-the-users-project). Do not assume an npm registry package has been published.
+Install the npm packages above in your application's Node project. For direct React rendering, also install @flash_board/react@0.1.2 and its React peer dependency. [Verified package archives](docs/RELEASING.md#download-the-public-preview) are an alternative for controlled distribution; development builds should use matching source/package versions.
 
 Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and a read-only FLASHBOARD_CONNECTION_STRING through the agent's execution environment. Do not paste secrets into a prompt. Then:
 
