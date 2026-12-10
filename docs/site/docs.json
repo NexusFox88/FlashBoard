@@ -2,12 +2,22 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "FlashBoard",
-  "colors": { "primary": "#0756B8", "light": "#009DA5", "dark": "#0756B8" },
-  "logo": { "light": "/images/logo.svg", "dark": "/images/logo.svg" },
+  "colors": {
+    "primary": "#0756B8",
+    "light": "#009DA5",
+    "dark": "#0756B8"
+  },
+  "logo": {
+    "light": "/images/logo.svg",
+    "dark": "/images/logo.svg"
+  },
   "favicon": "/images/favicon.svg",
   "navigation": {
     "groups": [
-      { "group": "Start here", "pages": ["index", "quickstart", "agents"] },
+      {
+        "group": "Start here",
+        "pages": ["index", "quickstart", "agents"]
+      },
       {
         "group": "Build and embed",
         "pages": ["installation", "connectors", "dashboards"]
@@ -23,14 +33,18 @@
           "api",
           "architecture",
           "skill-service",
-          "skill-workflow"
+          "skill-workflow",
+          "skill-recovery"
         ]
       }
     ]
   },
   "navbar": {
     "links": [
-      { "label": "GitHub", "href": "https://github.com/NexusFox88/FlashBoard" }
+      {
+        "label": "GitHub",
+        "href": "https://github.com/NexusFox88/FlashBoard"
+      }
     ],
     "primary": {
       "type": "button",
@@ -39,6 +53,8 @@
     }
   },
   "footer": {
-    "socials": { "github": "https://github.com/NexusFox88/FlashBoard" }
+    "socials": {
+      "github": "https://github.com/NexusFox88/FlashBoard"
+    }
   }
 }

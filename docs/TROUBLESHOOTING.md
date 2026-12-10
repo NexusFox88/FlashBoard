@@ -2,11 +2,11 @@
 
 With the API URL and administrator token configured, run `flashboard doctor` to identify a failing health, connector-discovery or schema-discovery stage without creating resources. DIAGNOSTIC_FAILED includes the passed checks, failing stage, cause code and retry command. An INVALID_RESPONSE cause can indicate the wrong service URL, an incompatible server or a proxy returning a different JSON document with HTTP 200. Check routing before retrying. This is not a database readiness or embed check.
 
-Start with the error code, the failing command and the operation stage. Do not collect tokens, database URIs or raw private driver logs in issues. Commands below assume the installed CLI and configured environment; see [onboarding](GETTING_STARTED.md).
+Start with the error code, the failing command and the operation stage. Do not collect tokens, database URIs or raw private driver logs in issues. Commands below assume the installed CLI and configured environment; see [the Skill quickstart](QUICKSTART.md) and [published installation](REGISTRY_INSTALL.md).
 
 | Symptom/code                          | Check                                                     | Next action                                                                                                     |
 | ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| CLI unavailable                       | Was the local archive installed in this project?          | Run `npx --no-install flashboard help`; no registry publication is assumed.                                     |
+| CLI unavailable                       | Is @flash_board/cli installed in this application directory?          | Install with `npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2`, then run `npx --no-install flashboard help`.                                     |
 | USAGE_ERROR                           | `error.details.usage` and help                            | Correct all arguments. There is no generic --dry-run flag.                                                      |
 | Health endpoint unreachable           | Service process, port, proxy and FLASHBOARD_URL           | Run `flashboard health`; localhost refers to the machine making the request.                                    |
 | Authentication rejected               | Backend environment and matching admin token              | Check secret configuration without printing it; do not put it into browser code.                                |
@@ -29,7 +29,16 @@ Start with the error code, the failing command and the operation stage. Do not c
 
 Inspect saved connections before retrying a create whose response was lost. Inspect the current dashboard revision before retrying updates or revocation. Names are not unique. Export files must use new paths. Do not use `docker compose down -v` during an upgrade or incident.
 
-With the independent connector overlay, use the same file pair for every service operation:
+For a service created by the published CLI (the default Skill path), run from the application directory:
+
+```sh
+docker compose --project-directory analytics-service ps
+docker compose --project-directory analytics-service logs --tail=100 flashboard
+```
+
+Use the actual deployment directory if you chose a different name. Do not add source-build overlays to this generated deployment.
+
+Only for an existing source-built independent connector overlay, use the same file pair used at startup:
 
 ```sh
 docker compose -f compose.yaml -f compose.connectors.yaml ps

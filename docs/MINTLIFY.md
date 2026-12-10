@@ -4,7 +4,7 @@ Public site: https://flashboard.mintlify.site
 
 Mintlify connects to NexusFox88/FlashBoard, branch main, content directory docs/site. The GitHub app triggers deployment on pushes. No deployment token belongs in the repository.
 
-Edit the canonical Markdown in docs/ or skills/flashboard/, then run npm run docs:site. Commit the generated docs/site/*.mdx alongside source changes. The generator maps cross-page links and escapes prose for MDX. Edit the landing page docs/site/index.mdx and navigation docs/site/docs.json directly. Shared marketing assets are copied from docs/brand and docs/dashboard-demo.gif.
+Edit the canonical Markdown in docs/ or skills/flashboard/, then run npm run docs:site. Commit the generated docs/site/\*.mdx alongside source changes. The generator maps cross-page links and escapes prose for MDX. Edit the landing page docs/site/index.mdx and navigation docs/site/docs.json directly. Shared marketing assets are copied from docs/brand and docs/dashboard-demo.gif.
 
 The Verify documentation CI workflow checks generated pages and copied brand assets without changing files. It fails with a regeneration command when source and published content diverge. It also validates the Mintlify build and checks links.
 
