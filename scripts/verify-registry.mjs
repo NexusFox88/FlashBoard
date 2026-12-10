@@ -207,9 +207,41 @@ try {
     throw new Error("Scoped fixture total mismatch");
   const hostDir = join(dir, "host");
   await cli(["init", hostDir]);
+  const policyPath = join(dir, "host-policy.json");
+  await writeFile(
+    policyPath,
+    JSON.stringify([{ field: "tenant_id", op: "eq", value: "alpha" }]),
+  );
+  const configureHost = join(dir, "configure-host.mjs");
+  await copyFile(
+    resolve("skills/flashboard/scripts/configure-host.mjs"),
+    configureHost,
+  );
+  const configured = JSON.parse(
+    await run(
+      process.execPath,
+      [configureHost, hostDir, dashboard.id, policyPath],
+      {
+        cwd: dir,
+        env: {
+          PATH: process.env.PATH,
+          FLASHBOARD_SERVICE_ENV: join(deployment, ".env"),
+        },
+      },
+    ),
+  );
+  if (!configured.configured) throw new Error("Skill host setup failed");
+  // Change only public test settings; the helper owns private credential transfer.
+  const hostConfig = await readFile(join(hostDir, ".env"), "utf8");
   await writeFile(
     join(hostDir, ".env"),
-    `FLASHBOARD_URL=${origin}\nFLASHBOARD_IFRAME_ORIGIN=${origin}\nFLASHBOARD_ADMIN_TOKEN=${admin}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${hostOrigin}\nPORT=${hostPort}\nSESSION_TTL_SECONDS=30\n`,
+    hostConfig
+      .replace(
+        "HOST_ORIGIN='http://127.0.0.1:4175'",
+        `HOST_ORIGIN='${hostOrigin}'`,
+      )
+      .replace("PORT='4175'", `PORT='${hostPort}'`)
+      .replace("SESSION_TTL_SECONDS='900'", "SESSION_TTL_SECONDS='30'"),
     { mode: 0o600 },
   );
   host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
@@ -281,6 +313,7 @@ try {
         "dataset",
         "dashboard",
         "scoped query",
+        "private host configuration",
         "iframe",
         "filter",
         "CSV",
