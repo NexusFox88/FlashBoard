@@ -825,6 +825,17 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
     () => createEmbedNotifier(session.target, dashboardId),
     [session, dashboardId],
   );
+  const notifyDates = useMemo(
+    () => (values: import("@flash_board/schema").DateFilterValues) => {
+      if (!Object.keys(values).length) return;
+      notify({
+        kind: "calendar",
+        dashboardId,
+        activeCount: Object.values(values).filter(Boolean).length,
+      });
+    },
+    [notify, dashboardId],
+  );
   useEffect(() => {
     const refresh = () => setToken(consumeEmbedToken());
     window.addEventListener("hashchange", refresh);
@@ -839,6 +850,7 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
         refreshKey={session.target?.channel}
         onStatusChange={notify}
         onQueryStatus={notify}
+        onDateFilterChange={notifyDates}
       />
     </main>
   );

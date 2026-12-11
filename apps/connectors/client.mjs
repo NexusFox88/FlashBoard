@@ -13,16 +13,30 @@ export function executeConnector(python, credential, input, options) {
   ) {
     return Promise.reject(new ConnectorTransportError("INVALID_REQUEST"));
   }
+  const now = Date.now();
+  let additional;
+  try {
+    additional = parsed.data.query.timeRanges?.map((t) => {
+      const r = resolveTimeRange(t, now);
+      return { start: r.start, end: r.end };
+    });
+  } catch {
+    return Promise.reject(new ConnectorTransportError("INVALID_REQUEST"));
+  }
   let bounds;
   if (parsed.data.query.timeRange) {
     try {
-      const range = resolveTimeRange(parsed.data.query.timeRange);
+      const range = resolveTimeRange(parsed.data.query.timeRange, now);
       bounds = { start: range.start, end: range.end };
     } catch {
       return Promise.reject(new ConnectorTransportError("INVALID_REQUEST"));
     }
   }
-  const { timeRangeBounds: _, ...payload } = parsed.data;
+  const {
+    timeRangeBounds: _,
+    additionalTimeRangeBounds: __,
+    ...payload
+  } = parsed.data;
   return requestConnector(
     python,
     {
@@ -31,6 +45,7 @@ export function executeConnector(python, credential, input, options) {
       credential,
       ...payload,
       ...(bounds ? { timeRangeBounds: bounds } : {}),
+      ...(additional ? { additionalTimeRangeBounds: additional } : {}),
     },
     options,
   );

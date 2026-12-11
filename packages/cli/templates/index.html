@@ -101,23 +101,33 @@
       const status = document.querySelector("#status");
       const frame = document.querySelector("#dashboard");
       const queryStatus = document.querySelector("#query-status");
+      const calendarStatus = document.createElement("p");
+      calendarStatus.id = "calendar-status";
+      calendarStatus.setAttribute("aria-live", "polite");
+      calendarStatus.hidden = true;
+      queryStatus.after(calendarStatus);
       const charts = new Map();
       const observer = observeEmbed({
         frame,
         onEvent(event) {
           if (event.kind === "dashboard") {
             if (event.status === "loading") {
+              calendarStatus.hidden = true;
               charts.clear();
               queryStatus.textContent = "Loading dashboard…";
             }
             if (event.status === "loaded")
               queryStatus.textContent = "Dashboard loaded · Querying charts…";
             if (event.status === "error") {
+              calendarStatus.hidden = true;
               charts.clear();
               queryStatus.textContent =
                 "Dashboard unavailable. Check your access.";
             }
-          } else {
+          } else if (event.kind === "calendar") {
+            calendarStatus.hidden = event.activeCount === 0;
+            calendarStatus.textContent = `Date controls: ${event.activeCount} active`;
+          } else if (event.kind === "chart") {
             charts.set(event.chartId, event.status);
             const statuses = [...charts.values()];
             queryStatus.textContent = `Chart queries: ${statuses.filter((s) => s === "success").length} complete · ${statuses.filter((s) => s === "loading").length} running · ${statuses.filter((s) => s === "error").length} failed`;

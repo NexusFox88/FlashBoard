@@ -4,6 +4,7 @@ import {
   validateSemanticView,
   validateSemanticRelationships,
   resolveSemanticQuery,
+  applyDateFilters,
   dashboardInputSchema,
   datasetRecordSchema,
   sqlParameterAccepts,
@@ -14,11 +15,23 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 10 as const;
+export const CURRENT_METADATA_VERSION = 11 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | typeof CURRENT_METADATA_VERSION {
+):
+  | 0
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
@@ -33,6 +46,7 @@ export function metadataVersion(
     version !== 7 &&
     version !== 8 &&
     version !== 9 &&
+    version !== 10 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -118,6 +132,17 @@ export function parseMetadata(value: unknown): State {
       )
     )
       throw new Error("Date ranges require metadata version 10");
+    if (
+      version < 11 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some(
+        (d) =>
+          Object.hasOwn(d, "dateFilters") ||
+          d.charts?.some(
+            (c) => c.query && Object.hasOwn(c.query, "timeRanges"),
+          ),
+      )
+    )
+      throw new Error("Date controls require metadata version 11");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
@@ -310,16 +335,17 @@ export function parseMetadata(value: unknown): State {
           )
         )
           throw new Error();
-        const query = chart.query.semantic
+        const controlled = applyDateFilters(dash, chart, {}, true);
+        const query = controlled.semantic
           ? resolveSemanticQuery(
-              chart.query,
+              controlled,
               view ??
                 (() => {
                   throw new Error();
                 })(),
               ds,
             )
-          : chart.query;
+          : controlled;
         if (!ds.sql && query.parameters !== undefined) throw new Error();
         const parameters = query.parameters ?? {};
         if (
@@ -344,6 +370,7 @@ export function parseMetadata(value: unknown): State {
           ...(query.dimensions ?? []),
           ...(query.timeDimensions ?? []).map((t) => t.field),
           ...(query.timeRange ? [query.timeRange.field] : []),
+          ...(query.timeRanges ?? []).map((t) => t.field),
           ...(query.metrics ?? []).flatMap((m) => [
             ...(m.field ? [m.field] : []),
             ...(m.filters ?? []).map((f) => f.field),

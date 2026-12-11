@@ -67,6 +67,19 @@ test("renderer notifications require an exact HTTP parent and never send tokens 
       status: "error",
     });
     assert.equal((sent[1][0] as { sequence: number }).sequence, 2);
+    notify({ kind: "calendar", dashboardId: "d", activeCount: 1 });
+    assert.deepEqual(sent[2][0], {
+      protocol: "flashboard.embed",
+      version: 1,
+      channel,
+      dashboardId: "d",
+      sequence: 3,
+      kind: "calendar",
+      status: "changed",
+      activeCount: 1,
+    });
+    notify({ kind: "calendar", dashboardId: "d", activeCount: 99 });
+    assert.equal(sent.length, 3);
   } finally {
     if (saved) Object.defineProperty(globalThis, "window", saved);
     else Reflect.deleteProperty(globalThis, "window");

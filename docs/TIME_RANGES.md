@@ -1,6 +1,6 @@
 # Give every chart an explicit reporting period
 
-Development source only. Date ranges are not in the published 0.1.3 packages or images. Upgrade the service, schema, CLI and renderer together and back up metadata before using this extension. The metadata format is v10; historical 0–9 files migrate through the existing loader.
+Development source only. Date ranges are not in the published 0.1.3 packages or images. Upgrade the service, schema, CLI and renderer together and back up metadata before using this extension. The metadata format is v11; historical 0–10 files migrate through the existing loader.
 
 Use a date range when a customer asks for “last month's revenue” or “orders from March 8 through March 14.” FlashBoard resolves the business calendar on the server, applies it before aggregation, and returns the exact boundaries with the result. The browser's local timezone does not choose which orders count.
 
@@ -49,7 +49,7 @@ The server resolves a relative range once for each chart query and freezes its d
 
 A query with `semantic: {"viewId":"VIEW_ID","metrics":["revenue"]}` may also contain `timeRange`. Use the view's declared time field and dimension type, and keep that dimension filterable. Omit `timezone` and `weekStart` to inherit the view's calendar. Conflicting settings, a different time field or a non-filterable dimension return `SEMANTIC_TIME_INVALID`.
 
-Date ranges AND together with fixed view conditions, ordinary filters and signed host restrictions. They never broaden a tenant policy. SQL datasets retain their mandatory signed identity parameters. An embedded viewer cannot replace the saved range by submitting `timeRange` in a chart query; that input is rejected. Interactive date pickers are a separate planned extension.
+Date ranges AND together with fixed view conditions, ordinary filters and signed host restrictions. They never broaden a tenant policy. SQL datasets retain their mandatory signed identity parameters. An embedded viewer cannot replace the saved range by submitting `timeRange` in a chart query; that input is rejected. Declared [date controls](DATE_CONTROLS.md) add optional selections without replacing this saved range.
 
 ## Inspect and export the result
 

@@ -73,6 +73,21 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(response['result']['rowCount'], 1)
             self.assertEqual(b64decode(response['result']['rows'][0]['payload'], validate=True), payload)
 
+    def test_additional_calendar_bounds_must_match_before_connection(self):
+        period = {"field": "occurred", "type": "date", "range": {"kind": "absolute", "start": "2026-03-01", "end": "2026-04-01"}}
+        bounds = {"start": "2026-03-01", "end": "2026-04-01"}
+        request = {"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                   "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["occurred"]},
+                   "authorizationFilters": []}
+        for query, extra in [
+            ({"timeRanges": [period]}, {}),
+            ({}, {"additionalTimeRangeBounds": [bounds]}),
+            ({"timeRange": period, "timeRanges": [period] * 10}, {"timeRangeBounds": bounds, "additionalTimeRangeBounds": [bounds] * 10}),
+        ]:
+            with self.subTest(query=query):
+                response = invoke({**request, "query": {"datasetId": "d", **query}, **extra})
+                self.assertEqual(response["error"]["code"], "INVALID_REQUEST")
+
     def test_driver_error_redacted(self):
         response = invoke({"version": 1, "operation": "test", "credential": "nonexistent://private-user:private-password@private-host/db"})
         self.assertEqual(response, {"version": 1, "error": {"code": "CONNECTOR_NOT_FOUND"}})

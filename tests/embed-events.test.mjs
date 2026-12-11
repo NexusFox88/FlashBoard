@@ -2,6 +2,51 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { observeEmbed } from "../packages/cli/templates/embed-events.mjs";
 
+test("calendar notifications remain bounded and strip selection values", () => {
+  const target = new EventTarget();
+  target.location = { origin: "https://host.test" };
+  target.crypto = globalThis.crypto;
+  const frame = { contentWindow: {}, src: "" };
+  const events = [];
+  const observer = observeEmbed({
+    frame,
+    target,
+    onEvent: (e) => events.push(e),
+  });
+  observer.navigate("https://renderer.test/embed/d#token=private-test-token");
+  const channel = new URLSearchParams(new URL(frame.src).hash.slice(1)).get(
+    "channel",
+  );
+  const send = (activeCount, sequence = 1) => {
+    const event = new Event("message");
+    Object.assign(event, {
+      source: frame.contentWindow,
+      origin: "https://renderer.test",
+      data: {
+        protocol: "flashboard.embed",
+        version: 1,
+        channel,
+        dashboardId: "d",
+        kind: "calendar",
+        status: "changed",
+        sequence,
+        activeCount,
+        dateFilters: { private: "not forwarded" },
+      },
+    });
+    target.dispatchEvent(event);
+  };
+  for (const value of [-1, 6, 1.5, "1", {}]) send(value);
+  assert.equal(events.length, 0);
+  send(1);
+  send(0, 2);
+  assert.deepEqual(events, [
+    { kind: "calendar", status: "changed", dashboardId: "d", activeCount: 1 },
+    { kind: "calendar", status: "changed", dashboardId: "d", activeCount: 0 },
+  ]);
+  observer.stop();
+});
+
 test("iframe observer pins source, origin, version, channel and sequence and clears access", () => {
   const target = new EventTarget();
   target.location = { origin: "https://host.test" };

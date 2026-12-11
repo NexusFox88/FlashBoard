@@ -53,6 +53,7 @@ export function queryUsesSqlFields(
     ...(query.dimensions ?? []),
     ...(query.timeDimensions ?? []).map((t) => t.field),
     ...(query.timeRange ? [query.timeRange.field] : []),
+    ...(query.timeRanges ?? []).map((t) => t.field),
     ...(query.filters ?? []).map((f) => f.field),
     ...expressionFilters(query.where).map((f) => f.field),
     ...(query.metrics ?? []).flatMap((m) => [

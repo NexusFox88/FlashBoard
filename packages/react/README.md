@@ -77,3 +77,9 @@ DashboardView and EmbeddedDashboard accept `onQueryStatus(event)` with exported 
 Superseded/unmounted requests may emit loading without a terminal event; discard their state when a new request for that chart starts or the dashboard/session changes. Changing a callback alone does not requery. Callbacks should tolerate development Strict Mode and must not be treated as authorization. The iframe bridge forwards these events using an independently scoped notification channel; React callbacks do not create that channel themselves.
 
 An optional refreshKey string explicitly revalidates the current session even if the token is unchanged. The iframe renderer uses its notification channel as this key: two valid session responses can carry identical tokens when issued within the same signing second. Changing refreshKey preserves same-dashboard filter/panel state but creates a fresh client/read/query cycle.
+
+## Interactive dates (development source)
+
+This extension is not in public 0.1.3. Dashboards can declare `dateFilters` targeting individual charts. The renderer offers presets, custom dates, Apply and Reset. Clearing a control retains saved query limits and signed row restrictions. Only targeted charts re-query; session renewal preserves applied dates, and CSV exports the displayed selection.
+
+`DashboardView` and `EmbeddedDashboard` also accept `onDateFilterChange(values)`. The map includes defaults and explicit nulls for cleared controls; it is separate from `onFilterChange`. Callback changes alone do not query. Do not treat the callback as an authorization decision. See [date control definitions and semantics](../../docs/DATE_CONTROLS.md).

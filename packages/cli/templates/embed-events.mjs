@@ -47,6 +47,19 @@ export function observeEmbed({ frame, onEvent, target = window }) {
         chartId: data.chartId,
         requestId: data.requestId,
       };
+    } else if (
+      data.kind === "calendar" &&
+      data.status === "changed" &&
+      Number.isInteger(data.activeCount) &&
+      data.activeCount >= 0 &&
+      data.activeCount <= 5
+    ) {
+      detail = {
+        kind: "calendar",
+        status: "changed",
+        dashboardId: current.dashboardId,
+        activeCount: data.activeCount,
+      };
     } else return;
     current.sequence = data.sequence;
     onEvent(detail);

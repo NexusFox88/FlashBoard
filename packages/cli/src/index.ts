@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { chartQueryInputSchema } from "@flash_board/schema";
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
@@ -230,14 +231,22 @@ async function main() {
       );
     }
     case "chart":
+      const rawChartInput = args[action === "query" ? 4 : 5]
+        ? await json(args[action === "query" ? 4 : 5])
+        : {};
+      const { filters: chartFilters, ...chartOptions } =
+        chartQueryInputSchema.parse(
+          Array.isArray(rawChartInput)
+            ? { filters: rawChartInput }
+            : rawChartInput,
+        );
       if (action === "export") {
         const file = required(args[4], "new CSV file");
         const result = await client.exportChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[5]
-            ? ((await json(args[5])) as import("@flash_board/schema").Filter[])
-            : [],
+          chartFilters,
+          chartOptions,
         );
         try {
           await writeFile(file, result.content, { flag: "wx", mode: 0o600 });
@@ -272,19 +281,16 @@ async function main() {
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[5]
-            ? ((await json(args[5])) as import("@flash_board/schema").Filter[])
-            : [],
-          { page: Number(page) },
+          chartFilters,
+          { ...chartOptions, page: Number(page) },
         );
       }
       if (action === "query")
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[4]
-            ? ((await json(args[4])) as import("@flash_board/schema").Filter[])
-            : [],
+          chartFilters,
+          chartOptions,
         );
       break;
     case "schemas":

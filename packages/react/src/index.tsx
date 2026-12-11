@@ -1,3 +1,4 @@
+import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
   valueText,
@@ -12,6 +13,7 @@ import type {
   Chart,
   Dashboard,
   Filter,
+  DateFilterValues,
   QueryResult,
 } from "@flash_board/schema";
 export type DashboardClient = Pick<
@@ -72,6 +74,7 @@ function ChartPanel({
   dashboardId,
   client,
   filters,
+  dateFilters,
   onSelect,
   onQueryStatus,
 }: {
@@ -79,6 +82,7 @@ function ChartPanel({
   dashboardId: string;
   client: DashboardClient;
   filters: Filter[];
+  dateFilters: DateFilterValues;
   onSelect: (field: string, value: unknown) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
@@ -110,7 +114,12 @@ function ChartPanel({
   const hiddenFields =
     visibility.definition === definition ? visibility.hidden : [];
 
-  const context = useMemo(() => ({}), [client, dashboardId, chart, filters]);
+  const dateFilterKey = JSON.stringify(dateFilters);
+  const activeDateFilters = useMemo(() => dateFilters, [dateFilterKey]);
+  const context = useMemo(
+    () => ({}),
+    [client, dashboardId, chart, filters, activeDateFilters],
+  );
   const [paging, setPaging] = useState({ context, page: 0 });
   const page = paging.context === context ? paging.page : 0;
   const paginated = chart.type === "table" && !!chart.query.orderBy?.length;
@@ -161,7 +170,12 @@ function ChartPanel({
     setResult({ request, loading: true });
     setExportStatus("");
     client
-      .queryChart(dashboardId, chart.id, filters, { page })
+      .queryChart(dashboardId, chart.id, filters, {
+        page,
+        ...(Object.keys(activeDateFilters).length
+          ? { dateFilters: activeDateFilters }
+          : {}),
+      })
       .then((data) => {
         if (active) {
           setResult({ request, loading: false, data });
@@ -181,7 +195,16 @@ function ChartPanel({
     return () => {
       active = false;
     };
-  }, [client, dashboardId, chart, filters, retry, request, page]);
+  }, [
+    client,
+    dashboardId,
+    chart,
+    filters,
+    activeDateFilters,
+    retry,
+    request,
+    page,
+  ]);
   return (
     <article
       className={`fb-chart fb-chart-${chart.type}`}
@@ -217,6 +240,14 @@ function ChartPanel({
           (end exclusive) · {state.data.timeRange.timezone}
         </p>
       )}
+      {!state.loading &&
+        !state.error &&
+        state.data?.timeRanges?.map((range, i) => (
+          <p key={i} className="fb-note" aria-label="Applied date range">
+            {range.startDate} to {range.endDate} (end exclusive) ·{" "}
+            {range.timezone}
+          </p>
+        ))}
       {state.loading ? (
         <div className="fb-empty" role="status">
           <span className="fb-loader" /> Querying dataset…
@@ -350,13 +381,34 @@ export function DashboardView({
   dashboard,
   client,
   onFilterChange,
+  onDateFilterChange,
   onQueryStatus,
 }: {
   dashboard: Dashboard;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
+  onDateFilterChange?: (values: DateFilterValues) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
+  const calendarKey = JSON.stringify([dashboard.id, dashboard.dateFilters]);
+  const [dates, setDates] = useState<{ key: string; values: DateFilterValues }>(
+    { key: calendarKey, values: {} },
+  );
+  const dateValues = useMemo<DateFilterValues>(
+    () =>
+      Object.fromEntries(
+        (dashboard.dateFilters ?? []).map((f) => [
+          f.id,
+          dates.key === calendarKey && Object.hasOwn(dates.values, f.id)
+            ? dates.values[f.id]
+            : (f.defaultRange ?? null),
+        ]),
+      ),
+    [calendarKey, dates],
+  );
+  useEffect(() => {
+    onDateFilterChange?.(dateValues);
+  }, [dateValues, onDateFilterChange]);
   const [selection, setSelection] = useState<{
     dashboardId: string;
     values: Record<string, string>;
@@ -434,6 +486,26 @@ export function DashboardView({
           </button>
         </form>
       )}
+      {!!dashboard.dateFilters?.length && (
+        <div className="fb-date-filters">
+          {dashboard.dateFilters.map((control) => (
+            <DateControl
+              key={JSON.stringify([control, dateValues[control.id]])}
+              control={control}
+              value={dateValues[control.id]}
+              onChange={(value) =>
+                setDates((current) => {
+                  const next =
+                    current.key === calendarKey ? { ...current.values } : {};
+                  if (value === undefined) delete next[control.id];
+                  else next[control.id] = value;
+                  return { key: calendarKey, values: next };
+                })
+              }
+            />
+          ))}
+        </div>
+      )}
       <div className="fb-chart-grid">
         {dashboard.charts.map((chart) => (
           <ChartPanel
@@ -442,6 +514,11 @@ export function DashboardView({
             dashboardId={dashboard.id}
             client={client}
             filters={filters}
+            dateFilters={Object.fromEntries(
+              (dashboard.dateFilters ?? [])
+                .filter((f) => f.targets.some((t) => t.chartId === chart.id))
+                .map((f) => [f.id, dateValues[f.id]]),
+            )}
             onQueryStatus={onQueryStatus}
             onSelect={(field, value) => {
               const filter = dashboard.filters?.find((f) => f.field === field);
@@ -474,6 +551,7 @@ export function EmbeddedDashboard({
   refreshKey,
   onStatusChange,
   onFilterChange,
+  onDateFilterChange,
   onQueryStatus,
 }: {
   dashboardId: string;
@@ -482,6 +560,7 @@ export function EmbeddedDashboard({
   refreshKey?: string;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
+  onDateFilterChange?: (values: DateFilterValues) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const [status, setStatus] = useState<EmbedStatus>();
@@ -571,6 +650,9 @@ export function EmbeddedDashboard({
             dashboard={loaded.dashboard}
             client={loaded.client}
             onFilterChange={ready && !error ? onFilterChange : undefined}
+            onDateFilterChange={
+              ready && !error ? onDateFilterChange : undefined
+            }
             onQueryStatus={ready && !error ? onQueryStatus : undefined}
           />
         )}

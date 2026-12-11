@@ -287,7 +287,11 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
-      addTimezoneChart: async (weekly = false, dateRange = false) => {
+      addTimezoneChart: async (
+        weekly = false,
+        dateRange = false,
+        controls = false,
+      ) => {
         const source = await admin.createDataset({
           name: "Reporting timezone source",
           connectionId: connection.id,
@@ -340,6 +344,39 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           id,
           {
             ...input,
+            ...(controls
+              ? {
+                  dateFilters: [
+                    {
+                      id: "reporting",
+                      label: "Reporting period",
+                      targets: [
+                        {
+                          chartId: "zoned",
+                          field: "occurred_at",
+                          type: "timestamp",
+                        },
+                      ],
+                      defaultRange: {
+                        kind: "absolute",
+                        start: "2026-03-08",
+                        end: "2026-03-09",
+                      },
+                      presets: [
+                        {
+                          id: "week",
+                          label: "Reporting week",
+                          range: {
+                            kind: "absolute",
+                            start: "2026-03-08",
+                            end: "2026-03-15",
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                }
+              : {}),
             charts: [
               ...input.charts,
               {

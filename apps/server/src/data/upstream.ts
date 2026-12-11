@@ -199,9 +199,12 @@ export class UpstreamExecutor implements DataExecutor {
     authorizationFilters: Filter[] = [],
   ) {
     query = querySchema.parse(query);
-    if (query.timeRange) {
+    for (const range of [
+      ...(query.timeRange ? [query.timeRange] : []),
+      ...(query.timeRanges ?? []),
+    ]) {
       try {
-        resolveTimeRange(query.timeRange);
+        resolveTimeRange(range);
       } catch {
         fail(
           400,
@@ -233,6 +236,7 @@ export class UpstreamExecutor implements DataExecutor {
     }
     for (const dimension of query.dimensions ?? []) check(dimension);
     if (query.timeRange) check(query.timeRange.field);
+    for (const range of query.timeRanges ?? []) check(range.field);
     for (const dimension of query.timeDimensions ?? []) check(dimension.field);
     for (const item of filters) check(item.field);
     const allFilters = [

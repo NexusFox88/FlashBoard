@@ -84,6 +84,7 @@ import {
   validateSemanticRelationships,
   resolveSemanticQuery,
   resolveTimeRange,
+  applyDateFilters,
   SemanticError,
   type DatasetInput,
   chartQueryInputSchema,
@@ -481,10 +482,22 @@ export async function createServer(
       ? semanticView(query.semantic.viewId)
       : undefined;
     query = resolveQuery(query, ds);
+    const rangeNow = Date.now();
+    const resolvedRanges = (query.timeRanges ?? []).map((range) => {
+      try {
+        return resolveTimeRange(range, rangeNow);
+      } catch {
+        return fail(
+          400,
+          "INVALID_TIME_RANGE",
+          "Date range cannot be resolved in this calendar",
+        );
+      }
+    });
     const resolvedRange = query.timeRange
       ? (() => {
           try {
-            return resolveTimeRange(query.timeRange);
+            return resolveTimeRange(query.timeRange, rangeNow);
           } catch {
             return fail(
               400,
@@ -505,6 +518,18 @@ export async function createServer(
             end: resolvedRange.endDate,
           },
         },
+      };
+    if (query.timeRanges)
+      query = {
+        ...query,
+        timeRanges: query.timeRanges.map((range, i) => ({
+          ...range,
+          range: {
+            kind: "absolute",
+            start: resolvedRanges[i].startDate,
+            end: resolvedRanges[i].endDate,
+          },
+        })),
       };
     const originalSecret = connection(ds.connectionId).secret;
     if (!ds.sql && Object.keys(identity).length)
@@ -575,6 +600,7 @@ export async function createServer(
     const timeMetadata = {
       ...(Object.keys(timezones).length ? { timezones } : {}),
       ...(resolvedRange ? { timeRange: resolvedRange } : {}),
+      ...(resolvedRanges.length ? { timeRanges: resolvedRanges } : {}),
     };
     if (originalQuery.semantic) {
       const columns = queryOutputFields(originalQuery, ds.columns);
@@ -615,7 +641,7 @@ export async function createServer(
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
       validateDatasetQuery(
-        chart.query,
+        applyDateFilters(input, chart, {}, true),
         ds,
         (input.filters ?? []).map((filter) => ({
           field: filter.field,
@@ -1913,7 +1939,10 @@ export async function createServer(
                 saved.charts.some(
                   (chart) =>
                     chart.query.datasetId === did &&
-                    queryUsesSqlFields(chart.query, changedNames),
+                    queryUsesSqlFields(
+                      applyDateFilters(saved, chart, {}, true),
+                      changedNames,
+                    ),
                 )),
           );
           if (typeAffected.length)
@@ -2110,6 +2139,16 @@ export async function createServer(
               (c) => c.id === decodeURIComponent(dashMatch[2]!),
             ) ?? fail(404, "NOT_FOUND", "Chart not found");
           const input = chartQueryInputSchema.parse(await body(req));
+          if (
+            Object.keys(input.dateFilters ?? {}).some(
+              (id) => !saved.dateFilters?.some((f) => f.id === id),
+            )
+          )
+            fail(
+              400,
+              "INVALID_DATE_FILTER",
+              "Date filter is not declared by this dashboard",
+            );
           for (const filter of input.filters ?? [])
             if (!(saved.filters ?? []).some((f) => f.field === filter.field))
               fail(
@@ -2122,7 +2161,7 @@ export async function createServer(
             200,
             await execute(
               querySchema.parse({
-                ...chart.query,
+                ...applyDateFilters(saved, chart, input.dateFilters),
                 ...(input.parameters
                   ? {
                       parameters: {
