@@ -129,6 +129,27 @@ The cost rate is an illustrative business assumption. With the sample revenue of
 
 NULL propagates through arithmetic; division by zero returns NULL. Division uses the existing dialect's approximate numeric promotion, so calculated ratios do not promise exact financial-decimal arithmetic. Other arithmetic preserves the engine's numeric behavior and overflow rules. No automatic zero filling, currency conversion, rounding or compensation for wrong source grain is applied.
 
+## Display currency, percentages and precision
+
+Add `format` to a metric definition to reuse its presentation across KPI cards, tables, chart tooltips and accessible point labels:
+
+```json
+{ "style": "currency", "currency": "USD", "precision": 2 }
+```
+
+The shared example formats revenue and average order value this way. The query response includes a `formats` map only for selected metrics with declared formats. It does not include hidden intermediate metric definitions. The iframe and React renderer apply these annotations automatically; a custom renderer can use them with its own number formatter.
+
+- `number` groups digits and optionally fixes the number of decimal places.
+- `currency` requires a three-letter uppercase currency code. Without explicit precision, the browser uses that currency's default decimal places. This is a display label, not currency conversion.
+- `percent` treats the source as a fraction: `0.75` displays as `75.00%` with precision 2. Do not also set a ratio's scale to 100 unless you intend `75` to display as `7,500.00%`.
+- `precision` is an integer from 0 through 12. Zero is a real value; NULL remains `—`. Missing and nonnumeric values are not coerced into zero.
+
+Formatting uses the viewer's browser locale. Decimal strings are passed directly to native `Intl.NumberFormat`, avoiding an intermediate JavaScript number conversion that would lose large-integer precision. If a host runtime cannot format decimal strings exactly, the renderer retains raw text. Chart coordinates still use numeric values; display formatting does not change the query's arithmetic precision or imply exact geometric resolution for very large values.
+
+Shared axes use a format only when all visible series agree; mixed-format series keep a numeric axis and show a short notice. Axis labels may be compact, while tooltips and data tables use the declared precision. Formatted table cells retain the original value in their tooltip. Existing unformatted charts retain their previous presentation.
+
+**Query rows, filter values, sorting and CSV retain the raw database result.** For example, a displayed `$3,000.00` can export as `3000.0000000000000000` if that is the database's numeric representation. Formatting neither rounds stored results nor adds symbols to machine-readable exports. Changing a metric's format follows the same view-version and session-renewal rules as other definition changes.
+
 ## Declare safe rollups
 
 For preaggregated data, set `grain.kind` to `aggregate` and list its grouping keys. Base measures currently permit `sum`, `min` and `max`; count, count-distinct and average are rejected. For a sum measure, `additiveOver` must explicitly list every grain dimension omitted by a query. An omitted dimension without that declaration returns `SEMANTIC_ROLLUP_UNSAFE`.
@@ -194,6 +215,6 @@ The check proves consistency of the **declarations**. It does not scan data for 
 
 Reads use `datasets:read`; modeling uses `datasets:write`. Queries retain `queries:execute`, and dashboard operations retain their existing scopes. All routes enforce the underlying dataset's connection scope; hidden-source views and mixed-source dashboard usage are not disclosed. Changes, versions and audit records commit together.
 
-Definitions may declare a default date/timestamp field and permitted grains through `time`, currently with `timezone: "UTC"` only. A query must request a declared time field/grain. Format annotations describe number/currency/percent and precision for agent discovery; automatic renderer formatting is not implemented by this increment. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
+Definitions may declare a default date/timestamp field and permitted grains through `time`, currently with `timezone: "UTC"` only. A query must request a declared time field/grain. Format annotations are available to agents and applied by the renderer as described above. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
 
 `tests/semantic-views.test.ts` runs the shared example on real SQLite and DuckDB, across JSON/SQLite metadata stores. It verifies independently known totals, tenant isolation, CSV projection, updates, revisions, dependencies, source scope, CLI usage and restart. `BROWSER_SEMANTIC_VIEW=1` makes the existing browser fixture resolve its aggregate charts through named metrics; combining it with `BROWSER_SQL_DATASET=1` exercises the SQL identity path. Local verification is separate from remote CI and public package/image acceptance.

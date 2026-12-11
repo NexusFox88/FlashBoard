@@ -351,6 +351,7 @@ try {
           kind: "aggregate",
           op: "sum",
           field: "revenue",
+          format: { style: "currency", currency: "USD", precision: 2 },
         },
         {
           id: "profit",
@@ -447,6 +448,9 @@ try {
     const result = await cli(["chart", "query", dashboard.id, "total"], scoped);
     assert.equal(Number(result.rows[0].average), 1350);
     assert.equal(Number(result.rows[0].profit), 4050);
+    assert.deepEqual(result.formats, {
+      total: { style: "currency", currency: "USD", precision: 2 },
+    });
     assert.equal(Object.hasOwn(result.rows[0], "orders"), false);
     assert.equal(
       (await cli(["views", "usage", view.id])).usages[0].dashboardId,

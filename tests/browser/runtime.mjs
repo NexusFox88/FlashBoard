@@ -154,6 +154,15 @@ export async function startBrowserRuntime(sessionTtl = 30) {
               op: "multiply",
               left: { metric: "mean_value" },
               right: { metric: "orders" },
+              format: { style: "currency", currency: "USD", precision: 2 },
+            },
+            {
+              id: "large_share",
+              label: "Large order share",
+              kind: "ratio",
+              numerator: "large",
+              denominator: "total",
+              format: { style: "percent", precision: 2 },
             },
             ...metrics
               .filter((m) => m.as !== "total")
@@ -162,6 +171,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
                 label: as,
                 kind: "aggregate",
                 ...metric,
+                format: { style: "currency", currency: "USD", precision: 2 },
               })),
           ],
         })
@@ -272,6 +282,42 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      addFormattingCharts: async () => {
+        if (!view) throw new Error("Semantic browser fixture required");
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: [
+              {
+                id: "total-kpi",
+                title: "Formatted revenue",
+                type: "metric",
+                y: "total",
+                query: {
+                  datasetId: dataset.id,
+                  semantic: { viewId: view.id, metrics: ["total"] },
+                },
+              },
+              {
+                id: "share-kpi",
+                title: "Large order share",
+                type: "metric",
+                y: "large_share",
+                query: {
+                  datasetId: dataset.id,
+                  semantic: { viewId: view.id, metrics: ["large_share"] },
+                },
+              },
+              ...input.charts,
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       setLayouts: async (layouts) => {
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
           dashboard.id,

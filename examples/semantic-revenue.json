@@ -32,7 +32,8 @@
       "kind": "ratio",
       "label": "Average order value",
       "numerator": "revenue",
-      "denominator": "orders"
+      "denominator": "orders",
+      "format": { "style": "currency", "currency": "USD", "precision": 2 }
     }
   ]
 }
