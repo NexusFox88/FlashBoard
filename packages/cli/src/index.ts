@@ -311,6 +311,15 @@ async function main() {
     case "catalog":
       return client.catalog(required(action, "connection ID"));
     case "views":
+      if (action === "check")
+        return client.checkSemanticView(
+          required(arg, "view ID"),
+          extra
+            ? ((await json(
+                extra,
+              )) as import("@flash_board/schema").SemanticCheckInput)
+            : {},
+        );
       if (action === "list") return client.listSemanticViews(arg);
       if (action === "get")
         return client.getSemanticView(required(arg, "view ID"));

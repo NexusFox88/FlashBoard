@@ -6,6 +6,8 @@ Development source only: semantic views are not included in public 0.1.3 package
 
 For this example, register an orders dataset exposing `id`, `tenant`, `country`, `amount` and `status`, with one row per tenant/order. A SQL dataset can join customer attributes first, provided it preserves that grain and correctly scopes all inputs. The `grain.keys` declaration documents the expected row identity; this release does not prove uniqueness or repair JOIN fanout.
 
+Use the explicit grain check below to test that declaration against actual data. Saving a view alone does not run the check, and a check result is not a permanent uniqueness constraint.
+
 Do not use an already country-aggregated revenue dataset to count orders. Its rows no longer represent orders. For preaggregated data, define additive amount and order-count components and calculate their ratio after aggregation.
 
 ## Save the business definition
@@ -27,6 +29,35 @@ flashboard views list "average order"
 The returned view has a stable generated `id`. Metric IDs such as `aov` are stable within that view and are unique across its dimensions and metrics. Renaming a label preserves references; removing an ID may break consumers and is checked before commit. Dimensions and metric source fields must exist in the registered dataset. Discovery returns descriptions, format annotations, grain and references without accessing database credentials.
 
 The fixed condition is part of the business definition. Customer authorization still belongs to the host's signed identity/row policy or the database's native isolation. An author with direct dataset query access can query outside a semantic view; a view is not a replacement for database grants or application authorization.
+
+## Check your row grain against real data
+
+```sh
+flashboard schema semanticCheck
+flashboard views check VIEW_ID
+```
+
+For a SQL dataset requiring parameters, provide the same author simulation context used to validate its source. For example, save a private `check-context.json` containing `{"identity":{"tenant":"your-approved-tenant"}}` and run:
+
+```sh
+flashboard views check VIEW_ID check-context.json
+```
+
+Include `values` when the SQL definition declares user parameters; unknown or missing parameters are rejected. Table datasets take no simulated SQL parameters. The operation requires `datasets:read` and `queries:execute`, along with access to the underlying connection. Embed tokens cannot call it.
+
+The check applies the view's fixed condition and the SQL dataset's supplied parameter/identity context. It uses the existing bounded read-only query path to count source rows and rows with any NULL grain key, then searches for a group whose complete key occurs more than once. All 30 supported grain keys can participate. It does not select metrics, round values or return sample key values.
+
+Inspect the returned `status` before proceeding:
+
+| Status    | Meaning                                                                                  | Next action                                                                                |
+| --------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `valid`   | Nonempty observed data has no NULL keys or detected duplicate full keys in this context. | Retain the result with your validation evidence; check other required contexts separately. |
+| `invalid` | A NULL key or duplicate full key was found.                                              | Fix the source/join or the declared grain before relying on it.                            |
+| `empty`   | The summary observed no rows.                                                            | Use a representative authorized context; empty data is not a uniqueness proof.             |
+
+The response includes `sourceRows` and `nullKeyRows` as exact decimal strings, `duplicateKeyFound`, view/dataset versions and `checkedAt`. The context reports parameter **names**, not their values. A request can complete successfully while its status is `invalid`; automation must inspect status rather than treating HTTP 200 or CLI exit zero as proof.
+
+This is an author-time observation, **not automatic JOIN safety certification**. Summary and duplicate checks use separate read queries (`consistency: "separate-read-queries"`), so concurrent source writes can change data between them. Metadata/version changes and credential revocation during checking are rejected, but external data changes are not locked. Results are not persisted or reused as authorization, and timeouts/unsupported source operations return an error rather than a successful check. Checking one simulated tenant does not prove correctness for every tenant or repair incomplete tenant keys. Durable constraints and runtime fan-out protection remain separate requirements.
 
 ## Query a metric and use it in a dashboard
 
@@ -201,7 +232,7 @@ This is the `relationships` section to add to a complete view definition. Regist
 - Views must share one registered connection. This rule deliberately does not imply that arbitrary SQL datasets can be safely combined or that their parameter/identity contexts are equivalent.
 - Changes are checked in the metadata transaction, including incoming relationships. Removing a key dimension, changing its type or grain, moving one dataset to another connection, or deleting a referenced view is rejected when it would invalidate the graph. `flashboard views usage CUSTOMERS_VIEW_ID` lists incoming relationship IDs alongside dashboard usage.
 
-The check proves consistency of the **declarations**. It does not scan data for uniqueness, infer database constraints, prove tenant completeness beyond the declared grain, or prevent fanout in author-written SQL. Graph cycles and self-references are allowed as descriptions; no recursive query traversal is performed. Automatic joins and data-backed cardinality verification remain separate work.
+Relationship validation proves consistency of the **declarations**. It does not scan data for uniqueness, infer database constraints, prove tenant completeness beyond the declared grain, or prevent fanout in author-written SQL. Use `views check` on each endpoint to inspect its grain in a supplied author context; this does not check join coverage or establish a runtime cardinality guarantee. Graph cycles and self-references are allowed as descriptions; no recursive query traversal is performed. Automatic joins and runtime fanout prevention remain separate work.
 
 ## API, permissions and current limits
 
@@ -211,6 +242,7 @@ The check proves consistency of the **declarations**. It does not scan data for 
 | Read                 | `GET /api/semantic-views/:id`                                    | `getSemanticView(id)`                                            |
 | Create/update/delete | `POST /api/semantic-views`, `PUT/DELETE /api/semantic-views/:id` | `createSemanticView`, `updateSemanticView`, `deleteSemanticView` |
 | Usage                | `GET /api/semantic-views/:id/usage`                              | `semanticViewUsage(id)`                                          |
+| Grain check          | `POST /api/semantic-views/:id/check`                             | `checkSemanticView(id, context?)`                                |
 | Version              | `GET /api/assets/semanticView/:id`                               | `getAssetRevision("semanticView", id)`                           |
 
 Reads use `datasets:read`; modeling uses `datasets:write`. Queries retain `queries:execute`, and dashboard operations retain their existing scopes. All routes enforce the underlying dataset's connection scope; hidden-source views and mixed-source dashboard usage are not disclosed. Changes, versions and audit records commit together.

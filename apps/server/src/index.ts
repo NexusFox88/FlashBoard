@@ -64,6 +64,7 @@ import {
   visibleDashboard,
 } from "./service-credentials.js";
 import type { StoredServiceCredential } from "./service-credentials.js";
+import { grainCheckQueries, checkedCount } from "./data/semantic-grain.js";
 import {
   sqlValidateInputSchema,
   sqlPreviewInputSchema,
@@ -1411,11 +1412,107 @@ export async function createServer(
         return;
       }
       const semanticMatch = path.match(
-        /^\/api\/semantic-views\/([^/]+)(?:\/(usage))?$/,
+        /^\/api\/semantic-views\/([^/]+)(?:\/(usage|check))?$/,
       );
       if (semanticMatch) {
         const id = decodeURIComponent(semanticMatch[1]!);
         const before = semanticView(id);
+        if (method === "POST" && semanticMatch[2] === "check") {
+          const ds = dataset(before.datasetId);
+          const secret = connection(ds.connectionId).secret;
+          const viewVersion = revisionOf(
+            store.state,
+            "semanticView",
+            id,
+          ).version;
+          const datasetVersion = revisionOf(
+            store.state,
+            "dataset",
+            ds.id,
+          ).version;
+          const validation = sqlDatasetValidationSchema.parse(await body(req));
+          if (
+            !ds.sql &&
+            (Object.keys(validation.values).length ||
+              Object.keys(validation.identity).length)
+          )
+            fail(
+              400,
+              "SQL_PARAMETER_SOURCE",
+              "Author context parameters require a SQL dataset",
+            );
+          const unchanged = () => {
+            checkCurrentQuery(ds, secret);
+            if (
+              revisionOf(store.state, "semanticView", id).version !==
+                viewVersion ||
+              JSON.stringify(semanticView(id)) !== JSON.stringify(before)
+            )
+              fail(
+                409,
+                "SEMANTIC_VIEW_CHANGED",
+                "Semantic view changed during grain checking; retry",
+              );
+            if (
+              revisionOf(store.state, "dataset", ds.id).version !==
+              datasetVersion
+            )
+              fail(
+                409,
+                "DATASET_CHANGED",
+                "Dataset changed during grain checking; retry",
+              );
+          };
+          const queries = grainCheckQueries(
+            before,
+            ds.columns,
+            ds.sql ? validation.values : undefined,
+          );
+          unchanged();
+          validateDatasetQuery(queries.summary, ds);
+          validateDatasetQuery(queries.duplicates, ds);
+          const summary = await execute(
+            queries.summary,
+            [],
+            validation.identity,
+          );
+          unchanged();
+          const duplicates = await execute(
+            queries.duplicates,
+            [],
+            validation.identity,
+          );
+          unchanged();
+          const sourceRows = checkedCount(summary, queries.rows),
+            nullKeyRows = checkedCount(summary, queries.nulls);
+          const duplicateKeyFound = duplicates.rows.length > 0;
+          json(res, 200, {
+            viewId: id,
+            datasetId: ds.id,
+            viewVersion,
+            datasetVersion,
+            grain: before.grain,
+            status:
+              duplicateKeyFound || nullKeyRows !== "0"
+                ? "invalid"
+                : sourceRows === "0"
+                  ? "empty"
+                  : "valid",
+            sourceRows,
+            nullKeyRows,
+            duplicateKeyFound,
+            checkedAt: new Date().toISOString(),
+            consistency: "separate-read-queries",
+            persisted: false,
+            context: {
+              mode: "author-simulation",
+              userParameterNames: Object.keys(validation.values),
+              identityParameterNames: Object.keys(validation.identity),
+              fixedViewFilter: !!before.where,
+            },
+          });
+          return;
+        }
         const usages = () =>
           store.state.dashboards
             .filter((d) => visibleDashboard(service, store.state, d))
@@ -1428,7 +1525,7 @@ export async function createServer(
                   metricIds: c.query.semantic!.metrics,
                 })),
             );
-        if (method === "GET") {
+        if (method === "GET" && semanticMatch[2] !== "check") {
           json(
             res,
             200,

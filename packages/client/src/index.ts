@@ -7,6 +7,8 @@ export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
   SemanticView,
   SemanticViewInput,
+  SemanticCheckInput,
+  SemanticGrainCheck,
   SqlValidateInput,
   SqlPreviewInput,
   SqlValidation,
@@ -190,6 +192,12 @@ export function createClient(options: ClientOptions) {
       ),
     getSemanticView: (id: string) =>
       request<SemanticView>("GET", `/semantic-views/${segment(id)}`),
+    checkSemanticView: (id: string, input: SemanticCheckInput = {}) =>
+      request<SemanticGrainCheck>(
+        "POST",
+        `/semantic-views/${segment(id)}/check`,
+        input,
+      ),
     createSemanticView: (input: SemanticViewInput) =>
       request<SemanticView>("POST", "/semantic-views", input),
     updateSemanticView: (
