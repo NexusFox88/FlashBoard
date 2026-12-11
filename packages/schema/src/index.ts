@@ -9,6 +9,7 @@ export * from "./service-credentials.js";
 export * from "./audit.js";
 export * from "./dimension-filters.js";
 export * from "./drill.js";
+export * from "./explanation.js";
 export * from "./sql.js";
 import {
   sqlValidateInputSchema,
@@ -788,6 +789,7 @@ export const chartQueryInputSchema = z
   .object({
     dateFilters: dateFilterValuesSchema.optional(),
     drill: chartDrillInputSchema.optional(),
+    explain: z.boolean().optional(),
     filters: z.array(filterSchema).max(30).optional(),
     page: z.number().int().min(0).max(100000).optional(),
     parameters: sqlValuesSchema.optional(),
@@ -820,6 +822,7 @@ export const chartSchema = z
     series: z.array(chartSeriesSchema).min(1).max(8).optional(),
     layout: chartLayoutSchema.optional(),
     drilldown: chartDrilldownSchema.optional(),
+    showExplanation: z.boolean().optional(),
   })
   .strict()
   .superRefine((chart, context) => {
@@ -1124,6 +1127,7 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  explanation?: import("./explanation.js").ChartExplanation;
   windowMetrics?: NonNullable<Query["windowMetrics"]>;
   timeSeries?: {
     fill: "calendar";

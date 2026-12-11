@@ -65,6 +65,7 @@ import {
 } from "./service-credentials.js";
 import type { StoredServiceCredential } from "./service-credentials.js";
 import { grainCheckQueries, checkedCount } from "./data/semantic-grain.js";
+import { explainMetrics, explainSource } from "./chart-explanation.js";
 import { metricGraph, metricSummary } from "./metric-catalog.js";
 import {
   sqlValidateInputSchema,
@@ -98,6 +99,7 @@ import {
   sourceDetailQuery,
   validateChartDrill,
   type SourceDetails,
+  type ChartExplanation,
   DateFilterError,
   SemanticError,
   type DatasetInput,
@@ -493,15 +495,36 @@ export async function createServer(
     query: Query,
     extra: Filter[] = [],
     identity: SqlValues = {},
-    sourceDetails?: SourceDetails,
+    sourceDetails?: SourceDetails & { offset?: number },
+    explain?: {
+      filters: Filter[];
+      drill?: import("@flash_board/schema").ChartDrill;
+      fixedConditions: boolean;
+    },
   ): Promise<QueryResult> {
+    const startedAt = new Date().toISOString();
+    const start = performance.now();
     const ds = dataset(query.datasetId);
     const originalQuery = query;
     const originalView = query.semantic
       ? semanticView(query.semantic.viewId)
       : undefined;
+    const source = explain
+      ? explainSource(
+          ds,
+          revisionOf(store.state, "dataset", ds.id).version,
+          originalView,
+          originalView
+            ? revisionOf(store.state, "semanticView", originalView.id).version
+            : undefined,
+        )
+      : undefined;
     query = resolveQuery(query, ds);
-    if (sourceDetails) query = sourceDetailQuery(query, sourceDetails);
+    if (sourceDetails)
+      query = sourceDetailQuery(
+        { ...query, offset: sourceDetails.offset ?? query.offset },
+        sourceDetails,
+      );
     const rangeNow = (dependencies.queryClock ?? Date.now)();
     const resolvedComparison = query.comparison
       ? (() => {
@@ -684,7 +707,43 @@ export async function createServer(
         : undefined;
     if (timeSeries && resolvedRange && !comparison)
       timezones[timeSeries.field] = resolvedRange.timezone;
+    const explanation: ChartExplanation | undefined = explain
+      ? {
+          source: source!,
+          metrics: sourceDetails
+            ? []
+            : explainMetrics(originalQuery, originalView),
+          selection: {
+            filters: explain.filters,
+            ...(explain.drill ? { drill: explain.drill } : {}),
+            fixedConditions: !!(explain.fixedConditions || originalView?.where),
+          },
+          output:
+            sourceDetails ||
+            !(
+              query.metrics?.length ||
+              query.ratios?.length ||
+              query.calculations?.length
+            )
+              ? "source_rows"
+              : "aggregate",
+          execution: {
+            requestId: context.requestId,
+            startedAt,
+            completedAt: new Date().toISOString(),
+            durationMs: Math.max(0, Math.round(performance.now() - start)),
+            dataUpdatedAt: null,
+          },
+          page: {
+            offset: query.offset ?? 0,
+            limit: query.limit ?? 1000,
+            returned: result.rowCount,
+            truncated: result.truncated,
+          },
+        }
+      : undefined;
     const timeMetadata = {
+      ...(explanation ? { explanation } : {}),
       ...(originalQuery.windowMetrics
         ? { windowMetrics: originalQuery.windowMetrics }
         : {}),
@@ -2317,7 +2376,7 @@ export async function createServer(
                   : {}),
                 offset:
                   (drill.query.offset ?? 0) +
-                  (input.page ?? 0) *
+                  (drill.details ? 0 : (input.page ?? 0)) *
                     (drill.details
                       ? (drill.details.limit ?? 100)
                       : (drill.query.limit ?? 1000)),
@@ -2327,7 +2386,21 @@ export async function createServer(
                 ...(claims?.rowFilters ?? []),
               ],
               claims?.identity?.[chart.query.datasetId] ?? {},
-              drill.details,
+              drill.details
+                ? {
+                    ...drill.details,
+                    offset: (input.page ?? 0) * (drill.details.limit ?? 100),
+                  }
+                : undefined,
+              input.explain && chart.showExplanation
+                ? {
+                    filters: input.filters ?? [],
+                    drill: input.drill,
+                    fixedConditions: !!(
+                      chart.query.filters?.length || chart.query.where
+                    ),
+                  }
+                : undefined,
             ),
           );
           return;

@@ -290,6 +290,19 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      enableExplanations: async () => {
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: input.charts.map((c) => ({ ...c, showExplanation: true })),
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       addTimeDrillChart: async () => {
         const source = await admin.createDataset({
           name: "Time drill source",

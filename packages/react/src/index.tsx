@@ -11,6 +11,7 @@ import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
+import { ChartExplanation } from "./chart-explanation.js";
 import {
   valueText,
   timeRangeText,
@@ -188,6 +189,7 @@ function ChartPanel({
     if (queryEvent) callback.current?.(queryEvent);
   }, [queryEvent]);
   const [details, setDetails] = useState(false);
+  const [showExplanation, setShowExplanation] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
   const seriesDefinition = useMemo(
@@ -261,6 +263,7 @@ function ChartPanel({
     client
       .queryChart(dashboardId, chart.id, activeFilters, {
         page,
+        ...(definition.showExplanation ? { explain: true } : {}),
         ...(activeDrill ? { drill: activeDrill } : {}),
         ...(Object.keys(activeDateFilters).length
           ? { dateFilters: activeDateFilters }
@@ -332,6 +335,21 @@ function ChartPanel({
           </button>
         )}
       </header>
+      {!state.loading && !state.error && state.data?.explanation && (
+        <div className="fb-explanation-control">
+          <button
+            type="button"
+            className="fb-small-button"
+            aria-expanded={showExplanation}
+            onClick={() => setShowExplanation(!showExplanation)}
+          >
+            {showExplanation ? "Hide explanation" : "Explain this result"}
+          </button>
+          {showExplanation && (
+            <ChartExplanation data={state.data} title={chart.title} />
+          )}
+        </div>
+      )}
       {!state.loading && !state.error && state.data?.timeRange && (
         <p className="fb-note" aria-label="Query date range">
           {timeRangeText(state.data.timeRange)}

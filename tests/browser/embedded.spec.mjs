@@ -1367,3 +1367,52 @@ test("time bucket drill reaches categories and source rows with semantic calenda
     fullPage: true,
   });
 });
+
+test("opt-in explanation follows scoped filters, source drilling and renewal without inventing freshness", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  await runtime.addDrillCharts();
+  await runtime.enableExplanations();
+  const { frame, bar } = await openDashboard(page, runtime);
+  await bar
+    .getByRole("button", { name: "Explain this result", exact: true })
+    .click();
+  const panel = bar.getByRole("region", {
+    name: "Explanation for Revenue by market",
+  });
+  await expect(panel).toContainText("Source updatedUnknown");
+  await expect(panel).toContainText(
+    "Query completion is not a data refresh timestamp.",
+  );
+  if (runtime.semantic) {
+    await expect(panel).toContainText("Mean value × Orders");
+    await expect(panel).toContainText("Supporting metric");
+  }
+  await expect(panel).not.toContainText("WITH scoped AS");
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(panel).toContainText('market contains "US"');
+  const before = await panel.locator("dd code").textContent();
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(panel.locator("dd code")).not.toHaveText(before);
+  await expect(panel).toContainText('market contains "US"');
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("explanation-metrics.png"),
+    fullPage: true,
+  });
+  await bar.getByRole("button", { name: /^Total revenue, US:/ }).click();
+  await bar
+    .getByRole("navigation", { name: "Revenue by market exploration" })
+    .getByRole("button", { name: "Source rows", exact: true })
+    .click();
+  await expect(panel).toContainText("Source rows in this selection");
+  await bar.getByRole("button", { name: /Next/ }).click();
+  await expect(bar.locator("tbody td").first()).toHaveText("2");
+  await expect(panel).toContainText("offset 1");
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("explanation.png"),
+    fullPage: true,
+  });
+});

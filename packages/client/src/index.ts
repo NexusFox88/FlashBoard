@@ -351,6 +351,7 @@ export function createClient(options: ClientOptions) {
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;
         drill?: ChartDrill;
+        explain?: boolean;
       } = {},
     ): Promise<CsvExport> => {
       const result = await request<QueryResult>(
@@ -375,6 +376,7 @@ export function createClient(options: ClientOptions) {
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;
         drill?: ChartDrill;
+        explain?: boolean;
       } = {},
     ) =>
       request<QueryResult>(

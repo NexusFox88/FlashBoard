@@ -219,6 +219,21 @@ export function authorizeServiceResources(
   if (!body || typeof body !== "object" || Array.isArray(body)) return;
   const input = body as Record<string, unknown>;
   if (
+    ["POST", "PUT"].includes(method) &&
+    /^\/api\/dashboards(?:\/[^/]+)?$/.test(path) &&
+    Array.isArray(input.charts) &&
+    input.charts.some(
+      (chart) =>
+        chart && typeof chart === "object" && chart.showExplanation === true,
+    ) &&
+    !record.scopes.includes("datasets:read")
+  )
+    fail(
+      403,
+      "INSUFFICIENT_SCOPE",
+      "Publishing chart explanations requires datasets:read",
+    );
+  if (
     path === "/api/semantic-views" ||
     (method === "PUT" && /^\/api\/semantic-views\/[^/]+$/.test(path))
   ) {
