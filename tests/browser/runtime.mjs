@@ -290,6 +290,80 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      addCalendarChart: async () => {
+        const source = await admin.createDataset({
+          name: "Calendar source",
+          connectionId: connection.id,
+          columns: ["occurred_at", "amount", "market", "tenant_id"],
+          sql: {
+            text: "SELECT occurred_at,amount,segment AS market,tenant AS tenant_id FROM public.calendar_sales WHERE tenant=:tenant",
+            parameters: [
+              { name: "tenant", type: "string", source: "identity" },
+            ],
+          },
+          validation: { identity: { tenant: "alpha" } },
+        });
+        await writeFile(
+          join(hostDir, ".env"),
+          `FLASHBOARD_IDENTITY=${JSON.stringify({ ...(sqlDataset ? { [dataset.id]: { tenant: "alpha" } } : {}), [source.id]: { tenant: "alpha" } })}\n`,
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const view = await admin.createSemanticView({
+          name: "Calendar metrics",
+          datasetId: source.id,
+          grain: { kind: "rows", keys: ["occurred_at", "market", "tenant_id"] },
+          dimensions: [
+            { field: "occurred_at", label: "When", type: "timestamp" },
+            { field: "market", label: "Market", type: "string" },
+          ],
+          time: { field: "occurred_at", timezone: "UTC", grains: ["day"] },
+          metrics: [
+            {
+              id: "revenue",
+              label: "Revenue",
+              kind: "aggregate",
+              op: "sum",
+              field: "amount",
+              format: { style: "currency", currency: "USD", precision: 2 },
+            },
+            { id: "orders", label: "Orders", kind: "aggregate", op: "count" },
+          ],
+        });
+        const query = {
+          datasetId: source.id,
+          semantic: { viewId: view.id, metrics: ["revenue", "orders"] },
+          timeSeries: { fill: "calendar" },
+          timeRange: {
+            field: "occurred_at",
+            type: "timestamp",
+            range: { kind: "absolute", start: "2026-03-01", end: "2026-03-06" },
+          },
+          timeDimensions: [{ field: "occurred_at", grain: "day", as: "day" }],
+          orderBy: [{ field: "day", direction: "asc" }],
+        };
+        const { id, createdAt, updatedAt, ...definition } =
+          await admin.getDashboard(dashboard.id);
+        return admin.updateDashboard(
+          id,
+          {
+            ...definition,
+            charts: [
+              ...definition.charts,
+              {
+                id: "calendar",
+                title: "Daily revenue with gaps",
+                type: "line",
+                x: "day",
+                y: "revenue",
+                query,
+              },
+            ],
+          },
+          updatedAt,
+        );
+      },
       addComparisonCharts: async () => {
         queryTime = Date.parse("2026-04-15T12:00:00Z");
         const source = await admin.createDataset({

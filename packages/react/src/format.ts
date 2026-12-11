@@ -20,11 +20,17 @@ export const numberText = (value: number) =>
 
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();
 export function resultText(
-  data: Pick<QueryResult, "formats" | "timezones">,
+  data: Pick<QueryResult, "formats" | "timezones" | "timeSeries">,
   field: string,
   value: unknown,
   part?: "date" | "time",
 ): string {
+  if (
+    part === undefined &&
+    data.timeSeries?.field === field &&
+    data.timeSeries.grain !== "hour"
+  )
+    part = "date";
   const zone =
     data.timezones && Object.hasOwn(data.timezones, field)
       ? data.timezones[field]

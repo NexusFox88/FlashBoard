@@ -36,6 +36,59 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("calendar fill separates missing, NULL and zero through filtering, renewal and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addCalendarChart();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Daily revenue with gaps",
+      exact: true,
+    }),
+  });
+  await expect(chart.getByLabel("Calendar fill")).toBeVisible();
+  await expect(
+    chart.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(3);
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(
+    chart.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(2);
+  await expect(chart.locator('[data-series="revenue"] polyline')).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(
+    chart.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(2);
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("tbody tr")).toHaveCount(5);
+  await expect(
+    chart.locator("tbody tr").nth(1).locator("td").last(),
+  ).toHaveText("true");
+  await expect(
+    chart.locator("tbody tr").nth(2).locator("td").nth(1),
+  ).toHaveText("$0.00");
+  await expect(
+    chart.locator("tbody tr").nth(3).locator("td").last(),
+  ).toHaveText("false");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Daily revenue with gaps" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain('"day","revenue","orders","day__missing"');
+  expect(csv).toContain('"2026-03-02T00:00:00Z","","0","true"');
+  expect(csv).toContain('"2026-03-03T00:00:00Z","0.00","1","false"');
+  expect(csv).toContain('"2026-03-04T00:00:00Z","","1","false"');
+  expect(csv).not.toContain("99999");
+  await chart.getByRole("button", { name: "Hide data" }).click();
+  await chart.screenshot({ path: testInfo.outputPath("calendar-fill.png") });
+});
+
 test("period comparisons retain semantic formatting, scope, filters, renewal and raw CSV", async ({
   page,
   runtime,
@@ -81,14 +134,12 @@ test("period comparisons retain semantic formatting, scope, filters, renewal and
   expect(csv).toContain('"200.00","100.00","100.00","1"');
   expect(csv).not.toContain("99999");
   await chart.screenshot({ path: testInfo.outputPath("comparison.png") });
-  const trend = frame
-    .locator("article")
-    .filter({
-      has: frame.getByRole("heading", {
-        name: "Revenue trend compared",
-        exact: true,
-      }),
-    });
+  const trend = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue trend compared",
+      exact: true,
+    }),
+  });
   await expect(
     trend.getByText("Periods paired by position.", { exact: false }),
   ).toBeVisible();
@@ -101,14 +152,12 @@ test("period comparisons retain semantic formatting, scope, filters, renewal and
   await expect(
     trend.locator('[data-series="revenue"] [role="button"]').first(),
   ).toHaveAttribute("aria-label", /Mar 10, 2026.*Feb 10, 2026.*\$120.00/);
-  const previousOnly = frame
-    .locator("article")
-    .filter({
-      has: frame.getByRole("heading", {
-        name: "Previous period only",
-        exact: true,
-      }),
-    });
+  const previousOnly = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Previous period only",
+      exact: true,
+    }),
+  });
   await expect(
     previousOnly.locator('[data-series="revenue"] [role="button"]'),
   ).toHaveCount(0);

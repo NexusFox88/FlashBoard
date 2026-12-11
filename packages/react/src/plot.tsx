@@ -74,6 +74,15 @@ export function Plot({
       comparisonTime && row[x] == null ? comparisonTime.previousField : x;
     onSelect(field, row[field]);
   };
+  const calendarTime = data.timeSeries?.field === x;
+  const calendarTicks = new Set(
+    Array.from({ length: Math.min(data.rows.length, 2) }, (_, i) =>
+      Math.round(
+        (i * (data.rows.length - 1)) /
+          Math.max(1, Math.min(data.rows.length, 2) - 1),
+      ),
+    ),
+  );
   const definitions = chart.series ?? [
     { field: chart.y ?? data.columns.find((c) => c !== x) ?? data.columns[0] },
   ];
@@ -299,11 +308,18 @@ export function Plot({
           );
         })}
         {data.rows.map((row, i) => {
-          const label = comparisonTime ? pointLabel(row) : valueText(row[x]);
+          const label =
+            comparisonTime || calendarTime
+              ? pointLabel(row)
+              : valueText(row[x]);
           const dateLabel = pointLabel(row, true);
           const zoned = !!data.timezones?.[x] && dateLabel !== label;
-          return data.rows.length <= 10 ||
-            i % Math.ceil(data.rows.length / 8) === 0 ? (
+          return (
+            calendarTime
+              ? calendarTicks.has(i)
+              : data.rows.length <= 10 ||
+                i % Math.ceil(data.rows.length / 8) === 0
+          ) ? (
             <text
               key={i}
               x={sx(i)}

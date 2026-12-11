@@ -44,6 +44,13 @@ function DataTable({
               {data.columns.map((c) => (
                 <td
                   key={c}
+                  className={
+                    data.timeSeries?.field === c ||
+                    data.comparison?.series?.field === c ||
+                    data.comparison?.series?.previousField === c
+                      ? "fb-time-cell"
+                      : undefined
+                  }
                   title={resultFormat(data, c) ? valueText(r[c]) : undefined}
                 >
                   {resultText(data, c, r[c])}
@@ -247,6 +254,12 @@ function ChartPanel({
             {timeRangeText(range)}
           </p>
         ))}
+      {!state.loading && !state.error && state.data?.timeSeries && (
+        <p className="fb-note" aria-label="Calendar fill">
+          Calendar includes empty dates. Missing flags distinguish absent
+          records from NULL values.
+        </p>
+      )}
       {!state.loading && !state.error && state.data?.comparison && (
         <div className="fb-comparison-window" aria-label="Comparison windows">
           <p className="fb-note">

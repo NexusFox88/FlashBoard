@@ -7,7 +7,8 @@ import {
   querySchema,
   resolveTimeRange,
   resolveQueryComparison,
-  resolveComparisonSeries,
+  resolveQuerySeries,
+  calendarMissingFields,
   comparisonFields,
   filterSchema,
   queryOutputFields,
@@ -52,9 +53,10 @@ export function compileQuery(
       "SQL_PARAMETER_SOURCE",
       "Parameters require a SQL dataset execution context",
     );
-  if (query.comparison?.timeAlignment)
+  if (query.comparison?.timeAlignment || query.timeSeries)
     syntax = { ...syntax, sourceAlias: "flashboard_source" };
-  const seriesSource = query.comparison?.timeAlignment && source;
+  const seriesSource =
+    (query.comparison?.timeAlignment || query.timeSeries) && source;
   const relation = compileRelations(
     dataset,
     syntax,
@@ -62,8 +64,7 @@ export function compileQuery(
       ? `SELECT * FROM ${quote("flashboard_comparison_input")}`
       : source?.text,
   );
-  const column = relation.column;
-  query = querySchema.parse(query);
+  let column = relation.column;
   const dims = query.dimensions ?? [],
     times = query.timeDimensions ?? [],
     metrics = query.metrics ?? [],
@@ -163,9 +164,7 @@ export function compileQuery(
     )(column(range.field), range, bind);
   const series = (() => {
     try {
-      return comparison
-        ? resolveComparisonSeries(query, comparison)
-        : undefined;
+      return resolveQuerySeries(query);
     } catch {
       return fail(
         400,
@@ -174,9 +173,38 @@ export function compileQuery(
       );
     }
   })();
+  const filled = !!query.timeSeries;
+  const calendarRange =
+    comparison?.current ??
+    (query.timeRange ? resolveTimeRange(query.timeRange) : undefined);
+  const rowAlias = "flashboard_calendar_rows",
+    scopedName = "flashboard_calendar_source",
+    domainName = "flashboard_calendar_domain";
+  let scopedCte = "";
+  if (filled) {
+    const restrictions = compileFilters(filters, column);
+    for (const input of [
+      ...(query.timeRange ? [query.timeRange] : []),
+      ...(query.timeRanges ?? []),
+    ])
+      restrictions.push(rangePredicate(resolveTimeRange(input)));
+    if (comparison)
+      restrictions.push(
+        `(${rangePredicate(comparison.current)} OR ${rangePredicate(comparison.previous)})`,
+      );
+    if (query.where) restrictions.push(compileExpression(query.where, column));
+    scopedCte = `${quote(scopedName)} AS (SELECT ${dataset.columns.map((name) => `${column(name)} AS ${quote(name)}`).join(", ")} FROM ${relation.from}${restrictions.length ? " WHERE " + restrictions.join(" AND ") : ""})`;
+    column = (name) => {
+      relation.column(name);
+      return `${quote(rowAlias)}.${quote(name)}`;
+    };
+  }
+  const dimensionColumn = (name: string) =>
+    filled ? `${quote(domainName)}.${quote(name)}` : column(name);
   const bucketName = "flashboard_comparison_buckets";
   const bucketColumn = (name: string) => `${quote(bucketName)}.${quote(name)}`;
-  let prefix = "";
+  let prefix = "",
+    sourceFrom = relation.from;
   let periodPredicate: ((side: "current" | "previous") => string) | undefined;
   if (series) {
     const fields = [
@@ -202,7 +230,19 @@ export function compileQuery(
           .join(", ") +
         ")",
     );
-    prefix = `WITH ${seriesSource ? `${quote("flashboard_comparison_input")} AS (${seriesSource.text}), ` : ""}${quote(bucketName)} (${fields.map(quote).join(", ")}) AS (VALUES ${rows.join(", ")}) `;
+    const ctes = [
+      ...(seriesSource
+        ? [`${quote("flashboard_comparison_input")} AS (${seriesSource.text})`]
+        : []),
+      ...(filled ? [scopedCte] : []),
+      `${quote(bucketName)} (${fields.map(quote).join(", ")}) AS (VALUES ${rows.join(", ")})`,
+      ...(filled && dims.length
+        ? [
+            `${quote(domainName)} AS (SELECT DISTINCT ${dims.map(quote).join(", ")} FROM ${quote(scopedName)})`,
+          ]
+        : []),
+    ];
+    prefix = `WITH ${ctes.join(", ")} `;
     const bounds =
       syntax.timeRangeBounds ??
       fail(
@@ -212,16 +252,31 @@ export function compileQuery(
       );
     periodPredicate = (side) =>
       bounds(
-        column(comparison!.current.field),
-        comparison!.current.type,
+        column(calendarRange!.field),
+        calendarRange!.type,
         bucketColumn(`${side}_start`),
         bucketColumn(`${side}_end`),
       );
   }
+  if (series) {
+    const interval = comparison
+      ? `(${periodPredicate!("current")} OR ${periodPredicate!("previous")})`
+      : periodPredicate!("current");
+    const matches = dims.map(
+      (name) =>
+        `(${column(name)} = ${dimensionColumn(name)} OR (${column(name)} IS NULL AND ${dimensionColumn(name)} IS NULL))`,
+    );
+    sourceFrom = filled
+      ? `${quote(bucketName)}${dims.length ? " CROSS JOIN " + quote(domainName) : ""} LEFT JOIN ${quote(scopedName)} AS ${quote(rowAlias)} ON ${[interval, ...matches].join(" AND ")}`
+      : `${relation.from} CROSS JOIN ${quote(bucketName)}`;
+  }
   const groups = [
-    ...dims.map(column),
+    ...dims.map(dimensionColumn),
     ...(series
-      ? [bucketColumn("current_key"), bucketColumn("previous_key")]
+      ? [
+          bucketColumn("current_key"),
+          ...(comparison ? [bucketColumn("previous_key")] : []),
+        ]
       : times.map((t) =>
           (t.timezone && t.timezone !== "UTC") || (t.weekStart ?? 1) !== 1
             ? (
@@ -246,11 +301,19 @@ export function compileQuery(
   if (new Set(output).size !== output.length)
     fail(400, "INVALID_QUERY", "Output columns must be unique");
   const dimensionSelections = [
-    ...dims.map(relation.select),
+    ...dims.map((name) =>
+      filled
+        ? `${dimensionColumn(name)} AS ${quote(name)}`
+        : relation.select(name),
+    ),
     ...(series
       ? [
           `${bucketColumn("current_key")} AS ${quote(times[0].as)}`,
-          `${bucketColumn("previous_key")} AS ${quote(times[0].as + "__previous")}`,
+          ...(comparison
+            ? [
+                `${bucketColumn("previous_key")} AS ${quote(times[0].as + "__previous")}`,
+              ]
+            : []),
         ]
       : times.map((t, i) => `${groups[dims.length + i]} AS ${quote(t.as)}`)),
   ];
@@ -275,6 +338,7 @@ export function compileQuery(
                 )
               : rangePredicate(range),
           );
+        if (filled && !range) conditions.push(periodPredicate!("current"));
         const value = m.field ? column(m.field) : conditions.length ? "1" : "*";
         const argument = conditions.length
           ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
@@ -289,38 +353,51 @@ export function compileQuery(
         : [metric(m.as)];
     }),
   ];
-  const where = compileFilters(filters, column);
-  for (const input of [
-    ...(query.timeRange ? [query.timeRange] : []),
-    ...(query.timeRanges ?? []),
-  ]) {
-    const range = (() => {
-      try {
-        return resolveTimeRange(input);
-      } catch {
-        return fail(
-          400,
-          "INVALID_TIME_RANGE",
-          "Date range cannot be resolved in this calendar",
-        );
-      }
-    })();
+  selected.push(
+    ...calendarMissingFields(query).map(
+      (name, index) =>
+        `(${syntax.aggregate("count", `CASE WHEN ${periodPredicate!(index === 0 ? "current" : "previous")} THEN ${column(calendarRange!.field)} ELSE NULL END`)} = 0) AS ${quote(name)}`,
+    ),
+  );
+  let where: string[] = [];
+  if (filled)
     where.push(
-      (
-        syntax.timeRange ??
-        fail(
-          400,
-          "UNSUPPORTED_QUERY",
-          "This SQL dialect does not implement date ranges",
-        )
-      )(column(range.field), range, bind),
+      `(${bucketColumn("current_key")} IS NOT NULL${comparison ? " OR " + bucketColumn("previous_key") + " IS NOT NULL" : ""})`,
     );
+  else {
+    where = compileFilters(filters, column);
+    for (const input of [
+      ...(query.timeRange ? [query.timeRange] : []),
+      ...(query.timeRanges ?? []),
+    ]) {
+      const range = (() => {
+        try {
+          return resolveTimeRange(input);
+        } catch {
+          return fail(
+            400,
+            "INVALID_TIME_RANGE",
+            "Date range cannot be resolved in this calendar",
+          );
+        }
+      })();
+      where.push(
+        (
+          syntax.timeRange ??
+          fail(
+            400,
+            "UNSUPPORTED_QUERY",
+            "This SQL dialect does not implement date ranges",
+          )
+        )(column(range.field), range, bind),
+      );
+    }
+    if (comparison)
+      where.push(
+        `(${periodPredicate ? periodPredicate("current") : rangePredicate(comparison.current)} OR ${periodPredicate ? periodPredicate("previous") : rangePredicate(comparison.previous)})`,
+      );
+    if (query.where) where.push(compileExpression(query.where, column));
   }
-  if (comparison)
-    where.push(
-      `(${periodPredicate ? periodPredicate("current") : rangePredicate(comparison.current)} OR ${periodPredicate ? periodPredicate("previous") : rangePredicate(comparison.previous)})`,
-    );
-  if (query.where) where.push(compileExpression(query.where, column));
   const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
   if (query.aggregateWhere)
     aggregateWhere.push(compileExpression(query.aggregateWhere, quote));
@@ -334,7 +411,7 @@ export function compileQuery(
     return syntax.order(quote(o.field), o.direction, o.nulls);
   });
   const limit = query.limit ?? 1000;
-  const select = `SELECT ${selected.join(", ")} FROM ${relation.from}${series ? " CROSS JOIN " + quote(bucketName) : ""}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (syntax.groupBy === "ordinal" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
+  const select = `SELECT ${selected.join(", ")} FROM ${sourceFrom}${where.length ? " WHERE " + where.join(" AND ") : ""}${metrics.length && groups.length ? " GROUP BY " + (syntax.groupBy === "ordinal" ? groups.map((_, i) => i + 1) : groups).join(", ") : ""}`;
   const float = (alias: string) => syntax.float(quote(alias));
   // Derive ratios after aggregation, then filter/order/page the resulting outputs.
   // Scale is a bounded finite number validated by querySchema, never user SQL.
@@ -380,12 +457,13 @@ export function compileQuery(
   // Some dialects require sorting projected aliases in a separate query scope.
   const statement =
     comparison ||
+    filled ||
     relation.joined ||
     syntax.projection === "always" ||
     aggregateWhere.length ||
     (syntax.projection === "when-null-sorted" &&
       query.orderBy?.some((o) => o.nulls))
-      ? `SELECT ${comparison ? output.map(quote).join(", ") : "*"} FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
+      ? `SELECT ${comparison || filled ? output.map(quote).join(", ") : "*"} FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : projected;
   return {
     text:

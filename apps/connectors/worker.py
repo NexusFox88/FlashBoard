@@ -44,10 +44,10 @@ def parse_request(raw):
         if any(schema is not None and (not isinstance(schema, str) or len(schema) > 512) for schema in schemas):
             raise InvalidRequest
     if operation == "execute":
-        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds"))
+        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds", "calendarBuckets"))
         from jsonschema import Draft202012Validator
         schema = json.loads(Path(__file__).with_name("execute.schema.json").read_text())
-        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds") if key in request}
+        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds", "calendarBuckets") if key in request}
         if not Draft202012Validator(schema).is_valid(payload):
             raise InvalidRequest
         if payload["query"]["datasetId"] != payload["dataset"]["id"]:
@@ -62,6 +62,14 @@ def parse_request(raw):
             raise InvalidRequest
         if "comparison" in payload["query"] and not payload["query"].get("metrics"):
             raise InvalidRequest
+        fill = bool(payload["query"].get("timeSeries"))
+        if ("calendarBuckets" in payload) != (fill and "comparison" not in payload["query"]):
+            raise InvalidRequest
+        if fill:
+            time = payload["query"].get("timeDimensions", [])
+            window = payload["query"].get("comparison", {}).get("range") or payload["query"].get("timeRange")
+            if len(time) != 1 or not payload["query"].get("metrics") or not window or time[0]["field"] != window["field"] or (window["type"] == "date" and time[0]["grain"] == "hour"):
+                raise InvalidRequest
         ranges = ([payload["query"]["timeRange"]] if "timeRange" in payload["query"] else []) + payload["query"].get("timeRanges", [])
         if "comparison" in payload["query"]:
             comp = payload["query"]["comparison"]
@@ -102,7 +110,7 @@ def dispatch(request):
                 from query import compile_query
                 from runtime import execute_select
                 from values import normalize
-                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"), request.get("additionalTimeRangeBounds"), request.get("comparisonBounds"))
+                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"), request.get("additionalTimeRangeBounds"), request.get("comparisonBounds"), request.get("calendarBuckets"))
                 result = execute_select(engine, statement, {}, request["query"].get("limit", 1000))
                 result["rowCount"] = len(result["rows"])
                 return normalize(result)

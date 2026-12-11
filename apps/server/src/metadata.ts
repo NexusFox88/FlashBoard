@@ -15,7 +15,7 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 14 as const;
+export const CURRENT_METADATA_VERSION = 15 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -34,6 +34,7 @@ export function metadataVersion(
   | 11
   | 12
   | 13
+  | 14
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -53,6 +54,7 @@ export function metadataVersion(
     version !== 11 &&
     version !== 12 &&
     version !== 13 &&
+    version !== 14 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -188,6 +190,13 @@ export function parseMetadata(value: unknown): State {
       )
     )
       throw new Error("Comparison series require metadata version 14");
+    if (
+      version < 15 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.charts?.some((c) => c.query && Object.hasOwn(c.query, "timeSeries")),
+      )
+    )
+      throw new Error("Calendar fill requires metadata version 15");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };

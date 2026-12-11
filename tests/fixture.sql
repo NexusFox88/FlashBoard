@@ -61,3 +61,10 @@ INSERT INTO comparison_sales VALUES
 ('2026-03-10T12:00:00Z',99999,'US','beta'),('2026-02-10T12:00:00Z',99999,'US','beta');
 CREATE TABLE comparison_precision (occurred_at TIMESTAMPTZ, amount NUMERIC(30,2), tenant VARCHAR);
 INSERT INTO comparison_precision VALUES ('2026-03-10T12:00:00Z',9007199254740993.25,'alpha'),('2026-02-10T12:00:00Z',9007199254740993.24,'alpha');
+
+-- Calendar fill fixtures
+CREATE TABLE calendar_sales (occurred_at TIMESTAMPTZ, amount NUMERIC(30,2), segment VARCHAR, tenant VARCHAR);
+INSERT INTO calendar_sales VALUES
+('2026-03-01T12:00:00Z',10,'US','alpha'),('2026-03-03T12:00:00Z',0,'US','alpha'),('2026-03-04T12:00:00Z',NULL,'US','alpha'),
+('2026-03-02T12:00:00Z',7,NULL,'alpha'),('2026-02-01T12:00:00Z',2,'US','alpha'),('2026-02-02T12:00:00Z',3,'PREVIOUS_ONLY','alpha'),
+('2026-01-01T12:00:00Z',8,'OUTSIDE','alpha'),('2026-03-01T12:00:00Z',99999,'SECRET','beta'),('2026-03-02T12:00:00Z',99999,'US','beta');

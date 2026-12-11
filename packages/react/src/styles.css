@@ -466,3 +466,8 @@
 .fb-comparison-window {
   overflow-wrap: anywhere;
 }
+
+.fb-table .fb-time-cell {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

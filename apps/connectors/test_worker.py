@@ -41,6 +41,13 @@ class WorkerTests(unittest.TestCase):
         ):
             self.assertEqual(invoke({**request, **extension})["error"]["code"], "INVALID_REQUEST")
 
+    def test_calendar_fill_requires_resolved_buckets_and_matching_time(self):
+        window = {"field":"occurred","type":"timestamp","range":{"kind":"absolute","start":"2026-03-01","end":"2026-03-06"}}
+        query = {"datasetId":"d","metrics":[{"op":"count","as":"n"}],"timeSeries":{"fill":"calendar"},"timeRange":window,"timeDimensions":[{"field":"occurred","grain":"day","as":"day"}]}
+        request = {"version":1,"operation":"execute","credential":"must-not-open://source","dataset":{"id":"d","name":"D","connectionId":"c","schema":"main","table":"t","columns":["occurred"]},"authorizationFilters":[],"timeRangeBounds":{"start":"2026-03-01T00:00:00Z","end":"2026-03-06T00:00:00Z"}}
+        for extension in ({"query":query}, {"query":{**query,"timeDimensions":[]},"calendarBuckets":[]}, {"query":{**query,"timeDimensions":[{"field":"other","grain":"day","as":"day"}]},"calendarBuckets":[]}):
+            self.assertEqual(invoke({**request,**extension})["error"]["code"],"INVALID_REQUEST")
+
     def test_invalid_envelopes(self):
         for request in ([], {"version": 2, "operation": "inventory"},
                         {"version": 1, "operation": "sql", "sql": "DELETE FROM sales"},

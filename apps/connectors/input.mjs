@@ -23,6 +23,17 @@ export const executeInput = z
       (dataset) => !dataset.sql,
       "SQL datasets require the SQL execution path",
     ),
+    calendarBuckets: z
+      .array(
+        z
+          .object({
+            current: comparisonBucket.nullable(),
+            previous: comparisonBucket.nullable(),
+          })
+          .strict(),
+      )
+      .max(1000)
+      .optional(),
     comparisonBounds: z
       .object({
         series: z
