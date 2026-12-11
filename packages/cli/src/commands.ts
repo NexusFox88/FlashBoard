@@ -14,6 +14,8 @@ const commands: readonly Command[] = [
   { path: ["schemas"], required: [] },
   { path: ["schema"], required: ["query|dashboard|connection|dataset|embed"] },
   { path: ["init"], required: ["new-directory"] },
+  { path: ["init-oidc"], required: ["new-directory"] },
+  { path: ["demo"], required: ["new-directory"] },
   { path: ["deploy"], required: ["new-directory"] },
   { path: ["example"], required: ["dataset-id"] },
   { path: ["connect"], required: ["name"] },

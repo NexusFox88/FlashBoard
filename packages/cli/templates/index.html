@@ -76,11 +76,15 @@
           Interactive dashboard · access controlled by the application backend
         </p>
       </div>
-      <button id="refresh" type="button">刷新会话</button>
+      <button id="refresh" type="button">Refresh session</button>
     </header>
     <main>
-      <p id="status" role="status" aria-live="polite">正在创建嵌入会话…</p>
-      <p id="query-status" role="status" aria-live="polite">等待看板…</p>
+      <p id="status" role="status" aria-live="polite">
+        Creating an embed session…
+      </p>
+      <p id="query-status" role="status" aria-live="polite">
+        Waiting for dashboard…
+      </p>
       <iframe
         id="dashboard"
         title="Embedded analytics dashboard"
@@ -104,18 +108,19 @@
           if (event.kind === "dashboard") {
             if (event.status === "loading") {
               charts.clear();
-              queryStatus.textContent = "正在加载看板…";
+              queryStatus.textContent = "Loading dashboard…";
             }
             if (event.status === "loaded")
-              queryStatus.textContent = "看板已加载 · 正在查询图表…";
+              queryStatus.textContent = "Dashboard loaded · Querying charts…";
             if (event.status === "error") {
               charts.clear();
-              queryStatus.textContent = "看板不可用，请检查会话权限。";
+              queryStatus.textContent =
+                "Dashboard unavailable. Check your access.";
             }
           } else {
             charts.set(event.chartId, event.status);
             const statuses = [...charts.values()];
-            queryStatus.textContent = `图表查询：${statuses.filter((s) => s === "success").length} 已完成 · ${statuses.filter((s) => s === "loading").length} 进行中 · ${statuses.filter((s) => s === "error").length} 失败`;
+            queryStatus.textContent = `Chart queries: ${statuses.filter((s) => s === "success").length} complete · ${statuses.filter((s) => s === "loading").length} running · ${statuses.filter((s) => s === "error").length} failed`;
           }
         },
       });
@@ -133,25 +138,25 @@
           // A same-document fragment update keeps the renderer and filter state alive.
           // The renderer validates the new scoped token before using it.
           charts.clear();
-          queryStatus.textContent = "等待看板确认…";
+          queryStatus.textContent = "Waiting for dashboard confirmation…";
           observer.navigate(session.url);
         },
         onStatus(event) {
           if (event.clearSession) {
             observer.clear();
             charts.clear();
-            queryStatus.textContent = "会话已清除";
+            queryStatus.textContent = "Session cleared";
           }
           button.disabled = event.state === "renewing";
           status.className = event.state === "error" ? "error" : "";
           status.textContent =
             event.state === "renewing"
-              ? "正在更新嵌入会话…"
+              ? "Renewing embed session…"
               : event.state === "ready"
-                ? `会话已连接 · 到期时间 ${new Date(event.expiresAt).toLocaleString()} · 将自动续签并保留筛选`
+                ? `Connected · Expires ${new Date(event.expiresAt).toLocaleString()} · Renews automatically and keeps filters`
                 : event.retryIn !== null
-                  ? `暂时无法续签 · ${event.retryIn / 1000} 秒后重试`
-                  : "无法续签。请检查服务连接，然后点击刷新会话重试。";
+                  ? `Renewal unavailable · Retrying in ${event.retryIn / 1000} seconds`
+                  : "Unable to renew. Check the service connection and refresh the session.";
         },
       });
       button.addEventListener("click", () => controller.retry());

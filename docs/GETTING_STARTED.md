@@ -30,14 +30,14 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 Install the published packages from npm inside your application's Node project:
 
 ```sh
-npm install @flash_board/schema@0.1.2 @flash_board/client@0.1.2 @flash_board/cli@0.1.2
+npm install @flash_board/schema@0.1.3 @flash_board/client@0.1.3 @flash_board/cli@0.1.3
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
 For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-the-public-preview). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
 
-The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.1.2 alongside the matching schema/client packages.
+The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.1.3 alongside the matching schema/client packages.
 
 ## 3. Give your coding agent the interface and credentials
 

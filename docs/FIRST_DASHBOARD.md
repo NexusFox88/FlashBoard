@@ -1,108 +1,75 @@
 # Your first embedded dashboard
 
-Build a revenue dashboard and open it inside a separate web page. You will connect a real SQLite database, save interactive charts and verify that the embedded view shows only one customer's data.
+Build a working dashboard, then open it inside a separate application. You will query a real SQLite database, filter the charts, export rows and see how the application restricts a viewer to their own workspace.
 
-This tutorial uses **synthetic order data**. It runs real database queries; it does not need access to your production database. After it works, use [your own database](DATA_SOURCES.md) and [your application's login](EMBEDDING.md).
+![An embedded revenue dashboard](brand/tutorial-dashboard.png)
 
-![Revenue overview showing Acme revenue of 4,000](brand/tutorial-dashboard.png)
+The example uses synthetic orders for two tenants. Acme has **4,000** in revenue; Beta has **9,000**. Your preview shows Acme only. No database account, API key or configuration editing is required.
 
-The screenshot uses the tutorial’s synthetic orders, scoped to Acme. The iframe is expanded to show the dashboard.
+## 1. Create the example
 
-## Before you start
-
-Have Node **22.20+**, Docker Engine with Compose, and your Claude/Codex project open. Use an empty project directory for this tutorial. Ports 4170 (FlashBoard) and 4175 (preview app) should be free.
-
-Install the Skill and CLI:
+You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image.
 
 ```sh
+npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+```
+
+The command chooses available local ports, creates private credentials, mounts the sample database read-only and saves a four-chart dashboard. It prints the application URL and a start command. Existing directories are never overwritten.
+
+```sh
+cd analytics-demo/host
+npm start
+```
+
+Open the URL printed by the host. The port is selected for your machine; use the printed URL rather than assuming `4175`.
+
+The preview is local and has a fixed Acme policy. It is deliberately not a public application or a substitute for user login.
+
+## 2. Check that the data is yours
+
+The first metric should show **4,000**. Enter `US` in **Country**: revenue becomes **2,600**, and the other charts update with the same filter. Clear the filter to return to **4,000**.
+
+Open the Orders table and export CSV. It should contain Acme orders and no Beta rows. The application backend puts `tenant_id = acme` into the signed session; changing a chart filter cannot remove this restriction.
+
+Select **Refresh session**. Your filter should remain selected. The host also renews the session automatically before expiry and shows dashboard/query status separately.
+
+## 3. Let your agent change the dashboard
+
+From the `analytics-demo` directory, install the CLI for your agent and the FlashBoard Skill:
+
+```sh
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
 npx skills add NexusFox88/FlashBoard --skill flashboard
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
 ```
 
-The installer prints the Skill directory. The commands below use `<SKILL>` for that absolute directory; ask your agent to resolve it. Reload the agent session if the Skill is not discovered.
+Open your coding agent in the `analytics-demo` directory and ask:
 
-## 1. Prepare the service and sample data
+> Use FlashBoard to inspect my existing Orders dataset and Revenue overview dashboard. Add a chart showing order count by country. Keep the existing country filter and the tenant_id authorization field. Validate the update, then verify it in the embedded preview. Read the private service configuration from .flashboard.env; do not print credentials.
+
+The generated `.flashboard.env` contains the service connection for the Skill. The agent authors through the API; it does not need another model account or a separate FlashBoard login.
+
+## 4. Connect your own application
+
+For an application with existing login, follow [Embed in your app](EMBEDDING.md). The runnable OIDC example includes sign-in, callback validation, server-side tenant permissions, renewal and sign-out.
+
+For your own data, choose a [database connector](CONNECTORS.md), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
+
+## Stop and resume
+
+Stop the host with Ctrl+C. From `analytics-demo/service`, stop the service:
 
 ```sh
-npx --no-install flashboard deploy analytics-service
-node <SKILL>/scripts/create-demo-source.mjs analytics-service/reporting/orders.db
+ docker compose down
 ```
 
-The first command generates private instance keys. The second creates a new SQLite file containing five orders for two customers. It refuses to replace an existing file.
+Your metadata and sample database remain. To resume, run `docker compose up -d` in `service`, then `npm start` in `host`. Use `docker compose down -v` only if you intentionally want to delete this example's metadata.
 
-In `analytics-service/compose.yaml`:
+## If something fails
 
-- Set `image` to `ghcr.io/nexusfox88/flashboard:0.1.2-native`.
-- Remove the two `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` environment entries.
-- Add `- ./reporting:/sources:ro` under the service's existing `volumes`, keeping `metadata:/data`.
-
-Start the service:
-
-```sh
-docker compose --project-directory analytics-service config --quiet
-docker compose --project-directory analytics-service up -d
-```
-
-Save this non-secret sample connection in `.flashboard.env` in the project root. Exclude that file from Git before later adding any real credentials:
-
-```dotenv
-FLASHBOARD_CONNECTION_STRING=sqlite:///sources/orders.db
-```
-
-**Expected:** `node <SKILL>/scripts/flashboard.mjs doctor` succeeds. The database path is inside the container; it is not your laptop's path. If startup fails, check `docker compose --project-directory analytics-service ps` and [troubleshooting](TROUBLESHOOTING.md).
-
-## 2. Ask your agent to build the dashboard
-
-Use this request in the same project:
-
-> Use the flashboard skill. The service is in analytics-service and the sample SQLite connection is in .flashboard.env. Inspect the orders table. Create a revenue dashboard with a total revenue metric, monthly revenue line chart, revenue-by-country bar chart and order-details table. Add a country filter and CSV export. Register tenant_id as a reporting field for row permissions. Check the sample totals before saving. Save the dashboard ID and credential-free definitions in this project.
-
-The agent should discover `main.orders` and expose `id`, `tenant_id`, `ordered_at`, `country` and `revenue`. It should reuse the connection on retries.
-
-**Expected:** all five orders total **13,000**. This is an admin authoring check, before tenant restrictions. The values are illustrative revenue units, not a currency conversion example.
-
-## 3. Open a customer-scoped iframe
-
-Ask:
-
-> Generate a new analytics-host for the saved dashboard. Create policy.json with tenant_id equal to acme. Use the Skill's configure-host.mjs to transfer private configuration locally. Start the host and verify the iframe. This is a fixed-policy local preview, not a login system.
-
-The policy file is:
-
-```json
-[{ "field": "tenant_id", "op": "eq", "value": "acme" }]
-```
-
-The agent runs these commands with the actual saved ID:
-
-```sh
-node <SKILL>/scripts/flashboard.mjs init analytics-host
-node <SKILL>/scripts/configure-host.mjs analytics-host DASHBOARD_ID policy.json
-npm --prefix analytics-host start
-```
-
-Open **http://127.0.0.1:4175**. Keep the host process running. The configuration helper reads instance credentials locally, creates a private host `.env`, and refuses to overwrite one.
-
-**Expected:** the iframe shows **4,000**, not 13,000. The `beta` customer's 9,000 order must be excluded from every chart and export.
-
-## 4. Check the interaction
-
-| Action                   | Expected result                                            |
-| ------------------------ | ---------------------------------------------------------- |
-| Select country `US`      | Acme revenue becomes **2,600**.                            |
-| Clear the country filter | Revenue returns to **4,000**.                              |
-| Open order details       | Four Acme orders; no Beta order.                           |
-| Export the details table | The same permitted rows, subject to the query's row limit. |
-| Resize the page          | Charts remain usable at narrow widths.                     |
-
-To check renewal quickly, stop only the tutorial host, set `SESSION_TTL_SECONDS=30` in its private `.env`, and restart it. Select `US` and leave the view open through renewal: it should stay scoped to Acme and retain the filter. Restore 900 seconds after the test.
-
-If a result differs, ask the agent to inspect the saved query and policy. Do not remove the tenant restriction to make the chart load.
-
-## 5. Move into your application
-
-You now have a saved dashboard and a working iframe host. The next step is to replace the fixed preview policy with your application's verified identity and permissions. Follow [Embed in your application](EMBEDDING.md).
-
-For your own database, replace the sample connection with a read-only source and inspect its real schema before reusing any definitions. The sample's table names and metric meanings are not requirements for your data.
-
-When finished with the tutorial, stop its host and run `docker compose --project-directory analytics-service stop`. The database file, saved definitions and metadata remain available for your next session.
+| What you see                     | What to do                                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCKER_UNAVAILABLE`             | Start Docker and check `docker compose version`, then run the command again.                                                                                                                                                                      |
+| `TARGET_EXISTS`                  | Choose a new example directory. The CLI never overwrites an existing setup.                                                                                                                                                                       |
+| `DEMO_FAILED`                    | The command retains generated files and stops its containers where possible. Run `docker compose up -d` inside its `service` directory to inspect Docker's error. Check registry access and available disk space. Retry setup in a new directory. |
+| The host cannot bind its port    | Another process took the selected port after setup. Stop that process or choose a new example directory.                                                                                                                                          |
+| Blank iframe or permission error | Keep the generated service and host configuration together. Do not mix dashboard IDs or credentials from different examples.                                                                                                                      |

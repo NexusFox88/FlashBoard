@@ -21,7 +21,7 @@ The published containers support AMD64 and ARM64. Use a [read-only database acco
 Run inside your application's project directory:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
 npx --no-install flashboard deploy analytics-service
 ```
 
@@ -31,7 +31,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](DATA_SOURCES.md), edit `analytics-service/compose.yaml`:
 
-- Set the service image to `ghcr.io/nexusfox88/flashboard:0.1.2-native`.
+- Set the service image to `ghcr.io/nexusfox88/flashboard:0.1.3-native`.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
@@ -41,7 +41,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.1.2`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.1.2-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](reference/CONNECTORS.md).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.1.3`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.1.3-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](reference/CONNECTORS.md).
 
 ## 4. Start and check the service
 
@@ -68,13 +68,13 @@ The next step is [building and embedding a dashboard](USER_GUIDE.md). For direct
 
 ## Before deploying beyond your laptop
 
-Configure HTTPS, the browser-visible service URL and allowed iframe parent origins. Your application's authenticated backend must issue sessions and derive each user's row permissions. The generated local host has no login.
+Configure HTTPS, the browser-visible service URL and allowed iframe parent origins. Your application's authenticated backend must issue sessions and derive each user's row permissions. The `init` preview has no login. Use `init-oidc` for the runnable existing-provider login example, or integrate the session adapter into your authenticated backend.
 
 Back up metadata and instance keys before upgrading. See [deployment](DEPLOYMENT.md) for operation and recovery, and [preview limitations](PRODUCT_READINESS.md) for the current shared-admin and single-writer boundaries.
 
 ## Packages and upgrades
 
-The current release is **0.1.2**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.1.2` and React in your application.
+The current release is **0.1.3**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.1.3` and React in your application.
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 

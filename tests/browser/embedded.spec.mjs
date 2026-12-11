@@ -147,7 +147,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
   await page.waitForTimeout(1100);
   const before = issued;
   seen.clear();
-  await page.getByRole("button", { name: "刷新会话" }).click();
+  await page.getByRole("button", { name: "Refresh session" }).click();
   await expect
     .poll(
       () =>
@@ -187,7 +187,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
     bar.getByRole("button", { name: "Download CSV for Revenue by market" }),
   ).toHaveCount(0);
   await page.unroute(`${runtime.hostOrigin}/api/session`);
-  await page.getByRole("button", { name: "刷新会话" }).click();
+  await page.getByRole("button", { name: "Refresh session" }).click();
   await expect(bar.getByRole("table")).toContainText("3000.00");
   await expect(bar.getByRole("table")).not.toContainText("99000");
   await expect(
@@ -288,8 +288,10 @@ test("host stops on expired login and recovers through explicit retry", async ({
     });
   });
   await page.goto(runtime.hostOrigin);
-  await expect(page.locator("#status")).toContainText("无法续签。");
-  await expect(page.getByRole("button", { name: "刷新会话" })).toBeEnabled();
+  await expect(page.locator("#status")).toContainText("Unable to renew.");
+  await expect(
+    page.getByRole("button", { name: "Refresh session" }),
+  ).toBeEnabled();
   await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
   // Let the former 1-second automatic retry deadline pass, then simulate tab return.
   await page.waitForTimeout(1200);
@@ -302,7 +304,7 @@ test("host stops on expired login and recovers through explicit retry", async ({
     "private-login-diagnostic",
   );
   loginRestored = true;
-  await page.getByRole("button", { name: "刷新会话" }).click();
+  await page.getByRole("button", { name: "Refresh session" }).click();
   const frame = page.frameLocator("#dashboard");
   await expect(
     frame.getByRole("heading", {
@@ -321,13 +323,13 @@ test("host stops on expired login and recovers through explicit retry", async ({
   expect(attempts).toBe(2);
   // A later login loss must also remove already rendered data, not just stop retries.
   loginRestored = false;
-  await page.getByRole("button", { name: "刷新会话" }).click();
-  await expect(page.locator("#status")).toContainText("无法续签。");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(page.locator("#status")).toContainText("Unable to renew.");
   await expect(page.locator("#dashboard")).not.toHaveAttribute("src", /.+/);
   await expect(frame.locator("article")).toHaveCount(0);
   expect(attempts).toBe(3);
   loginRestored = true;
-  await page.getByRole("button", { name: "刷新会话" }).click();
+  await page.getByRole("button", { name: "Refresh session" }).click();
   await expect(
     recovered.getByRole("button", { name: "View data" }),
   ).toBeVisible();
@@ -354,7 +356,7 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
   });
   const { frame } = await openDashboard(page, runtime);
   await expect(page.locator("#query-status")).toContainText(
-    "0 进行中 · 0 失败",
+    "0 running · 0 failed",
   );
   const notices = await page.evaluate(() => window.embedNotices);
   expect(
@@ -405,11 +407,11 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
       : route.continue(),
   );
   await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("CN");
-  await expect(page.locator("#query-status")).not.toContainText("0 失败");
+  await expect(page.locator("#query-status")).not.toContainText("0 failed");
   fail = false;
-  await page.getByRole("button", { name: "刷新会话" }).click();
+  await page.getByRole("button", { name: "Refresh session" }).click();
   await expect(page.locator("#query-status")).toContainText(
-    "0 进行中 · 0 失败",
+    "0 running · 0 failed",
   );
   await expect(
     frame.getByRole("textbox", { name: runtime.filterLabel }),

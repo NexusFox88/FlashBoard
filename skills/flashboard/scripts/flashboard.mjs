@@ -67,7 +67,7 @@ try {
 } catch {
   fail(
     "CLI_NOT_INSTALLED",
-    "Install @flash_board/cli@0.1.2 in this application directory, then retry.",
+    "Install @flash_board/cli@0.1.3 in this application directory, then retry.",
   );
 }
 const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], {

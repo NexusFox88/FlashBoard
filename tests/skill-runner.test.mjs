@@ -54,7 +54,7 @@ test("skill runner connects using private config, ignores executable env injecti
       ...options,
       env: { ...options.env, FLASHBOARD_URL: "http://unused.invalid" },
     });
-    assert.equal(JSON.parse(overridden.stdout).version, "0.1.2");
+    assert.equal(JSON.parse(overridden.stdout).version, "0.1.3");
     await assert.rejects(
       run(process.execPath, [command, "connections", "list"], {
         ...options,

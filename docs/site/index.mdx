@@ -21,7 +21,19 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
   </Card>
 </CardGroup>
 
-## Install the Skill
+## Run your first embedded dashboard
+
+With Node 22.20+ and Docker Compose running:
+
+```sh
+npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
+
+Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
+
+## Build with your agent
 
 Run in your application's project directory with Node 22.20+:
 
@@ -74,7 +86,8 @@ The animation shows real renderer captures with sample data. The [interactive de
 </Note>
 
 <Warning>
-  Developer preview 0.1.2: administration uses a shared token and metadata has a
-  single writer. The generated local host has no application login. Read
-  [preview limitations](/readiness) before production deployment.
+  Developer preview 0.1.3: administration uses a shared token and metadata has a
+  single writer. The fixed-policy demo has no login; `init-oidc` adds an
+  existing-provider login example. Read [preview limitations](/readiness) before
+  production deployment.
 </Warning>

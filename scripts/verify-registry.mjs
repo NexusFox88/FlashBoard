@@ -474,7 +474,7 @@ try {
       frame.getByRole("heading", { name: definition.title, exact: true }),
     ).toBeVisible();
     await expect(page.locator("#query-status")).toContainText(
-      `${definition.charts.length} 已完成 · 0 进行中 · 0 失败`,
+      `${definition.charts.length} complete · 0 running · 0 failed`,
     );
     if (
       tutorial &&
@@ -524,9 +524,9 @@ try {
       )
         throw new Error("Tutorial CSV tenant leak");
     }
-    await page.getByRole("button", { name: "刷新会话" }).click();
+    await page.getByRole("button", { name: "Refresh session" }).click();
     await expect(page.locator("#query-status")).toContainText(
-      `${definition.charts.length} 已完成 · 0 进行中 · 0 失败`,
+      `${definition.charts.length} complete · 0 running · 0 failed`,
     );
     await expect(
       frame.getByRole("textbox", { name: "Country", exact: true }),

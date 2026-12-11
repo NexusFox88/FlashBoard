@@ -72,3 +72,11 @@ jobs:
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           node scripts/verify-registry.mjs
+      - name: Verify public CLI demo and OIDC onboarding without source builds
+        if: inputs.source == 'tutorial-sqlite'
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          installation="$(mktemp -d)"
+          version="$(node -p 'require("./package.json").version')"
+          npm install --prefix "$installation" --registry=https://registry.npmjs.org "@flash_board/cli@$version"
+          TEST_CLI_ENTRY="$installation/node_modules/@flash_board/cli/dist/index.js" node scripts/verify-onboarding.mjs

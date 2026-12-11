@@ -6,7 +6,7 @@ title: "CLI"
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
 npx --no-install flashboard help
 ```
 
@@ -88,3 +88,19 @@ Success produces one JSON value on stdout. Failure produces an error on stderr a
 Optional `details` can identify invalid fields or a resumable operation. Use the code and details rather than matching message text. After a request timeout, inspect saved state before retrying a write; it may have completed.
 
 For all commands, including resource updates and deletion, run `flashboard help`. For a worked sequence, see the [CLI workflow](/cli-workflow).
+
+## Create a complete local preview
+
+```sh
+flashboard demo analytics-demo
+```
+
+Requires Node 22.20+ and running Docker Compose. Generates isolated service/host directories, private credentials, a read-only synthetic SQLite source, an Acme-scoped dashboard and agent configuration. Prints the host URL and start command. Existing directories are rejected; failed setup retains files for diagnosis and attempts to stop its containers. `FLASHBOARD_DEMO_IMAGE` optionally selects a trusted native-compatible image for controlled testing; ordinary users should use the default published image.
+
+## Generate an OIDC application
+
+```sh
+flashboard init-oidc analytics-app
+```
+
+Generates the complete login host and a provider setup guide. Configure your provider and private tenant grants, install dependencies, then start the application. This is separate from `init`, which creates a fixed-policy local preview without login.

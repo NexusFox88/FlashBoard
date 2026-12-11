@@ -15,6 +15,16 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 
 </div>
 
+## Try an embedded dashboard
+
+```sh
+npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
+
+Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.site/first-dashboard) or [add your existing login](https://flashboard.mintlify.site/embedding).
+
 ## One skill. From data to dashboard.
 
 Install into your coding agent's project (Node 22.20+):
@@ -60,7 +70,7 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
-**Developer preview · 0.1.2.** Administration currently uses a shared token and metadata has a single writer. The generated local host has no application login; production embedding requires your authenticated backend. Read the [readiness assessment](docs/PRODUCT_READINESS.md) before production deployment.
+**Developer preview · 0.1.3.** Administration currently uses a shared token and metadata has a single writer. The generated local host has no application login; production embedding requires your authenticated backend. Read the [readiness assessment](docs/PRODUCT_READINESS.md) before production deployment.
 
 ## Go deeper when you need to
 

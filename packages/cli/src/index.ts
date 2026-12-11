@@ -2,6 +2,8 @@
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
+import { initOidcHost } from "./oidc.js";
+import { createDemo } from "./demo.js";
 import { initDeployment } from "./deploy.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
@@ -103,6 +105,9 @@ async function main() {
       arch: process.arch,
     };
   }
+  if (command === "init-oidc")
+    return initOidcHost(required(action, "new directory"));
+  if (command === "demo") return createDemo(required(action, "new directory"));
   if (command === "deploy")
     return initDeployment(required(action, "new directory"));
   if (command === "init") return initHost(required(action, "new directory"));

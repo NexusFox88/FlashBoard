@@ -1,17 +1,19 @@
 {
   "name": "@flash_board/cli",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "dependencies": {
-    "@flash_board/client": "0.1.2",
-    "@flash_board/schema": "0.1.2"
+    "@flash_board/client": "0.1.3",
+    "@flash_board/schema": "0.1.3"
   },
   "license": "MIT",
   "files": [
     "dist",
     "LICENSE",
     "templates",
-    "deployment"
+    "deployment",
+    "demo",
+    "oidc"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
