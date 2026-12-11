@@ -214,6 +214,15 @@ export const dateFilterValuesSchema = z
 export type DateFilterValues = z.infer<typeof dateFilterValuesSchema>;
 export { applyDateFilters } from "./date-filters.js";
 export type TimeRange = z.infer<typeof timeRangeSchema>;
+export const comparisonModeSchema = z.enum([
+  "previous_period",
+  "previous_year",
+]);
+export type ComparisonMode = z.infer<typeof comparisonModeSchema>;
+export {
+  resolveComparisonWindows,
+  type ComparisonWindows,
+} from "./comparison-windows.js";
 export {
   resolveTimeRange,
   freezeTimeRange,
