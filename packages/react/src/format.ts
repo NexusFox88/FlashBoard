@@ -3,6 +3,7 @@ import {
   reportingTimezoneSchema,
   type MetricFormat,
   type QueryResult,
+  type ResolvedTimeRange,
 } from "@flash_board/schema";
 
 export const valueText = (value: unknown) =>
@@ -139,4 +140,27 @@ export function metricText(
   } catch {
     return valueText(value);
   }
+}
+
+/** Keep sub-day bounds visible; date-only labels would conceal a rolling cutoff. */
+export function timeRangeText(range: ResolvedTimeRange): string {
+  if (
+    range.type === "timestamp" &&
+    ["current", "rolling", "instant"].includes(range.rangeKind)
+  ) {
+    const formatter = new Intl.DateTimeFormat(undefined, {
+      timeZone: range.timezone,
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 3,
+      hourCycle: "h23",
+      timeZoneName: "shortOffset",
+    });
+    return `${formatter.format(new Date(range.start))} to ${formatter.format(new Date(range.end))} (end exclusive) · ${range.timezone}`;
+  }
+  return `${range.startDate} to ${range.endDate} (end exclusive) · ${range.timezone}`;
 }

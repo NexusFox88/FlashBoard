@@ -84,6 +84,7 @@ import {
   validateSemanticRelationships,
   resolveSemanticQuery,
   resolveTimeRange,
+  freezeTimeRange,
   applyDateFilters,
   SemanticError,
   type DatasetInput,
@@ -138,7 +139,11 @@ function jsonDashboard(res: ServerResponse, status: number, value: Dashboard) {
 
 export async function createServer(
   overrides: Partial<ServerConfig> = {},
-  dependencies: { executor?: DataExecutor; adapters?: DataAdapter[] } = {},
+  dependencies: {
+    executor?: DataExecutor;
+    adapters?: DataAdapter[];
+    queryClock?: () => number;
+  } = {},
 ): Promise<http.Server> {
   if (dependencies.executor && dependencies.adapters)
     throw new Error(
@@ -482,7 +487,7 @@ export async function createServer(
       ? semanticView(query.semantic.viewId)
       : undefined;
     query = resolveQuery(query, ds);
-    const rangeNow = Date.now();
+    const rangeNow = (dependencies.queryClock ?? Date.now)();
     const resolvedRanges = (query.timeRanges ?? []).map((range) => {
       try {
         return resolveTimeRange(range, rangeNow);
@@ -510,26 +515,14 @@ export async function createServer(
     if (resolvedRange)
       query = {
         ...query,
-        timeRange: {
-          ...query.timeRange!,
-          range: {
-            kind: "absolute",
-            start: resolvedRange.startDate,
-            end: resolvedRange.endDate,
-          },
-        },
+        timeRange: freezeTimeRange(query.timeRange!, resolvedRange),
       };
     if (query.timeRanges)
       query = {
         ...query,
-        timeRanges: query.timeRanges.map((range, i) => ({
-          ...range,
-          range: {
-            kind: "absolute",
-            start: resolvedRanges[i].startDate,
-            end: resolvedRanges[i].endDate,
-          },
-        })),
+        timeRanges: query.timeRanges.map((range, i) =>
+          freezeTimeRange(range, resolvedRanges[i]),
+        ),
       };
     const originalSecret = connection(ds.connectionId).secret;
     if (!ds.sql && Object.keys(identity).length)

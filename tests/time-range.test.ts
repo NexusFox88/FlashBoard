@@ -13,6 +13,7 @@ import { createClient, ApiError } from "@flash_board/client";
 import {
   querySchema,
   resolveTimeRange,
+  freezeTimeRange,
   type TimeRange,
   type Query,
 } from "@flash_board/schema";
@@ -104,6 +105,106 @@ test("calendar ranges resolve independent boundaries across DST, leap days and c
     );
 });
 
+test("current periods and elapsed hours resolve exact cutoffs, including empty midnight and DST", () => {
+  const base = {
+    field: "occurred_at",
+    type: "timestamp" as const,
+    timezone: "America/New_York",
+    weekStart: 7,
+  };
+  for (const [unit, start] of [
+    ["day", "2026-03-18T04:00:00Z"],
+    ["week", "2026-03-15T04:00:00Z"],
+    ["month", "2026-03-01T05:00:00Z"],
+    ["quarter", "2026-01-01T05:00:00Z"],
+    ["year", "2026-01-01T05:00:00Z"],
+  ] as const) {
+    const input: TimeRange = { ...base, range: { kind: "current", unit } };
+    const result = resolveTimeRange(
+      input,
+      Date.parse("2026-03-18T12:15:30.123Z"),
+    );
+    assert.equal(result.start, start);
+    assert.equal(result.end, "2026-03-18T12:15:30.123Z");
+    const frozen = freezeTimeRange(input, result);
+    assert.ok(
+      querySchema.safeParse({ datasetId: "d", timeRange: frozen }).success,
+    );
+    assert.equal(
+      resolveTimeRange(frozen, Date.parse("2027-01-01T00:00:00Z")).end,
+      result.end,
+    );
+  }
+  for (const end of ["2026-03-09T04:00:00Z", "2026-11-02T05:00:00Z"]) {
+    const result = resolveTimeRange(
+      { ...base, range: { kind: "rolling", unit: "hour", count: 24 } },
+      Date.parse(end),
+    );
+    assert.equal(Date.parse(result.end) - Date.parse(result.start), 86400000);
+    assert.equal(
+      result.start,
+      end.startsWith("2026-03")
+        ? "2026-03-08T04:00:00Z"
+        : "2026-11-01T05:00:00Z",
+    );
+  }
+  const midnight = resolveTimeRange(
+    { ...base, range: { kind: "current", unit: "day" } },
+    Date.parse("2026-03-08T05:00:00Z"),
+  );
+  assert.equal(midnight.start, midnight.end);
+  const dates = resolveTimeRange(
+    { ...base, type: "date", range: { kind: "current", unit: "month" } },
+    Date.parse("2024-02-29T12:00:00Z"),
+  );
+  assert.equal(dates.start, "2024-02-01");
+  assert.equal(dates.end, "2024-03-01");
+  const fractional = resolveTimeRange(
+    {
+      ...base,
+      timezone: "Asia/Kathmandu",
+      range: { kind: "current", unit: "day" },
+    },
+    Date.parse("2026-01-01T20:00:00Z"),
+  );
+  assert.equal(fractional.start, "2026-01-01T18:15:00Z");
+  for (const range of [
+    { kind: "rolling", unit: "hour", count: 0 },
+    { kind: "rolling", unit: "day", count: 1 },
+    { kind: "current", unit: "month", now: "2026-03-01" },
+    {
+      kind: "instant",
+      start: "2026-03-01T00:00:00.0001Z",
+      end: "2026-03-02T00:00:00Z",
+    },
+    {
+      kind: "instant",
+      start: "2026-03-02T00:00:00Z",
+      end: "2026-03-01T00:00:00Z",
+    },
+  ])
+    assert.equal(
+      querySchema.safeParse({ datasetId: "d", timeRange: { ...base, range } })
+        .success,
+      false,
+    );
+  for (const range of [
+    { kind: "rolling", unit: "hour", count: 1 },
+    {
+      kind: "instant",
+      start: "2026-03-01T00:00:00Z",
+      end: "2026-03-02T00:00:00Z",
+    },
+  ])
+    assert.equal(
+      querySchema.safeParse({
+        datasetId: "d",
+        timeRange: { ...base, type: "date", range },
+      }).success,
+      false,
+    );
+});
+
 for (const engine of ["sqlite", "duckdb", "postgres"] as const)
   for (const bridge of engine === "sqlite" ? [false] : [false, true])
     test(
@@ -140,16 +241,21 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           tokenSecret: "date-range-private-test-signing-secret",
           connectionKey: Buffer.alloc(32, 3).toString("base64"),
         };
-        const server = await createServer(
-          config,
-          bridge
+        let queryTime: number | undefined;
+        let queryClockReads = 0;
+        const server = await createServer(config, {
+          queryClock: () => {
+            queryClockReads++;
+            return queryTime ?? Date.now();
+          },
+          ...(bridge
             ? {
                 executor: new UpstreamExecutor(process.env.CONNECTOR_PYTHON!, [
                   schema,
                 ]),
               }
-            : undefined,
-        );
+            : {}),
+        });
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -469,7 +575,11 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 11);
+          assert.equal(snapshot.schemaVersion, 12);
+          assert.equal(
+            parseMetadata({ ...snapshot, schemaVersion: 11 }).schemaVersion,
+            12,
+          );
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 9 }));
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 10 }),
@@ -581,6 +691,102 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               e instanceof ApiError && e.code === "DATASET_IN_USE",
           );
           assert.equal(Number((await admin.query(dateQuery)).rows[0].total), 2);
+          queryTime = Date.parse("2026-03-08T07:00:00.123Z");
+          for (const range of [
+            { kind: "current", unit: "day" },
+            { kind: "rolling", unit: "hour", count: 1 },
+          ] as const) {
+            const readsBefore = queryClockReads;
+            const partial = await admin.query({
+              ...input,
+              timeRange: { ...timeRange, range },
+              timeRanges: [
+                { ...timeRange, range: { kind: "current", unit: "year" } },
+              ],
+              filters: [
+                { field: "scenario", op: "eq", value: "spring" },
+                { field: "tenant", op: "eq", value: "alpha" },
+              ],
+            });
+            assert.equal(Number(partial.rows[0].total), 40);
+            assert.equal(
+              queryClockReads,
+              readsBefore + 1,
+              "all ranges use one service clock reading",
+            );
+            assert.equal(partial.timeRanges![0].end, partial.timeRange!.end);
+            assert.equal(partial.timeRange!.end, "2026-03-08T07:00:00.123Z");
+          }
+          queryTime = Date.parse("2026-03-08T05:00:00Z");
+          const emptyCurrent = await admin.query({
+            ...input,
+            timeRange: {
+              ...timeRange,
+              range: { kind: "current", unit: "day" },
+            },
+          });
+          assert.equal(
+            emptyCurrent.rows[0].total,
+            null,
+            "midnight current interval is valid and empty",
+          );
+          queryTime = Date.parse("2024-02-29T12:00:00Z");
+          const dateCurrent = await admin.query({
+            ...dateQuery,
+            timeRange: {
+              ...dateQuery.timeRange!,
+              range: { kind: "current", unit: "month" },
+            },
+          });
+          assert.equal(
+            Number(dateCurrent.rows[0].total),
+            3,
+            "date-only current month includes today",
+          );
+          queryTime = Date.parse("2026-03-08T07:00:00.123Z");
+          const currentSelected = await consumer.queryChart(
+            controlled.id,
+            "total",
+            [],
+            { dateFilters: { period: { kind: "current", unit: "week" } } },
+          );
+          assert.equal(Number(currentSelected.rows[0].total), 2);
+          assert.equal(
+            currentSelected.timeRanges![0].end,
+            "2026-03-08T07:00:00.123Z",
+          );
+          assert.match(
+            (
+              await consumer.exportChart(controlled.id, "total", [], {
+                dateFilters: {
+                  period: { kind: "rolling", unit: "hour", count: 24 },
+                },
+              })
+            ).content,
+            /"2"/,
+          );
+          const savedCurrent = await admin.createDashboard({
+            title: "Current cutoff",
+            charts: [
+              {
+                id: "current",
+                title: "Current",
+                type: "metric",
+                query: {
+                  ...input,
+                  timeRange: {
+                    ...timeRange,
+                    range: { kind: "current", unit: "month" },
+                  },
+                },
+              },
+            ],
+          });
+          const latest = await readMetadataSnapshot(config.dataDir);
+          assert.throws(() => parseMetadata({ ...latest, schemaVersion: 11 }));
+          assert.equal(parseMetadata(latest).schemaVersion, 12);
+          await admin.deleteDashboard(savedCurrent.id);
+          queryTime = undefined;
           const currentYear = new Date().getUTCFullYear();
           assert.ok(
             currentYear > 2024 && currentYear < 2034,
@@ -616,6 +822,29 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
                 { field: "scenario", op: "eq" as const, value: "spring_week" },
               ],
             };
+            queryTime = Date.parse("2026-03-08T07:00:00.123Z");
+            const currentSql = {
+              ...sqlQuery,
+              timeRange: {
+                ...timeRange,
+                range: { kind: "current" as const, unit: "week" as const },
+              },
+            };
+            const currentSqlResult = await admin.query({
+              ...currentSql,
+              identity: { tenant: "alpha" },
+            });
+            assert.equal(Number(currentSqlResult.rows[0].total), 2);
+            assert.equal(
+              currentSqlResult.timeRange!.end,
+              "2026-03-08T07:00:00.123Z",
+            );
+            await assert.rejects(
+              admin.query(currentSql),
+              (e: unknown) =>
+                e instanceof ApiError && e.code === "SQL_PARAMETER_REQUIRED",
+            );
+            queryTime = undefined;
             assert.equal(
               Number(
                 (

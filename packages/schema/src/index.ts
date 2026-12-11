@@ -175,6 +175,31 @@ export const timeRangeSchema = z
           count: z.number().int().min(1).max(1000),
         })
         .strict(),
+      z
+        .object({
+          kind: z.literal("current"),
+          unit: z.enum(["day", "week", "month", "quarter", "year"]),
+        })
+        .strict(),
+      z
+        .object({
+          kind: z.literal("rolling"),
+          unit: z.literal("hour"),
+          count: z.number().int().min(1).max(8784),
+        })
+        .strict(),
+      z
+        .object({
+          kind: z.literal("instant"),
+          start: z.iso.datetime().regex(/T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/),
+          end: z.iso.datetime().regex(/T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/),
+        })
+        .strict()
+        .refine(
+          (r) =>
+            r.start >= "0100-01-01" && Date.parse(r.start) <= Date.parse(r.end),
+          "Use ordered UTC instants with millisecond precision, starting in year 0100 or later",
+        ),
     ]),
   })
   .strict();
@@ -189,7 +214,11 @@ export const dateFilterValuesSchema = z
 export type DateFilterValues = z.infer<typeof dateFilterValuesSchema>;
 export { applyDateFilters } from "./date-filters.js";
 export type TimeRange = z.infer<typeof timeRangeSchema>;
-export { resolveTimeRange, type ResolvedTimeRange } from "./time-range.js";
+export {
+  resolveTimeRange,
+  freezeTimeRange,
+  type ResolvedTimeRange,
+} from "./time-range.js";
 export const semanticReferenceSchema = z
   .object({
     viewId: identifier,
@@ -393,6 +422,19 @@ export const querySchema = z
   })
   .strict()
   .superRefine((query, context) => {
+    for (const range of [
+      ...(query.timeRange ? [query.timeRange] : []),
+      ...(query.timeRanges ?? []),
+    ])
+      if (
+        range.type === "date" &&
+        ["rolling", "instant"].includes(range.range.kind)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["timeRange"],
+          message: "Rolling and instant ranges require a timestamp field",
+        });
     if ((query.timeRanges?.length ?? 0) + (query.timeRange ? 1 : 0) > 10)
       context.addIssue({
         code: "custom",
@@ -645,6 +687,18 @@ export const dashboardInputSchema = z
     });
     const controls = new Set<string>();
     d.dateFilters?.forEach((f, i) => {
+      if (
+        f.targets.some((t) => t.type === "date") &&
+        [f.defaultRange, ...(f.presets ?? []).map((p) => p.range)].some(
+          (r) => r && ["rolling", "instant"].includes(r.kind),
+        )
+      )
+        c.addIssue({
+          code: "custom",
+          path: ["dateFilters", i],
+          message:
+            "Rolling and instant presets require all targets to be timestamps",
+        });
       if (
         controls.has(f.id) ||
         new Set(f.targets.map((t) => t.chartId)).size !== f.targets.length ||

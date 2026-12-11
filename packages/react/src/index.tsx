@@ -2,6 +2,7 @@ import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
   valueText,
+  timeRangeText,
   numberText,
   metricText,
   resultFormat,
@@ -236,16 +237,14 @@ function ChartPanel({
       </header>
       {!state.loading && !state.error && state.data?.timeRange && (
         <p className="fb-note" aria-label="Query date range">
-          {state.data.timeRange.startDate} to {state.data.timeRange.endDate}{" "}
-          (end exclusive) · {state.data.timeRange.timezone}
+          {timeRangeText(state.data.timeRange)}
         </p>
       )}
       {!state.loading &&
         !state.error &&
         state.data?.timeRanges?.map((range, i) => (
           <p key={i} className="fb-note" aria-label="Applied date range">
-            {range.startDate} to {range.endDate} (end exclusive) ·{" "}
-            {range.timezone}
+            {timeRangeText(range)}
           </p>
         ))}
       {state.loading ? (

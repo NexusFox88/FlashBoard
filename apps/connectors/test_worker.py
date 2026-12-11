@@ -58,6 +58,13 @@ class WorkerTests(unittest.TestCase):
                            "authorizationFilters": []})
         self.assertEqual(response["error"]["code"], "INVALID_REQUEST")
 
+    def test_rolling_date_column_is_rejected_before_opening_source(self):
+        response = invoke({"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                           "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["occurred"]},
+                           "query": {"datasetId": "d", "timeRange": {"field": "occurred", "type": "date", "range": {"kind": "rolling", "unit": "hour", "count": 24}}},
+                           "timeRangeBounds": {"start": "2026-03-08T05:00:00Z", "end": "2026-03-09T05:00:00Z"}, "authorizationFilters": []})
+        self.assertEqual(response["error"]["code"], "INVALID_REQUEST")
+
     def test_binary_query_crosses_private_json_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fixture.db"
