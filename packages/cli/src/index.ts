@@ -158,6 +158,13 @@ async function main() {
     },
   });
   switch (command) {
+    case "audit":
+      return client.listAudit(action === undefined ? 0 : Number(action));
+    case "asset":
+      return client.getAssetRevision(
+        action as "dataset" | "dashboard",
+        required(arg, "asset ID"),
+      );
     case "credentials":
       if (action === "list") return client.listServiceCredentials();
       if (action === "revoke")
@@ -306,6 +313,9 @@ async function main() {
         return client.updateDataset(
           required(arg, "dataset ID"),
           (await json(extra)) as DatasetInput,
+          args[4] === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : {},
         );
       if (action === "delete")
         return client.deleteDataset(required(arg, "dataset ID"));
@@ -340,11 +350,13 @@ async function main() {
         return client.updateDashboard(
           required(arg, "dashboard ID"),
           dashboardInputSchema.parse(await json(extra)),
-          flag
-            ? {
-                expectedRevision: required(args[5], "updatedAt revision"),
-              }
-            : {},
+          flag === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : flag
+              ? {
+                  expectedRevision: required(args[5], "updatedAt revision"),
+                }
+              : {},
         );
       }
       break;

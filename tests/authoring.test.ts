@@ -9,7 +9,7 @@ import { createServer } from "../apps/server/src/index.js";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
 import { createClient, ApiError } from "@flash_board/client";
 
-test("authoring schema discovery and preflight use live metadata without database execution or writes", async () => {
+test("authoring schema discovery and preflight use live metadata without database execution or asset writes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-authoring-"));
   const token = randomBytes(32).toString("hex");
   let databaseCalls = 0;
@@ -220,7 +220,19 @@ test("authoring schema discovery and preflight use live metadata without databas
       code("FORBIDDEN"),
     );
     assert.equal(databaseCalls, count);
-    assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+    const afterState = JSON.parse(
+      await readFile(join(dir, "metadata.json"), "utf8"),
+    );
+    const { audit: beforeAudit, ...beforeAssets } = JSON.parse(before);
+    const { audit: afterAudit, ...afterAssets } = afterState;
+    assert.deepEqual(afterAssets, beforeAssets);
+    assert.ok(
+      afterAudit.events
+        .filter(
+          (e: { sequence: number }) => e.sequence >= beforeAudit.nextSequence,
+        )
+        .every((e: { action: string }) => ["access.denied"].includes(e.action)),
+    );
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
     await rm(dir, { recursive: true, force: true });

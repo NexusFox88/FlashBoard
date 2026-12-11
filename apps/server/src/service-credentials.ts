@@ -62,6 +62,10 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (method === "GET" && /^\/api\/assets\/dataset\/[^/]+$/.test(path))
+    return ["datasets:read"];
+  if (method === "GET" && /^\/api\/assets\/dashboard\/[^/]+$/.test(path))
+    return ["dashboards:read"];
   if (
     method === "GET" &&
     /^\/api\/(schemas(?:\/[^/]+)?|connectors)$/.test(path)

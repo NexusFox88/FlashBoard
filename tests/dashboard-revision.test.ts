@@ -88,7 +88,10 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         read.headers.get("etag"),
         JSON.stringify(original.updatedAt),
       );
-      assert.equal(read.headers.get("access-control-expose-headers"), "ETag");
+      assert.equal(
+        read.headers.get("access-control-expose-headers"),
+        "ETag, X-Request-Id",
+      );
       await read.arrayBuffer();
       const preflight = await fetch(
         baseUrl + "/api/dashboards/" + original.id,

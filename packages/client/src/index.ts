@@ -25,6 +25,9 @@ import type {
   ServiceCredentialInput,
   ServiceCredential,
   IssuedServiceCredential,
+  AssetKind,
+  AssetRevision,
+  AuditPage,
 } from "@flash_board/schema";
 export type * from "@flash_board/schema";
 
@@ -69,6 +72,27 @@ export type ClientOptions = {
 };
 export type ConnectionInput = { name: string; connectionString: string };
 export type DatasetInput = Omit<Dataset, "id">;
+function revisionHeaders(options: {
+  expectedVersion?: number;
+  expectedRevision?: string;
+}): Record<string, string> {
+  if (options.expectedVersion !== undefined) {
+    if (
+      options.expectedRevision !== undefined ||
+      !Number.isSafeInteger(options.expectedVersion) ||
+      options.expectedVersion < 1
+    )
+      throw new ApiError(
+        0,
+        "INVALID_CLIENT_OPTIONS",
+        "Choose one positive asset version or one updatedAt revision",
+      );
+    return { "If-Match": `"v${options.expectedVersion}"` };
+  }
+  return options.expectedRevision === undefined
+    ? {}
+    : { "If-Match": JSON.stringify(options.expectedRevision) };
+}
 export function createClient(options: ClientOptions) {
   const timeoutMs = options.timeoutMs;
   if (
@@ -149,6 +173,13 @@ export function createClient(options: ClientOptions) {
   }
   const segment = encodeURIComponent;
   return {
+    getAssetRevision: (kind: AssetKind, id: string) =>
+      request<AssetRevision>("GET", `/assets/${segment(kind)}/${segment(id)}`),
+    listAudit: (after = 0, limit = 100) =>
+      request<AuditPage>(
+        "GET",
+        `/audit?after=${encodeURIComponent(after)}&limit=${encodeURIComponent(limit)}`,
+      ),
     createServiceCredential: (input: ServiceCredentialInput) =>
       request<IssuedServiceCredential>("POST", "/service-credentials", input),
     listServiceCredentials: () =>
@@ -199,8 +230,17 @@ export function createClient(options: ClientOptions) {
       request<Catalog>("GET", `/connections/${segment(id)}/catalog`),
     createDataset: (input: DatasetInput) =>
       request<Dataset>("POST", "/datasets", input),
-    updateDataset: (id: string, input: DatasetInput) =>
-      request<Dataset>("PUT", `/datasets/${segment(id)}`, input),
+    updateDataset: (
+      id: string,
+      input: DatasetInput,
+      options: { expectedVersion?: number } = {},
+    ) =>
+      request<Dataset>(
+        "PUT",
+        `/datasets/${segment(id)}`,
+        input,
+        revisionHeaders(options),
+      ),
     checkDataset: (id: string) =>
       request<DatasetCheck>("POST", `/datasets/${segment(id)}/check`),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
@@ -213,15 +253,13 @@ export function createClient(options: ClientOptions) {
     updateDashboard: (
       id: string,
       input: DashboardInput,
-      options: { expectedRevision?: string } = {},
+      options: { expectedRevision?: string; expectedVersion?: number } = {},
     ) =>
       request<Dashboard>(
         "PUT",
         `/dashboards/${segment(id)}`,
         input,
-        options.expectedRevision === undefined
-          ? {}
-          : { "If-Match": JSON.stringify(options.expectedRevision) },
+        revisionHeaders(options),
       ),
     exportChart: async (
       id: string,

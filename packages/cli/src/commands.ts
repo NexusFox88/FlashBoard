@@ -5,11 +5,15 @@ interface Command {
   required: readonly string[];
   optional?: readonly string[];
   revision?: boolean;
+  version?: boolean;
 }
 const commands: readonly Command[] = [
   { path: ["version"], required: [] },
   { path: ["health"], required: [] },
   { path: ["doctor"], required: [] },
+  { path: ["audit"], required: [], optional: ["after-sequence"] },
+  { path: ["asset", "dataset"], required: ["id"] },
+  { path: ["asset", "dashboard"], required: ["id"] },
   { path: ["credentials", "list"], required: [] },
   {
     path: ["credentials", "create"],
@@ -37,6 +41,9 @@ const commands: readonly Command[] = [
       path: [resource, "update"],
       required: ["id", "file|-"],
       ...(resource === "dashboard" ? { revision: true } : {}),
+      ...(["datasets", "dashboard"].includes(resource)
+        ? { version: true }
+        : {}),
     },
   ]),
   { path: ["connections", "test"], required: ["id"] },
@@ -71,6 +78,7 @@ function syntax(command: Command): string {
     ...command.required.map((name) => `<${name}>`),
     ...(command.optional ?? []).map((name) => `[${name}]`),
     ...(command.revision ? ["[--if-revision <updatedAt>]"] : []),
+    ...(command.version ? ["[--if-version <version>]"] : []),
   ].join(" ");
 }
 export const commandSyntax = commands.map(syntax);
@@ -102,15 +110,38 @@ export function parseInvocation(input: readonly string[]): string[] {
     values.length >= minimum &&
     values.length <= minimum + (command.optional?.length ?? 0);
   const revision =
-    command.revision &&
+    (command.revision || command.version) &&
     values.length === minimum + 2 &&
-    values[minimum] === "--if-revision";
+    ((command.version && values[minimum] === "--if-version") ||
+      (command.revision && values[minimum] === "--if-revision"));
   if ((!ordinary && !revision) || values.some((value) => value.length === 0))
     throw new ApiError(
       0,
       "USAGE_ERROR",
       "Arguments do not match the command syntax.",
       { usage: "flashboard " + syntax(command) },
+    );
+  if (
+    command.version &&
+    revision &&
+    values[minimum] === "--if-version" &&
+    (!/^[1-9][0-9]*$/.test(values[minimum + 1]!) ||
+      !Number.isSafeInteger(Number(values[minimum + 1])))
+  )
+    throw new ApiError(
+      0,
+      "USAGE_ERROR",
+      "Asset version must be a positive safe integer",
+    );
+  if (
+    args[0] === "audit" &&
+    args[1] !== undefined &&
+    (!/^\d+$/.test(args[1]) || !Number.isSafeInteger(Number(args[1])))
+  )
+    throw new ApiError(
+      0,
+      "USAGE_ERROR",
+      "Audit cursor must be a nonnegative safe integer",
     );
   return args;
 }

@@ -122,7 +122,19 @@ test("dashboard-wide embed revocation persists, preserves content and isolates d
       },
     );
     assert.equal(invalid.status, 400);
-    assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+    const afterState = JSON.parse(
+      await readFile(join(dir, "metadata.json"), "utf8"),
+    );
+    const { audit: beforeAudit, ...beforeAssets } = JSON.parse(before);
+    const { audit: afterAudit, ...afterAssets } = afterState;
+    assert.deepEqual(afterAssets, beforeAssets);
+    assert.ok(
+      afterAudit.events
+        .filter(
+          (e: { sequence: number }) => e.sequence >= beforeAudit.nextSequence,
+        )
+        .every((e: { action: string }) => ["access.denied"].includes(e.action)),
+    );
     const result = await admin.revokeEmbeds(dashboard.id);
     assert.equal(result.revoked, true);
     assert.equal(result.dashboardId, dashboard.id);
