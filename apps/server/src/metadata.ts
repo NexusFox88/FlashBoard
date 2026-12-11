@@ -14,11 +14,11 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 9 as const;
+export const CURRENT_METADATA_VERSION = 10 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
@@ -32,6 +32,7 @@ export function metadataVersion(
     version !== 6 &&
     version !== 7 &&
     version !== 8 &&
+    version !== 9 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -110,6 +111,13 @@ export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
 export function parseMetadata(value: unknown): State {
   try {
     const version = metadataVersion(value);
+    if (
+      version < 10 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.charts?.some((c) => c.query && Object.hasOwn(c.query, "timeRange")),
+      )
+    )
+      throw new Error("Date ranges require metadata version 10");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
@@ -335,6 +343,7 @@ export function parseMetadata(value: unknown): State {
         const fields = [
           ...(query.dimensions ?? []),
           ...(query.timeDimensions ?? []).map((t) => t.field),
+          ...(query.timeRange ? [query.timeRange.field] : []),
           ...(query.metrics ?? []).flatMap((m) => [
             ...(m.field ? [m.field] : []),
             ...(m.filters ?? []).map((f) => f.field),

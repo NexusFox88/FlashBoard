@@ -167,7 +167,7 @@ INSERT INTO labels VALUES('alpha',1,'Retail'),('alpha',2,'Online'),('beta',1,'Pr
     const state = JSON.parse(
       await readFile(join(config.dataDir, "metadata.json"), "utf8"),
     );
-    assert.equal(state.schemaVersion, 9);
+    assert.equal(state.schemaVersion, 10);
     assert.deepEqual(state.datasets[0].joins, input.joins);
     assert.equal(parseMetadata(state).datasets[0].joins?.length, 1);
     assert.throws(() => parseMetadata({ ...state, schemaVersion: 1 }));

@@ -211,6 +211,12 @@ function ChartPanel({
           </button>
         )}
       </header>
+      {!state.loading && !state.error && state.data?.timeRange && (
+        <p className="fb-note" aria-label="Query date range">
+          {state.data.timeRange.startDate} to {state.data.timeRange.endDate}{" "}
+          (end exclusive) · {state.data.timeRange.timezone}
+        </p>
+      )}
       {state.loading ? (
         <div className="fb-empty" role="status">
           <span className="fb-loader" /> Querying dataset…

@@ -5,6 +5,7 @@ import {
 } from "./dialects.js";
 import {
   querySchema,
+  resolveTimeRange,
   filterSchema,
   queryOutputFields,
   type Query,
@@ -163,6 +164,29 @@ export function compileQuery(
     }),
   ];
   const where = compileFilters(filters, column);
+  if (query.timeRange) {
+    const range = (() => {
+      try {
+        return resolveTimeRange(query.timeRange!);
+      } catch {
+        return fail(
+          400,
+          "INVALID_TIME_RANGE",
+          "Date range cannot be resolved in this calendar",
+        );
+      }
+    })();
+    where.push(
+      (
+        syntax.timeRange ??
+        fail(
+          400,
+          "UNSUPPORTED_QUERY",
+          "This SQL dialect does not implement date ranges",
+        )
+      )(column(range.field), range, bind),
+    );
+  }
   if (query.where) where.push(compileExpression(query.where, column));
   const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
   if (query.aggregateWhere)

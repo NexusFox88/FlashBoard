@@ -51,6 +51,13 @@ class WorkerTests(unittest.TestCase):
             result = invoke({**request, "operation": "catalog", "schemas": [None]})
             self.assertEqual(result["result"]["tables"][0]["name"], "sales")
 
+    def test_unresolved_calendar_is_rejected_before_opening_source(self):
+        response = invoke({"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                           "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["occurred"]},
+                           "query": {"datasetId": "d", "timeRange": {"field": "occurred", "type": "timestamp", "range": {"kind": "relative", "unit": "day", "count": 1}}},
+                           "authorizationFilters": []})
+        self.assertEqual(response["error"]["code"], "INVALID_REQUEST")
+
     def test_binary_query_crosses_private_json_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fixture.db"

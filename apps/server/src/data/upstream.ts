@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   querySchema,
+  resolveTimeRange,
   datasetInputSchema,
   filterSchema,
   expressionFilters,
@@ -198,6 +199,17 @@ export class UpstreamExecutor implements DataExecutor {
     authorizationFilters: Filter[] = [],
   ) {
     query = querySchema.parse(query);
+    if (query.timeRange) {
+      try {
+        resolveTimeRange(query.timeRange);
+      } catch {
+        fail(
+          400,
+          "INVALID_TIME_RANGE",
+          "Date range cannot be resolved in this calendar",
+        );
+      }
+    }
     const { id, ...definition } = dataset;
     datasetInputSchema.parse(definition);
     if (id !== query.datasetId)
@@ -220,6 +232,7 @@ export class UpstreamExecutor implements DataExecutor {
       );
     }
     for (const dimension of query.dimensions ?? []) check(dimension);
+    if (query.timeRange) check(query.timeRange.field);
     for (const dimension of query.timeDimensions ?? []) check(dimension.field);
     for (const item of filters) check(item.field);
     const allFilters = [

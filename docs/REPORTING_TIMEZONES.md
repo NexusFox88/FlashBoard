@@ -1,6 +1,6 @@
 # Group events in your customer's reporting timezone
 
-Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. The current metadata version is 9 (configurable week starts); the loader accepts versions 0–8 and rejects newer fields smuggled into older envelopes.
+Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. The current metadata version is 10 (date ranges; v9 introduced configurable week starts); the loader accepts versions 0–9 and rejects newer fields smuggled into older envelopes.
 
 An order placed at `2026-01-01T04:30:00Z` belongs to December 31 in New York. Choose the reporting timezone in the saved query or semantic view so the KPI breakdown, graph, table and CSV use the same bucket boundaries. A browser's local timezone does not decide query grouping.
 
@@ -66,7 +66,7 @@ Native PostgreSQL and DuckDB, and their extracted SQLAlchemy paths, support all 
 
 Results keep bucket starts as instants. The API adds `timezones: {"period":"America/New_York"}` so the renderer formats that column in the business timezone. Plot labels, accessible point labels and tables show the offset. During the November clock change, the two `01:00` hours remain separate: one is GMT-4, the other GMT-5. Spring's nonexistent hour is not synthesized. NULL timestamps remain a NULL bucket; no zero filling is performed.
 
-CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Relative date controls, period comparisons and filling missing dates remain separate planned work.
+CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Saved queries support [absolute and relative complete-period ranges](TIME_RANGES.md). Interactive date controls, period comparisons and filling missing dates remain separate planned work.
 
 ## Connector support and verification
 

@@ -83,6 +83,7 @@ import {
   validateSemanticView,
   validateSemanticRelationships,
   resolveSemanticQuery,
+  resolveTimeRange,
   SemanticError,
   type DatasetInput,
   chartQueryInputSchema,
@@ -480,6 +481,31 @@ export async function createServer(
       ? semanticView(query.semantic.viewId)
       : undefined;
     query = resolveQuery(query, ds);
+    const resolvedRange = query.timeRange
+      ? (() => {
+          try {
+            return resolveTimeRange(query.timeRange);
+          } catch {
+            return fail(
+              400,
+              "INVALID_TIME_RANGE",
+              "Date range cannot be resolved in this calendar",
+            );
+          }
+        })()
+      : undefined;
+    if (resolvedRange)
+      query = {
+        ...query,
+        timeRange: {
+          ...query.timeRange!,
+          range: {
+            kind: "absolute",
+            start: resolvedRange.startDate,
+            end: resolvedRange.endDate,
+          },
+        },
+      };
     const originalSecret = connection(ds.connectionId).secret;
     if (!ds.sql && Object.keys(identity).length)
       fail(
@@ -546,7 +572,10 @@ export async function createServer(
         .filter((t) => t.timezone && t.timezone !== "UTC")
         .map((t) => [t.as, t.timezone!]),
     );
-    const timeMetadata = Object.keys(timezones).length ? { timezones } : {};
+    const timeMetadata = {
+      ...(Object.keys(timezones).length ? { timezones } : {}),
+      ...(resolvedRange ? { timeRange: resolvedRange } : {}),
+    };
     if (originalQuery.semantic) {
       const columns = queryOutputFields(originalQuery, ds.columns);
       const formats = Object.fromEntries(

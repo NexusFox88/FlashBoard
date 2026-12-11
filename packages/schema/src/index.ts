@@ -150,6 +150,36 @@ export const timeDimensionSchema = z
     (t) => t.weekStart === undefined || t.grain === "week",
     "weekStart only applies to weekly grouping",
   );
+export const timeRangeSchema = z
+  .object({
+    field: identifier,
+    type: z.enum(["date", "timestamp"]),
+    timezone: reportingTimezoneSchema.optional(),
+    weekStart: z.number().int().min(1).max(7).optional(),
+    range: z.discriminatedUnion("kind", [
+      z
+        .object({
+          kind: z.literal("absolute"),
+          start: z.iso.date(),
+          end: z.iso.date(),
+        })
+        .strict()
+        .refine(
+          (r) => r.start < r.end && r.start >= "0100-01-01",
+          "Use an increasing date interval starting in year 0100 or later",
+        ),
+      z
+        .object({
+          kind: z.literal("relative"),
+          unit: z.enum(["day", "week", "month", "quarter", "year"]),
+          count: z.number().int().min(1).max(1000),
+        })
+        .strict(),
+    ]),
+  })
+  .strict();
+export type TimeRange = z.infer<typeof timeRangeSchema>;
+export { resolveTimeRange, type ResolvedTimeRange } from "./time-range.js";
 export const semanticReferenceSchema = z
   .object({
     viewId: identifier,
@@ -327,6 +357,7 @@ export const querySchema = z
     parameters: sqlValuesSchema.optional(),
     dimensions: z.array(identifier).max(30).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
+    timeRange: timeRangeSchema.optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
     calculations: z.array(calculationSchema).max(40).optional(),
@@ -605,6 +636,7 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  timeRange?: import("./time-range.js").ResolvedTimeRange;
   columns: string[];
   rows: Record<string, unknown>[];
   rowCount: number;
@@ -656,6 +688,7 @@ export const connectorCapabilitiesSchema = z
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     reportingTimezones: z.boolean().optional(),
     configurableWeekStart: z.boolean().optional(),
+    dateRanges: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),

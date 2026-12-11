@@ -85,9 +85,18 @@ function zonedBucket(
 }
 
 /** Immutable built-in syntax strategies. MariaDB deliberately shares the MySQL strategy. */
+const temporalRange: NonNullable<SqlDialect["timeRange"]> = (
+  field,
+  range,
+  bind,
+) => {
+  const type = range.type === "date" ? "DATE" : "TIMESTAMPTZ";
+  return `(CAST(${field} AS ${type}) >= CAST(${bind(range.start)} AS ${type}) AND CAST(${field} AS ${type}) < CAST(${bind(range.end)} AS ${type}))`;
+};
 export const sqlDialects = Object.freeze({
   postgres: Object.freeze({
     ...standard,
+    timeRange: temporalRange,
     zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::text, ${field}::timestamptz, 'UTC')`,
@@ -95,6 +104,7 @@ export const sqlDialects = Object.freeze({
   } satisfies SqlDialect),
   duckdb: Object.freeze({
     ...standard,
+    timeRange: temporalRange,
     zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::VARCHAR, CAST(${field} AS TIMESTAMP))`,
@@ -136,6 +146,10 @@ export const sqlDialects = Object.freeze({
   } satisfies SqlDialect),
   sqlite: Object.freeze({
     ...standard,
+    timeRange: (field, range, bind) => {
+      const convert = range.type === "date" ? "date" : "julianday";
+      return `(${convert}(${field}) >= ${convert}(${bind(range.start)}) AND ${convert}(${field}) < ${convert}(${bind(range.end)}))`;
+    },
     parameter: () => "?",
     contains: (field, parameter) => `instr(${field}, ${parameter}) > 0`,
     timeBucket: (field: string, grain: TimeGrain) => sqliteBucket(field, grain),
