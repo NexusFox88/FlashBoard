@@ -290,6 +290,97 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      addTimeDrillChart: async () => {
+        const source = await admin.createDataset({
+          name: "Time drill source",
+          connectionId: connection.id,
+          columns: ["id", "occurred_at", "amount", "market", "tenant_id"],
+          sql: {
+            text: "SELECT id,CAST(month || '-01 12:00:00' AS TIMESTAMPTZ) AS occurred_at,revenue AS amount,country AS market,tenant_id FROM public.sales WHERE tenant_id=:tenant",
+            parameters: [
+              { name: "tenant", type: "string", source: "identity" },
+            ],
+          },
+          validation: { identity: { tenant: "alpha" } },
+        });
+        await writeFile(
+          join(hostDir, ".env"),
+          `FLASHBOARD_IDENTITY=${JSON.stringify({ ...(sqlDataset ? { [dataset.id]: { tenant: "alpha" } } : {}), [source.id]: { tenant: "alpha" } })}\n`,
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const view = await admin.createSemanticView({
+          name: "Time drill metrics",
+          datasetId: source.id,
+          grain: { kind: "rows", keys: ["tenant_id", "id"] },
+          dimensions: [
+            {
+              field: "occurred_at",
+              label: "Order time",
+              type: "timestamp",
+              filterable: true,
+            },
+            {
+              field: "market",
+              label: "Market",
+              type: "string",
+              filterable: true,
+            },
+          ],
+          time: {
+            field: "occurred_at",
+            timezone: "America/New_York",
+            grains: ["month", "day"],
+          },
+          metrics: [
+            {
+              id: "revenue",
+              label: "Revenue",
+              kind: "aggregate",
+              op: "sum",
+              field: "amount",
+            },
+          ],
+        });
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: [
+              ...input.charts,
+              {
+                id: "time-drill",
+                title: "Monthly revenue exploration",
+                type: "line",
+                x: "period",
+                y: "revenue",
+                query: {
+                  datasetId: source.id,
+                  semantic: { viewId: view.id, metrics: ["revenue"] },
+                  timeDimensions: [
+                    { field: "occurred_at", grain: "month", as: "period" },
+                  ],
+                  orderBy: [{ field: "period", direction: "asc" }],
+                },
+                drilldown: {
+                  time: { type: "timestamp", grains: [] },
+                  dimensions: ["market"],
+                  details: {
+                    columns: ["id", "market", "amount"],
+                    orderBy: [{ field: "id", direction: "asc" }],
+                    limit: 1,
+                  },
+                },
+              },
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       addDrillCharts: async () => {
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
           dashboard.id,

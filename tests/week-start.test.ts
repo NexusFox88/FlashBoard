@@ -167,6 +167,6 @@ test("week start is bounded, applies only to weeks, and prior metadata remains r
       datasets: [],
       dashboards: [],
     }).schemaVersion,
-    19,
+    20,
   );
 });

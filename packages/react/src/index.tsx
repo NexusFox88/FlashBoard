@@ -2,8 +2,8 @@ import {
   defaultDateFilterValue,
   dashboardFilterBindings,
   dashboardClickFilter,
-  drillFields,
-  resolveChartDrill,
+  drillStages,
+  drillDisplayQuery,
   sourceDetailQuery,
 } from "@flash_board/schema";
 import { useSelectionHistory } from "./selection-history.js";
@@ -128,7 +128,11 @@ function ChartPanel({
   const activeDrill = useMemo(() => drill, [drillKey]);
   const chart = useMemo<Chart>(() => {
     if (!activeDrill) return definition;
-    const resolved = resolveChartDrill(definition, activeDrill);
+    // Source calendar/filter resolution belongs to the service.
+    const resolved = {
+      query: drillDisplayQuery(definition, activeDrill),
+      details: activeDrill.details ? definition.drilldown?.details : undefined,
+    };
     return resolved.details
       ? {
           ...definition,
@@ -141,10 +145,12 @@ function ChartPanel({
       : {
           ...definition,
           query: resolved.query,
-          x: resolved.query.dimensions![0],
+          x:
+            resolved.query.timeDimensions?.[0]?.as ??
+            resolved.query.dimensions![0],
         };
   }, [definition, activeDrill]);
-  const fields = drillFields(definition);
+  const fields = drillStages(definition).map((s) => s.output);
   const depth = activeDrill?.values.length ?? 0;
   const canDrill =
     !activeDrill?.details &&

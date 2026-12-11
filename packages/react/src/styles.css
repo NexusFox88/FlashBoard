@@ -577,6 +577,7 @@
 }
 .fb-drill-path button {
   max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .fb-drill p {

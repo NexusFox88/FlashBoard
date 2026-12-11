@@ -93,7 +93,7 @@ test("drill contracts expose only declared stages and reject undefined query tra
   for (const drill of [
     { values: [{ sql: "evil" }] },
     { values: [], columns: ["hidden"] },
-    { values: Array(7).fill("x") },
+    { values: Array(12).fill("x") },
   ])
     assert.equal(chartQueryInputSchema.safeParse({ drill }).success, false);
 });
@@ -361,7 +361,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 19);
+          assert.equal(snapshot.schemaVersion, 20);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 18 }),
           );

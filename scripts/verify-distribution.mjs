@@ -211,6 +211,80 @@ try {
       ["2026-11-01T07:00:00.000Z", 30],
     ],
   );
+  const timeDrillDashboard = await cli([
+    "dashboard",
+    "create",
+    await input("time-drill-dashboard", {
+      title: "Repeated-hour drill",
+      charts: [
+        {
+          id: "hours",
+          title: "Hourly revenue",
+          type: "line",
+          x: "period",
+          y: "total",
+          query: {
+            datasetId: timezoneDataset.id,
+            timeDimensions: [
+              {
+                field: "occurred_at",
+                grain: "hour",
+                as: "period",
+                timezone: "America/New_York",
+              },
+            ],
+            metrics: [{ op: "sum", field: "amount", as: "total" }],
+            filters: [{ field: "scenario", op: "eq", value: "fall" }],
+          },
+          drilldown: {
+            time: { type: "timestamp", grains: [] },
+            dimensions: [],
+            details: {
+              columns: ["occurred_at", "amount"],
+              orderBy: [{ field: "occurred_at", direction: "asc" }],
+            },
+          },
+        },
+      ],
+    }),
+  ]);
+  const timeDrillSession = await cli([
+    "embed",
+    timeDrillDashboard.id,
+    await input("time-drill-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const timeDrillScope = {
+    FLASHBOARD_ADMIN_TOKEN: "",
+    FLASHBOARD_TOKEN: timeDrillSession.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  for (const [hour, expected] of [
+    ["05", 10],
+    ["06", 20],
+  ]) {
+    const selection = await input(`hour-${hour}`, {
+      drill: { values: [`2026-11-01T${hour}:00:00Z`], details: true },
+    });
+    const rows = await cli(
+      ["chart", "query", timeDrillDashboard.id, "hours", selection],
+      timeDrillScope,
+    );
+    assert.deepEqual(
+      rows.rows.map((r) => Number(r.amount)),
+      [expected],
+    );
+    const csv = join(dir, `hour-${hour}.csv`);
+    await cli(
+      ["chart", "export", timeDrillDashboard.id, "hours", csv, selection],
+      timeDrillScope,
+    );
+    assert.ok((await readFile(csv, "utf8")).includes(`"${expected}"`));
+    assert.ok(!(await readFile(csv, "utf8")).includes("99999"));
+  }
+  await cli(["dashboard", "delete", timeDrillDashboard.id]);
   const weekResult = await cli([
     "query",
     await input("week-query", {

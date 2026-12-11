@@ -1320,3 +1320,50 @@ test("declared category drill reaches scoped source rows and survives history, r
     fullPage: true,
   });
 });
+
+test("time bucket drill reaches categories and source rows with semantic calendar, renewal, history and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addTimeDrillChart();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Monthly revenue exploration",
+      exact: true,
+    }),
+  });
+  const nav = chart.getByRole("navigation", {
+    name: "Monthly revenue exploration exploration",
+  });
+  await expect(chart.locator(".fb-point")).toHaveCount(2);
+  await chart.locator(".fb-point").first().click();
+  await expect(nav).toContainText("occurred_at (month)");
+  await chart.getByRole("button", { name: /^revenue, US:/ }).click();
+  await expect(chart.locator("tbody td").first()).toHaveText("1");
+  await expect(chart.locator("tbody td").last()).toHaveText("1200.00");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", {
+      name: "Download CSV for Monthly revenue exploration",
+    })
+    .click();
+  expect(await readFile(await (await download).path(), "utf8")).toBe(
+    '"id","market","amount"\r\n"1","US","1200.00"\r\n',
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(chart.locator("tbody td").last()).toHaveText("1200.00");
+  const history = frame.getByRole("navigation", { name: "Filter history" });
+  await history.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(
+    chart.getByRole("button", { name: /^revenue, US:/ }),
+  ).toBeVisible();
+  await history.getByRole("button", { name: "Redo →", exact: true }).click();
+  await expect(chart.locator("tbody td").last()).toHaveText("1200.00");
+  await nav.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("time-drill.png"),
+    fullPage: true,
+  });
+});

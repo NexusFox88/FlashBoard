@@ -110,7 +110,7 @@ test("copy migration authenticates credentials, preserves source and supports ba
   const root = await mkdtemp(join(tmpdir(), "fb-sqlite-migrate-"));
   const key = Buffer.alloc(32, 7);
   const state = {
-    schemaVersion: 19,
+    schemaVersion: 20,
     connections: [
       { ...connection, secret: encryptCredential("synthetic", key) },
     ],

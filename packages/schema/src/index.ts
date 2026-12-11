@@ -751,12 +751,19 @@ export const queryExecutionInputSchema = querySchema.safeExtend({
 });
 export type QueryExecutionInput = z.infer<typeof queryExecutionInputSchema>;
 export const chartDrillInputSchema = z
-  .object({ values: z.array(scalar).max(6), details: z.boolean().optional() })
+  .object({ values: z.array(scalar).max(11), details: z.boolean().optional() })
   .strict();
 export type ChartDrill = z.infer<typeof chartDrillInputSchema>;
 export const chartDrilldownSchema = z
   .object({
     dimensions: z.array(identifier).max(5),
+    time: z
+      .object({
+        type: z.enum(["date", "timestamp"]),
+        grains: z.array(timeDimensionSchema.shape.grain).max(5),
+      })
+      .strict()
+      .optional(),
     details: z
       .object({
         columns: z.array(identifier).min(1).max(30),
@@ -819,26 +826,44 @@ export const chartSchema = z
     if (chart.drilldown) {
       const query = chart.query,
         drill = chart.drilldown;
+      const rootTime = query.timeDimensions?.[0];
       const fields = [...(query.dimensions ?? []), ...drill.dimensions];
+      const grains = rootTime
+        ? [rootTime.grain, ...(drill.time?.grains ?? [])]
+        : [];
+      const rank = ["year", "quarter", "month", "week", "day", "hour"];
+      const validTime =
+        !!drill.time &&
+        query.timeDimensions?.length === 1 &&
+        !query.dimensions?.length &&
+        grains.every(
+          (g, i) => i === 0 || rank.indexOf(g) > rank.indexOf(grains[i - 1]),
+        ) &&
+        !(drill.time.type === "date" && grains.includes("hour")) &&
+        !drill.dimensions.includes(rootTime!.as);
       if (
         chart.type === "metric" ||
-        query.dimensions?.length !== 1 ||
-        query.timeDimensions?.length ||
+        (drill.time
+          ? !validTime
+          : query.dimensions?.length !== 1 || !!query.timeDimensions?.length) ||
         !(query.metrics?.length || query.semantic) ||
         query.comparison ||
         query.timeSeries ||
         query.windowMetrics?.length ||
         query.aggregateFilters?.length ||
         query.aggregateWhere ||
-        (chart.x && chart.x !== query.dimensions?.[0]) ||
+        (chart.x &&
+          chart.x !== (drill.time ? rootTime?.as : query.dimensions?.[0])) ||
         new Set(fields).size !== fields.length ||
-        (!drill.dimensions.length && !drill.details)
+        (!drill.dimensions.length &&
+          !drill.time?.grains.length &&
+          !drill.details)
       )
         context.addIssue({
           code: "custom",
           path: ["drilldown"],
           message:
-            "Dimension drilling requires one category axis, aggregate metrics and unique stages; time/comparison/window and aggregate-result filtering need a separate drill definition",
+            "Drilling requires one category or time axis, aggregate metrics and ordered unique stages; comparisons, windows and aggregate-result filters cannot be combined",
         });
       if (
         drill.details &&
