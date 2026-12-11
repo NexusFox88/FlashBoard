@@ -16,9 +16,86 @@ export class SemanticError extends Error {
     this.name = "SemanticError";
   }
 }
-const invalid = (code: string, message: string): never => {
+function invalid(code: string, message: string): never {
   throw new SemanticError(code, message);
-};
+}
+
+/** Declarative relationships describe source compatibility; they never implicitly execute a JOIN. */
+export function validateSemanticRelationships(
+  views: SemanticView[],
+  datasets: Dataset[],
+): void {
+  const sources = new Map(datasets.map((d) => [d.id, d]));
+  const targets = new Map(views.map((v) => [v.id, v]));
+  for (const view of views) {
+    const relations = view.relationships ?? [];
+    if (new Set(relations.map((r) => r.id)).size !== relations.length)
+      invalid(
+        "SEMANTIC_RELATIONSHIP_DUPLICATE",
+        "Relationship IDs must be unique within a view",
+      );
+    for (const relation of relations) {
+      const target =
+        targets.get(relation.targetViewId) ??
+        invalid(
+          "SEMANTIC_RELATIONSHIP_MISSING",
+          "A related semantic view is unavailable",
+        );
+      const sourceDataset = sources.get(view.datasetId),
+        targetDataset = sources.get(target.datasetId);
+      if (
+        !sourceDataset ||
+        !targetDataset ||
+        sourceDataset.connectionId !== targetDataset.connectionId
+      )
+        invalid(
+          "SEMANTIC_RELATIONSHIP_SOURCE",
+          "Related views must use the same registered connection",
+        );
+      const sourceFields = new Set(relation.on.map((pair) => pair.source));
+      const targetFields = new Set(relation.on.map((pair) => pair.target));
+      if (
+        sourceFields.size !== relation.on.length ||
+        targetFields.size !== relation.on.length
+      )
+        invalid(
+          "SEMANTIC_RELATIONSHIP_KEYS",
+          "Relationship key fields must not repeat",
+        );
+      for (const pair of relation.on) {
+        const left = view.dimensions.find((d) => d.field === pair.source);
+        const right = target.dimensions.find((d) => d.field === pair.target);
+        if (
+          !left ||
+          !right ||
+          !sourceDataset.columns.includes(pair.source) ||
+          !targetDataset.columns.includes(pair.target)
+        )
+          invalid(
+            "SEMANTIC_RELATIONSHIP_FIELD",
+            "Relationship keys must be declared dimensions available in their datasets",
+          );
+        if (left.type !== right.type)
+          invalid(
+            "SEMANTIC_RELATIONSHIP_TYPE",
+            "Relationship key dimensions must have matching declared types",
+          );
+      }
+      // A declared 'one' side must include its entire identity, including tenant keys.
+      // This checks declarations, not physical uniqueness or database constraints.
+      if (
+        (["one_to_one", "one_to_many"].includes(relation.cardinality) &&
+          view.grain.keys.some((key) => !sourceFields.has(key))) ||
+        (["one_to_one", "many_to_one"].includes(relation.cardinality) &&
+          target.grain.keys.some((key) => !targetFields.has(key)))
+      )
+        invalid(
+          "SEMANTIC_RELATIONSHIP_GRAIN",
+          "A relationship's one side must include every declared grain key",
+        );
+    }
+  }
+}
 
 /** Dataset references, explicit grain and metric graph are checked independently of a database dialect. */
 export function validateSemanticView(

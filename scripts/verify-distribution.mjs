@@ -340,7 +340,10 @@ try {
       name: "Reusable sales metrics",
       datasetId: dataset.id,
       grain: { kind: "rows", keys: ["id"] },
-      dimensions: [{ field: "country", type: "string", label: "Country" }],
+      dimensions: [
+        { field: "country", type: "string", label: "Country" },
+        { field: "id", type: "number", label: "Sale ID", filterable: false },
+      ],
       metrics: [
         {
           id: "total",
@@ -359,11 +362,33 @@ try {
         },
       ],
     };
+    const relatedView = await cli([
+      "views",
+      "create",
+      await input("semantic-identity-view", {
+        ...viewDefinition,
+        name: "Sale identities",
+      }),
+    ]);
     const view = await cli([
       "views",
       "create",
-      await input("semantic-view", viewDefinition),
+      await input("semantic-view", {
+        ...viewDefinition,
+        relationships: [
+          {
+            id: "sale",
+            targetViewId: relatedView.id,
+            cardinality: "one_to_one",
+            on: [{ source: "id", target: "id" }],
+          },
+        ],
+      }),
     ]);
+    assert.deepEqual(
+      (await cli(["views", "usage", relatedView.id])).relationships,
+      [{ viewId: view.id, relationshipId: "sale" }],
+    );
     assert.equal((await cli(["views", "get", view.id])).datasetId, dataset.id);
     const query = {
       datasetId: dataset.id,
@@ -443,6 +468,7 @@ try {
     ]);
     assert.equal((await cli(["asset", "semanticView", view.id])).version, 2);
     await cli(["views", "delete", view.id]);
+    await cli(["views", "delete", relatedView.id]);
     await cli(["datasets", "delete", dataset.id]);
     connectorChecks.push(
       "installed CLI SQL validate/preview/save/check, semantic view CRUD/version/usage, named ratio query/dashboard/signed identity/embed/filtered CSV",

@@ -186,6 +186,30 @@ export const semanticViewInputSchema = z
       )
       .max(30),
     metrics: z.array(semanticMetricSchema).min(1).max(100),
+    relationships: z
+      .array(
+        z
+          .object({
+            id: identifier,
+            targetViewId: identifier,
+            description: z.string().max(4000).optional(),
+            cardinality: z.enum([
+              "one_to_one",
+              "many_to_one",
+              "one_to_many",
+              "many_to_many",
+            ]),
+            on: z
+              .array(
+                z.object({ source: identifier, target: identifier }).strict(),
+              )
+              .min(1)
+              .max(30),
+          })
+          .strict(),
+      )
+      .max(30)
+      .optional(),
     where: filterExpressionSchema.optional(),
     time: z
       .object({
@@ -206,6 +230,7 @@ export type SemanticMetric = z.infer<typeof semanticMetricSchema>;
 export {
   resolveSemanticQuery,
   validateSemanticView,
+  validateSemanticRelationships,
   SemanticError,
 } from "./semantic.js";
 

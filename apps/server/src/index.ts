@@ -76,6 +76,7 @@ import {
   type SemanticView,
   semanticViewInputSchema,
   validateSemanticView,
+  validateSemanticRelationships,
   resolveSemanticQuery,
   SemanticError,
   type DatasetInput,
@@ -1392,6 +1393,9 @@ export async function createServer(
           if ((next.semanticViews?.length ?? 0) >= 10000)
             fail(409, "ASSET_LIMIT", "Semantic view limit reached");
           (next.semanticViews ??= []).push(record);
+          semanticOperation(() =>
+            validateSemanticRelationships(next.semanticViews!, next.datasets),
+          );
         });
         json(res, 201, record);
         return;
@@ -1419,7 +1423,26 @@ export async function createServer(
             res,
             200,
             semanticMatch[2]
-              ? { viewId: id, datasetId: before.datasetId, usages: usages() }
+              ? {
+                  viewId: id,
+                  datasetId: before.datasetId,
+                  usages: usages(),
+                  relationships: (store.state.semanticViews ?? [])
+                    .filter((v) => {
+                      const source = store.state.datasets.find(
+                        (d) => d.id === v.datasetId,
+                      );
+                      return (
+                        source &&
+                        visibleConnection(service, source.connectionId)
+                      );
+                    })
+                    .flatMap((v) =>
+                      (v.relationships ?? [])
+                        .filter((r) => r.targetViewId === id)
+                        .map((r) => ({ viewId: v.id, relationshipId: r.id })),
+                    ),
+                }
               : before,
           );
           return;
@@ -1463,6 +1486,9 @@ export async function createServer(
             const views = next.semanticViews!.map((v) =>
               v.id === id ? record : v,
             );
+            semanticOperation(() =>
+              validateSemanticRelationships(views, next.datasets),
+            );
             const affected = next.dashboards.filter((d) =>
               d.charts.some((c) => c.query.semantic?.viewId === id),
             );
@@ -1497,6 +1523,18 @@ export async function createServer(
         }
         if (!semanticMatch[2] && method === "DELETE") {
           await mutate((next) => {
+            if (
+              next.semanticViews?.some(
+                (v) =>
+                  v.id !== id &&
+                  v.relationships?.some((r) => r.targetViewId === id),
+              )
+            )
+              fail(
+                409,
+                "RESOURCE_IN_USE",
+                "Remove incoming semantic relationships before deleting this view",
+              );
             const affected = next.dashboards.filter((d) =>
               d.charts.some((c) => c.query.semantic?.viewId === id),
             );
@@ -1586,6 +1624,12 @@ export async function createServer(
           for (const view of next.semanticViews ?? [])
             if (view.datasetId === did)
               semanticOperation(() => validateSemanticView(view, record));
+          semanticOperation(() =>
+            validateSemanticRelationships(
+              next.semanticViews ?? [],
+              next.datasets.map((d) => (d.id === did ? record : d)),
+            ),
+          );
           const affected = next.dashboards.filter((d) =>
             d.charts.some((c) => c.query.datasetId === did),
           );

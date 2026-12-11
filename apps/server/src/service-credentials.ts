@@ -217,8 +217,16 @@ export function authorizeServiceResources(
   if (
     path === "/api/semantic-views" ||
     (method === "PUT" && /^\/api\/semantic-views\/[^/]+$/.test(path))
-  )
+  ) {
     dataset(input.datasetId);
+    if (Array.isArray(input.relationships))
+      for (const relation of input.relationships) {
+        const view = state.semanticViews?.find(
+          (v) => v.id === relation?.targetViewId,
+        );
+        if (view) dataset(view.datasetId);
+      }
+  }
   if (
     method === "PUT" &&
     resource?.[1] === "connections" &&

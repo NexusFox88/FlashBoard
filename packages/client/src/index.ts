@@ -213,6 +213,7 @@ export function createClient(options: ClientOptions) {
         viewId: string;
         datasetId: string;
         usages: { dashboardId: string; chartId: string; metricIds: string[] }[];
+        relationships: { viewId: string; relationshipId: string }[];
       }>("GET", `/semantic-views/${segment(id)}/usage`),
     getAssetRevision: (kind: AssetKind, id: string) =>
       request<AssetRevision>("GET", `/assets/${segment(kind)}/${segment(id)}`),
