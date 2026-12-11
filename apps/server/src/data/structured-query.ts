@@ -124,7 +124,18 @@ export function compileQuery(
   };
   const groups = [
     ...dims.map(column),
-    ...times.map((t) => syntax.timeBucket(column(t.field), t.grain, bind)),
+    ...times.map((t) =>
+      t.timezone && t.timezone !== "UTC"
+        ? (
+            syntax.zonedTimeBucket ??
+            fail(
+              400,
+              "UNSUPPORTED_QUERY",
+              "This SQL dialect does not implement reporting timezones",
+            )
+          )(column(t.field), t.grain, t.timezone, bind)
+        : syntax.timeBucket(column(t.field), t.grain, bind),
+    ),
   ];
   const names = [...dims, ...times.map((t) => t.as)];
   const output = queryOutputFields(query, dataset.columns);

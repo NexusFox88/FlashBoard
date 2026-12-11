@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 7 (calculated metrics); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 8 (reporting timezones); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 
@@ -267,6 +267,6 @@ Relationship validation proves consistency of the **declarations**. It does not 
 
 Reads use `datasets:read`; modeling uses `datasets:write`. Queries retain `queries:execute`, and dashboard operations retain their existing scopes. All routes enforce the underlying dataset's connection scope; hidden-source views and mixed-source dashboard usage are not disclosed. Changes, versions and audit records commit together.
 
-Definitions may declare a default date/timestamp field and permitted grains through `time`, currently with `timezone: "UTC"` only. A query must request a declared time field/grain. Format annotations are available to agents and applied by the renderer as described above. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
+Definitions may declare a default date/timestamp field and permitted grains through `time`, with a reporting timezone supported by the execution path. A query must request a declared time field/grain and inherits the view timezone; a conflicting explicit timezone is rejected. See [reporting timezones](REPORTING_TIMEZONES.md) for supported engines, daylight-saving behavior and raw CSV values. Format annotations are available to agents and applied by the renderer as described above. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
 
 `tests/semantic-views.test.ts` runs the shared example on real SQLite and DuckDB, across JSON/SQLite metadata stores. It verifies independently known totals, tenant isolation, CSV projection, updates, revisions, dependencies, source scope, CLI usage and restart. `BROWSER_SEMANTIC_VIEW=1` makes the existing browser fixture resolve its aggregate charts through named metrics; combining it with `BROWSER_SQL_DATASET=1` exercises the SQL identity path. Local verification is separate from remote CI and public package/image acceptance.

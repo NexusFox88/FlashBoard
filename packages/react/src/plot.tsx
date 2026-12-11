@@ -1,6 +1,12 @@
 import React from "react";
 import type { Chart, QueryResult } from "@flash_board/schema";
-import { valueText, numberText, metricText, resultFormat } from "./format.js";
+import {
+  valueText,
+  numberText,
+  metricText,
+  resultFormat,
+  resultText,
+} from "./format.js";
 const palette = [
   "#0756b8",
   "#008b92",
@@ -55,7 +61,7 @@ export function Plot({
     points: data.rows.map((row, i) => ({
       row,
       i,
-      label: valueText(row[x]),
+      label: resultText(data, x, row[x]),
       value: numeric(row[s.field]),
     })),
   }));
@@ -174,7 +180,7 @@ export function Plot({
       {legend}
       <svg
         className="fb-plot"
-        viewBox="0 0 580 240"
+        viewBox={`0 0 580 ${data.timezones?.[x] ? 265 : 240}`}
         role="group"
         aria-label={`${chart.title}; ${series.length} series, ${data.rows.length} categories. Select a point to inspect its data.`}
       >
@@ -269,6 +275,8 @@ export function Plot({
         })}
         {data.rows.map((row, i) => {
           const label = valueText(row[x]);
+          const dateLabel = resultText(data, x, row[x], "date");
+          const zoned = !!data.timezones?.[x] && dateLabel !== label;
           return data.rows.length <= 10 ||
             i % Math.ceil(data.rows.length / 8) === 0 ? (
             <text
@@ -279,7 +287,18 @@ export function Plot({
               className="fb-axis"
               aria-hidden="true"
             >
-              {label.length > 14 ? label.slice(0, 12) + "…" : label}
+              {zoned ? (
+                <>
+                  <tspan x={sx(i)}>{dateLabel}</tspan>
+                  <tspan x={sx(i)} dy="1.7em">
+                    {resultText(data, x, row[x], "time")}
+                  </tspan>
+                </>
+              ) : label.length > 14 ? (
+                label.slice(0, 12) + "…"
+              ) : (
+                label
+              )}
             </text>
           ) : null;
         })}

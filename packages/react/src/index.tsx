@@ -1,5 +1,11 @@
 import { Plot } from "./plot.js";
-import { valueText, numberText, metricText, resultFormat } from "./format.js";
+import {
+  valueText,
+  numberText,
+  metricText,
+  resultFormat,
+  resultText,
+} from "./format.js";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
@@ -37,7 +43,7 @@ function DataTable({
                   key={c}
                   title={resultFormat(data, c) ? valueText(r[c]) : undefined}
                 >
-                  {metricText(r[c], resultFormat(data, c))}
+                  {resultText(data, c, r[c])}
                 </td>
               ))}
             </tr>

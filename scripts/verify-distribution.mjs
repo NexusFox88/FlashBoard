@@ -159,6 +159,50 @@ try {
     await assert.rejects(stat(join(dir, ".data")));
   }
   const connected = await cli(["connect", "Distribution verification"]);
+  const timezoneDataset = await cli([
+    "datasets",
+    "create",
+    await input("timezone-dataset", {
+      name: "Timezone verification",
+      connectionId: connected.connection.id,
+      schema: "public",
+      table: "reporting_times",
+      columns: ["occurred_at", "amount", "scenario", "tenant"],
+    }),
+  ]);
+  const timezoneResult = await cli([
+    "query",
+    await input("timezone-query", {
+      datasetId: timezoneDataset.id,
+      timeDimensions: [
+        {
+          field: "occurred_at",
+          grain: "hour",
+          as: "period",
+          timezone: "America/New_York",
+        },
+      ],
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      filters: [
+        { field: "scenario", op: "eq", value: "fall" },
+        { field: "tenant", op: "eq", value: "alpha" },
+      ],
+      orderBy: [{ field: "period", direction: "asc" }],
+    }),
+  ]);
+  assert.deepEqual(timezoneResult.timezones, { period: "America/New_York" });
+  assert.deepEqual(
+    timezoneResult.rows.map((row) => [
+      new Date(row.period).toISOString(),
+      Number(row.total),
+    ]),
+    [
+      ["2026-11-01T05:00:00.000Z", 10],
+      ["2026-11-01T06:00:00.000Z", 20],
+      ["2026-11-01T07:00:00.000Z", 30],
+    ],
+  );
+  await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
   const invalidDelete = await run(
     process.execPath,
@@ -241,11 +285,11 @@ try {
     beforeSetup.length + 1,
   );
   await cli(["connections", "delete", repairId]);
-  const input = async (name, data) => {
+  async function input(name, data) {
     const file = join(dir, name + ".json");
     await writeFile(file, JSON.stringify(data));
     return file;
-  };
+  }
   const invalidAuthoring = await input("invalid-authoring", {
     title: "Fixable",
     charts: [

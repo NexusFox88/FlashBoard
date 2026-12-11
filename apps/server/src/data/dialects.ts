@@ -60,16 +60,34 @@ function sqliteBucket(field: string, grain: TimeGrain) {
   return `datetime(${field}, 'start of month', '-' || ((CAST(strftime('%m', ${field}) AS INTEGER) - 1) % 3) || ' months')`;
 }
 
+/** Keep repeated local hours separate by preserving the input instant's offset. */
+function zonedBucket(
+  field: string,
+  grain: TimeGrain,
+  timezone: string,
+  bind: BindValue,
+) {
+  const zone = bind(timezone);
+  const instant = `CAST(${field} AS TIMESTAMPTZ)`;
+  const local = `timezone(${zone}, ${instant})`;
+  const truncated = `date_trunc(${bind(grain)}, ${local})`;
+  return grain === "hour"
+    ? `(${instant} - (${local} - ${truncated}))`
+    : `timezone(${zone}, ${truncated})`;
+}
+
 /** Immutable built-in syntax strategies. MariaDB deliberately shares the MySQL strategy. */
 export const sqlDialects = Object.freeze({
   postgres: Object.freeze({
     ...standard,
+    zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::text, ${field}::timestamptz, 'UTC')`,
     float: (expression: string) => `CAST(${expression} AS DOUBLE PRECISION)`,
   } satisfies SqlDialect),
   duckdb: Object.freeze({
     ...standard,
+    zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::VARCHAR, CAST(${field} AS TIMESTAMP))`,
   } satisfies SqlDialect),

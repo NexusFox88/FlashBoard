@@ -99,7 +99,13 @@ export class RoutingExecutor implements DataExecutor {
       },
     ];
     for (const adapter of [
-      ...builtins.map((a) => ({ ...a, capabilities: standardCapabilities })),
+      ...builtins.map((a) => ({
+        ...a,
+        capabilities: {
+          ...standardCapabilities,
+          reportingTimezones: ["postgres", "duckdb"].includes(a.id),
+        },
+      })),
       ...adapters,
     ]) {
       if (
@@ -174,6 +180,16 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "This connector has not declared join support",
         { unsupportedJoins: true },
+      );
+    const unsupportedReportingTimezones =
+      !!query.timeDimensions?.some((t) => t.timezone && t.timezone !== "UTC") &&
+      !capabilities?.reportingTimezones;
+    if (unsupportedReportingTimezones)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared reporting timezone support",
+        { unsupportedReportingTimezones: true },
       );
     if (!capabilities) return;
     const unsupportedAggregates = (query.metrics ?? [])

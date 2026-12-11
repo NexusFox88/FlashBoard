@@ -233,12 +233,21 @@ export async function compileSqlDatasetQuery(
     source,
   );
   const values: unknown[] = [];
+  // Numbered/named bindings must retain their identity when a grouping expression
+  // appears in both SELECT and GROUP BY. Anonymous drivers still bind each occurrence.
+  const numbered =
+    sqlDialects[dialect].parameter(1, "") !==
+    sqlDialects[dialect].parameter(2, "");
+  const bindings = new Map<string, string>();
   const text = compiled.text.replace(
     new RegExp("\\b" + prefix + "(\\d+)\\b", "g"),
     (_, index: string) => {
+      if (numbered && bindings.has(index)) return bindings.get(index)!;
       const value = compiled.values[Number(index) - 1];
       values.push(value);
-      return sqlDialects[dialect].parameter(values.length, value);
+      const placeholder = sqlDialects[dialect].parameter(values.length, value);
+      bindings.set(index, placeholder);
+      return placeholder;
     },
   );
   return { text, values, limit: compiled.limit };

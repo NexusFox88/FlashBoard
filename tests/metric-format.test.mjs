@@ -3,11 +3,37 @@ import assert from "node:assert/strict";
 import React from "react";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
-import { metricText, resultFormat } from "../packages/react/dist/format.js";
+import {
+  metricText,
+  resultFormat,
+  resultText,
+} from "../packages/react/dist/format.js";
 import { Plot } from "../packages/react/dist/plot.js";
 import { queryResultToCsv } from "@flash_board/client";
 const currency = { style: "currency", currency: "USD", precision: 2 };
 const percent = { style: "percent", precision: 2 };
+
+test("reporting time labels retain DST offsets and do not guess naive timestamp zones", () => {
+  const data = { timezones: { period: "America/New_York" } };
+  const early = resultText(data, "period", "2026-11-01T05:00:00Z");
+  const late = resultText(data, "period", "2026-11-01T06:00:00Z");
+  assert.match(early, /GMT-4/);
+  assert.match(late, /GMT-5/);
+  assert.notEqual(early, late);
+  assert.equal(
+    resultText(data, "period", "2026-11-01 01:00:00"),
+    "2026-11-01 01:00:00",
+  );
+  assert.equal(resultText(data, "period", null), "—");
+  assert.equal(
+    resultText(
+      { timezones: { period: "invalid" } },
+      "period",
+      "2026-11-01T05:00:00Z",
+    ),
+    "2026-11-01T05:00:00Z",
+  );
+});
 
 test("metric formatting preserves exact decimal strings, NULL, zero and unformatted export", () => {
   assert.equal(

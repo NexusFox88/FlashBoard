@@ -90,6 +90,7 @@ export function requestConnector(
             "CONNECTOR_ERROR",
             "CONNECTOR_NOT_FOUND",
             "DRIVER_UNAVAILABLE",
+            "UNSUPPORTED_QUERY",
             "RESULT_TOO_LARGE",
           ];
           if (!allowed.includes(response.error.code)) throw new Error();
