@@ -67,3 +67,7 @@ When the live dashboard schema supports dateFilters[].comparison, declare a comp
 ### Shared dimension controls (development source)
 
 Inspect the live dashboard schema before using filters[].targets. Declare one logical field key with chartId/source-field bindings only when the datasets use the same category values and meaning. Normalize mismatched codes in the dataset first. Omitted targets mean the same source field on every chart. Keep signed source row restrictions outside viewer mapping. Query/export using logical keys; verify expected values across differently named fields, an unmapped chart, clearing, renewal and tenant isolation. Clicks select exposed eq/contains dimensions, not metrics or time buckets. See [dimension mappings](../../../docs/DIMENSION_FILTERS.md); public 0.1.3 lacks this extension.
+
+### Verify exploration history (development renderer)
+
+Test dimension selection followed by an applied date/comparison change, Undo/Redo, Reset all and direct history return. Restored controls must use the current scoped session and match independent expected totals/CSV. Same-definition renewal preserves history; changed definitions/dashboard or remount clear it. Relative periods resolve again at query time. Never encode bearer tokens or user filters into persistent history URLs. Up to 50 changes plus initial defaults are retained in memory. See [selection history](../../../docs/FILTER_HISTORY.md).

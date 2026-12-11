@@ -111,12 +111,6 @@ test("mapped clicks preserve logical callbacks, isolate requests, drop stale res
         .querySelector('.fb-point[aria-label*="US"]')
         .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })),
     );
-  const clear = () =>
-    React.act(async () =>
-      [...document.querySelectorAll("button")]
-        .find((b) => b.textContent.includes("Clear filters"))
-        .click(),
-    );
   try {
     await render();
     assert.equal(calls.length, 3);
@@ -132,7 +126,16 @@ test("mapped clicks preserve logical callbacks, isolate requests, drop stale res
       calls.filter((c) => c.c === "b").at(-1).filters[0].field,
       "market",
     );
-    await clear();
+    await React.act(async () =>
+      [...document.querySelectorAll("button")]
+        .find((b) => b.textContent === "← Undo")
+        .click(),
+    );
+    assert.deepEqual(
+      changes.at(-1),
+      [],
+      "undo restores the previous effective selection",
+    );
     await React.act(async () => pending(result(999)));
     assert.ok(!document.body.textContent.includes("999"));
     await clickUS();

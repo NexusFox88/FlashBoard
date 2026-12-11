@@ -174,6 +174,11 @@ test("comparison controls change windows atomically and preserve scoped renewal 
   await expect(chart.getByLabel("Comparison windows")).toContainText(
     "2026-02-01 to 2026-03-01",
   );
+  const history = frame.getByRole("navigation", { name: "Filter history" });
+  await history.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$230.00");
+  await history.getByRole("button", { name: "Redo →", exact: true }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$150.00");
   await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
   await expect(chart.locator(".fb-metric")).toHaveText("$100.00");
   await expect(chart.getByLabel("Period comparison")).toContainText("$200.00");
@@ -1156,6 +1161,100 @@ test("mapped dimension clicks filter different fields without querying unrelated
   await countries.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath("dimension-mapping.png"),
+    fullPage: true,
+  });
+});
+
+test("selection history restores mapped dimensions and dates through renewal and scoped export", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addMappedCharts();
+  await runtime.addTimezoneChart(true, true, true);
+  const { frame } = await openDashboard(page, runtime);
+  const scope = frame.getByRole("region", { name: "Report selection" });
+  const nav = frame.getByRole("navigation", { name: "Filter history" });
+  const countries = frame.locator("article").filter({
+    has: frame.getByRole("heading", { name: "Country totals", exact: true }),
+  });
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Sunday reporting weeks",
+      exact: true,
+    }),
+  });
+  const input = frame.getByLabel("Market selection", { exact: true });
+  const form = frame.getByRole("form", {
+    name: "Reporting period date filter",
+  });
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await expect(
+    nav.getByRole("button", { name: "← Undo", exact: true }),
+  ).toBeDisabled();
+  await input.pressSequentially("US");
+  await expect(countries.locator(".fb-point")).toHaveCount(1);
+  await expect(scope.locator("summary")).toHaveText(
+    "Selection history · 1 of 1",
+  );
+  await form.getByLabel("Reporting period start date").fill("2026-03-09");
+  await form.getByLabel("Reporting period end date").fill("2026-03-15");
+  await expect(scope.locator("summary")).toHaveText(
+    "Selection history · 1 of 1",
+  );
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  await expect(scope.locator("summary")).toHaveText(
+    "Selection history · 2 of 2",
+  );
+  await nav.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await expect(input).toHaveValue("US");
+  await nav.getByRole("button", { name: "Redo →", exact: true }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  await expect(scope.locator("summary")).toHaveText(
+    "Selection history · 2 of 2",
+  );
+  await nav.getByRole("button", { name: "Reset all", exact: true }).click();
+  await expect(input).toHaveValue("");
+  await expect(countries.locator(".fb-point")).toHaveCount(2);
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await nav.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(input).toHaveValue("US");
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain(',"4"\r\n');
+  expect(csv).not.toContain("99999");
+  await scope.locator("summary").click();
+  await expect(
+    scope.getByRole("button", { name: /Reporting period: 2026-03-09/ }),
+  ).toBeVisible();
+  await scope.getByRole("button", { name: /Start\s*Initial view/ }).click();
+  await expect(input).toHaveValue("");
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await scope.getByRole("button", { name: /Market selection: US/ }).click();
+  await expect(input).toHaveValue("US");
+  await input.fill("CN");
+  await expect(countries.locator(".fb-point")).toHaveAttribute(
+    "aria-label",
+    /2,400/,
+  );
+  await expect(
+    nav.getByRole("button", { name: "Redo →", exact: true }),
+  ).toBeDisabled();
+  await expect(scope.locator("summary")).toHaveText(
+    "Selection history · 2 of 2",
+  );
+  await scope.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("selection-history.png"),
     fullPage: true,
   });
 });
