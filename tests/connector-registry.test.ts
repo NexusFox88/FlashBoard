@@ -252,5 +252,19 @@ test("period comparison requires explicit capability before touching a source", 
       ),
     /has not declared time-series comparison/,
   );
+  assert.throws(
+    () =>
+      scalarOnly.validateQuery(
+        {
+          ...query,
+          comparison: undefined,
+          timeRange: query.comparison.range,
+          timeSeries: { fill: "calendar" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "day" }],
+        },
+        dataset,
+      ),
+    /has not declared calendar fill/,
+  );
   assert.equal(called, false);
 });

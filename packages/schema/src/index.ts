@@ -419,6 +419,10 @@ export const querySchema = z
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     timeRange: timeRangeSchema.optional(),
     comparison: queryComparisonSchema.optional(),
+    timeSeries: z
+      .object({ fill: z.literal("calendar") })
+      .strict()
+      .optional(),
     timeRanges: z.array(timeRangeSchema).max(10).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
@@ -552,6 +556,41 @@ export const querySchema = z
         });
       aliases.add(calculation.as);
     }
+    if (query.timeSeries) {
+      const time = query.timeDimensions?.[0],
+        range = query.comparison?.range ?? query.timeRange;
+      if (
+        (!query.metrics?.length && !query.semantic) ||
+        !time ||
+        query.timeDimensions!.length !== 1 ||
+        !range ||
+        time.field !== range.field ||
+        (range.type === "date" && time.grain === "hour") ||
+        (time.timezone !== undefined &&
+          range.timezone !== undefined &&
+          time.timezone !== range.timezone) ||
+        (time.weekStart !== undefined &&
+          range.weekStart !== undefined &&
+          time.weekStart !== range.weekStart)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["timeSeries"],
+          message:
+            "Calendar fill requires aggregates, one matching time dimension and an explicit time range or comparison",
+        });
+      const output = queryOutputFields(query, []);
+      if (
+        new Set(output).size !== output.length ||
+        output.some((name) => name.length > 128)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["timeSeries"],
+          message:
+            "Calendar output fields must be unique and at most 128 characters",
+        });
+    }
     if (query.comparison) {
       if (!query.metrics?.length && !query.semantic)
         context.addIssue({
@@ -595,6 +634,7 @@ export const querySchema = z
       for (const names of Object.values(comparisonFields(query)))
         for (const name of Object.values(names)) aliases.add(name);
     }
+    for (const field of calendarMissingFields(query)) aliases.add(field);
     const checkAggregateExpression = (
       expression: FilterExpression,
       path: (string | number)[],
@@ -829,6 +869,13 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  timeSeries?: {
+    fill: "calendar";
+    grain: NonNullable<Query["timeDimensions"]>[number]["grain"];
+    field: string;
+    missingField: string;
+    previousMissingField?: string;
+  };
   comparison?: import("./comparison-windows.js").ResolvedQueryComparison & {
     fields: ReturnType<typeof comparisonFields>;
     series?: {
@@ -889,7 +936,18 @@ export function queryOutputFields(
     ...Object.values(comparisonFields(query)).flatMap((names) =>
       Object.values(names),
     ),
+    ...calendarMissingFields(query),
   ];
+}
+
+export function calendarMissingFields(query: Query): string[] {
+  const time = query.timeDimensions?.[0];
+  return query.timeSeries && time
+    ? [
+        `${time.as}__missing`,
+        ...(query.comparison ? [`${time.as}__previous_missing`] : []),
+      ]
+    : [];
 }
 
 export function comparisonFields(
@@ -923,6 +981,7 @@ export const connectorCapabilitiesSchema = z
     dateRanges: z.boolean().optional(),
     periodComparisons: z.boolean().optional(),
     periodComparisonSeries: z.boolean().optional(),
+    calendarFill: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),
@@ -1201,6 +1260,7 @@ export type EmbedRevocation = {
 
 export {
   resolveComparisonSeries,
+  resolveQuerySeries,
   MAX_COMPARISON_BUCKETS,
   type ComparisonBucket,
   type ComparisonSeries,

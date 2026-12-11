@@ -4,6 +4,7 @@ import {
   resolveTimeRange,
   resolveQueryComparison,
   resolveComparisonSeries,
+  resolveQuerySeries,
   datasetInputSchema,
   filterSchema,
   expressionFilters,
@@ -212,6 +213,17 @@ export class UpstreamExecutor implements DataExecutor {
           400,
           "INVALID_COMPARISON_RANGE",
           "Comparison windows cannot be resolved in this calendar",
+        );
+      }
+    }
+    if (query.timeSeries) {
+      try {
+        resolveQuerySeries(query);
+      } catch {
+        fail(
+          400,
+          "INVALID_TIME_RANGE",
+          "Calendar fill needs a matching calendar and at most 1000 buckets",
         );
       }
     }

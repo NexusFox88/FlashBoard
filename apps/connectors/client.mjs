@@ -3,6 +3,7 @@ import {
   resolveTimeRange,
   resolveQueryComparison,
   resolveComparisonSeries,
+  resolveQuerySeries,
 } from "@flash_board/schema";
 import { requestConnector, ConnectorTransportError } from "./transport.mjs";
 
@@ -18,8 +19,10 @@ export function executeConnector(python, credential, input, options) {
     return Promise.reject(new ConnectorTransportError("INVALID_REQUEST"));
   }
   const now = Date.now();
-  let additional, comparisonBounds;
+  let additional, comparisonBounds, calendarBuckets;
   try {
+    if (parsed.data.query.timeSeries && !parsed.data.query.comparison)
+      calendarBuckets = resolveQuerySeries(parsed.data.query, now);
     if (parsed.data.query.comparison) {
       const plan = resolveQueryComparison(parsed.data.query.comparison, now);
       comparisonBounds = {
@@ -47,6 +50,7 @@ export function executeConnector(python, credential, input, options) {
     }
   }
   const {
+    calendarBuckets: ____,
     comparisonBounds: ___,
     timeRangeBounds: _,
     additionalTimeRangeBounds: __,
@@ -60,6 +64,7 @@ export function executeConnector(python, credential, input, options) {
       credential,
       ...payload,
       ...(comparisonBounds ? { comparisonBounds } : {}),
+      ...(calendarBuckets ? { calendarBuckets } : {}),
       ...(bounds ? { timeRangeBounds: bounds } : {}),
       ...(additional ? { additionalTimeRangeBounds: additional } : {}),
     },

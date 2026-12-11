@@ -324,3 +324,50 @@ test("time-series transport replaces supplied bucket mapping with calendar-deriv
     ],
   );
 });
+
+test("calendar fill rebuilds the private date grid and preserves source absence semantics", async () => {
+  const broad = {
+    key: "2020-01-01T00:00:00Z",
+    start: "2020-01-01T00:00:00Z",
+    end: "2030-01-01T00:00:00Z",
+  };
+  const result = await executeConnector(python, credential, {
+    dataset: {
+      id: "d",
+      name: "D",
+      connectionId: "c",
+      schema: "public",
+      table: "calendar_sales",
+      columns: ["occurred_at", "amount", "tenant"],
+    },
+    query: {
+      datasetId: "d",
+      timeSeries: { fill: "calendar" },
+      timeRange: {
+        field: "occurred_at",
+        type: "timestamp",
+        range: { kind: "absolute", start: "2026-03-01", end: "2026-03-06" },
+      },
+      timeDimensions: [{ field: "occurred_at", grain: "day", as: "day" }],
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      orderBy: [{ field: "day", direction: "asc" }],
+    },
+    calendarBuckets: [{ current: broad, previous: null }],
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.equal(result.rows.length, 5);
+  assert.equal(result.rows[0].day, "2026-03-01T00:00:00Z");
+  assert.deepEqual(
+    result.rows.map((row) => [
+      row.total === null ? null : Number(row.total),
+      row.day__missing,
+    ]),
+    [
+      [10, false],
+      [7, false],
+      [0, false],
+      [null, false],
+      [null, true],
+    ],
+  );
+});

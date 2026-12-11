@@ -539,6 +539,93 @@ try {
       '"2026-03-10T00:00:00Z","2026-02-10T00:00:00Z","150.00","150.00","0.00","0"',
     ),
   );
+  const calendarDataset = await cli([
+    "datasets",
+    "create",
+    await input("calendar-source", {
+      name: "Calendar",
+      connectionId: connected.connection.id,
+      schema: "public",
+      table: "calendar_sales",
+      columns: ["occurred_at", "amount", "tenant"],
+    }),
+  ]);
+  const calendarDashboard = await cli([
+    "dashboard",
+    "create",
+    await input("calendar-dashboard", {
+      title: "Filled dates",
+      charts: [
+        {
+          id: "daily",
+          title: "Daily revenue",
+          type: "line",
+          x: "day",
+          y: "revenue",
+          query: {
+            datasetId: calendarDataset.id,
+            timeSeries: { fill: "calendar" },
+            timeRange: {
+              field: "occurred_at",
+              type: "timestamp",
+              range: {
+                kind: "absolute",
+                start: "2026-03-01",
+                end: "2026-03-06",
+              },
+            },
+            timeDimensions: [{ field: "occurred_at", grain: "day", as: "day" }],
+            metrics: [
+              { op: "sum", field: "amount", as: "revenue" },
+              { op: "count", as: "orders" },
+            ],
+            orderBy: [{ field: "day", direction: "asc" }],
+          },
+        },
+      ],
+    }),
+  ]);
+  const calendarSession = await cli([
+    "embed",
+    calendarDashboard.id,
+    await input("calendar-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const calendarEnv = {
+    FLASHBOARD_TOKEN: calendarSession.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  const filled = await cli(
+    ["chart", "query", calendarDashboard.id, "daily"],
+    calendarEnv,
+  );
+  assert.deepEqual(
+    filled.rows.map((row) => [
+      row.revenue === null ? null : Number(row.revenue),
+      Number(row.orders),
+      row.day__missing,
+    ]),
+    [
+      [10, 1, false],
+      [7, 1, false],
+      [0, 1, false],
+      [null, 1, false],
+      [null, 0, true],
+    ],
+  );
+  const calendarCsv = join(dir, "calendar.csv");
+  await cli(
+    ["chart", "export", calendarDashboard.id, "daily", calendarCsv],
+    calendarEnv,
+  );
+  const calendarText = await readFile(calendarCsv, "utf8");
+  assert.ok(calendarText.includes('"day__missing"'));
+  assert.ok(calendarText.includes('"2026-03-05T00:00:00Z","","0","true"'));
+  assert.ok(!calendarText.includes("99999"));
+  await cli(["dashboard", "delete", calendarDashboard.id]);
+  await cli(["datasets", "delete", calendarDataset.id]);
   await cli(["dashboard", "delete", comparisonDashboard.id]);
   await cli(["datasets", "delete", comparisonDataset.id]);
   await cli(["dashboard", "delete", dateDashboard.id]);
@@ -1642,6 +1729,7 @@ try {
       checks: [
         ...connectorChecks,
         "installed CLI comparison authoring, positional time series with both dates, scoped current/prior/difference/rate and CSV",
+        "installed CLI calendar fill distinguishes missing rows, source NULL and real zero under signed scope",
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "installed React component exports, stylesheet and package guide",

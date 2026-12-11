@@ -87,6 +87,7 @@ import {
   freezeTimeRange,
   resolveQueryComparison,
   comparisonFields,
+  calendarMissingFields,
   applyDateFilters,
   SemanticError,
   type DatasetInput,
@@ -584,6 +585,16 @@ export async function createServer(
         checkCurrentQuery(ds, originalSecret);
         return executor.executeStatement!(credential, statement);
       });
+      for (const name of calendarMissingFields(query))
+        for (const row of result.rows) {
+          if (row[name] === 0 || row[name] === 1) row[name] = row[name] === 1;
+          if (typeof row[name] !== "boolean")
+            fail(
+              502,
+              "INVALID_QUERY_RESULT",
+              "Calendar missing flags must be boolean",
+            );
+        }
       checkCurrentQuery(ds, originalSecret);
       if (
         originalView &&
@@ -595,7 +606,7 @@ export async function createServer(
           "SEMANTIC_VIEW_CHANGED",
           "Semantic definition changed during execution; retry",
         );
-      if (ds.sql) {
+      if (ds.sql || query.timeSeries) {
         const budget = new ResultBudget();
         budget.account(result.columns);
         for (const row of result.rows) budget.row(row);
@@ -646,7 +657,23 @@ export async function createServer(
         { style: "percent" as const, precision: 2 },
       ]),
     );
+    const missingFields = calendarMissingFields(query);
+    const timeSeries =
+      query.timeSeries && query.timeDimensions?.[0]
+        ? {
+            fill: "calendar" as const,
+            grain: query.timeDimensions[0].grain,
+            field: query.timeDimensions[0].as,
+            missingField: missingFields[0],
+            ...(missingFields[1]
+              ? { previousMissingField: missingFields[1] }
+              : {}),
+          }
+        : undefined;
+    if (timeSeries && resolvedRange && !comparison)
+      timezones[timeSeries.field] = resolvedRange.timezone;
     const timeMetadata = {
+      ...(timeSeries ? { timeSeries } : {}),
       ...(comparison ? { comparison, formats: comparisonFormats } : {}),
       ...(Object.keys(timezones).length ? { timezones } : {}),
       ...(resolvedRange ? { timeRange: resolvedRange } : {}),

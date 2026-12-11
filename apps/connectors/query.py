@@ -85,7 +85,7 @@ def expression(item, fields, depth=0):
     return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
 
 
-def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None, comparison_bounds=None):
+def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None, comparison_bounds=None, calendar_buckets=None):
     source, fields = relations(dataset)
     # DuckDB FLOAT is binary32; request binary64 for analytic division.
     float_type = Float(53) if spec.engine == "duckdb" else Float
@@ -111,30 +111,53 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
     range_conditions = [range_predicate(item, bounds) for item, bounds in zip(ranges, bounds_list)]
     comparison = query.get("comparison")
     compare_predicates = None
-    series = comparison_bounds.get("series") if comparison_bounds else None
+    series = comparison_bounds.get("series") if comparison_bounds else calendar_buckets
+    filled = bool(query.get("timeSeries"))
     if comparison:
         if not comparison_bounds or not query.get("metrics"):
             raise ValueError("Invalid comparison execution context")
         compare_predicates = {key: range_predicate(comparison["range"], comparison_bounds[key]) for key in ("current", "previous")}
     elif comparison_bounds is not None:
         raise ValueError("Unexpected comparison bounds")
+    source_restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]] + range_conditions
+    if comparison: source_restrictions.append(or_(*compare_predicates.values()))
+    if "where" in query: source_restrictions.append(expression(query["where"], fields))
+    domain = None
+    if filled:
+        if series is None: raise ValueError("Calendar fill requires resolved buckets")
+        scoped = select(*[fields[name].label(name) for name in dataset["columns"]]).select_from(source)
+        if source_restrictions: scoped = scoped.where(and_(*source_restrictions))
+        scoped = scoped.cte("calendar_source")
+        source = scoped.alias("calendar_rows")
+        fields = {name:source.c[name] for name in dataset["columns"]}
+        if query.get("dimensions"):
+            domain = select(*[scoped.c[name] for name in query["dimensions"]]).distinct().cte("calendar_domain")
     bucket_table = None
     if series is not None:
-        if comparison.get("timeAlignment") != "position" or len(query.get("timeDimensions", [])) != 1:
+        if (comparison and comparison.get("timeAlignment") != "position") or len(query.get("timeDimensions", [])) != 1:
             raise ValueError("Invalid comparison series context")
         names = [side + "_" + key for side in ("current", "previous") for key in ("key", "start", "end")]
         rows = [tuple(pair[side][key] if pair[side] else None for side in ("current", "previous") for key in ("key", "start", "end")) for pair in series] or [(None,) * 6]
         bucket_table = values(*[column(name, String) for name in names], name="comparison_buckets").data(rows)
-        compare_predicates = {side: range_predicate(comparison["range"], {key: bucket_table.c[side + "_" + key] for key in ("start", "end")}, True) for side in ("current", "previous")}
-        source = source.join(bucket_table, or_(*compare_predicates.values()))
+        compare_predicates = {side: range_predicate(comparison["range"] if comparison else query["timeRange"], {key: bucket_table.c[side + "_" + key] for key in ("start", "end")}, True) for side in (["current", "previous"] if comparison else ["current"])}
+        interval = or_(*compare_predicates.values())
+        if filled:
+            grid = bucket_table.join(domain, true()) if domain is not None else bucket_table
+            matches = [fields[name].is_not_distinct_from(domain.c[name]) for name in query.get("dimensions", [])]
+            source = grid.outerjoin(source, and_(interval, *matches))
+        else: source = source.join(bucket_table, interval)
     comparison_names = [item["as"] for item in [*query.get("metrics", []), *query.get("ratios", []), *query.get("calculations", [])]] if comparison else []
     prior = lambda name: name + "__previous"
-    groups = [fields[name] for name in query.get("dimensions", [])]
-    outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
+    dim_fields = domain.c if domain is not None else fields
+    groups = [dim_fields[name] for name in query.get("dimensions", [])]
+    outputs = [dim_fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
         if series is not None:
-            groups.extend([bucket_table.c.current_key, bucket_table.c.previous_key])
-            outputs.extend([bucket_table.c.current_key.label(item["as"]),bucket_table.c.previous_key.label(item["as"] + "__previous")])
+            groups.append(bucket_table.c.current_key)
+            outputs.append(bucket_table.c.current_key.label(item["as"]))
+            if comparison:
+                groups.append(bucket_table.c.previous_key)
+                outputs.append(bucket_table.c.previous_key.label(item["as"] + "__previous"))
             continue
 
         grain = GRAINS[item["grain"]]
@@ -179,22 +202,27 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
                 conditions.append(expression(metric["where"], fields))
             if period:
                 conditions.append(compare_predicates[period])
+            elif filled: conditions.append(compare_predicates["current"])
             if conditions:
                 value = case((and_(*conditions), value), else_=None)
             aggregate = func.count(value.distinct()) if op == "count_distinct" else getattr(func, op)(value)
             outputs.append(aggregate.label(prior(metric["as"]) if period == "previous" else metric["as"]))
+    missing_names = []
+    if filled:
+        for side in (["current", "previous"] if comparison else ["current"]):
+            name = query["timeDimensions"][0]["as"] + ("__missing" if side == "current" else "__previous_missing")
+            missing_names.append(name)
+            outputs.append((func.count(case((compare_predicates[side],literal(1)),else_=None)) == 0).label(name))
     if not outputs:
         outputs = [fields[name].label(name) for name in dataset["columns"]]
-    base_names = [*query.get("dimensions", []), *[name for item in query.get("timeDimensions", []) for name in ([item["as"],item["as"] + "__previous"] if series is not None else [item["as"]])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
+    base_names = [*query.get("dimensions", []), *[name for item in query.get("timeDimensions", []) for name in ([item["as"],item["as"] + "__previous"] if series is not None and comparison else [item["as"]])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
     output_names = [*base_names, *[name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate")]] if comparison else [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
+    if filled:
+        output_names = [*base_names,*[name + suffix for name in comparison_names for suffix in ("__previous","__change","__change_rate")],*missing_names]
     if len(output_names) != len(set(output_names)) or any(len(name) > 128 for name in output_names):
         raise ValueError("Invalid output fields")
-    restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
-    restrictions.extend(range_conditions)
-    if comparison:
-        restrictions.append(or_(*compare_predicates.values()))
-    if "where" in query:
-        restrictions.append(expression(query["where"], fields))
+    restrictions = [or_(bucket_table.c.current_key.is_not(None),bucket_table.c.previous_key.is_not(None))] if filled else [*source_restrictions]
+    if comparison and not filled: restrictions.append(or_(*compare_predicates.values()))
     statement = select(*outputs).select_from(source)
     if restrictions:
         statement = statement.where(and_(*restrictions))
@@ -249,7 +277,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
         aggregate_names.update(name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate"))
     projected = statement.subquery("result")
     statement = select(*[projected.c[name] for name in output_names])
-    aggregate_fields = {name: projected.c[name] for name in aggregate_names}
+    aggregate_fields = {name: projected.c[name] for name in aggregate_names | set(missing_names)}
     conditions = [predicate(item, aggregate_fields) for item in query.get("aggregateFilters", [])]
     if "aggregateWhere" in query:
         conditions.append(expression(query["aggregateWhere"], aggregate_fields))
