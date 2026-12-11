@@ -172,6 +172,61 @@ test("React date selection callbacks preserve renewal, reset on dashboard change
       await click("Apply dates");
       assert.deepEqual(changes.at(-1), { period: defaultRange });
     }
+    const comparisonDashboard = {
+      ...dashboard,
+      dateFilters: [
+        {
+          ...dashboard.dateFilters[0],
+          comparison: { baseline: "previous_period" },
+        },
+      ],
+      charts: [
+        {
+          ...dashboard.charts[0],
+          query: {
+            ...dashboard.charts[0].query,
+            comparison: {
+              range: { field: "day", type: "date", range },
+              baseline: "previous_period",
+            },
+          },
+        },
+      ],
+    };
+    await render(comparisonDashboard);
+    assert.equal(document.querySelector('option[value="all"]'), null);
+    const chooseBaseline = () =>
+      React.act(async () => {
+        const node = document.querySelector(
+          'select[aria-label="Period compare with"]',
+        );
+        node.value = "previous_year";
+        node.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+      });
+    const before = calls.length;
+    await chooseBaseline();
+    assert.equal(calls.length, before, "baseline draft does not query");
+    hold = true;
+    await click("Apply dates");
+    assert.equal(changes.at(-1).period.baseline, "previous_year");
+    hold = false;
+    await click("Reset dates");
+    assert.equal(changes.at(-1).period.baseline, "previous_period");
+    await React.act(async () => pending(result(888)));
+    assert.ok(
+      !document.body.textContent.includes("888"),
+      "late comparison result is discarded",
+    );
+    await chooseBaseline();
+    await click("Apply dates");
+    await render(comparisonDashboard, { ...client });
+    assert.equal(
+      calls.at(-1)[3].dateFilters.period.baseline,
+      "previous_year",
+      "renewal preserves comparison selection",
+    );
+    await render({ ...comparisonDashboard, id: "next-comparison" });
+    assert.equal(changes.at(-1).period.baseline, "previous_period");
   } finally {
     await React.act(async () => root.unmount());
     dom.window.close();

@@ -401,6 +401,27 @@ try {
     "create",
     await input("comparison-dashboard", {
       title: "Period comparison",
+      dateFilters: [
+        {
+          id: "period",
+          label: "Period",
+          defaultRange: {
+            kind: "absolute",
+            start: "2026-03-01",
+            end: "2026-04-01",
+          },
+          comparison: {
+            baseline: {
+              kind: "absolute",
+              start: "2026-02-01",
+              end: "2026-03-01",
+            },
+          },
+          targets: [
+            { chartId: "revenue", field: "occurred_at", type: "timestamp" },
+          ],
+        },
+      ],
       charts: [
         {
           id: "revenue",
@@ -509,6 +530,43 @@ try {
     ),
   );
   assert.ok(!comparisonText.includes("99999"));
+
+  const comparisonSelection = await input("comparison-selection", {
+    dateFilters: {
+      period: {
+        kind: "comparison",
+        range: { kind: "absolute", start: "2026-02-01", end: "2026-03-01" },
+        baseline: { kind: "absolute", start: "2026-03-01", end: "2026-04-01" },
+      },
+    },
+  });
+  const changedComparison = await cli(
+    ["chart", "query", comparisonDashboard.id, "revenue", comparisonSelection],
+    comparisonEnv,
+  );
+  assert.equal(Number(changedComparison.rows[0].revenue), 150);
+  assert.equal(Number(changedComparison.rows[0].revenue__previous), 230);
+  const changedCsv = join(dir, "comparison-selected.csv");
+  await cli(
+    [
+      "chart",
+      "export",
+      comparisonDashboard.id,
+      "revenue",
+      changedCsv,
+      comparisonSelection,
+    ],
+    comparisonEnv,
+  );
+  assert.deepEqual(
+    (await readFile(changedCsv, "utf8"))
+      .split("\r\n")[1]
+      .slice(1, -1)
+      .split('","')
+      .slice(0, 3)
+      .map((value) => Number(value.replace(/^'/, ""))),
+    [150, 230, -80],
+  );
 
   const comparisonTrend = await cli(
     ["chart", "query", comparisonDashboard.id, "trend"],

@@ -1,6 +1,6 @@
 # Let customers choose their reporting dates
 
-Development source only; this extension is not in the public 0.1.3 packages or images. Upgrade the service, CLI, schema and renderer together. Back up metadata before moving to format v12.
+Development source only; this extension is not in the public 0.1.3 packages or images. Upgrade the service, CLI, schema and renderer together. Back up metadata before upgrading; the current format is v17, including comparison controls.
 
 Add a date control when customers need to switch reporting periods without asking an agent to edit the dashboard. A control offers presets, custom dates, Apply and Reset. It affects only the charts named in its targets. Your saved query limits and the application's signed tenant restrictions continue to apply.
 
@@ -138,4 +138,4 @@ The generated iframe observer also recognizes `{kind:"calendar",status:"changed"
 
 The browser CSV exports the currently displayed result. A CLI or SDK export makes a fresh authorized query using the supplied selection; a relative period may advance at a calendar boundary. Response `timeRange` and `timeRanges` identify the actual fixed and additional bounds. See [date range semantics](TIME_RANGES.md) for timestamp storage, DST, SQLite precision and backend support.
 
-Current-period and rolling-hour selections use the service clock on each query; renewal retains the selected mode and recomputes its cutoff. Current periods on date-only fields include all of today. Rolling and instant presets require every target to be a timestamp, and incompatible selections are rejected. Filter history/undo, URL persistence and comparison periods remain separate work. This control does not grant arbitrary queries or change which datasets the host has authorized.
+Current-period and rolling-hour selections use the service clock on each query; renewal retains the selected mode and recomputes its cutoff. Current periods on date-only fields include all of today. Rolling and instant presets require every target to be a timestamp, and incompatible selections are rejected. Filter history/undo and URL persistence remain separate work. For editable comparison periods, declare a [comparison control](COMPARISON_CONTROLS.md); ordinary date filters retain their intersection semantics. This control does not grant arbitrary queries or change which datasets the host has authorized.

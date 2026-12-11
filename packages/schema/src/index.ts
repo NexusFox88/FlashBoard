@@ -205,24 +205,43 @@ export const timeRangeSchema = z
   .strict();
 export const dateRangeSpecSchema = timeRangeSchema.shape.range;
 export type DateRangeSpec = z.infer<typeof dateRangeSpecSchema>;
-export const dateFilterValuesSchema = z
-  .record(identifier, dateRangeSpecSchema.nullable())
-  .refine(
-    (v) => Object.keys(v).length <= 5,
-    "At most five date filter selections",
-  );
-export type DateFilterValues = z.infer<typeof dateFilterValuesSchema>;
-export { applyDateFilters } from "./date-filters.js";
-export type TimeRange = z.infer<typeof timeRangeSchema>;
 export const comparisonModeSchema = z.enum([
   "previous_period",
   "previous_year",
 ]);
 export type ComparisonMode = z.infer<typeof comparisonModeSchema>;
+export const comparisonBaselineSchema = z.union([
+  comparisonModeSchema,
+  dateRangeSpecSchema,
+]);
+export const comparisonSelectionSchema = z
+  .object({
+    kind: z.literal("comparison"),
+    range: dateRangeSpecSchema,
+    baseline: comparisonBaselineSchema,
+  })
+  .strict();
+export const dateFilterValueSchema = z
+  .union([dateRangeSpecSchema, comparisonSelectionSchema])
+  .nullable();
+export type DateFilterValue = z.infer<typeof dateFilterValueSchema>;
+export const dateFilterValuesSchema = z
+  .record(identifier, dateFilterValueSchema)
+  .refine(
+    (v) => Object.keys(v).length <= 5,
+    "At most five date filter selections",
+  );
+export type DateFilterValues = z.infer<typeof dateFilterValuesSchema>;
+export {
+  applyDateFilters,
+  defaultDateFilterValue,
+  DateFilterError,
+} from "./date-filters.js";
+export type TimeRange = z.infer<typeof timeRangeSchema>;
 export const queryComparisonSchema = z
   .object({
     range: timeRangeSchema,
-    baseline: z.union([comparisonModeSchema, dateRangeSpecSchema]),
+    baseline: comparisonBaselineSchema,
     timeAlignment: z.literal("position").optional(),
   })
   .strict();
@@ -807,6 +826,10 @@ export const dateFilterSchema = z
       .min(1)
       .max(20),
     defaultRange: dateRangeSpecSchema.optional(),
+    comparison: z
+      .object({ baseline: comparisonBaselineSchema })
+      .strict()
+      .optional(),
     presets: z
       .array(
         z
@@ -862,7 +885,49 @@ export const dashboardInputSchema = z
       seen.add(chart.id);
     });
     const controls = new Set<string>();
+    const comparedCharts = new Set<string>();
     d.dateFilters?.forEach((f, i) => {
+      if (f.comparison) {
+        if (!f.defaultRange)
+          c.addIssue({
+            code: "custom",
+            path: ["dateFilters", i, "defaultRange"],
+            message: "Comparison controls require a default reporting range",
+          });
+        for (const target of f.targets) {
+          const comparison = d.charts.find(
+            (chart) => chart.id === target.chartId,
+          )?.query.comparison;
+          if (
+            !comparison ||
+            comparedCharts.has(target.chartId) ||
+            target.field !== comparison.range.field ||
+            target.type !== comparison.range.type ||
+            (target.timezone !== undefined &&
+              target.timezone !== (comparison.range.timezone ?? "UTC")) ||
+            (target.weekStart !== undefined &&
+              target.weekStart !== (comparison.range.weekStart ?? 1))
+          )
+            c.addIssue({
+              code: "custom",
+              path: ["dateFilters", i, "targets"],
+              message:
+                "Each comparison chart requires one matching control with the same field, type and calendar",
+            });
+          comparedCharts.add(target.chartId);
+        }
+        if (
+          f.targets.some((t) => t.type === "date") &&
+          typeof f.comparison.baseline === "object" &&
+          ["rolling", "instant"].includes(f.comparison.baseline.kind)
+        )
+          c.addIssue({
+            code: "custom",
+            path: ["dateFilters", i, "comparison"],
+            message: "Elapsed baseline windows require timestamp targets",
+          });
+      }
+
       if (
         f.targets.some((t) => t.type === "date") &&
         [f.defaultRange, ...(f.presets ?? []).map((p) => p.range)].some(

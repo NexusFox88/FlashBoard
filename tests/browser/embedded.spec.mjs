@@ -111,6 +111,101 @@ test("calendar fill separates missing, NULL and zero through filtering, renewal 
   await chart.screenshot({ path: testInfo.outputPath("calendar-fill.png") });
 });
 
+test("comparison controls change windows atomically and preserve scoped renewal and export", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addComparisonCharts();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue compared",
+      exact: true,
+    }),
+  });
+  const form = frame.getByRole("form", { name: "Revenue period date filter" });
+  await expect(chart.locator(".fb-metric")).toHaveText("$230.00");
+  await expect(page.locator("#calendar-status")).toHaveText(
+    "Date controls: 1 active",
+  );
+  await page.evaluate(() => {
+    window.__comparisonChanges = 0;
+    window.addEventListener("message", (event) => {
+      if (event.data?.kind === "calendar" && event.data?.status === "changed")
+        window.__comparisonChanges++;
+    });
+  });
+  let unmapped = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/charts/comparison-previous/query")) unmapped++;
+  });
+  await form
+    .getByLabel("Revenue period compare with", { exact: true })
+    .selectOption("previous_year");
+  await expect(chart.getByLabel("Period comparison")).toContainText("$150.00");
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(chart.getByLabel("Period comparison")).toContainText("$75.00");
+  await expect
+    .poll(() => page.evaluate(() => window.__comparisonChanges))
+    .toBeGreaterThan(0);
+  expect(unmapped).toBe(0);
+  await form
+    .getByLabel("Revenue period", { exact: true })
+    .selectOption("custom");
+  await form
+    .getByLabel("Revenue period start date", { exact: true })
+    .fill("2026-02-01");
+  await form
+    .getByLabel("Revenue period end date", { exact: true })
+    .fill("2026-03-01");
+  await form
+    .getByLabel("Revenue period compare with", { exact: true })
+    .selectOption("custom");
+  await form
+    .getByLabel("Revenue period comparison start date", { exact: true })
+    .fill("2026-03-01");
+  await form
+    .getByLabel("Revenue period comparison end date", { exact: true })
+    .fill("2026-04-01");
+  await expect(chart.locator(".fb-metric")).toHaveText("$230.00");
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$150.00");
+  await expect(chart.getByLabel("Comparison windows")).toContainText(
+    "2026-02-01 to 2026-03-01",
+  );
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(chart.locator(".fb-metric")).toHaveText("$100.00");
+  await expect(chart.getByLabel("Period comparison")).toContainText("$200.00");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$100.00");
+  await expect(
+    form.getByLabel("Revenue period comparison start date", { exact: true }),
+  ).toHaveValue("2026-03-01");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Revenue compared" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(
+    csv
+      .split("\r\n")[1]
+      .slice(1, -1)
+      .split('\",\"')
+      .slice(0, 3)
+      .map((v) => Number(v.replace(/^'/, ""))),
+  ).toEqual([100, 200, -100]);
+  expect(csv).not.toContain("99999");
+  await form.screenshot({
+    path: testInfo.outputPath("comparison-control.png"),
+  });
+  await form.getByRole("button", { name: "Reset dates" }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$200.00");
+  await expect(
+    form.getByLabel("Revenue period compare with", { exact: true }),
+  ).toHaveValue("previous_period");
+});
+
 test("period comparisons retain semantic formatting, scope, filters, renewal and raw CSV", async ({
   page,
   runtime,

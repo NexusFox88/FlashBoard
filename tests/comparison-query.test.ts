@@ -529,6 +529,160 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             style: "percent",
             precision: 2,
           });
+          const controlled = await admin.createDashboard({
+            title: "Editable comparison",
+            dateFilters: [
+              {
+                id: "period",
+                label: "Period",
+                defaultRange: comparison.range.range,
+                comparison: { baseline: "previous_period" },
+                targets: [
+                  { chartId: "total", field: "occurred_at", type: "timestamp" },
+                  { chartId: "fixed", field: "occurred_at", type: "timestamp" },
+                ],
+              },
+            ],
+            charts: [
+              {
+                id: "total",
+                title: "Total",
+                type: "metric",
+                query: {
+                  datasetId: dataset.id,
+                  semantic: { viewId: view.id, metrics: ["revenue"] },
+                  comparison,
+                },
+              },
+              {
+                id: "fixed",
+                title: "Fixed March limit",
+                type: "metric",
+                query: {
+                  datasetId: dataset.id,
+                  metrics: [measure],
+                  comparison,
+                  timeRange: {
+                    ...comparison.range,
+                    range: {
+                      kind: "absolute",
+                      start: "2026-03-01",
+                      end: "2026-04-01",
+                    },
+                  },
+                },
+              },
+            ],
+          });
+          const controlledSession = await admin.createEmbed(controlled.id, {
+            allowedOrigins: ["https://host.example"],
+            rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+          });
+          const controlledViewer = createClient({
+            baseUrl,
+            token: controlledSession.token,
+            fetch: (url, options) =>
+              fetch(url, {
+                ...options,
+                headers: {
+                  ...options?.headers,
+                  Origin: "https://host.example",
+                },
+              }),
+          });
+          const defaultResult = await controlledViewer.queryChart(
+            controlled.id,
+            "total",
+          );
+          assert.equal(Number(defaultResult.rows[0].revenue), 230);
+          assert.equal(Number(defaultResult.rows[0].revenue__previous), 150);
+          const selection = {
+            period: {
+              kind: "comparison" as const,
+              range: {
+                kind: "absolute" as const,
+                start: "2026-02-01",
+                end: "2026-03-01",
+              },
+              baseline: {
+                kind: "absolute" as const,
+                start: "2026-03-01",
+                end: "2026-04-01",
+              },
+            },
+          };
+          const swapped = await controlledViewer.queryChart(
+            controlled.id,
+            "total",
+            [],
+            { dateFilters: selection },
+          );
+          assert.equal(Number(swapped.rows[0].revenue), 150);
+          assert.equal(Number(swapped.rows[0].revenue__previous), 230);
+          assert.equal(Number(swapped.rows[0].revenue__change), -80);
+          const fixed = await controlledViewer.queryChart(
+            controlled.id,
+            "fixed",
+            [],
+            { dateFilters: selection },
+          );
+          assert.equal(fixed.rows[0].revenue, null);
+          assert.equal(Number(fixed.rows[0].revenue__previous), 230);
+          const yearly = await controlledViewer.queryChart(
+            controlled.id,
+            "total",
+            [],
+            {
+              dateFilters: {
+                period: {
+                  kind: "comparison",
+                  range: {
+                    kind: "absolute",
+                    start: "2026-03-01",
+                    end: "2026-04-01",
+                  },
+                  baseline: "previous_year",
+                },
+              },
+            },
+          );
+          assert.equal(Number(yearly.rows[0].revenue__previous), 75);
+          for (const value of [
+            null,
+            {
+              kind: "absolute" as const,
+              start: "2026-02-01",
+              end: "2026-03-01",
+            },
+          ])
+            await assert.rejects(
+              () =>
+                controlledViewer.queryChart(controlled.id, "total", [], {
+                  dateFilters: { period: value },
+                }),
+              (e: unknown) =>
+                e instanceof ApiError && e.code === "INVALID_DATE_FILTER",
+            );
+          const csvControl = await controlledViewer.exportChart(
+            controlled.id,
+            "total",
+            [],
+            { dateFilters: selection },
+          );
+          assert.deepEqual(
+            csvControl.content
+              .split("\r\n")[1]
+              .slice(1, -1)
+              .split('","')
+              .slice(0, 3)
+              .map((value) => Number(value.replace(/^'/, ""))),
+            [150, 230, -80],
+          );
+          assert.ok(!csvControl.content.includes("99999"));
+          const controlSnapshot = await readMetadataSnapshot(dataDir);
+          assert.throws(() =>
+            parseMetadata({ ...controlSnapshot, schemaVersion: 16 }),
+          );
           await assert.rejects(
             admin.updateDataset(dataset.id, {
               name: "Broken",
@@ -542,7 +696,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               error.code === "SEMANTIC_FIELD_MISSING",
           );
           const snapshot = await readMetadataSnapshot(dataDir);
-          assert.equal(snapshot.schemaVersion, 16);
+          assert.equal(snapshot.schemaVersion, 17);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 13 }),
           );

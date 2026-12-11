@@ -1,3 +1,4 @@
+import { defaultDateFilterValue } from "@flash_board/schema";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
@@ -472,7 +473,7 @@ export function DashboardView({
           f.id,
           dates.key === calendarKey && Object.hasOwn(dates.values, f.id)
             ? dates.values[f.id]
-            : (f.defaultRange ?? null),
+            : defaultDateFilterValue(f),
         ]),
       ),
     [calendarKey, dates],

@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 16 (window metrics; v15 introduced calendar filling; v14 introduced comparison time series; v13 introduced period comparisons; v12 introduced current/rolling/instant ranges); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 17 (comparison controls; v16 introduced window metrics; v15 introduced calendar filling; v14 introduced comparison time series; v13 introduced period comparisons; v12 introduced current/rolling/instant ranges); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 

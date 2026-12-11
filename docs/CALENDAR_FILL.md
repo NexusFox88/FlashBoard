@@ -1,6 +1,6 @@
 # Show dates with no records
 
-Development source only: public npm and container version **0.1.3 does not include calendar filling**. Upgrade the service, CLI and renderer together after backing up metadata. Calendar filling was introduced in metadata v15; the current v16 also supports window metrics. Versions 0–15 migrate through the shared loader.
+Development source only: public npm and container version **0.1.3 does not include calendar filling**. Upgrade the service, CLI and renderer together after backing up metadata. Calendar filling was introduced in metadata v15; v16 added window metrics and the current v17 adds comparison controls. Versions 0–16 migrate through the shared loader.
 
 A daily revenue chart should show a gap when no orders were recorded, and a zero when orders really totalled zero. Add `timeSeries: {"fill":"calendar"}` to keep every date in a chosen reporting window. FlashBoard performs the aggregation and filling in one database statement, using the same signed tenant restrictions as the rest of the dashboard.
 
@@ -50,7 +50,7 @@ The line renderer leaves NULL values as gaps and plots real zero values. View da
 
 Ordinary fill requires exactly one time dimension, aggregate or semantic metrics, and an explicit matching `timeRange`. The field, source type and reporting calendar must agree. The range may use any supported absolute, relative, current, rolling or instant specification. Hourly buckets require a timestamp field. Buckets respect the reporting timezone, week start and daylight-saving boundaries; partial first/last buckets read only inside the selected range.
 
-The saved range defines the grid. Additional source filters and dashboard date controls restrict records **without shrinking or replacing that grid**. For example, a March 1–6 grid with a March 3–4 viewer restriction still returns five dates, with missing flags on the dates excluded by that restriction. This distinction is deliberate: clearing a viewer control cannot clear the authored range or signed policy. Interactive replacement of the authored reporting window remains separate work.
+The saved range defines the grid. Additional source filters and dashboard date controls restrict records **without shrinking or replacing that grid**. For example, a March 1–6 grid with a March 3–4 viewer restriction still returns five dates, with missing flags on the dates excluded by that restriction. This distinction is deliberate: clearing a viewer control cannot clear the authored range or signed policy. For ordinary filled queries, interactive replacement of the authored reporting window remains separate work. Filled comparisons can use declared [comparison controls](COMPARISON_CONTROLS.md) to change both windows.
 
 With a dimension such as `segment`, FlashBoard fills dates only for dimension combinations actually present in the authorized, filtered source within the window. NULL dimension values remain valid groups. It does not discover hidden tenants or invent categories from a global catalog. If no authorized rows exist, an ungrouped query returns the empty calendar; a grouped query returns no rows because it has no authorized group domain.
 
