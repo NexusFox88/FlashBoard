@@ -77,7 +77,31 @@ Inspect the returned `status` before proceeding:
 
 The response includes `sourceRows` and `nullKeyRows` as exact decimal strings, `duplicateKeyFound`, view/dataset versions and `checkedAt`. The context reports parameter **names**, not their values. A request can complete successfully while its status is `invalid`; automation must inspect status rather than treating HTTP 200 or CLI exit zero as proof.
 
-This is an author-time observation, **not automatic JOIN safety certification**. Summary and duplicate checks use separate read queries (`consistency: "separate-read-queries"`), so concurrent source writes can change data between them. Metadata/version changes and credential revocation during checking are rejected, but external data changes are not locked. Results are not persisted or reused as authorization, and timeouts/unsupported source operations return an error rather than a successful check. Checking one simulated tenant does not prove correctness for every tenant or repair incomplete tenant keys. Durable constraints and runtime fan-out protection remain separate requirements.
+This is an author-time observation, **not automatic JOIN safety certification**. Native PostgreSQL, DuckDB and SQLite combine the summary and duplicate observation into one statement (`consistency: "single-statement"`). Other adapters retain `"separate-read-queries"`; their two observations can see different source states. Metadata/version changes and credential revocation during checking are rejected. Results are not persisted or reused as authorization, and timeouts/unsupported operations return an error rather than a successful check. Checking one simulated tenant does not prove correctness for every tenant or repair incomplete tenant keys.
+
+## Reject incorrect grain during execution
+
+A successful check today cannot guarantee that tomorrow's import or JOIN still has one row per declared key. In the development version, enable `grain.enforce` on the saved semantic view to recheck its grain **inside the same database statement as each semantic query**:
+
+```json
+{
+  "kind": "rows",
+  "keys": ["tenant_id", "order_id"],
+  "enforce": true
+}
+```
+
+This fragment replaces the view's `grain` object; use `views update` with the full definition and its observed asset version. Keep every part of the business identity, including tenant keys. If order 42 belongs to two tenants, `["order_id"]` is not globally unique. The check does not infer missing tenant keys or turn an unsafe SQL JOIN into a secure one.
+
+The current supported paths are native PostgreSQL, DuckDB and SQLite, for table/joined datasets and saved SQL datasets. Connector discovery exposes `capabilities.semanticGrainGuard`. Other adapters reject enforced queries with `SEMANTIC_GUARD_UNSUPPORTED`; they do not silently execute without the check. Missing/false `enforce` preserves existing behavior. A direct inline dataset query that does not reference this semantic view also has no view-grain contract.
+
+For each enforced semantic query, the service checks for duplicate full keys and any NULL key in the authorized source, then returns its ordinary chart or detail result only when the check passes. `SEMANTIC_GRAIN_VIOLATION` rejects the query and CSV without returning duplicated rows, key values or incorrect metrics. Empty output, aggregate-result filters and later pages cannot hide a failed guard. Normal empty results, real NULL measure values, ordering and truncation retain their existing contracts; internal guard columns never appear in results or CSV.
+
+The check covers the view's fixed `where`, source SQL parameters and identity, and the server-supplied row filters. Ordinary authored query filters and date windows do not narrow this grain check; an inconsistent key elsewhere in the authorized view can therefore reject a narrower chart. The same execution identity and user parameter values are used in all statement fragments. This deliberately checks the model's declared source grain rather than assuming a selective chart makes an incorrect model valid.
+
+The database executes one statement through the existing read-only adapter and timeout/result budgets. PostgreSQL, SQLite and DuckDB statement behavior is tested, but a statement over remote or externally changing data is not a claim of global transactional isolation. The source can still change after the query completes. Checking adds grouping work and can scan the source more than once; measure its cost on your workload. A timeout is an error, never permission to skip enforcement.
+
+This is runtime validation of a declared grain, including fan-out that duplicates a key. It does not repair JOINs, detect every incorrect business formula, prove relationship coverage, or automatically choose a relation path. Automatic semantic JOIN planning remains a separate development item. Metadata version 22 stores the enforcement flag; take a backup before upgrading, and do not open the new metadata with older binaries. This feature is not in the public 0.1.3 packages/images.
 
 ## Query a metric and use it in a dashboard
 

@@ -973,7 +973,7 @@ try {
     const viewDefinition = {
       name: "Reusable sales metrics",
       datasetId: dataset.id,
-      grain: { kind: "rows", keys: ["id"] },
+      grain: { kind: "rows", keys: ["id"], enforce: true },
       dimensions: [
         { field: "country", type: "string", label: "Country" },
         { field: "id", type: "number", label: "Sale ID", filterable: false },

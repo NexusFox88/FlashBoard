@@ -187,7 +187,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       ? await admin.createSemanticView({
           name: "Sales metrics",
           datasetId: dataset.id,
-          grain: { kind: "rows", keys: ["tenant_id", "id"] },
+          grain: { kind: "rows", keys: ["tenant_id", "id"], enforce: true },
           dimensions: [
             { field: "market", type: "string", label: "Market" },
             { field: "month", type: "string", label: "Month" },
@@ -342,6 +342,18 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      async setInvalidGrain(invalid) {
+        if (!view) throw new Error("Semantic browser mode is required");
+        const { id, ...definition } = await sdk.getSemanticView(view.id);
+        return sdk.updateSemanticView(id, {
+          ...definition,
+          grain: {
+            ...definition.grain,
+            enforce: true,
+            keys: invalid ? ["tenant_id"] : ["tenant_id", "id"],
+          },
+        });
+      },
       enableExplanations: async () => {
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
           dashboard.id,

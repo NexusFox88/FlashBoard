@@ -137,3 +137,7 @@ With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept 
 ## Explain a result (development source)
 
 For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, filters, {explain: true})`. The optional response `explanation` includes permitted metric dependencies, source versions, caller selections and execution metadata. It never elevates access to SQL, models or audit logs. See [result explanations](https://github.com/NexusFox88/FlashBoard/blob/main/docs/EXPLAINING_RESULTS.md) for disclosure and unknown freshness semantics.
+
+## Runtime grain checks (development)
+
+Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution) for scope, failures and cost. Public 0.1.3 lacks this extension.

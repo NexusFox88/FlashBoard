@@ -338,7 +338,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
         );
         await stop();
         const state = await readMetadataSnapshot(config.dataDir);
-        assert.equal(state.schemaVersion, 21);
+        assert.equal(state.schemaVersion, 22);
         assert.throws(() => parseMetadata({ ...state, schemaVersion: 17 }));
         const broken = structuredClone(state);
         broken.datasets.find((ds) => ds.id === b.id)!.columns = [

@@ -1,3 +1,4 @@
+import { bindStatementSymbols } from "./statement-bindings.js";
 import { randomUUID } from "node:crypto";
 import { compileQuery } from "./structured-query.js";
 import type { Dataset, Query, Filter } from "@flash_board/schema";
@@ -207,9 +208,13 @@ export async function compileSqlDatasetQuery(
   dataset: Dataset,
   filters: Filter[],
   identity: SqlValues,
+  targetParameter: SqlDialect["parameter"] = sqlDialects[dialect].parameter,
+  preparedTemplate?: SqlTemplate,
 ): Promise<BoundStatement> {
   if (!dataset.sql) return fail(400, "INVALID_DATASET", "SQL source required");
-  const template = await compileSqlDefinition(python, dialect, dataset.sql);
+  const template =
+    preparedTemplate ??
+    (await compileSqlDefinition(python, dialect, dataset.sql));
   let prefix = "fb_bind_" + randomUUID().replaceAll("-", "") + "_";
   const authored = JSON.stringify([dataset, query, filters]);
   while (authored.includes(prefix))
@@ -232,23 +237,5 @@ export async function compileSqlDatasetQuery(
     { ...sqlDialects[dialect], parameter },
     source,
   );
-  const values: unknown[] = [];
-  // Numbered/named bindings must retain their identity when a grouping expression
-  // appears in both SELECT and GROUP BY. Anonymous drivers still bind each occurrence.
-  const numbered =
-    sqlDialects[dialect].parameter(1, "") !==
-    sqlDialects[dialect].parameter(2, "");
-  const bindings = new Map<string, string>();
-  const text = compiled.text.replace(
-    new RegExp("\\b" + prefix + "(\\d+)\\b", "g"),
-    (_, index: string) => {
-      if (numbered && bindings.has(index)) return bindings.get(index)!;
-      const value = compiled.values[Number(index) - 1];
-      values.push(value);
-      const placeholder = sqlDialects[dialect].parameter(values.length, value);
-      bindings.set(index, placeholder);
-      return placeholder;
-    },
-  );
-  return { text, values, limit: compiled.limit };
+  return bindStatementSymbols(compiled, prefix, targetParameter);
 }
