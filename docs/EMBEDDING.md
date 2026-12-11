@@ -1,5 +1,21 @@
 # Embed in your application
 
+## Start with a complete login example
+
+If you want a runnable application instead of assembling callbacks, generate the OIDC host:
+
+```sh
+npx --yes @flash_board/cli@0.1.3 init-oidc analytics-app
+```
+
+The generated `README.md` walks through your identity provider, callback URL, private credentials and tenant grants. The host implements authorization-code login with PKCE, verified ID tokens, HttpOnly application sessions, permission checks on every renewal, and sign-out. It uses the same iframe integration described below.
+
+Start with [Your first dashboard](FIRST_DASHBOARD.md) to obtain a working service and dataset without editing deployment configuration. Copy that example's private `host/.env` into your new application, stop the preview host, then follow the generated guide to add your real OIDC provider. Identity-provider credentials and user permissions necessarily come from your own application; the example does not invent them.
+
+The application maps verified **issuer + subject** to `tenant_id` in its private `permissions.json`. An authenticated user without a grant gets no dashboard session. A browser-supplied tenant, dashboard ID or empty row filter never replaces server policy.
+
+The host uses a bounded in-memory login store. For a replicated deployment, replace it with a shared expiring session store. Previously issued embed capabilities expire according to their TTL; logging out does not retroactively revoke every copied capability. See the generated guide for deployment details.
+
 Add a saved dashboard to your product using an iframe. Your backend authenticates the viewer and requests a short-lived session; the browser displays the authorized result.
 
 ## Before you start
@@ -13,7 +29,7 @@ Use an iframe when you want a separate analytics view that works in any web fram
 In your application project:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
 npx --no-install flashboard init analytics-host
 ```
 
@@ -43,7 +59,7 @@ The parent is your app; the renderer is the page inside the iframe. The backend'
 
 ## 3. Add an authenticated session endpoint
 
-Install `@flash_board/client@0.1.2` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
+Install `@flash_board/client@0.1.3` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
 
 ```js
 import { createClient } from "@flash_board/client";

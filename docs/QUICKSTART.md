@@ -52,7 +52,7 @@ A dashboard definition alone is not completion. Open the embedded view and try c
 
 ## What gets installed?
 
-The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.1.2. It does not bundle a model or a database service.
+The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.1.3. It does not bundle a model or a database service.
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 

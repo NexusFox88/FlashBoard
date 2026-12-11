@@ -5,7 +5,7 @@ Use the TypeScript client when integrating FlashBoard into your backend. Use HTT
 ## Create a client
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/client@0.1.2
+npm install --registry=https://registry.npmjs.org @flash_board/client@0.1.3
 ```
 
 ```ts

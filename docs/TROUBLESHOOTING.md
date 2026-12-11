@@ -6,7 +6,7 @@ Start with the error code, the failing command and the operation stage. Do not c
 
 | Symptom/code                          | Check                                                        | Next action                                                                                                                           |
 | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| CLI unavailable                       | Is @flash_board/cli installed in this application directory? | Install with `npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.2`, then run `npx --no-install flashboard help`. |
+| CLI unavailable                       | Is @flash_board/cli installed in this application directory? | Install with `npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3`, then run `npx --no-install flashboard help`. |
 | USAGE_ERROR                           | `error.details.usage` and help                               | Correct all arguments. There is no generic --dry-run flag.                                                                            |
 | Health endpoint unreachable           | Service process, port, proxy and FLASHBOARD_URL              | Run `flashboard health`; localhost refers to the machine making the request.                                                          |
 | Authentication rejected               | Backend environment and matching admin token                 | Check secret configuration without printing it; do not put it into browser code.                                                      |

@@ -1,6 +1,6 @@
 services:
   flashboard:
-    image: ghcr.io/nexusfox88/flashboard:0.1.2
+    image: ghcr.io/nexusfox88/flashboard:0.1.3
     pull_policy: always
     init: true
     restart: unless-stopped

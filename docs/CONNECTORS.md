@@ -13,7 +13,7 @@ Open your database’s setup guide for the connection string, permissions and se
 | Distributed SQL       | [TiDB](DATA_SOURCES.md#tidb) · [Trino](DATA_SOURCES.md#trino)                                                                                             |
 | A local database file | [DuckDB](DATA_SOURCES.md#duckdb) · [SQLite](DATA_SOURCES.md#sqlite)                                                                                       |
 
-These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.1.2-native` image before starting it.
+These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.1.3-native` image before starting it.
 
 **Using Snowflake, BigQuery, Databricks or another database?** There is no verified setup guide for those engines yet. Tell us your database and authentication method in a [GitHub issue](https://github.com/NexusFox88/FlashBoard/issues). Do not include credentials. See [version and feature coverage](reference/CONNECTORS.md) if you need to assess a specific deployment.
 

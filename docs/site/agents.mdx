@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.1.2 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.1.3 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -47,3 +47,9 @@ When a command fails, read [recovery](/skill-recovery). Fix the failing stage an
 - Reuse the published CLI/API, including structured errors. Do not fork the server or add a new connector merely to complete ordinary dashboard authoring.
 
 The online sample at https://nexusfox88.github.io/FlashBoard/ uses browser-only sample data. Use it for interaction discovery, never as evidence that the user's database or access policy is connected.
+
+## First experience and authenticated host
+
+When the user explicitly wants a sample, run `flashboard demo <new-directory>` with Node 22.20+ and Docker Compose running. It creates real synthetic SQLite data, service/host configuration, a scoped dashboard and private `.flashboard.env` automatically. Install the matching CLI in the generated root before invoking this Skill runner there. Start the generated host with `npm start`; verify 4000 total and 2600 when Country is US. This local preview has no login. Never use sample data to mask a failing real connection.
+
+For a complete existing-login integration, use `flashboard init-oidc <new-directory>` and follow its generated README. Obtain the user's OIDC issuer/client configuration privately; map verified issuer and subject to trusted tenant permissions. Never invent credentials, select a tenant from browser input, or present the fixed-policy demo as authenticated. Do not print `.env`, tokens or provider secrets.

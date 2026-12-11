@@ -36,6 +36,6 @@ Start npm start in the generated directory and verify the iframe at http://127.0
 
 Read the generated README's authenticated backend integration section and authenticated-session.mjs. Wire its separate identity, permissions and signing callbacks to the existing application. Derive row policy from verified user/tenant identity. Mount the backend-returned session URL in an iframe and use session.mjs and embed-events.mjs for renewal and one-way status notifications. Configure HTTPS and EMBED_PARENT_ORIGINS before exposing the service.
 
-For React embedding, install matching @flash_board/react@0.1.2 and @flash_board/client@0.1.2 plus React. EmbeddedDashboard receives a short-lived token, dashboardId and baseUrl from the authenticated backend; never use an admin token in React. Session renewal belongs to the host.
+For React embedding, install matching @flash_board/react@0.1.3 and @flash_board/client@0.1.3 plus React. EmbeddedDashboard receives a short-lived token, dashboardId and baseUrl from the authenticated backend; never use an admin token in React. Session renewal belongs to the host.
 
 A useful handoff includes saved resource IDs, changed app files, the working local/application URL, query comparison evidence, filter/CSV/renewal results and remaining deployment work. Keep session tokens and credential-bearing URLs out of the handoff.

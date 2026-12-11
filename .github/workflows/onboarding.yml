@@ -1,0 +1,24 @@
+name: Verify embedded onboarding
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  onboarding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: docker build --target runtime -t flashboard-onboarding:ci .
+      - run: npm run test:onboarding
+        env:
+          FLASHBOARD_DEMO_IMAGE: flashboard-onboarding:ci

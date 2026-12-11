@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Added `flashboard demo` to generate a complete local SQLite-backed embedded dashboard, private configuration and isolated Compose deployment without editing configuration.
+- Added `flashboard init-oidc` with authorization-code + PKCE login, verified ID tokens, server-side tenant grants, session renewal and sign-out.
+- Added browser acceptance for onboarding, OIDC login, tenant isolation, permission removal and logout; publication now requires this CI workflow.
+- Unified the first-dashboard tutorial, iframe integration guide, README, Skill and generated host language.
+
 ## 0.1.2 — 2026-12-10
 
 - Migrated integration packages and all internal imports to @flash_board, the verified npm organization. The CLI executable remains flashboard.

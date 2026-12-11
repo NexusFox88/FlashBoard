@@ -1,0 +1,72 @@
+# Embed analytics behind your existing login
+
+This runnable Node host uses OpenID Connect authorization code + PKCE. Your identity provider authenticates the user; this application's private permissions file maps the verified issuer and subject to a tenant. FlashBoard signs a short-lived dashboard session with that row restriction.
+
+## Start with a working dashboard
+
+Run `flashboard demo analytics-demo`, then `flashboard init-oidc analytics-app`.
+Copy `analytics-demo/host/.env` to `analytics-app/.env`. This private file already contains the correct service URL, dashboard ID and credentials. Stop the preview host before starting the authenticated host on the same port. Never commit or share `.env`.
+
+Install the example's dependency:
+
+```sh
+cd analytics-app
+npm install
+```
+
+## Connect your identity provider
+
+Register a **confidential web application** with your existing OIDC provider (for example Keycloak, Auth0, Okta or an OIDC-capable company login). Enable authorization code flow with PKCE S256, the `openid` scope and client-secret-post token authentication. Set the exact callback to your `HOST_ORIGIN` followed by `/callback`, for example `http://127.0.0.1:4175/callback`. Use the actual port in your generated `.env`.
+
+Add these private values to `.env`:
+
+```dotenv
+OIDC_ISSUER=https://your-provider.example/your-issuer
+OIDC_CLIENT_ID=your-client-id
+OIDC_CLIENT_SECRET=your-private-client-secret
+```
+
+Use the issuer identifier, not its discovery-document URL. The issuer must use HTTPS. The example verifies provider metadata and ID tokens through openid-client; it does not accept browser-supplied identity headers or unsigned JWTs.
+
+## Grant access to a workspace
+
+Find the user's stable OIDC subject (`sub`) in your provider's administration interface. Write `permissions.json` on the application server:
+
+```json
+[
+  {
+    "issuer": "https://your-provider.example/your-issuer",
+    "subject": "user-subject-from-provider",
+    "tenantId": "acme"
+  },
+  {
+    "issuer": "https://your-provider.example/your-issuer",
+    "subject": "another-user-subject",
+    "tenantId": "beta"
+  }
+]
+```
+
+Issuer and subject must exactly match verified claims. Email addresses are not permission keys. The example dashboard must expose `tenant_id` in every chart dataset. The file is private application configuration and is ignored by Git. An empty file grants nobody access. Replace the file lookup with your own database authorization lookup when integrating into your application; preserve the deny-by-default behavior.
+
+```sh
+npm start
+```
+
+Open `HOST_ORIGIN`, select **Sign in**, complete your provider's normal login and return to your embedded dashboard. Acme sees **4,000**, Beta sees **9,000**. Filtering Acme to `US` shows **2,600**. A signed-in user missing from the permissions file cannot obtain an embed session.
+
+## What happens after login
+
+- The browser holds only a random HttpOnly, SameSite cookie. HTTPS adds Secure and the `__Host-` cookie prefix.
+- Authorization state, nonce and PKCE verifier expire after five minutes and are consumed once. Validated identity gets a new session ID; provider tokens never reach browser storage.
+- Application sessions expire after one hour. Permissions are reloaded on **every** embed issuance and renewal.
+- The embedded view uses the standard session scheduler and cross-window chart notifications. Filters survive successful renewal.
+- Sign out removes the application session and navigates away from the iframe. It does not sign the user out of their identity provider. A previously issued embed capability remains valid until its short TTL expires (or dashboard embeds are revoked). Choose TTL accordingly.
+
+## Deploy this example
+
+Run behind an HTTPS reverse proxy that preserves the configured Host header. Keep the Node listener on loopback, set `HOST_ORIGIN` to the public application origin, and update the provider callback. Configure the FlashBoard service's `EMBED_PARENT_ORIGINS` to that application origin and `PUBLIC_APP_URL` / `FLASHBOARD_IFRAME_ORIGIN` to the HTTPS renderer origin.
+
+This example intentionally uses bounded in-memory sessions (1,000 active logins and 1,000 pending login transactions). Restarting logs users out. For multiple replicas or durable sessions, use a shared session store with expiry and atomic transaction consumption, and apply login rate limits at the proxy. Do not put provider tokens, admin credentials or row-policy choices in frontend code.
+
+See https://flashboard.mintlify.site/embedding for the integration contract and https://flashboard.mintlify.site/react-embedding for direct React embedding.
