@@ -68,3 +68,22 @@ INSERT INTO calendar_sales VALUES
 ('2026-03-01T12:00:00Z',10,'US','alpha'),('2026-03-03T12:00:00Z',0,'US','alpha'),('2026-03-04T12:00:00Z',NULL,'US','alpha'),
 ('2026-03-02T12:00:00Z',7,NULL,'alpha'),('2026-02-01T12:00:00Z',2,'US','alpha'),('2026-02-02T12:00:00Z',3,'PREVIOUS_ONLY','alpha'),
 ('2026-01-01T12:00:00Z',8,'OUTSIDE','alpha'),('2026-03-01T12:00:00Z',99999,'SECRET','beta'),('2026-03-02T12:00:00Z',99999,'US','beta');
+
+-- BEGIN SEMANTIC LOOKUP FIXTURE (also executed by SQLite and DuckDB tests)
+CREATE TABLE lookup_orders (id INTEGER, tenant TEXT, customer INTEGER, amount INTEGER);
+INSERT INTO lookup_orders VALUES
+(1,'alpha',10,10),(2,'alpha',10,20),(3,'alpha',20,40),
+(4,'alpha',999,5),(5,'alpha',NULL,7),(6,'alpha',30,-1),
+(1,'beta',10,99999);
+CREATE TABLE lookup_customers (id INTEGER, tenant TEXT, industry TEXT, private_note TEXT);
+INSERT INTO lookup_customers VALUES
+(10,'alpha','Software','private alpha'),(20,'alpha','Retail','private alpha'),
+(30,'alpha','Excluded','private alpha'),(30,'alpha','Excluded duplicate','private alpha'),
+(10,'beta','Private beta','private beta');
+CREATE VIEW lookup_duplicate_customers AS SELECT * FROM lookup_customers
+UNION ALL SELECT id,tenant,'Duplicate match',private_note FROM lookup_customers WHERE id=10 AND tenant='alpha';
+CREATE VIEW lookup_duplicate_orders AS SELECT * FROM lookup_orders
+UNION ALL SELECT * FROM lookup_orders WHERE id=1 AND tenant='alpha';
+CREATE VIEW lookup_null_orders AS SELECT * FROM lookup_orders
+UNION ALL SELECT NULL,tenant,customer,amount FROM lookup_orders WHERE id=1 AND tenant='alpha';
+-- END SEMANTIC LOOKUP FIXTURE
