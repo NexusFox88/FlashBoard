@@ -538,10 +538,20 @@ export async function createServer(
     );
     if (originalQuery.semantic) {
       const columns = queryOutputFields(originalQuery, ds.columns);
+      const formats = Object.fromEntries(
+        originalView!.metrics
+          .filter(
+            (metric) =>
+              originalQuery.semantic!.metrics.includes(metric.id) &&
+              metric.format,
+          )
+          .map((metric) => [metric.id, metric.format!]),
+      );
       return {
         rowCount: result.rowCount,
         truncated: result.truncated,
         columns,
+        ...(Object.keys(formats).length ? { formats } : {}),
         rows: result.rows.map((row) =>
           Object.fromEntries(columns.map((name) => [name, row[name]])),
         ),

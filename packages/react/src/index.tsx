@@ -1,5 +1,5 @@
 import { Plot } from "./plot.js";
-import { valueText, numberText } from "./format.js";
+import { valueText, numberText, metricText, resultFormat } from "./format.js";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
@@ -33,7 +33,12 @@ function DataTable({
           {data.rows.map((r, i) => (
             <tr key={i}>
               {data.columns.map((c) => (
-                <td key={c}>{valueText(r[c])}</td>
+                <td
+                  key={c}
+                  title={resultFormat(data, c) ? valueText(r[c]) : undefined}
+                >
+                  {metricText(r[c], resultFormat(data, c))}
+                </td>
               ))}
             </tr>
           ))}
@@ -217,16 +222,22 @@ function ChartPanel({
         <>
           {chart.type === "metric" ? (
             <div className="fb-metric">
-              {typeof state.data.rows[0][chart.y ?? state.data.columns[0]] ===
-              "number"
-                ? numberText(
-                    state.data.rows[0][
-                      chart.y ?? state.data.columns[0]
-                    ] as number,
-                  )
-                : valueText(
+              {resultFormat(state.data, chart.y ?? state.data.columns[0])
+                ? metricText(
                     state.data.rows[0][chart.y ?? state.data.columns[0]],
-                  )}
+                    resultFormat(state.data, chart.y ?? state.data.columns[0]),
+                  )
+                : typeof state.data.rows[0][
+                      chart.y ?? state.data.columns[0]
+                    ] === "number"
+                  ? numberText(
+                      state.data.rows[0][
+                        chart.y ?? state.data.columns[0]
+                      ] as number,
+                    )
+                  : valueText(
+                      state.data.rows[0][chart.y ?? state.data.columns[0]],
+                    )}
             </div>
           ) : chart.type === "table" ? (
             <DataTable data={state.data} paginated={paginated && canAdvance} />

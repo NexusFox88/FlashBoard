@@ -136,7 +136,7 @@ export const semanticReferenceSchema = z
     metrics: z.array(identifier).min(1).max(20),
   })
   .strict();
-const metricFormatSchema = z
+export const metricFormatSchema = z
   .object({
     style: z.enum(["number", "currency", "percent"]).default("number"),
     precision: z.number().int().min(0).max(12).optional(),
@@ -150,6 +150,7 @@ const metricFormatSchema = z
     (f) => f.style !== "currency" || !!f.currency,
     "Currency format requires a currency code",
   );
+export type MetricFormat = z.infer<typeof metricFormatSchema>;
 const semanticMetricCommon = {
   id: identifier,
   label: z.string().min(1).max(200),
@@ -547,6 +548,8 @@ export type QueryResult = {
   rows: Record<string, unknown>[];
   rowCount: number;
   truncated: boolean;
+  /** Display-only annotations for selected semantic outputs; rows retain raw values. */
+  formats?: Record<string, MetricFormat>;
 };
 export type Connection = { id: string; name: string };
 export type Dataset = z.infer<typeof datasetRecordSchema>;

@@ -35,6 +35,66 @@ async function openDashboard(page, runtime) {
 }
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
+const money = (runtime, value) =>
+  runtime.semantic
+    ? {
+        "2400.00": "$2,400.00",
+        "3000.00": "$3,000.00",
+        "1800.00": "$1,800.00",
+      }[value]
+    : value;
+
+test("semantic currency and percent formats reach KPI, details and plots while CSV stays raw", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!runtime.semantic, "Requires semantic fixture");
+  await runtime.addFormattingCharts();
+  const { frame, bar } = await openDashboard(page, runtime);
+  const total = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Formatted revenue",
+      exact: true,
+    }),
+  });
+  const share = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Large order share",
+      exact: true,
+    }),
+  });
+  await expect(total.locator(".fb-metric")).toHaveText("$5,400.00");
+  await expect(share.locator(".fb-metric")).toHaveText("61.11%");
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
+  await expect(total.locator(".fb-metric")).toHaveText("$3,000.00");
+  await expect(share.locator(".fb-metric")).toHaveText("60.00%");
+  await bar.getByRole("button", { name: "View data" }).click();
+  await expect(bar.getByRole("table")).toContainText("$3,000.00");
+  await expect(bar.locator('[data-series="total"] .fb-point')).toHaveAttribute(
+    "aria-label",
+    /\$3,000\.00/,
+  );
+  await expect(bar.locator('[data-series="total"] .fb-point title')).toHaveText(
+    "Total revenue · US: $3,000.00",
+  );
+  const pending = page.waitForEvent("download");
+  await share
+    .getByRole("button", { name: "Download CSV for Large order share" })
+    .click();
+  const download = await pending;
+  expect(await readFile(await download.path(), "utf8")).toBe(
+    '"large_share"\r\n"0.6"\r\n',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath("formatted-dashboard.png"),
+    fullPage: true,
+  });
+  await total.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("formatted-currency.png"),
+    fullPage: true,
+  });
+});
 
 test("joined iframe filters, keyboard legend, complete CSV and table paging", async ({
   page,
@@ -42,7 +102,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
 }) => {
   const { frame, bar } = await openDashboard(page, runtime);
   await bar.getByRole("button", { name: "View data" }).click();
-  await expect(bar.getByRole("table")).toContainText("2400.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "2400.00"));
   const records = frame.locator("article").filter({
     has: frame.getByRole("heading", { name: "Sales records", exact: true }),
   });
@@ -52,7 +112,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
   await expect(records.getByRole("table")).toContainText("CN");
   await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await expect(records.getByText("Page 1", { exact: true })).toBeVisible();
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   await expect(bar.getByRole("table")).not.toContainText("CN");
   await legend(bar, "Total revenue").focus();
   await page.keyboard.press("Enter");
@@ -61,7 +121,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
     "false",
   );
   await expect(bar.locator('[data-series="total"]')).toHaveCount(0);
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   await legend(bar, "Large orders").click();
   await expect(bar.getByText(/All series are hidden/)).toBeVisible();
   const pending = page.waitForEvent("download");
@@ -77,7 +137,7 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
   await bar.getByRole("button", { name: "Show all series" }).click();
   await expect(bar.locator("[data-series]")).toHaveCount(2);
   await frame.getByRole("button", { name: /Clear filters/ }).click();
-  await expect(bar.getByRole("table")).toContainText("2400.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "2400.00"));
   await expect(bar.getByRole("table")).not.toContainText("99000");
   expect(runtime.containsSecret(await page.content())).toBe(false);
   expect(runtime.containsSecret(await frame.locator("body").innerHTML())).toBe(
@@ -120,7 +180,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
   const { frame, bar } = await openDashboard(page, runtime);
   await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
   await bar.getByRole("button", { name: "View data" }).click();
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   await legend(bar, "Total revenue").click();
   const marker = await frame.locator("body").evaluate(() => {
     window.__flashboardBrowserMarker = crypto.randomUUID();
@@ -140,7 +200,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
     "aria-pressed",
     "false",
   );
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   expect(
     await frame
       .locator("body")
@@ -159,7 +219,7 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
         seen.get(lastBearer)?.size === 3,
     )
     .toBe(true);
-  await expect(bar.getByRole("table")).toContainText("1800.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "1800.00"));
   expect(
     await frame
       .locator("body")
@@ -173,7 +233,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
 }) => {
   const { frame, bar } = await openDashboard(page, runtime);
   await bar.getByRole("button", { name: "View data" }).click();
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   // Inject host-signing unavailability only; dashboard data/authorization use the real API and database.
   await page.route(`${runtime.hostOrigin}/api/session`, (route) =>
     route.fulfill({
@@ -191,7 +251,7 @@ test("revoked access clears chart data and exports, then authorized host renewal
   ).toHaveCount(0);
   await page.unroute(`${runtime.hostOrigin}/api/session`);
   await page.getByRole("button", { name: "Refresh session" }).click();
-  await expect(bar.getByRole("table")).toContainText("3000.00");
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
   await expect(bar.getByRole("table")).not.toContainText("99000");
   await expect(
     frame.getByRole("textbox", { name: runtime.filterLabel }),
@@ -322,7 +382,9 @@ test("host stops on expired login and recovers through explicit retry", async ({
     has: frame.getByRole("heading", { name: "Revenue by market", exact: true }),
   });
   await recovered.getByRole("button", { name: "View data" }).click();
-  await expect(recovered.getByRole("table")).toContainText("2400.00");
+  await expect(recovered.getByRole("table")).toContainText(
+    money(runtime, "2400.00"),
+  );
   expect(attempts).toBe(2);
   // A later login loss must also remove already rendered data, not just stop retries.
   loginRestored = false;

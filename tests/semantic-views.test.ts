@@ -124,6 +124,10 @@ for (const engine of ["sqlite", "duckdb"] as const)
           assert.deepEqual(total.columns, ["aov"]);
           assert.deepEqual(Object.keys(total.rows[0]), ["aov"]);
           assert.equal(Number(total.rows[0].aov), 40);
+          assert.deepEqual(total.formats, {
+            aov: { style: "currency", currency: "USD", precision: 2 },
+          });
+          assert.equal(Object.hasOwn(total.formats!, "revenue"), false);
           const grouped = await client.query({
             ...authorQuery,
             dimensions: ["country"],
@@ -331,6 +335,10 @@ for (const engine of ["sqlite", "duckdb"] as const)
             });
           const alpha = await mint("alpha"),
             beta = await mint("beta");
+          assert.deepEqual(
+            (await viewer(alpha.token).queryChart(dashboard.id, "aov")).formats,
+            total.formats,
+          );
           assert.equal(
             Number(
               (await viewer(alpha.token).queryChart(dashboard.id, "aov"))
@@ -352,6 +360,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           assert.match(csv.content, /15/);
           assert.ok(!csv.content.includes("revenue"));
+          assert.ok(!csv.content.includes("$") && !csv.content.includes("USD"));
           await assert.rejects(
             viewer(alpha.token).getSemanticView(view.id),
             denied("FORBIDDEN"),

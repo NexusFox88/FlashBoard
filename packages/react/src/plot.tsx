@@ -1,6 +1,6 @@
 import React from "react";
 import type { Chart, QueryResult } from "@flash_board/schema";
-import { valueText, numberText } from "./format.js";
+import { valueText, numberText, metricText, resultFormat } from "./format.js";
 const palette = [
   "#0756b8",
   "#008b92",
@@ -51,6 +51,7 @@ export function Plot({
     label: s.label ?? s.field,
     color: s.color ?? palette[index % palette.length],
     dash: dashes[index % dashes.length],
+    format: resultFormat(data, s.field),
     points: data.rows.map((row, i) => ({
       row,
       i,
@@ -61,6 +62,14 @@ export function Plot({
   const series = allSeries.filter(
     (s) => !chart.series || !hiddenFields.includes(s.field),
   );
+  const commonFormat =
+    series.length &&
+    series.every(
+      (s) => JSON.stringify(s.format) === JSON.stringify(series[0].format),
+    )
+      ? series[0].format
+      : undefined;
+  const mixedFormats = series.some((s) => s.format) && !commonFormat;
   const legend = chart.series && (
     <>
       <ul className="fb-legend" aria-label={`${chart.title} series`}>
@@ -175,10 +184,12 @@ export function Plot({
             <g key={i} aria-hidden="true">
               <line x1="55" x2="555" y1={sy(n)} y2={sy(n)} stroke="#e1e4e9" />
               <text x="47" y={sy(n) + 4} textAnchor="end" className="fb-axis">
-                {new Intl.NumberFormat(undefined, {
-                  maximumFractionDigits: 1,
-                  notation: Math.abs(n) >= 10000 ? "compact" : "standard",
-                }).format(n)}
+                {commonFormat
+                  ? metricText(n, commonFormat, undefined, true)
+                  : new Intl.NumberFormat(undefined, {
+                      maximumFractionDigits: 1,
+                      notation: Math.abs(n) >= 10000 ? "compact" : "standard",
+                    }).format(n)}
               </text>
             </g>
           );
@@ -213,7 +224,7 @@ export function Plot({
                     key={p.i}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${s.label}, ${p.label}: ${numberText(p.value)}. Inspect data`}
+                    aria-label={`${s.label}, ${p.label}: ${s.format ? metricText(p.row[s.field], s.format) : numberText(p.value)}. Inspect data`}
                     onClick={() => onSelect(x, p.row[x])}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -224,7 +235,7 @@ export function Plot({
                     className="fb-point"
                   >
                     <title>
-                      {`${s.label} · ${p.label}: ${valueText(p.row[s.field])}`}
+                      {`${s.label} · ${p.label}: ${metricText(p.row[s.field], s.format)}`}
                     </title>
                     {chart.type === "bar" ? (
                       <rect
@@ -273,6 +284,12 @@ export function Plot({
           ) : null;
         })}
       </svg>
+      {mixedFormats && (
+        <p className="fb-note">
+          Series use different display formats; the shared axis shows
+          unformatted values.
+        </p>
+      )}
       {values.length < data.rows.length * series.length && (
         <p className="fb-note">
           Missing or non-numeric values are not plotted. View data for exact
