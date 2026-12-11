@@ -62,6 +62,10 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (method === "POST" && path === "/api/sql/validate")
+    return ["datasets:write"];
+  if (method === "POST" && path === "/api/sql/preview")
+    return ["datasets:write", "queries:execute"];
   if (method === "GET" && /^\/api\/assets\/dataset\/[^/]+$/.test(path))
     return ["datasets:read"];
   if (method === "GET" && /^\/api\/assets\/dashboard\/[^/]+$/.test(path))
@@ -194,6 +198,8 @@ export function authorizeServiceResources(
   if (!body || typeof body !== "object" || Array.isArray(body)) return;
   const input = body as Record<string, unknown>;
   if (
+    path === "/api/sql/validate" ||
+    path === "/api/sql/preview" ||
     path === "/api/datasets" ||
     (method === "PUT" && /^\/api\/datasets\/[^/]+$/.test(path))
   )

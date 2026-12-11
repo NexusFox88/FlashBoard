@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { ResultBudget } from "./result-budget.js";
 import { DataSourceFailure } from "./failure.js";
 import mysql, {
@@ -18,6 +19,13 @@ import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class MySQLExecutor implements DataExecutor {
+  get sqlDialect() {
+    return this.engine === "doris"
+      ? ("doris" as const)
+      : this.engine === "starrocks"
+        ? ("starrocks" as const)
+        : ("mysql" as const);
+  }
   constructor(
     private readonly engine:
       | "mysql"
@@ -247,6 +255,12 @@ export class MySQLExecutor implements DataExecutor {
           ? "starrocks"
           : "mysql",
     );
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     return this.transaction(credential, async (c) => {
       const { rows: all, columns } = await this.collect(
         c,

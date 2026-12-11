@@ -16,6 +16,8 @@ import {
   type DatasetInput,
 } from "@flash_board/client";
 import {
+  sqlValidateInputSchema,
+  sqlPreviewInputSchema,
   validationIssues,
   dashboardInputSchema,
   inputSchemaNameSchema,
@@ -322,6 +324,14 @@ async function main() {
       if (action === "list") return client.listDatasets();
       if (action === "create")
         return client.createDataset((await json(arg)) as DatasetInput);
+      break;
+    case "sql":
+      if (action === "validate")
+        return client.validateSql(
+          sqlValidateInputSchema.parse(await json(arg)),
+        );
+      if (action === "preview")
+        return client.previewSql(sqlPreviewInputSchema.parse(await json(arg)));
       break;
     case "query":
       if (action === "validate")

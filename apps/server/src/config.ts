@@ -9,6 +9,7 @@ import {
 } from "./embed-signing.js";
 import { parseEmbedParents } from "./frame-policy.js";
 export interface ServerConfig {
+  sqlPython?: string;
   upstream?: UpstreamConfig;
   adminToken: string;
   tokenSecret: string;
@@ -28,6 +29,7 @@ export function loadConfig(
   overrides: Partial<ServerConfig> = {},
 ): ServerConfig {
   const config = {
+    sqlPython: process.env.SQL_PYTHON || undefined,
     maxHttpRequests: Number(process.env.MAX_HTTP_REQUESTS ?? 64),
     maxHttpConnections: Number(process.env.MAX_HTTP_CONNECTIONS ?? 256),
     bodyTimeoutMs: Number(process.env.BODY_TIMEOUT_MS ?? 5000),
@@ -94,8 +96,10 @@ export function loadConfig(
   for (const [name, value] of [
     ["DATA_DIR", config.dataDir],
     ["STATIC_DIR", config.staticDir],
+    ["SQL_PYTHON", config.sqlPython],
   ] as const) {
-    if (name === "STATIC_DIR" && value === undefined) continue;
+    if ((name === "STATIC_DIR" || name === "SQL_PYTHON") && value === undefined)
+      continue;
     if (typeof value !== "string" || !value.length || value.includes("\0"))
       throw new Error(
         `${name} must be a nonempty filesystem path without NUL characters`,

@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { createClient, ClickHouseLogLevel } from "@clickhouse/client";
 import type {
   Catalog,
@@ -11,6 +12,7 @@ import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class ClickHouseExecutor implements DataExecutor {
+  readonly sqlDialect = "clickhouse" as const;
   private config(credential: string) {
     try {
       const url = new URL(credential);
@@ -110,6 +112,12 @@ export class ClickHouseExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "clickhouse");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     const result = await this.run(
       credential,
       compiled.text,

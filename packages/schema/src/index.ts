@@ -7,6 +7,8 @@ export {
 import { z } from "zod";
 export * from "./service-credentials.js";
 export * from "./audit.js";
+export * from "./sql.js";
+import { sqlValidateInputSchema, sqlPreviewInputSchema } from "./sql.js";
 import { serviceCredentialInputSchema } from "./service-credentials.js";
 const identifier = z.string().min(1).max(128);
 const scalar = z.union([
@@ -392,6 +394,7 @@ export const connectorCapabilitiesSchema = z
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;
 export interface ConnectorDescriptor {
+  sql?: { dialect: string; preview: true };
   upstream?: {
     engine: string;
     drivers: string[];
@@ -475,6 +478,8 @@ export const inputSchemaNameSchema = z.enum([
   "dataset",
   "embed",
   "serviceCredential",
+  "sqlValidate",
+  "sqlPreview",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -493,6 +498,8 @@ export function describeInputSchema(
     dataset: datasetInputSchema,
     embed: embedInputSchema,
     serviceCredential: serviceCredentialInputSchema,
+    sqlValidate: sqlValidateInputSchema,
+    sqlPreview: sqlPreviewInputSchema,
   };
   return {
     name,

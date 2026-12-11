@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import pg from "pg";
 import { ResultBudget } from "./result-budget.js";
 import { DataSourceFailure } from "./failure.js";
@@ -13,6 +14,7 @@ import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class PostgresExecutor implements DataExecutor {
+  readonly sqlDialect = "postgres" as const;
   validateConnection(credential: string) {
     let url: URL;
     try {
@@ -139,6 +141,12 @@ export class PostgresExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters);
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     return this.transaction(credential, async (client) => {
       const result = await this.collect(client, compiled.text, compiled.values);
       const rows = result.rows.slice(0, compiled.limit);

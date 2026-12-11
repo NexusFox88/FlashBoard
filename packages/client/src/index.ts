@@ -5,6 +5,10 @@ import {
 import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
+  SqlValidateInput,
+  SqlPreviewInput,
+  SqlValidation,
+  SqlPreview,
   Catalog,
   InputSchemaName,
   InputSchemaDocument,
@@ -213,6 +217,10 @@ export function createClient(options: ClientOptions) {
       request<{ names: InputSchemaName[] }>("GET", "/schemas"),
     getInputSchema: (name: InputSchemaName) =>
       request<InputSchemaDocument>("GET", `/schemas/${segment(name)}`),
+    validateSql: (input: SqlValidateInput) =>
+      request<SqlValidation>("POST", "/sql/validate", input),
+    previewSql: (input: SqlPreviewInput) =>
+      request<SqlPreview>("POST", "/sql/preview", input),
     validateQuery: (input: Query) =>
       request<QueryValidation>("POST", "/query/validate", input),
     validateDashboard: (input: DashboardInput) =>

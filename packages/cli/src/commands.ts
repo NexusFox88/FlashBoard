@@ -24,7 +24,9 @@ const commands: readonly Command[] = [
   { path: ["schemas"], required: [] },
   {
     path: ["schema"],
-    required: ["query|dashboard|connection|dataset|embed|serviceCredential"],
+    required: [
+      "query|dashboard|connection|dataset|embed|serviceCredential|sqlValidate|sqlPreview",
+    ],
   },
   { path: ["init"], required: ["new-directory"] },
   { path: ["init-oidc"], required: ["new-directory"] },
@@ -53,6 +55,8 @@ const commands: readonly Command[] = [
   { path: ["dashboard", "validate"], required: ["file|-"] },
   { path: ["dashboard", "check"], required: ["file|-"] },
   { path: ["dashboard", "revoke-embeds"], required: ["dashboard-id"] },
+  { path: ["sql", "validate"], required: ["file|-"] },
+  { path: ["sql", "preview"], required: ["file|-"] },
   { path: ["query", "validate"], required: ["file|-"] },
   { path: ["query"], required: ["file|-"] },
   { path: ["embed"], required: ["dashboard-id", "file|-"] },

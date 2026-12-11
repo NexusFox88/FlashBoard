@@ -4,5 +4,10 @@ export class ConnectorTransportError extends Error {
 export function requestConnector(
   python: string,
   request: unknown,
-  options?: { timeoutMs?: number; signal?: AbortSignal },
+  options?: {
+    timeoutMs?: number;
+    signal?: AbortSignal;
+    workerPath?: string;
+    errorCodes?: string[];
+  },
 ): Promise<unknown>;
