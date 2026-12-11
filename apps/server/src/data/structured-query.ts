@@ -174,9 +174,20 @@ export function compileQuery(
     (r) =>
       `(${float(r.numerator)} / NULLIF(${float(r.denominator)}, 0)) * ${String(r.scale ?? 1)} AS ${quote(r.as)}`,
   );
-  const projected = ratios.length
+  let projected = ratios.length
     ? `SELECT *, ${ratios.join(", ")} FROM (${select}) AS ${quote("flashboard_aggregates")}`
     : select;
+  for (const [index, calculation] of (query.calculations ?? []).entries()) {
+    const operand = (value: typeof calculation.left) =>
+      "metric" in value ? quote(value.metric) : String(value.value);
+    const left = operand(calculation.left),
+      right = operand(calculation.right);
+    const expression =
+      calculation.op === "divide"
+        ? `(${syntax.float(left)} / NULLIF(${syntax.float(right)}, 0))`
+        : `(${left} ${{ add: "+", subtract: "-", multiply: "*" }[calculation.op]} ${right})`;
+    projected = `SELECT *, ${expression} * ${String(calculation.scale ?? 1)} AS ${quote(calculation.as)} FROM (${projected}) AS ${quote(`flashboard_calculation_${index}`)}`;
+  }
   // Some dialects require sorting projected aliases in a separate query scope.
   const statement =
     relation.joined ||

@@ -52,6 +52,10 @@ def parse_request(raw):
             raise InvalidRequest
         if payload["query"]["datasetId"] != payload["dataset"]["id"]:
             raise InvalidRequest
+        # Zod refinements are not represented in exported JSON Schema. Mirror
+        # this execution boundary before a direct worker caller opens a source.
+        if any(key in payload["query"] for key in ("semantic", "parameters")) or "sql" in payload["dataset"]:
+            raise InvalidRequest
     if request.keys() - allowed:
         raise InvalidRequest
     return request

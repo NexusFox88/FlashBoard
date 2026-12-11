@@ -51,6 +51,7 @@ const standardCapabilities: ConnectorCapabilities = {
   conditionalAggregates: true,
   filterExpressions: true,
   ratioMetrics: true,
+  calculatedMetrics: true,
   pagination: true,
   nullOrdering: true,
   aggregateFiltering: true,
@@ -203,6 +204,8 @@ export class RoutingExecutor implements DataExecutor {
       ) && !capabilities.filterExpressions;
     const unsupportedRatioMetrics =
       !!query.ratios?.length && !capabilities.ratioMetrics;
+    const unsupportedCalculatedMetrics =
+      !!query.calculations?.length && !capabilities.calculatedMetrics;
     const unsupportedPagination =
       (query.offset ?? 0) > 0 && !capabilities.pagination;
     const unsupportedNullOrdering =
@@ -215,6 +218,7 @@ export class RoutingExecutor implements DataExecutor {
       unsupportedFilterExpressions ||
       unsupportedConditionalAggregates ||
       unsupportedRatioMetrics ||
+      unsupportedCalculatedMetrics ||
       unsupportedPagination ||
       unsupportedAggregateFiltering ||
       unsupportedNullOrdering ||
@@ -231,6 +235,7 @@ export class RoutingExecutor implements DataExecutor {
           unsupportedConditionalAggregates,
           unsupportedFilterExpressions,
           unsupportedRatioMetrics,
+          unsupportedCalculatedMetrics,
           unsupportedPagination,
           unsupportedAggregateFiltering,
           unsupportedNullOrdering,

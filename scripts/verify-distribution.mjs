@@ -352,6 +352,14 @@ try {
           op: "sum",
           field: "revenue",
         },
+        {
+          id: "profit",
+          label: "Illustrative profit",
+          kind: "calculation",
+          op: "multiply",
+          left: { metric: "total" },
+          right: { value: 0.75 },
+        },
         { id: "orders", label: "Orders", kind: "aggregate", op: "count" },
         {
           id: "average",
@@ -393,7 +401,7 @@ try {
     const query = {
       datasetId: dataset.id,
       parameters: { minimum: 0 },
-      semantic: { viewId: view.id, metrics: ["total", "average"] },
+      semantic: { viewId: view.id, metrics: ["total", "average", "profit"] },
     };
     assert.equal(
       Number(
@@ -438,6 +446,7 @@ try {
     ]);
     const result = await cli(["chart", "query", dashboard.id, "total"], scoped);
     assert.equal(Number(result.rows[0].average), 1350);
+    assert.equal(Number(result.rows[0].profit), 4050);
     assert.equal(Object.hasOwn(result.rows[0], "orders"), false);
     assert.equal(
       (await cli(["views", "usage", view.id])).usages[0].dashboardId,

@@ -14,11 +14,11 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 6 as const;
+export const CURRENT_METADATA_VERSION = 7 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | 3 | 4 | 5 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | 3 | 4 | 5 | 6 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
@@ -29,6 +29,7 @@ export function metadataVersion(
     version !== 3 &&
     version !== 4 &&
     version !== 5 &&
+    version !== 6 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -165,6 +166,32 @@ export function parseMetadata(value: unknown): State {
         ))
     )
       throw new Error("Semantic assets require metadata version 6");
+    if (version < 7) {
+      const legacy = value as {
+        dashboards?: Dashboard[];
+        semanticViews?: import("@flash_board/schema").SemanticView[];
+      };
+      if (
+        legacy.dashboards?.some((d) =>
+          d.charts?.some(
+            (c) => c.query && Object.hasOwn(c.query, "calculations"),
+          ),
+        ) ||
+        legacy.semanticViews?.some((v) =>
+          v.metrics?.some(
+            (m) =>
+              m.kind === "calculation" ||
+              (m.kind === "ratio" &&
+                [m.numerator, m.denominator].some(
+                  (id) =>
+                    v.metrics.find((candidate) => candidate.id === id)?.kind !==
+                    "aggregate",
+                )),
+          ),
+        )
+      )
+        throw new Error("Calculated metrics require metadata version 7");
+    }
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value

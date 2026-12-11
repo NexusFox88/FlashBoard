@@ -67,7 +67,7 @@ Clients authenticate with `Authorization: Bearer <token>`. Invalid, expired or r
 
 ## Persistence, recovery and limits
 
-Service credential hashes, grant definitions and revocation timestamps were introduced in metadata envelope version 3; version 4 added asset revisions and audit, and version 5 added SQL datasets, and current version 6 adds semantic views. Legacy/version-1/version-2/version-3/version-4/version-5 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing fields introduced after its version is rejected. Take a backup before accepting writes; old binaries do not read version 6.
+Service credential hashes, grant definitions and revocation timestamps were introduced in metadata envelope version 3; version 4 added asset revisions and audit, and version 5 added SQL datasets, version 6 added semantic views, and current version 7 adds calculated metrics. Legacy/version-1/version-2/version-3/version-4/version-5/version-6 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing fields introduced after its version is rejected. Take a backup before accepting writes; old binaries do not read version 7.
 
 The implementation reuses Node's `crypto.randomBytes`, SHA-256 and constant-time comparison for high-entropy opaque credentials, Zod for schemas, and existing metadata transactions for persistence. It introduces no custom JWT scheme or copied authentication framework. Each request checks expiry/revocation; mutations recheck authorization against current state inside the write transaction. Resource resolution retains the request identity through Node's `AsyncLocalStorage` across asynchronous work.
 

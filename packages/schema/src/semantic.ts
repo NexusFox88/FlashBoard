@@ -1,5 +1,6 @@
 import {
   expressionFilters,
+  calculationReferences,
   querySchema,
   type SemanticView,
   type Dataset,
@@ -176,21 +177,19 @@ export function validateSemanticView(
       visit(metric.numerator);
       visit(metric.denominator);
     }
+    if (metric.kind === "calculation") {
+      if (!calculationReferences(metric).length)
+        invalid(
+          "SEMANTIC_METRIC_SOURCE",
+          "A calculation must reference at least one metric",
+        );
+      for (const reference of calculationReferences(metric)) visit(reference);
+    }
     active.delete(id);
     visited.add(id);
   };
   for (const metric of view.metrics) visit(metric.id);
   for (const metric of view.metrics) {
-    if (
-      metric.kind === "ratio" &&
-      [metric.numerator, metric.denominator].some(
-        (id) => metrics.get(id)!.kind !== "aggregate",
-      )
-    )
-      invalid(
-        "SEMANTIC_COMPOSITION_UNSUPPORTED",
-        "Ratios currently require aggregate metric operands",
-      );
     if (metric.kind === "aggregate") {
       if (
         metric.additiveOver?.some((field) => !view.grain.keys.includes(field))
@@ -257,7 +256,7 @@ export function resolveSemanticQuery(
   }
   const definitions = new Map(view.metrics.map((m) => [m.id, m]));
   const metrics: Metric[] = [],
-    ratios: NonNullable<Query["ratios"]> = [];
+    calculations: NonNullable<Query["calculations"]> = [];
   const added = new Set<string>();
   const add = (id: string) => {
     if (added.has(id)) return;
@@ -268,10 +267,20 @@ export function resolveSemanticQuery(
     if (metric.kind === "ratio") {
       add(metric.numerator);
       add(metric.denominator);
-      ratios.push({
+      calculations.push({
         as: id,
-        numerator: metric.numerator,
-        denominator: metric.denominator,
+        op: "divide",
+        left: { metric: metric.numerator },
+        right: { metric: metric.denominator },
+        ...(metric.scale === undefined ? {} : { scale: metric.scale }),
+      });
+    } else if (metric.kind === "calculation") {
+      for (const reference of calculationReferences(metric)) add(reference);
+      calculations.push({
+        as: id,
+        op: metric.op,
+        left: metric.left,
+        right: metric.right,
         ...(metric.scale === undefined ? {} : { scale: metric.scale }),
       });
     } else {
@@ -298,6 +307,16 @@ export function resolveSemanticQuery(
     }
   };
   for (const id of query.semantic!.metrics) add(id);
+  if (metrics.length > 20 || calculations.length > 40)
+    invalid(
+      "SEMANTIC_QUERY_LIMIT",
+      "A semantic query supports at most 20 base metrics and 40 derived metrics including dependencies",
+    );
+  if (!metrics.length)
+    invalid(
+      "SEMANTIC_METRIC_SOURCE",
+      "Selected calculations must depend on an aggregate metric",
+    );
   const { semantic: _, ...rest } = query;
   const where =
     view.where && query.where
@@ -306,7 +325,7 @@ export function resolveSemanticQuery(
   return querySchema.parse({
     ...rest,
     metrics,
-    ...(ratios.length ? { ratios } : {}),
+    ...(calculations.length ? { calculations } : {}),
     ...(where ? { where } : {}),
   });
 }
