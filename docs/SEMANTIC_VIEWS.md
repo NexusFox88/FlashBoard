@@ -1,10 +1,10 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 17 (comparison controls; v16 introduced window metrics; v15 introduced calendar filling; v14 introduced comparison time series; v13 introduced period comparisons; v12 introduced current/rolling/instant ranges); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 23 (semantic lookups; v22 introduced runtime grain enforcement); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 
-For this example, register an orders dataset exposing `id`, `tenant`, `country`, `amount` and `status`, with one row per tenant/order. A SQL dataset can join customer attributes first, provided it preserves that grain and correctly scopes all inputs. The `grain.keys` declaration documents the expected row identity; this release does not prove uniqueness or repair JOIN fanout.
+For this example, register an orders dataset exposing `id`, `tenant`, `country`, `amount` and `status`, with one row per tenant/order. A SQL dataset can join customer attributes first, provided it preserves that grain and correctly scopes all inputs. The `grain.keys` declaration documents the expected row identity. Enable the runtime guard below when queries must reject duplicate or NULL keys; it detects violations rather than repairing source data.
 
 Use the explicit grain check below to test that declaration against actual data. Saving a view alone does not run the check, and a check result is not a permanent uniqueness constraint.
 
@@ -249,7 +249,7 @@ To migrate a legacy chart, create a view with metric IDs matching its output ali
 
 ## Describe relationships without changing query results
 
-Use `relationships` to tell your agent how two views relate. These are validated model references, not implicit joins: querying the orders view continues to execute only its registered dataset. To analyze customer attributes together with orders now, prepare an explicit SQL dataset with the correct keys and tenant restrictions.
+Use `relationships` to tell your agent how two views relate. These are validated model references, not implicit joins: querying the orders view continues to execute only its registered dataset. To query selected customer dimensions, opt into the lookup path below. Complex joins still belong in an explicit SQL dataset with the correct keys and tenant restrictions.
 
 For example, an orders view may declare this relationship to a customer view on the same registered connection:
 
@@ -278,7 +278,65 @@ This is the `relationships` section to add to a complete view definition. Regist
 - Views must share one registered connection. This rule deliberately does not imply that arbitrary SQL datasets can be safely combined or that their parameter/identity contexts are equivalent.
 - Changes are checked in the metadata transaction, including incoming relationships. Removing a key dimension, changing its type or grain, moving one dataset to another connection, or deleting a referenced view is rejected when it would invalidate the graph. `flashboard views usage CUSTOMERS_VIEW_ID` lists incoming relationship IDs alongside dashboard usage.
 
-Relationship validation proves consistency of the **declarations**. It does not scan data for uniqueness, infer database constraints, prove tenant completeness beyond the declared grain, or prevent fanout in author-written SQL. Use `views check` on each endpoint to inspect its grain in a supplied author context; this does not check join coverage or establish a runtime cardinality guarantee. Graph cycles and self-references are allowed as descriptions; no recursive query traversal is performed. Automatic joins and runtime fanout prevention remain separate work.
+Relationship validation proves consistency of the **declarations**. It does not scan data for uniqueness, infer database constraints, prove tenant completeness beyond the declared grain, or prevent fanout in author-written SQL. Use `views check` on each endpoint to inspect its grain in a supplied author context; this does not check join coverage or establish a runtime cardinality guarantee. Graph cycles and self-references are allowed as descriptions; no recursive query traversal is performed. The explicit lookup query below adds runtime protection for supported simple relationships; a relationship declaration alone never changes an ordinary query.
+
+## Group an existing metric by a related dimension
+
+Suppose your orders view defines `revenue`, `orders` and `aov`, while a customer view exposes `industry`. You can group those existing metrics by customer industry without copying the revenue formula or creating a second orders dataset.
+
+First inspect `flashboard connectors`: the selected native PostgreSQL, DuckDB or SQLite path must report `semanticLookups: true`. Use the relationship declaration above, including both tenant and customer keys. Both datasets must be plain registered tables or database views on the same connection. The customer view must expose `industry` as a dimension; make it filterable if the dashboard will offer an industry selector.
+
+Save this as `industry-query.json`, replacing both IDs with the IDs returned by your service:
+
+```json
+{
+  "datasetId": "ORDERS_DATASET_ID",
+  "semantic": {
+    "viewId": "ORDERS_VIEW_ID",
+    "metrics": ["revenue", "aov"],
+    "relatedDimensions": [
+      {
+        "relationshipId": "customer",
+        "field": "industry",
+        "as": "customer_industry"
+      }
+    ]
+  },
+  "dimensions": ["customer_industry"],
+  "orderBy": [
+    { "field": "customer_industry", "direction": "asc", "nulls": "last" }
+  ]
+}
+```
+
+Use the relationship ID from your root view's declaration; the example above must name that relationship `customer`. The `as` value becomes a query field. It must not collide with any root dataset column, metric ID or another selected alias. Only the selected customer dimensions become available; physical lookup columns and customer metric definitions are not implicitly exposed.
+
+```sh
+flashboard query validate industry-query.json
+flashboard query industry-query.json
+```
+
+Validation does not execute the database. Compare the query with a known source total before publishing: the total AOV must be total revenue divided by total order count, rather than the average of industry AOVs. An authorized author query is not a tenant-scoped preview unless you supply an explicit simulation filter. Verify the saved chart again with the host-issued session before embedding.
+
+Use this same query in a saved bar or table chart. Set the bar's `x` to `customer_industry` and `y` to `revenue`. A dashboard text filter may target `customer_industry`; declared category drill stages and source-detail columns may also use it. Query, iframe/React interactions and CSV share the same definition and runtime guard. CLI JSON input and the MCP `query_validate`, `query` and dashboard tools use the same schema; discover tools on your running version rather than assuming the public 0.1.3 package includes this feature.
+
+The lookup is a LEFT JOIN. An order without a matching customer remains in the result under a NULL industry. Filtering that industry can remove unmatched rows, as ordinary SQL filtering does. The root view's fixed conditions, metric conditions and host row restrictions remain in force. Keep the tenant equality in the relationship: filtering the root tenant cannot correct an incomplete customer key.
+
+Every lookup query checks the root grain and actual joined result in the **same database statement**, even if the root view omitted `grain.enforce`. Duplicate target matches, duplicate root keys or NULL root keys cause `SEMANTIC_GRAIN_VIOLATION` instead of an inflated metric. This checks the authorized matched domain; it does not prove global customer uniqueness or that every order has a customer. It may scan the source multiple times. Never disable policy or replace the guarded query with an unchecked join to suppress this error.
+
+| Situation                     | What to do                                                                                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `SEMANTIC_LOOKUP_CARDINALITY` | Use a declared one-to-one or many-to-one target. Model intentional to-many analysis explicitly with the correct metric grain. |
+| `SEMANTIC_LOOKUP_CONDITION`   | The target has fixed conditions that this lookup cannot preserve. Put the required join and conditions in a SQL dataset.      |
+| `SEMANTIC_LOOKUP_SOURCE`      | SQL and already-joined datasets cannot be composed through this automatic path yet. Use a complete SQL dataset for that join. |
+| `SEMANTIC_LOOKUP_ALIAS`       | Give the selected dimension an alias that does not overwrite a root column or metric.                                         |
+| `SEMANTIC_GUARD_UNSUPPORTED`  | Choose a supported runtime or keep the analysis in an explicitly modeled source; do not silently remove enforcement.          |
+
+A query supports up to three one-hop relationships with five equality keys each, at most 30 expanded dimensions and 200 registered columns. It does not traverse relationship chains or infer joins. Target business calendars are not imported: time grouping continues to use the root view's declared time field.
+
+`views usage CUSTOMERS_VIEW_ID` now includes charts selecting customer dimensions; their `metricIds` is empty because their metrics belong to the root view. Target changes are validated against dependent dashboards. Removing a selected dimension or adding an unsupported fixed target condition is rejected until dependent charts are migrated. Compatible view changes and changes to the target dataset definition invalidate existing embed sessions. The host must obtain a fresh session. Concurrent definition or credential changes also cause the in-flight query to be rejected.
+
+For charts that opt into explanations, the related-source list shows each selected relationship's dataset/model name and version plus exposed field aliases. It does not reveal physical table names, SQL, private conditions or identity values. This feature is in the development source; public 0.1.3 packages and images remain unchanged.
 
 ## API, permissions and current limits
 

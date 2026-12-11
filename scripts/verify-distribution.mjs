@@ -46,12 +46,21 @@ function run(command, args, env = {}, cwd = dir, expected = 0) {
     p.stderr.on("data", (b) => (err += b));
     p.on("error", fail);
     p.on("close", (code) => {
-      if (code !== expected)
+      if (code !== expected) {
+        let errorCode = "";
+        try {
+          const candidate = JSON.parse(err).error?.code;
+          if (typeof candidate === "string" && /^[A-Z_]{1,64}$/.test(candidate))
+            errorCode = `; code ${candidate}`;
+        } catch {
+          /* Non-JSON child output may contain credentials. */
+        }
         return fail(
           new Error(
-            `Command ${command} failed (${code}); stage ${args[1] ?? args[0]}; output withheld to protect credentials`,
+            `Command ${command} failed (${code}); stage ${args[1] ?? args[0]}${errorCode}; output withheld to protect credentials`,
           ),
         );
+      }
       done({ out, err });
     });
   });
@@ -920,6 +929,176 @@ try {
   );
   sqliteWriter.close();
   const connectorChecks = [];
+  {
+    const source = await cli([
+      "datasets",
+      "create",
+      await input("lookup-source", {
+        name: "Lookup orders",
+        connectionId: connected.connection.id,
+        schema: "public",
+        table: "lookup_orders",
+        columns: ["id", "tenant", "customer", "amount"],
+      }),
+    ]);
+    const target = await cli([
+      "datasets",
+      "create",
+      await input("lookup-target", {
+        name: "Lookup customers",
+        connectionId: connected.connection.id,
+        schema: "public",
+        table: "lookup_customers",
+        columns: ["id", "tenant", "industry"],
+      }),
+    ]);
+    const customer = await cli([
+      "views",
+      "create",
+      await input("lookup-target-view", {
+        name: "Customer industry",
+        datasetId: target.id,
+        grain: { kind: "rows", keys: ["tenant", "id"] },
+        dimensions: [
+          { field: "id", type: "number", label: "Customer" },
+          { field: "tenant", type: "string", label: "Tenant" },
+          { field: "industry", type: "string", label: "Industry" },
+        ],
+        metrics: [
+          { id: "count", kind: "aggregate", op: "count", label: "Customers" },
+        ],
+      }),
+    ]);
+    const view = await cli([
+      "views",
+      "create",
+      await input("lookup-source-view", {
+        name: "Order value",
+        datasetId: source.id,
+        grain: { kind: "rows", keys: ["tenant", "id"] },
+        dimensions: [
+          { field: "id", type: "number", label: "Order" },
+          { field: "tenant", type: "string", label: "Tenant" },
+          { field: "customer", type: "number", label: "Customer" },
+        ],
+        where: { field: "amount", op: "gte", value: 0 },
+        metrics: [
+          {
+            id: "revenue",
+            kind: "aggregate",
+            op: "sum",
+            field: "amount",
+            label: "Revenue",
+          },
+          { id: "orders", kind: "aggregate", op: "count", label: "Orders" },
+          {
+            id: "aov",
+            kind: "ratio",
+            numerator: "revenue",
+            denominator: "orders",
+            label: "Order value",
+          },
+        ],
+        relationships: [
+          {
+            id: "customer",
+            targetViewId: customer.id,
+            cardinality: "many_to_one",
+            on: [
+              { source: "tenant", target: "tenant" },
+              { source: "customer", target: "id" },
+            ],
+          },
+        ],
+      }),
+    ]);
+    const query = {
+      datasetId: source.id,
+      semantic: {
+        viewId: view.id,
+        metrics: ["revenue", "aov"],
+        relatedDimensions: [
+          { relationshipId: "customer", field: "industry", as: "sector" },
+        ],
+      },
+      dimensions: ["sector"],
+      orderBy: [{ field: "sector", direction: "asc", nulls: "last" }],
+    };
+    assert.equal(
+      (await cli(["query", "validate", await input("lookup-query", query)]))
+        .valid,
+      true,
+    );
+    const dashboard = await cli([
+      "dashboard",
+      "create",
+      await input("lookup-dashboard", {
+        title: "Related industries",
+        filters: [{ field: "sector", label: "Industry", type: "text" }],
+        charts: [
+          {
+            id: "industries",
+            title: "Revenue",
+            type: "bar",
+            x: "sector",
+            y: "revenue",
+            showExplanation: true,
+            query,
+          },
+        ],
+      }),
+    ]);
+    const session = await cli([
+      "embed",
+      dashboard.id,
+      await input("lookup-policy", {
+        allowedOrigins: ["http://localhost:4173"],
+        rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+      }),
+    ]);
+    const scoped = {
+      FLASHBOARD_ADMIN_TOKEN: "",
+      FLASHBOARD_TOKEN: session.token,
+      FLASHBOARD_ORIGIN: "http://localhost:4173",
+    };
+    const result = await cli(
+      ["chart", "query", dashboard.id, "industries"],
+      scoped,
+    );
+    assert.deepEqual(
+      result.rows.map((r) => [r.sector, Number(r.revenue), Number(r.aov)]),
+      [
+        ["Retail", 40, 40],
+        ["Software", 30, 15],
+        [null, 12, 6],
+      ],
+    );
+    assert.equal(
+      (await cli(["views", "usage", customer.id])).usages[0].dashboardId,
+      dashboard.id,
+    );
+    const selection = await input("lookup-selection", [
+      { field: "sector", op: "eq", value: "Software" },
+    ]);
+    const csv = join(dir, "lookup.csv");
+    await cli(
+      ["chart", "export", dashboard.id, "industries", csv, selection],
+      scoped,
+    );
+    assert.match(await readFile(csv, "utf8"), /Software/);
+    assert.doesNotMatch(
+      await readFile(csv, "utf8"),
+      /99999|Retail|flashboard_guard/,
+    );
+    connectorChecks.push(
+      "installed CLI semantic lookup, scoped industry AOV, related usage and filtered CSV",
+    );
+    await cli(["dashboard", "delete", dashboard.id]);
+    await cli(["views", "delete", view.id]);
+    await cli(["views", "delete", customer.id]);
+    await cli(["datasets", "delete", source.id]);
+    await cli(["datasets", "delete", target.id]);
+  }
   if (process.env.SQL_PYTHON) {
     const sql = {
       text: "WITH scoped AS (SELECT * FROM public.sales WHERE tenant_id=:tenant) SELECT a.id, a.country, a.revenue FROM scoped a JOIN scoped b ON a.id=b.id AND a.tenant_id=b.tenant_id WHERE a.revenue>=:minimum",

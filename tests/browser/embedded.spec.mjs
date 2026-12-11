@@ -36,6 +36,75 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("semantic lookup dimensions retain scoped filtering, lineage, drill, CSV and renewal", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  const lookup = await runtime.addLookupChart();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue by related market",
+      exact: true,
+    }),
+  });
+  await chart.getByRole("button", { name: "View data", exact: true }).click();
+  await expect(chart.getByRole("table")).toContainText("3000");
+  await expect(chart.getByRole("table")).toContainText("2400");
+  await frame.getByLabel("Related market", { exact: true }).fill("US");
+  await expect(chart.locator("tbody tr")).toHaveCount(1);
+  await expect(chart.getByRole("table")).toContainText("3000");
+  await expect(chart.getByRole("table")).not.toContainText("99000");
+  await chart
+    .getByRole("button", { name: "Explain this result", exact: true })
+    .click();
+  const panel = chart.getByRole("region", {
+    name: "Explanation for Revenue by related market",
+  });
+  await expect(panel.getByLabel("Related sources")).toContainText(
+    "Order markets",
+  );
+  await expect(panel.getByLabel("Related sources")).toContainText(
+    "related_market",
+  );
+  const downloadPromise = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Revenue by related market" })
+    .click();
+  const download = await downloadPromise;
+  const content = await readFile(await download.path(), "utf8");
+  expect(content).toContain('"US","3000.00"');
+  expect(content).not.toMatch(/99000|99700|CN/);
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(frame.getByLabel("Related market", { exact: true })).toHaveValue(
+    "US",
+  );
+  await expect(chart.locator("tbody tr")).toHaveCount(1);
+  await chart
+    .getByRole("navigation", { name: "Revenue by related market exploration" })
+    .getByRole("button", { name: "Source rows", exact: true })
+    .click();
+  await expect(chart.locator("tbody td").first()).toHaveText("1");
+  await chart.getByRole("button", { name: /Next/ }).click();
+  await expect(chart.locator("tbody td").first()).toHaveText("2");
+  await lookup.renameTarget();
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(panel.getByLabel("Related sources")).toContainText(
+    "Revised order markets",
+  );
+  await expect(panel.getByLabel("Related sources")).toContainText(
+    "model version 2",
+  );
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("semantic-lookup.png"),
+    fullPage: true,
+  });
+  expect(
+    await chart.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  ).toBe(true);
+});
+
 test("calendar fill separates missing, NULL and zero through filtering, renewal and CSV", async ({
   page,
   runtime,

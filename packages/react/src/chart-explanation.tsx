@@ -35,6 +35,23 @@ export function ChartExplanation({
             {source.semanticView.version}
           </span>
         )}
+        {!!source.related?.length && (
+          <ul aria-label="Related sources">
+            {source.related.map((related) => (
+              <li key={related.relationshipId}>
+                <strong>{related.semanticView.name}</strong>
+                {" · "}
+                {related.dataset.name} · version {related.dataset.version}
+                {" · model version "}
+                {related.semanticView.version}
+                <span>
+                  {" — "}
+                  {related.columns.map((column) => column.as).join(", ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <p>
           Source lineage stops at this registered dataset. Physical SQL lineage
           is not inferred.

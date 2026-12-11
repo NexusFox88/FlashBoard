@@ -696,7 +696,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               error.code === "SEMANTIC_FIELD_MISSING",
           );
           const snapshot = await readMetadataSnapshot(dataDir);
-          assert.equal(snapshot.schemaVersion, 22);
+          assert.equal(snapshot.schemaVersion, 23);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 13 }),
           );

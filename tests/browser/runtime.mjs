@@ -342,6 +342,140 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      async addLookupChart() {
+        await writeFile(
+          join(hostDir, ".env"),
+          'FLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\n',
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const source = await admin.createDataset({
+          name: "Lookup sales",
+          connectionId: connection.id,
+          schema: "public",
+          table: "sales",
+          columns: ["id", "tenant_id", "revenue"],
+        });
+        const target = await admin.createDataset({
+          name: "Order context",
+          connectionId: connection.id,
+          schema: "public",
+          table: "sales",
+          columns: ["id", "tenant_id", "country"],
+        });
+        const keys = [
+          { field: "id", type: "number", label: "Order" },
+          { field: "tenant_id", type: "string", label: "Tenant" },
+        ];
+        const lookup = await admin.createSemanticView({
+          name: "Order markets",
+          datasetId: target.id,
+          grain: { kind: "rows", keys: ["tenant_id", "id"] },
+          dimensions: [
+            ...keys,
+            { field: "country", type: "string", label: "Market" },
+          ],
+          metrics: [
+            { id: "count", kind: "aggregate", op: "count", label: "Orders" },
+          ],
+        });
+        const root = await admin.createSemanticView({
+          name: "Related revenue",
+          datasetId: source.id,
+          grain: { kind: "rows", keys: ["tenant_id", "id"] },
+          dimensions: keys,
+          metrics: [
+            {
+              id: "revenue",
+              kind: "aggregate",
+              op: "sum",
+              field: "revenue",
+              label: "Revenue",
+            },
+          ],
+          relationships: [
+            {
+              id: "context",
+              targetViewId: lookup.id,
+              cardinality: "one_to_one",
+              on: [
+                { source: "tenant_id", target: "tenant_id" },
+                { source: "id", target: "id" },
+              ],
+            },
+          ],
+        });
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        await admin.updateDashboard(
+          id,
+          {
+            ...input,
+            filters: [
+              ...input.filters.map((control) => ({
+                ...control,
+                targets: input.charts.map((chart) => ({
+                  chartId: chart.id,
+                  field: control.field,
+                })),
+              })),
+              {
+                field: "related_market",
+                label: "Related market",
+                type: "text",
+                targets: [{ chartId: "lookup", field: "related_market" }],
+              },
+            ],
+            charts: [
+              ...input.charts,
+              {
+                id: "lookup",
+                title: "Revenue by related market",
+                type: "bar",
+                x: "related_market",
+                y: "revenue",
+                showExplanation: true,
+                query: {
+                  datasetId: source.id,
+                  semantic: {
+                    viewId: root.id,
+                    metrics: ["revenue"],
+                    relatedDimensions: [
+                      {
+                        relationshipId: "context",
+                        field: "country",
+                        as: "related_market",
+                      },
+                    ],
+                  },
+                  dimensions: ["related_market"],
+                  orderBy: [{ field: "related_market", direction: "asc" }],
+                },
+                drilldown: {
+                  dimensions: [],
+                  details: {
+                    columns: ["id", "related_market", "revenue"],
+                    orderBy: [{ field: "id", direction: "asc" }],
+                    limit: 1,
+                  },
+                },
+              },
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+        return {
+          async renameTarget() {
+            const { id, ...view } = await sdk.getSemanticView(lookup.id);
+            await sdk.updateSemanticView(id, {
+              ...view,
+              name: "Revised order markets",
+            });
+          },
+        };
+      },
       async setInvalidGrain(invalid) {
         if (!view) throw new Error("Semantic browser mode is required");
         const { id, ...definition } = await sdk.getSemanticView(view.id);

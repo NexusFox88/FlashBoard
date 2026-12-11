@@ -72,6 +72,11 @@ import {
   supportsCheckedQuery,
 } from "./data/checked-query.js";
 import { grainCheckQueries, checkedCount } from "./data/semantic-grain.js";
+import {
+  semanticQueryContext,
+  semanticQueryViewIds,
+  semanticQueryDatasetIds,
+} from "./data/semantic-lookups.js";
 import { explainMetrics, explainSource } from "./chart-explanation.js";
 import { metricGraph, metricSummary } from "./metric-catalog.js";
 import {
@@ -314,24 +319,26 @@ export async function createServer(
     query: Query,
     ds: Dataset,
     views = store.state.semanticViews ?? [],
+    resolveDataset: (id: string) => Dataset = dataset,
   ): Query {
     if (!query.semantic) return query;
-    const view =
-      views.find((v) => v.id === query.semantic!.viewId) ??
-      fail(
-        400,
-        "SEMANTIC_VIEW_MISSING",
-        "Referenced semantic view is unavailable",
-      );
-    return semanticOperation(() => resolveSemanticQuery(query, view, ds));
+    return semanticOperation(() => {
+      const planned = semanticQueryContext(query, ds, views, resolveDataset);
+      return resolveSemanticQuery(query, planned.view!, planned.dataset);
+    });
   }
   function validateDatasetQuery(
     query: Query,
     ds: Dataset,
     filters: Filter[] = [],
     views = store.state.semanticViews ?? [],
+    resolveDataset: (id: string) => Dataset = dataset,
   ) {
-    const model = views.find((v) => v.id === query.semantic?.viewId);
+    const planned = semanticOperation(() =>
+      semanticQueryContext(query, ds, views, resolveDataset),
+    );
+    const model = planned.view;
+    ds = planned.dataset;
     if (model?.grain.enforce) {
       const credential = decrypt(connection(ds.connectionId).secret, key);
       const dialect = executor.sqlDialectFor
@@ -344,7 +351,9 @@ export async function createServer(
           "This connector has not enabled runtime grain enforcement",
         );
     }
-    query = resolveQuery(query, ds, views);
+    query = model
+      ? semanticOperation(() => resolveSemanticQuery(query, model, ds))
+      : query;
     if (ds.sql) {
       sqlDialect(decrypt(connection(ds.connectionId).secret, key));
       resolveSqlValues(ds.sql, query.parameters ?? {}, {}, false);
@@ -525,7 +534,16 @@ export async function createServer(
   ): Promise<QueryResult> {
     const startedAt = new Date().toISOString();
     const start = performance.now();
-    const ds = dataset(query.datasetId);
+    const originalDataset = dataset(query.datasetId);
+    const planned = semanticOperation(() =>
+      semanticQueryContext(
+        query,
+        originalDataset,
+        store.state.semanticViews ?? [],
+        dataset,
+      ),
+    );
+    const ds = planned.dataset;
     const originalQuery = query;
     const originalView = query.semantic
       ? semanticView(query.semantic.viewId)
@@ -540,7 +558,26 @@ export async function createServer(
             : undefined,
         )
       : undefined;
-    query = resolveQuery(query, ds);
+    if (source && planned.dependencies.length)
+      source.related = planned.dependencies.map((related) => ({
+        relationshipId: related.relationshipId,
+        dataset: {
+          id: related.dataset.id,
+          name: related.dataset.name,
+          version: revisionOf(store.state, "dataset", related.dataset.id)
+            .version,
+        },
+        semanticView: {
+          id: related.view.id,
+          name: related.view.name,
+          version: revisionOf(store.state, "semanticView", related.view.id)
+            .version,
+        },
+        columns: related.columns,
+      }));
+    query = planned.view
+      ? semanticOperation(() => resolveSemanticQuery(query, planned.view!, ds))
+      : query;
     if (sourceDetails)
       query = sourceDetailQuery(
         { ...query, offset: sourceDetails.offset ?? query.offset },
@@ -612,6 +649,31 @@ export async function createServer(
         ),
       };
     const originalSecret = connection(ds.connectionId).secret;
+    const checkCurrent = () => {
+      checkCurrentQuery(originalDataset, originalSecret);
+      for (const related of planned.dependencies) {
+        checkCurrentQuery(related.dataset, originalSecret);
+        if (
+          JSON.stringify(semanticView(related.view.id)) !==
+          JSON.stringify(related.view)
+        )
+          fail(
+            409,
+            "SEMANTIC_VIEW_CHANGED",
+            "A related semantic definition changed during execution; retry",
+          );
+      }
+      if (
+        originalView &&
+        JSON.stringify(semanticView(originalView.id)) !==
+          JSON.stringify(originalView)
+      )
+        fail(
+          409,
+          "SEMANTIC_VIEW_CHANGED",
+          "Semantic definition changed during execution; retry",
+        );
+    };
     if (!ds.sql && Object.keys(identity).length)
       fail(
         400,
@@ -639,10 +701,10 @@ export async function createServer(
             identity,
             authorizationFilters: extra,
           });
-          checkCurrentQuery(ds, originalSecret);
+          checkCurrent();
           return executor.executeStatement!(credential, checked.statement);
         }
-        if (originalView?.grain.enforce) {
+        if (planned.view?.grain.enforce) {
           const dialect = executor.sqlDialectFor
             ? executor.sqlDialectFor(credential)
             : executor.sqlDialect;
@@ -657,19 +719,22 @@ export async function createServer(
               python: config.sqlPython,
               dialect: dialect!,
               dataset: ds,
-              view: originalView,
+              view: planned.view,
               identity,
               authorizationFilters: extra,
             },
             query,
           );
-          checkCurrentQuery(ds, originalSecret);
+          checkCurrent();
           return unwrapGuardedResult(
             await executor.executeStatement!(credential, guarded.statement),
             guarded,
           );
         }
-        if (!ds.sql) return executor.execute(credential, query, ds, extra);
+        if (!ds.sql) {
+          checkCurrent();
+          return executor.execute(credential, query, ds, extra);
+        }
         const statement = await compileSqlDatasetQuery(
           config.sqlPython,
           sqlDialect(credential),
@@ -678,7 +743,7 @@ export async function createServer(
           extra,
           identity,
         );
-        checkCurrentQuery(ds, originalSecret);
+        checkCurrent();
         return executor.executeStatement!(credential, statement);
       });
       for (const name of calendarMissingFields(query))
@@ -691,7 +756,7 @@ export async function createServer(
               "Calendar missing flags must be boolean",
             );
         }
-      checkCurrentQuery(ds, originalSecret);
+      checkCurrent();
       if (
         originalView &&
         JSON.stringify(semanticView(originalView.id)) !==
@@ -871,28 +936,42 @@ export async function createServer(
     views = store.state.semanticViews ?? [],
   ) {
     for (const chart of input.charts) {
-      const ds = resolveDataset(chart.query.datasetId);
-      const bindings = dashboardFilterBindings(input, chart.id);
-      semanticOperation(() =>
-        validateChartDrill(
-          chart,
-          ds,
-          views.find((v) => v.id === chart.query.semantic?.viewId),
+      const originalDataset = resolveDataset(chart.query.datasetId);
+      const planned = semanticOperation(() =>
+        semanticQueryContext(
+          chart.query,
+          originalDataset,
+          views,
+          resolveDataset,
         ),
       );
+      const ds = planned.dataset;
+      const bindings = dashboardFilterBindings(input, chart.id);
+      semanticOperation(() => validateChartDrill(chart, ds, planned.view));
       for (let depth = 0; depth < drillFields(chart).length; depth++) {
         const variant = resolveChartDrill(
           chart,
           { values: Array(depth).fill(null) },
           applyDateFilters(input, chart, {}, true),
-          views.find((v) => v.id === chart.query.semantic?.viewId),
+          planned.view,
         );
-        validateDatasetQuery(variant.query, ds, [], views);
+        validateDatasetQuery(
+          variant.query,
+          originalDataset,
+          [],
+          views,
+          resolveDataset,
+        );
       }
       if (chart.drilldown?.details)
         validateDatasetQuery(
           sourceDetailQuery(
-            resolveQuery(applyDateFilters(input, chart, {}, true), ds, views),
+            resolveQuery(
+              applyDateFilters(input, chart, {}, true),
+              originalDataset,
+              views,
+              resolveDataset,
+            ),
             chart.drilldown.details,
           ),
           ds,
@@ -900,16 +979,17 @@ export async function createServer(
 
       validateDatasetQuery(
         applyDateFilters(input, chart, {}, true),
-        ds,
+        originalDataset,
         bindings.map(({ control, field }) => ({
           field,
           op: control.op ?? "eq",
           value: control.type === "number" ? 0 : "",
         })),
         views,
+        resolveDataset,
       );
       if (chart.query.semantic) {
-        const view = views.find((v) => v.id === chart.query.semantic!.viewId)!;
+        const view = planned.view!;
         if (
           bindings.some(
             (f) =>
@@ -1240,7 +1320,12 @@ export async function createServer(
               : kind === "datasets"
                 ? next.dashboards
                     .filter((d) =>
-                      d.charts.some((c) => c.query.datasetId === resourceId),
+                      d.charts.some((c) =>
+                        semanticQueryDatasetIds(
+                          c.query,
+                          next.semanticViews ?? [],
+                        ).includes(resourceId),
+                      ),
                     )
                     .map((d) => ({
                       type: "dashboard",
@@ -1675,12 +1760,24 @@ export async function createServer(
           ...inspection,
           dependentDashboards: store.state.dashboards
             .filter((d) => visibleDashboard(service, store.state, d))
-            .filter((d) => d.charts.some((c) => c.query.datasetId === did))
+            .filter((d) =>
+              d.charts.some((c) =>
+                semanticQueryDatasetIds(
+                  c.query,
+                  store.state.semanticViews ?? [],
+                ).includes(did),
+              ),
+            )
             .map((d) => ({
               id: d.id,
               title: d.title,
               chartIds: d.charts
-                .filter((c) => c.query.datasetId === did)
+                .filter((c) =>
+                  semanticQueryDatasetIds(
+                    c.query,
+                    store.state.semanticViews ?? [],
+                  ).includes(did),
+                )
                 .map((c) => c.id),
             })),
         });
@@ -1955,11 +2052,19 @@ export async function createServer(
             .filter((d) => visibleDashboard(service, store.state, d))
             .flatMap((d) =>
               d.charts
-                .filter((c) => c.query.semantic?.viewId === id)
+                .filter((c) =>
+                  semanticQueryViewIds(
+                    c.query,
+                    store.state.semanticViews ?? [],
+                  ).includes(id),
+                )
                 .map((c) => ({
                   dashboardId: d.id,
                   chartId: c.id,
-                  metricIds: c.query.semantic!.metrics,
+                  metricIds:
+                    c.query.semantic?.viewId === id
+                      ? c.query.semantic.metrics
+                      : [],
                 })),
             );
         if (method === "GET" && semanticMatch[2] !== "check") {
@@ -2034,7 +2139,12 @@ export async function createServer(
               validateSemanticRelationships(views, next.datasets),
             );
             const affected = next.dashboards.filter((d) =>
-              d.charts.some((c) => c.query.semantic?.viewId === id),
+              d.charts.some((c) =>
+                semanticQueryViewIds(
+                  c.query,
+                  next.semanticViews ?? [],
+                ).includes(id),
+              ),
             );
             for (const saved of affected) {
               try {
@@ -2080,7 +2190,12 @@ export async function createServer(
                 "Remove incoming semantic relationships before deleting this view",
               );
             const affected = next.dashboards.filter((d) =>
-              d.charts.some((c) => c.query.semantic?.viewId === id),
+              d.charts.some((c) =>
+                semanticQueryViewIds(
+                  c.query,
+                  next.semanticViews ?? [],
+                ).includes(id),
+              ),
             );
             if (affected.length)
               throw new ApiError(
@@ -2175,7 +2290,12 @@ export async function createServer(
             ),
           );
           const affected = next.dashboards.filter((d) =>
-            d.charts.some((c) => c.query.datasetId === did),
+            d.charts.some((c) =>
+              semanticQueryDatasetIds(
+                c.query,
+                next.semanticViews ?? [],
+              ).includes(did),
+            ),
           );
           const typeChanges = before.sql
             ? changedSqlFields(
@@ -2233,8 +2353,11 @@ export async function createServer(
           const invalid: string[] = [];
           for (const saved of affected) {
             try {
-              validateDashboard(saved, (id) =>
-                id === did ? record : next.datasets.find((d) => d.id === id)!,
+              validateDashboard(
+                saved,
+                (id) =>
+                  id === did ? record : next.datasets.find((d) => d.id === id)!,
+                next.semanticViews ?? [],
               );
             } catch (error) {
               if (!(error instanceof ApiError)) throw error;

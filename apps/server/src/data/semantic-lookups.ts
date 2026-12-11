@@ -1,27 +1,15 @@
-import { z } from "zod";
 import {
   datasetRecordSchema,
-  semanticReferenceSchema,
+  semanticLookupSelectionsSchema,
   semanticViewRecordSchema,
   SemanticError,
   validateSemanticRelationships,
   validateSemanticView,
   type Dataset,
   type SemanticView,
+  type Query,
+  type SemanticLookupSelection,
 } from "@flash_board/schema";
-
-const field = semanticReferenceSchema.shape.viewId.refine(
-  (value) => !value.includes("\0"),
-  "Lookup identifiers must not contain NUL",
-);
-/** Internal until query persistence and dependency invalidation use the same plan. */
-export const semanticLookupSelectionsSchema = z
-  .array(z.object({ relationshipId: field, field, as: field }).strict())
-  .min(1)
-  .max(30);
-export type SemanticLookupSelection = z.infer<
-  typeof semanticLookupSelectionsSchema
->[number];
 
 export type SemanticLookupDependency = {
   relationshipId: string;
@@ -53,7 +41,10 @@ export function planSemanticLookups(
   dependencies: SemanticLookupDependency[];
 } {
   const parsed = semanticLookupSelectionsSchema.safeParse(selections);
-  if (!parsed.success)
+  if (
+    !parsed.success ||
+    parsed.data.some((s) => Object.values(s).some((v) => v.includes("\0")))
+  )
     invalid(
       "SEMANTIC_LOOKUP_SELECTION",
       "Select 1–30 related dimensions with a relationship ID, field and unique alias",
@@ -195,4 +186,58 @@ export function planSemanticLookups(
   });
   validateSemanticView(view, dataset);
   return { view, dataset, dependencies: [...dependencies.values()] };
+}
+
+/** Selected one-hop dependencies, including the root even if its declaration is changing. */
+export function semanticQueryViewIds(
+  query: Query,
+  views: SemanticView[],
+): string[] {
+  if (!query.semantic) return [];
+  const root = views.find((view) => view.id === query.semantic!.viewId);
+  const selected = new Set(
+    query.semantic.relatedDimensions?.map((s) => s.relationshipId),
+  );
+  return [
+    ...new Set([
+      query.semantic.viewId,
+      ...(root?.relationships ?? [])
+        .filter((r) => selected.has(r.id))
+        .map((r) => r.targetViewId),
+    ]),
+  ];
+}
+
+export function semanticQueryDatasetIds(
+  query: Query,
+  views: SemanticView[],
+): string[] {
+  const ids = new Set(semanticQueryViewIds(query, views));
+  return [
+    ...new Set([
+      query.datasetId,
+      ...views.filter((v) => ids.has(v.id)).map((v) => v.datasetId),
+    ]),
+  ];
+}
+
+/** Shared by save validation, metadata loading and execution; never changes the stored source. */
+export function semanticQueryContext(
+  query: Query,
+  dataset: Dataset,
+  views: SemanticView[],
+  resolveDataset: (id: string) => Dataset | undefined,
+) {
+  const view = views.find((v) => v.id === query.semantic?.viewId);
+  if (query.semantic && !view)
+    invalid("SEMANTIC_VIEW_MISSING", "Referenced semantic view is unavailable");
+  if (!query.semantic?.relatedDimensions)
+    return { dataset, view, dependencies: [] as SemanticLookupDependency[] };
+  return planSemanticLookups(
+    view!,
+    dataset,
+    query.semantic.relatedDimensions,
+    (id) => views.find((v) => v.id === id),
+    resolveDataset,
+  );
 }

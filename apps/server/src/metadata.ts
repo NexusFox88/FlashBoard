@@ -17,7 +17,8 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 22 as const;
+import { semanticQueryContext } from "./data/semantic-lookups.js";
+export const CURRENT_METADATA_VERSION = 23 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -44,6 +45,7 @@ export function metadataVersion(
   | 19
   | 20
   | 21
+  | 22
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -71,6 +73,7 @@ export function metadataVersion(
     version !== 19 &&
     version !== 20 &&
     version !== 21 &&
+    version !== 22 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -382,6 +385,17 @@ export function parseMetadata(value: unknown): State {
       ).semanticViews?.some((v) => v.grain && Object.hasOwn(v.grain, "enforce"))
     )
       throw new Error("Runtime grain enforcement requires metadata version 22");
+    if (
+      version < 23 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.charts?.some(
+          (c) =>
+            c.query?.semantic &&
+            Object.hasOwn(c.query.semantic, "relatedDimensions"),
+        ),
+      )
+    )
+      throw new Error("Semantic lookups require metadata version 23");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value
@@ -443,12 +457,19 @@ export function parseMetadata(value: unknown): State {
     validateSemanticRelationships(state.semanticViews ?? [], state.datasets);
     for (const dash of state.dashboards)
       for (const chart of dash.charts) {
-        const ds = state.datasets.find((d) => d.id === chart.query.datasetId);
-        if (!ds) throw new Error();
-        const bindings = dashboardFilterBindings(dash, chart.id);
-        const view = (state.semanticViews ?? []).find(
-          (v) => v.id === chart.query.semantic?.viewId,
+        const originalDataset = state.datasets.find(
+          (d) => d.id === chart.query.datasetId,
         );
+        if (!originalDataset) throw new Error();
+        const planned = semanticQueryContext(
+          chart.query,
+          originalDataset,
+          state.semanticViews ?? [],
+          (id) => state.datasets.find((d) => d.id === id),
+        );
+        const ds = planned.dataset;
+        const bindings = dashboardFilterBindings(dash, chart.id);
+        const view = planned.view;
         if (
           chart.query.semantic &&
           bindings.some(

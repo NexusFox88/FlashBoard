@@ -141,3 +141,7 @@ For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, fi
 ## Runtime grain checks (development)
 
 Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution) for scope, failures and cost. Public 0.1.3 lacks this extension.
+
+## Related semantic dimensions (development)
+
+Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension). Public 0.1.3 does not include this field.

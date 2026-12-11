@@ -217,6 +217,25 @@ export function resolveSemanticQuery(
   dataset: Dataset,
 ): Query {
   validateSemanticView(view, dataset);
+  if (
+    query.semantic?.relatedDimensions?.some(
+      (selection) =>
+        !view.grain.enforce ||
+        !view.dimensions.some(
+          (dimension) => dimension.field === selection.as,
+        ) ||
+        !dataset.joins?.some((join) =>
+          join.columns.some(
+            (column) =>
+              column.field === selection.field && column.as === selection.as,
+          ),
+        ),
+    )
+  )
+    invalid(
+      "SEMANTIC_LOOKUP_UNRESOLVED",
+      "Related dimensions require a planned and guarded lookup source",
+    );
   if (query.semantic?.viewId !== view.id || query.datasetId !== view.datasetId)
     invalid(
       "SEMANTIC_SOURCE_MISMATCH",
