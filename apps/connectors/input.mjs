@@ -8,8 +8,8 @@ import {
 export const executeInput = z
   .object({
     query: querySchema.refine(
-      (query) => query.parameters === undefined,
-      "SQL parameters require the SQL execution path",
+      (query) => query.parameters === undefined && query.semantic === undefined,
+      "SQL parameters and semantic references require their authorized execution paths",
     ),
     dataset: datasetRecordSchema.refine(
       (dataset) => !dataset.sql,

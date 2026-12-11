@@ -62,6 +62,18 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (
+    method === "GET" &&
+    (/^\/api\/semantic-views(?:\/[^/]+(?:\/usage)?)?$/.test(path) ||
+      /^\/api\/assets\/semanticView\/[^/]+$/.test(path))
+  )
+    return ["datasets:read"];
+  if (
+    (method === "POST" && path === "/api/semantic-views") ||
+    (["PUT", "DELETE"].includes(method) &&
+      /^\/api\/semantic-views\/[^/]+$/.test(path))
+  )
+    return ["datasets:write"];
   if (method === "POST" && path === "/api/sql/validate")
     return ["datasets:write"];
   if (method === "POST" && path === "/api/sql/preview")
@@ -180,13 +192,18 @@ export function authorizeServiceResources(
     const ds = state.datasets.find((d) => d.id === id);
     if (ds) connection(ds.connectionId);
   };
-  const resource = /^\/api\/(connections|datasets|dashboards)\/([^/]+)/.exec(
-    path,
-  );
+  const resource =
+    /^\/api\/(connections|datasets|dashboards|semantic-views)\/([^/]+)/.exec(
+      path,
+    );
   if (resource) {
     const id = decodeURIComponent(resource[2]!);
     if (resource[1] === "connections") connection(id);
     if (resource[1] === "datasets") dataset(id);
+    if (resource[1] === "semantic-views") {
+      const view = state.semanticViews?.find((v) => v.id === id);
+      if (view) dataset(view.datasetId);
+    }
     if (
       resource[1] === "dashboards" &&
       !(path === "/api/dashboards/validate" && method === "POST")
@@ -197,6 +214,11 @@ export function authorizeServiceResources(
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return;
   const input = body as Record<string, unknown>;
+  if (
+    path === "/api/semantic-views" ||
+    (method === "PUT" && /^\/api\/semantic-views\/[^/]+$/.test(path))
+  )
+    dataset(input.datasetId);
   if (
     method === "PUT" &&
     resource?.[1] === "connections" &&

@@ -73,6 +73,11 @@ import {
   sqlDatasetValidationSchema,
   type SqlValues,
   type SqlDefinition,
+  type SemanticView,
+  semanticViewInputSchema,
+  validateSemanticView,
+  resolveSemanticQuery,
+  SemanticError,
   type DatasetInput,
   chartQueryInputSchema,
   connectionInputSchema as connectionInput,
@@ -254,11 +259,44 @@ export async function createServer(
         "SQL dataset validation requires modeling and query execution scopes",
       );
   }
+  function semanticView(id: string): SemanticView {
+    const view =
+      store.state.semanticViews?.find((v) => v.id === id) ??
+      fail(404, "NOT_FOUND", "Semantic view not found");
+    dataset(view.datasetId);
+    return view;
+  }
+  function semanticOperation<T>(run: () => T): T {
+    try {
+      return run();
+    } catch (error) {
+      if (error instanceof SemanticError)
+        throw new ApiError(400, error.code, error.message);
+      throw error;
+    }
+  }
+  function resolveQuery(
+    query: Query,
+    ds: Dataset,
+    views = store.state.semanticViews ?? [],
+  ): Query {
+    if (!query.semantic) return query;
+    const view =
+      views.find((v) => v.id === query.semantic!.viewId) ??
+      fail(
+        400,
+        "SEMANTIC_VIEW_MISSING",
+        "Referenced semantic view is unavailable",
+      );
+    return semanticOperation(() => resolveSemanticQuery(query, view, ds));
+  }
   function validateDatasetQuery(
     query: Query,
     ds: Dataset,
     filters: Filter[] = [],
+    views = store.state.semanticViews ?? [],
   ) {
+    query = resolveQuery(query, ds, views);
     if (ds.sql) {
       sqlDialect(decrypt(connection(ds.connectionId).secret, key));
       resolveSqlValues(ds.sql, query.parameters ?? {}, {}, false);
@@ -431,6 +469,11 @@ export async function createServer(
     identity: SqlValues = {},
   ): Promise<QueryResult> {
     const ds = dataset(query.datasetId);
+    const originalQuery = query;
+    const originalView = query.semantic
+      ? semanticView(query.semantic.viewId)
+      : undefined;
+    query = resolveQuery(query, ds);
     const originalSecret = connection(ds.connectionId).secret;
     if (!ds.sql && Object.keys(identity).length)
       fail(
@@ -462,6 +505,16 @@ export async function createServer(
         return executor.executeStatement!(credential, statement);
       });
       checkCurrentQuery(ds, originalSecret);
+      if (
+        originalView &&
+        JSON.stringify(semanticView(originalView.id)) !==
+          JSON.stringify(originalView)
+      )
+        fail(
+          409,
+          "SEMANTIC_VIEW_CHANGED",
+          "Semantic definition changed during execution; retry",
+        );
       if (ds.sql) {
         const budget = new ResultBudget();
         budget.account(result.columns);
@@ -482,6 +535,17 @@ export async function createServer(
         id: ds.id,
       }),
     );
+    if (originalQuery.semantic) {
+      const columns = queryOutputFields(originalQuery, ds.columns);
+      return {
+        rowCount: result.rowCount,
+        truncated: result.truncated,
+        columns,
+        rows: result.rows.map((row) =>
+          Object.fromEntries(columns.map((name) => [name, row[name]])),
+        ),
+      };
+    }
     // Author-only driver descriptors must not flow into ordinary or embedded query responses.
     return {
       columns: result.columns,
@@ -493,6 +557,7 @@ export async function createServer(
   function validateDashboard(
     input: ReturnType<typeof dashboardInputSchema.parse>,
     resolveDataset: (id: string) => Dataset = dataset,
+    views = store.state.semanticViews ?? [],
   ) {
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
@@ -504,7 +569,22 @@ export async function createServer(
           op: filter.op ?? "eq",
           value: filter.type === "number" ? 0 : "",
         })),
+        views,
       );
+      if (chart.query.semantic) {
+        const view = views.find((v) => v.id === chart.query.semantic!.viewId)!;
+        if (
+          input.filters?.some(
+            (f) =>
+              !view.dimensions.some((d) => d.field === f.field && d.filterable),
+          )
+        )
+          fail(
+            400,
+            "SEMANTIC_FILTER_FORBIDDEN",
+            "Dashboard controls must use filterable semantic dimensions",
+          );
+      }
       for (const f of input.filters ?? [])
         if (!ds.columns.includes(f.field))
           fail(
@@ -750,13 +830,14 @@ export async function createServer(
         return;
       }
       const assetMatch = path.match(
-        /^\/api\/assets\/(dataset|dashboard)\/([^/]+)$/,
+        /^\/api\/assets\/(dataset|dashboard|semanticView)\/([^/]+)$/,
       );
       if (assetMatch && method === "GET") {
-        const kind = assetMatch[1] as "dataset" | "dashboard",
+        const kind = assetMatch[1] as "dataset" | "dashboard" | "semanticView",
           id = decodeURIComponent(assetMatch[2]!);
         if (service) {
-          if (kind === "dataset") dataset(id);
+          if (kind === "semanticView") semanticView(id);
+          else if (kind === "dataset") dataset(id);
           else dashboard(id);
         }
         const revision = revisionOf(store.state, kind, id);
@@ -830,6 +911,12 @@ export async function createServer(
                       name: d.title,
                     }))
                 : [];
+          if (kind === "datasets")
+            dependents.push(
+              ...(next.semanticViews ?? [])
+                .filter((v) => v.datasetId === resourceId)
+                .map((v) => ({ type: "semanticView", id: v.id, name: v.name })),
+            );
           if (dependents.length)
             throw new ApiError(
               409,
@@ -1262,6 +1349,172 @@ export async function createServer(
         });
         return;
       }
+      if (path === "/api/semantic-views" && method === "GET") {
+        const search = url.searchParams.get("search")?.toLowerCase() ?? "";
+        if (search.length > 200)
+          fail(400, "INVALID_SEARCH", "Search is limited to 200 characters");
+        json(
+          res,
+          200,
+          (store.state.semanticViews ?? []).filter((v) => {
+            const source = store.state.datasets.find(
+              (d) => d.id === v.datasetId,
+            );
+            return (
+              source &&
+              visibleConnection(service, source.connectionId) &&
+              (!search ||
+                [
+                  v.name,
+                  v.description ?? "",
+                  ...v.metrics.flatMap((m) => [
+                    m.id,
+                    m.label,
+                    m.description ?? "",
+                  ]),
+                ].some((value) => value.toLowerCase().includes(search)))
+            );
+          }),
+        );
+        return;
+      }
+      if (path === "/api/semantic-views" && method === "POST") {
+        const input = semanticViewInputSchema.parse(await body(req));
+        const record = { id: randomUUID(), ...input };
+        semanticOperation(() =>
+          validateSemanticView(record, dataset(input.datasetId)),
+        );
+        await mutate((next) => {
+          const source =
+            next.datasets.find((d) => d.id === input.datasetId) ??
+            fail(404, "NOT_FOUND", "Dataset no longer exists");
+          semanticOperation(() => validateSemanticView(record, source));
+          if ((next.semanticViews?.length ?? 0) >= 10000)
+            fail(409, "ASSET_LIMIT", "Semantic view limit reached");
+          (next.semanticViews ??= []).push(record);
+        });
+        json(res, 201, record);
+        return;
+      }
+      const semanticMatch = path.match(
+        /^\/api\/semantic-views\/([^/]+)(?:\/(usage))?$/,
+      );
+      if (semanticMatch) {
+        const id = decodeURIComponent(semanticMatch[1]!);
+        const before = semanticView(id);
+        const usages = () =>
+          store.state.dashboards
+            .filter((d) => visibleDashboard(service, store.state, d))
+            .flatMap((d) =>
+              d.charts
+                .filter((c) => c.query.semantic?.viewId === id)
+                .map((c) => ({
+                  dashboardId: d.id,
+                  chartId: c.id,
+                  metricIds: c.query.semantic!.metrics,
+                })),
+            );
+        if (method === "GET") {
+          json(
+            res,
+            200,
+            semanticMatch[2]
+              ? { viewId: id, datasetId: before.datasetId, usages: usages() }
+              : before,
+          );
+          return;
+        }
+        if (!semanticMatch[2] && method === "PUT") {
+          assertAssetVersion(
+            store.state,
+            "semanticView",
+            id,
+            req.headers["if-match"],
+          );
+          const record = {
+            id,
+            ...semanticViewInputSchema.parse(await body(req)),
+          };
+          dataset(record.datasetId);
+          await mutate((next) => {
+            assertAssetVersion(
+              next,
+              "semanticView",
+              id,
+              req.headers["if-match"],
+            );
+            const index =
+              next.semanticViews?.findIndex((v) => v.id === id) ?? -1;
+            if (index < 0)
+              fail(404, "NOT_FOUND", "Semantic view no longer exists");
+            if (
+              JSON.stringify(next.semanticViews![index]) !==
+              JSON.stringify(before)
+            )
+              fail(
+                409,
+                "SEMANTIC_VIEW_CHANGED",
+                "Semantic view changed; reload and merge",
+              );
+            const source =
+              next.datasets.find((d) => d.id === record.datasetId) ??
+              fail(404, "NOT_FOUND", "Dataset no longer exists");
+            semanticOperation(() => validateSemanticView(record, source));
+            const views = next.semanticViews!.map((v) =>
+              v.id === id ? record : v,
+            );
+            const affected = next.dashboards.filter((d) =>
+              d.charts.some((c) => c.query.semantic?.viewId === id),
+            );
+            for (const saved of affected) {
+              try {
+                validateDashboard(
+                  saved,
+                  (datasetId) => next.datasets.find((d) => d.id === datasetId)!,
+                  views,
+                );
+              } catch (error) {
+                if (!(error instanceof ApiError)) throw error;
+                throw new ApiError(
+                  409,
+                  "SEMANTIC_VIEW_IN_USE",
+                  "Semantic update would invalidate a saved dashboard",
+                  service
+                    ? undefined
+                    : { dashboardIds: affected.map((d) => d.id) },
+                );
+              }
+            }
+            next.semanticViews![index] = record;
+            if (JSON.stringify(before) !== JSON.stringify(record))
+              for (const saved of affected)
+                saved.updatedAt = new Date(
+                  Math.max(Date.now(), Date.parse(saved.updatedAt) + 1),
+                ).toISOString();
+          });
+          json(res, 200, record);
+          return;
+        }
+        if (!semanticMatch[2] && method === "DELETE") {
+          await mutate((next) => {
+            const affected = next.dashboards.filter((d) =>
+              d.charts.some((c) => c.query.semantic?.viewId === id),
+            );
+            if (affected.length)
+              throw new ApiError(
+                409,
+                "RESOURCE_IN_USE",
+                "Update dependent dashboards before removing the semantic view",
+                service
+                  ? undefined
+                  : { dashboardIds: affected.map((d) => d.id) },
+              );
+            next.semanticViews = next.semanticViews?.filter((v) => v.id !== id);
+          });
+          json(res, 200, { deleted: true, id });
+          return;
+        }
+      }
       if (path === "/api/datasets" && method === "GET") {
         json(
           res,
@@ -1330,6 +1583,9 @@ export async function createServer(
               "CONNECTION_CHANGED",
               "Connection changed; retry the dataset update",
             );
+          for (const view of next.semanticViews ?? [])
+            if (view.datasetId === did)
+              semanticOperation(() => validateSemanticView(view, record));
           const affected = next.dashboards.filter((d) =>
             d.charts.some((c) => c.query.datasetId === did),
           );
@@ -1346,6 +1602,15 @@ export async function createServer(
               )
             : [];
           const changedNames = new Set(typeChanges.map((field) => field.name));
+          if (
+            typeChanges.length &&
+            next.semanticViews?.some((v) => v.datasetId === did)
+          )
+            fail(
+              409,
+              "SEMANTIC_VIEW_IN_USE",
+              "Migrate semantic views before changing their dataset field contract",
+            );
           const typeAffected = affected.filter(
             (saved) =>
               changedNames.size &&

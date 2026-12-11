@@ -4,7 +4,7 @@ Development status: this increment is not in published 0.1.3 artifacts. Build th
 
 ## Update the version you inspected
 
-Datasets and dashboards have stable IDs and independent positive numeric versions. Read the current version before editing:
+Datasets, semantic views and dashboards have stable IDs and independent positive numeric versions. Read the current version before editing:
 
 ```bash
 flashboard asset dataset DATASET_ID
@@ -40,8 +40,8 @@ Resource changes, numeric revision updates and their success event commit togeth
 
 The local journal retains the latest **1,000 events** and keeps a monotonically increasing sequence. Pagination returns `oldestSequence`, `historyTruncated`, and `retentionLimit`; a cursor that predates retained events explicitly reports a gap. Export records often enough for your workload if a longer trail is needed. This is a bounded local operational journal, not a tamper-proof, externally archived compliance log. Rate limits, durable external forwarding and longer retention are not completed by this increment.
 
-The journal and revision records are included in metadata backups, copy migration and key rotation. Restoring a backup restores its journal and sequence; downstream collectors must distinguish restored installations/generations. Old format versions 0–4 migrate to metadata version 5 (SQL datasets); version 4 introduced the audit/revision records. Version-3 files cannot smuggle audit/revision extensions. Both JSON and SQLite backends are supported; the SQLite backend reuses SQLite transactions through better-sqlite3. New request IDs use Node crypto and asynchronous identity tracking reuses AsyncLocalStorage. No new persistence or cryptography engine was written.
+The journal and revision records are included in metadata backups, copy migration and key rotation. Restoring a backup restores its journal and sequence; downstream collectors must distinguish restored installations/generations. Old format versions 0–5 migrate to metadata version 6 (semantic views; version 5 introduced SQL datasets); version 4 introduced the audit/revision records. Version-3 files cannot smuggle audit/revision extensions. Both JSON and SQLite backends are supported; the SQLite backend reuses SQLite transactions through better-sqlite3. New request IDs use Node crypto and asynchronous identity tracking reuses AsyncLocalStorage. No new persistence or cryptography engine was written.
 
 ## Evidence
 
-`tests/asset-audit.test.ts` covers both backends, concurrent dataset updates, numeric dashboard conditions, real SQLite queries with embed restrictions, actor and request correlation, secret omission, paging/retention gaps, restart, deletion tombstones, and a database-triggered commit failure proving asset/audit atomicity. Existing conditional dashboard and migration tests also run. This does not certify full revision history, semantic-view versioning, HA or the entire analytics plan.
+`tests/asset-audit.test.ts` covers both backends, concurrent dataset updates, numeric dashboard conditions, real SQLite queries with embed restrictions, actor and request correlation, secret omission, paging/retention gaps, restart, deletion tombstones, and a database-triggered commit failure proving asset/audit atomicity. Existing conditional dashboard and migration tests also run. This does not certify full revision history, HA or the entire analytics plan.

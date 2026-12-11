@@ -5,6 +5,8 @@ import {
 import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
 import type {
+  SemanticView,
+  SemanticViewInput,
   SqlValidateInput,
   SqlPreviewInput,
   SqlValidation,
@@ -181,6 +183,37 @@ export function createClient(options: ClientOptions) {
   }
   const segment = encodeURIComponent;
   return {
+    listSemanticViews: (search = "") =>
+      request<SemanticView[]>(
+        "GET",
+        `/semantic-views?search=${encodeURIComponent(search)}`,
+      ),
+    getSemanticView: (id: string) =>
+      request<SemanticView>("GET", `/semantic-views/${segment(id)}`),
+    createSemanticView: (input: SemanticViewInput) =>
+      request<SemanticView>("POST", "/semantic-views", input),
+    updateSemanticView: (
+      id: string,
+      input: SemanticViewInput,
+      options?: { expectedVersion?: number },
+    ) =>
+      request<SemanticView>(
+        "PUT",
+        `/semantic-views/${segment(id)}`,
+        input,
+        revisionHeaders(options ?? {}),
+      ),
+    deleteSemanticView: (id: string) =>
+      request<{ deleted: true; id: string }>(
+        "DELETE",
+        `/semantic-views/${segment(id)}`,
+      ),
+    semanticViewUsage: (id: string) =>
+      request<{
+        viewId: string;
+        datasetId: string;
+        usages: { dashboardId: string; chartId: string; metricIds: string[] }[];
+      }>("GET", `/semantic-views/${segment(id)}/usage`),
     getAssetRevision: (kind: AssetKind, id: string) =>
       request<AssetRevision>("GET", `/assets/${segment(kind)}/${segment(id)}`),
     listAudit: (after = 0, limit = 100) =>

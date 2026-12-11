@@ -1,0 +1,128 @@
+# Define a metric once and reuse it
+
+Development source only: semantic views are not included in public 0.1.3 packages/images. They use metadata version 6; back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+
+## Start with the right data grain
+
+For this example, register an orders dataset exposing `id`, `tenant`, `country`, `amount` and `status`, with one row per tenant/order. A SQL dataset can join customer attributes first, provided it preserves that grain and correctly scopes all inputs. The `grain.keys` declaration documents the expected row identity; this release does not prove uniqueness or repair JOIN fanout.
+
+Do not use an already country-aggregated revenue dataset to count orders. Its rows no longer represent orders. For preaggregated data, define additive amount and order-count components and calculate their ratio after aggregation.
+
+## Save the business definition
+
+Start with [semantic-revenue.json](../examples/semantic-revenue.json), replace `DATASET_ID`, and save it as `revenue-view.json`. It defines:
+
+- `revenue`: sum of order amount.
+- `orders`: count of orders.
+- `aov`: revenue divided by orders.
+- A fixed `status = paid` condition applied to every metric in this view.
+- `country` as a filterable dimension; `tenant` is not a viewer-editable filter.
+
+```sh
+flashboard schema semanticView
+flashboard views create revenue-view.json
+flashboard views list "average order"
+```
+
+The returned view has a stable generated `id`. Metric IDs such as `aov` are stable within that view and are unique across its dimensions and metrics. Renaming a label preserves references; removing an ID may break consumers and is checked before commit. Dimensions and metric source fields must exist in the registered dataset. Discovery returns descriptions, format annotations, grain and references without accessing database credentials.
+
+The fixed condition is part of the business definition. Customer authorization still belongs to the host's signed identity/row policy or the database's native isolation. An author with direct dataset query access can query outside a semantic view; a view is not a replacement for database grants or application authorization.
+
+## Query a metric and use it in a dashboard
+
+Save `aov-query.json`, replacing both IDs:
+
+```json
+{
+  "datasetId": "DATASET_ID",
+  "semantic": { "viewId": "VIEW_ID", "metrics": ["aov"] },
+  "dimensions": ["country"],
+  "orderBy": [{ "field": "country", "direction": "asc" }]
+}
+```
+
+```sh
+flashboard query validate aov-query.json
+flashboard query aov-query.json
+```
+
+For a SQL dataset requiring identity, the second command's author input also needs the appropriate top-level `identity` sample. Keep that sample out of saved charts. A semantic reference and inline `metrics`/`ratios` are mutually exclusive.
+
+The response contains the requested dimensions and metric IDs. Unrequested intermediate operands are omitted. Filtering and ordering retain the existing structured-query contract. Only declared dimensions can be selected; only dimensions with `filterable: true` can be filtered by the author query or exposed through dashboard controls. Backend authorization restrictions may still use registered dataset fields that are not viewer controls.
+
+Put the same reference in a chart:
+
+```json
+{
+  "title": "Orders",
+  "charts": [
+    {
+      "id": "aov",
+      "title": "Average order value",
+      "type": "metric",
+      "y": "aov",
+      "query": {
+        "datasetId": "DATASET_ID",
+        "semantic": { "viewId": "VIEW_ID", "metrics": ["aov"] }
+      }
+    },
+    {
+      "id": "countries",
+      "title": "Average order value by country",
+      "type": "bar",
+      "x": "country",
+      "y": "aov",
+      "query": {
+        "datasetId": "DATASET_ID",
+        "semantic": { "viewId": "VIEW_ID", "metrics": ["aov"] },
+        "dimensions": ["country"]
+      }
+    }
+  ],
+  "filters": [{ "field": "country", "label": "Country", "type": "text" }]
+}
+```
+
+Save with `flashboard dashboard create dashboard.json` and follow [authenticated embedding](EMBEDDING.md). A SQL-backed view retains the dataset's required identity parameters: the host signs identity keyed by **dataset ID**, not view ID. The iframe and React component use the existing chart endpoint. CSV, filtering and session renewal resolve the same saved metric definition. Viewers cannot fetch or edit semantic definitions through their embed token.
+
+## Why totals stay consistent
+
+For two US orders of 10 and 20 and one CN order of 90, grouped AOV is 15 and 90. Total AOV is **120 / 3 = 40**, not the average of the group ratios, 52.5. The ratio is compiled from aggregate operands in the requested query scope. A zero denominator or missing numerator produces NULL, not a fabricated zero or infinity.
+
+The current composition supports ratios of aggregate metrics. Missing references and cycles are rejected. Ratios of ratios and general arithmetic expressions return an explicit unsupported-composition error; they are not silently expanded or averaged.
+
+## Declare safe rollups
+
+For preaggregated data, set `grain.kind` to `aggregate` and list its grouping keys. Base measures currently permit `sum`, `min` and `max`; count, count-distinct and average are rejected. For a sum measure, `additiveOver` must explicitly list every grain dimension omitted by a query. An omitted dimension without that declaration returns `SEMANTIC_ROLLUP_UNSAFE`.
+
+For example, daily order totals may declare an amount measure additive over `day` and `country`. Daily distinct-user counts generally cannot declare that property: summing them would double-count repeat users. Build the measure from raw identifiers or a supported database-side representation instead. FlashBoard checks the declared constraints; it cannot prove an author supplied correct business semantics. Time rebucketing of preaggregated datasets is currently rejected until an explicit temporal rollup model is implemented.
+
+## Change a definition safely
+
+```sh
+flashboard views usage VIEW_ID
+flashboard asset semanticView VIEW_ID
+flashboard views update VIEW_ID revenue-view.json --if-version 1
+```
+
+Usage lists accessible dashboards, chart IDs and selected metric IDs. Updates validate the metric graph and dependent charts inside the same metadata transaction. Removing a referenced metric or making a dashboard filter unavailable returns `SEMANTIC_VIEW_IN_USE`. A stale version returns `REVISION_CONFLICT`; reload and merge instead of retrying unconditionally. A successful definition change advances the view version and dependent dashboard revisions, so their old embed sessions are rejected and must be renewed by the host.
+
+Deleting a view used by a dashboard, or deleting a dataset used by a view, is blocked. Dataset changes must preserve semantic field references. Known SQL field-type changes are conservatively blocked while semantic views use that dataset; create a reviewed replacement dataset/view and move consumers before removing the old assets. Historical publishing/rollback remains later work.
+
+To migrate a legacy chart, create a view with metric IDs matching its output aliases, then replace the chart's inline `metrics` and `ratios` with `semantic: {viewId, metrics}`. Keep compatible axes/series, dimensions, user parameters and filters. Validate and query the new definition against an independently known result before updating the dashboard. No automatic bulk conversion is performed.
+
+## API, permissions and current limits
+
+| Operation            | API                                                              | SDK                                                              |
+| -------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Search/list          | `GET /api/semantic-views?search=...`                             | `listSemanticViews(search)`                                      |
+| Read                 | `GET /api/semantic-views/:id`                                    | `getSemanticView(id)`                                            |
+| Create/update/delete | `POST /api/semantic-views`, `PUT/DELETE /api/semantic-views/:id` | `createSemanticView`, `updateSemanticView`, `deleteSemanticView` |
+| Usage                | `GET /api/semantic-views/:id/usage`                              | `semanticViewUsage(id)`                                          |
+| Version              | `GET /api/assets/semanticView/:id`                               | `getAssetRevision("semanticView", id)`                           |
+
+Reads use `datasets:read`; modeling uses `datasets:write`. Queries retain `queries:execute`, and dashboard operations retain their existing scopes. All routes enforce the underlying dataset's connection scope; hidden-source views and mixed-source dashboard usage are not disclosed. Changes, versions and audit records commit together.
+
+Definitions may declare a default date/timestamp field and permitted grains through `time`, currently with `timezone: "UTC"` only. A query must request a declared time field/grain. Format annotations describe number/currency/percent and precision for agent discovery; automatic renderer formatting is not implemented by this increment. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
+
+`tests/semantic-views.test.ts` runs the shared example on real SQLite and DuckDB, across JSON/SQLite metadata stores. It verifies independently known totals, tenant isolation, CSV projection, updates, revisions, dependencies, source scope, CLI usage and restart. `BROWSER_SEMANTIC_VIEW=1` makes the existing browser fixture resolve its aggregate charts through named metrics; combining it with `BROWSER_SQL_DATASET=1` exercises the SQL identity path. Local verification is separate from remote CI and public package/image acceptance.

@@ -27,9 +27,13 @@ export function revisionOf(
     (r) => r.kind === kind && r.id === id,
   );
   if (revision) return revision;
-  const entity = (kind === "dataset" ? state.datasets : state.dashboards).find(
-    (e) => e.id === id,
-  );
+  const entity = (
+    kind === "semanticView"
+      ? (state.semanticViews ?? [])
+      : kind === "dataset"
+        ? state.datasets
+        : state.dashboards
+  ).find((e) => e.id === id);
   if (!entity) return fail(404, "NOT_FOUND", "Asset not found");
   // Imported assets have a baseline version; no invented creation timestamp.
   return { kind, id, version: 1, deleted: false };
@@ -62,9 +66,19 @@ export function advanceAssetRevisions(
 ): NonNullable<AuditEvent["changes"]> {
   const changes: NonNullable<AuditEvent["changes"]> = [];
   const at = new Date().toISOString();
-  for (const kind of ["dataset", "dashboard"] as const) {
-    const old = kind === "dataset" ? before.datasets : before.dashboards;
-    const updated = kind === "dataset" ? next.datasets : next.dashboards;
+  for (const kind of ["dataset", "dashboard", "semanticView"] as const) {
+    const old =
+      kind === "semanticView"
+        ? (before.semanticViews ?? [])
+        : kind === "dataset"
+          ? before.datasets
+          : before.dashboards;
+    const updated =
+      kind === "semanticView"
+        ? (next.semanticViews ?? [])
+        : kind === "dataset"
+          ? next.datasets
+          : next.dashboards;
     const oldMap = new Map(old.map((x) => [x.id, x]));
     const newMap = new Map(updated.map((x) => [x.id, x]));
     for (const id of new Set([...oldMap.keys(), ...newMap.keys()])) {
@@ -131,13 +145,15 @@ export function mutationTarget(
 ): AuditEvent["target"] {
   const kind = action.split(".")[0];
   const field =
-    kind === "connection"
-      ? "connections"
-      : kind === "dataset"
-        ? "datasets"
-        : kind === "credential"
-          ? "serviceCredentials"
-          : "dashboards";
+    kind === "semanticView"
+      ? "semanticViews"
+      : kind === "connection"
+        ? "connections"
+        : kind === "dataset"
+          ? "datasets"
+          : kind === "credential"
+            ? "serviceCredentials"
+            : "dashboards";
   const previous = new Map((before[field] ?? []).map((x) => [x.id, x]));
   const current = new Map((next[field] ?? []).map((x) => [x.id, x]));
   const id = [...new Set([...previous.keys(), ...current.keys()])].find(
@@ -151,7 +167,11 @@ export function mutationTarget(
             ? "serviceCredential"
             : kind === "embed"
               ? "dashboard"
-              : (kind as "connection" | "dataset" | "dashboard"),
+              : (kind as
+                  | "connection"
+                  | "dataset"
+                  | "dashboard"
+                  | "semanticView"),
         id,
       }
     : undefined;
@@ -179,9 +199,10 @@ export function mutationAction(method: string, path: string): AuditAction {
     return method === "POST" ? "credential.create" : "credential.revoke";
   if (/^\/api\/dashboards\/[^/]+\/embed\/revoke$/.test(path))
     return "embed.revoke";
-  const match = /^\/api\/(connections|datasets|dashboards)(?:\/[^/]+)?$/.exec(
-    path,
-  );
+  const match =
+    /^\/api\/(connections|datasets|dashboards|semantic-views)(?:\/[^/]+)?$/.exec(
+      path,
+    );
   if (!match || !["POST", "PUT", "DELETE"].includes(method))
     return fail(
       500,
@@ -189,6 +210,7 @@ export function mutationAction(method: string, path: string): AuditAction {
       "Mutation has no audit classification",
     );
   const kind = {
+    "semantic-views": "semanticView",
     connections: "connection",
     datasets: "dataset",
     dashboards: "dashboard",

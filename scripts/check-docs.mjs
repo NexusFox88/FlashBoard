@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { resolve, dirname, relative, extname } from "node:path";
 import {
+  semanticViewInputSchema,
   datasetInputSchema,
   querySchema,
   dashboardInputSchema,
@@ -104,6 +105,14 @@ for (const [file, schema] of Object.entries({
   if (!parsed.success)
     failures.push(`examples/workflow/${file}.json: invalid public input shape`);
 }
+if (
+  !semanticViewInputSchema.safeParse(
+    JSON.parse(
+      await readFile(resolve(root, "examples/semantic-revenue.json"), "utf8"),
+    ),
+  ).success
+)
+  failures.push("examples/semantic-revenue.json: invalid semantic definition");
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;
@@ -112,7 +121,7 @@ if (failures.length) {
     JSON.stringify({
       documents: documents.length,
       localLinks: checked,
-      examples: 4,
+      examples: 5,
       remoteLinksChecked: false,
     }),
   );

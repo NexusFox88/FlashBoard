@@ -17,6 +17,7 @@ import {
   type DatasetInput,
 } from "@flash_board/client";
 import {
+  semanticViewInputSchema,
   sqlValidateInputSchema,
   sqlPreviewInputSchema,
   validationIssues,
@@ -166,7 +167,7 @@ async function main() {
       return client.listAudit(action === undefined ? 0 : Number(action));
     case "asset":
       return client.getAssetRevision(
-        action as "dataset" | "dashboard",
+        action as "dataset" | "dashboard" | "semanticView",
         required(arg, "asset ID"),
       );
     case "credentials":
@@ -309,6 +310,27 @@ async function main() {
       break;
     case "catalog":
       return client.catalog(required(action, "connection ID"));
+    case "views":
+      if (action === "list") return client.listSemanticViews(arg);
+      if (action === "get")
+        return client.getSemanticView(required(arg, "view ID"));
+      if (action === "usage")
+        return client.semanticViewUsage(required(arg, "view ID"));
+      if (action === "delete")
+        return client.deleteSemanticView(required(arg, "view ID"));
+      if (action === "create")
+        return client.createSemanticView(
+          semanticViewInputSchema.parse(await json(arg)),
+        );
+      if (action === "update")
+        return client.updateSemanticView(
+          required(arg, "view ID"),
+          semanticViewInputSchema.parse(await json(extra)),
+          args[4] === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : {},
+        );
+      break;
     case "datasets":
     case "dataset":
       if (action === "check")

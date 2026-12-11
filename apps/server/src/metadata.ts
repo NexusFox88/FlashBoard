@@ -1,5 +1,8 @@
 import { z } from "zod";
 import {
+  semanticViewRecordSchema,
+  validateSemanticView,
+  resolveSemanticQuery,
   dashboardInputSchema,
   datasetRecordSchema,
   sqlParameterAccepts,
@@ -10,11 +13,11 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 5 as const;
+export const CURRENT_METADATA_VERSION = 6 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | 3 | 4 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | 3 | 4 | 5 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
@@ -24,6 +27,7 @@ export function metadataVersion(
     version !== 2 &&
     version !== 3 &&
     version !== 4 &&
+    version !== 5 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -70,6 +74,7 @@ const stateSchema = z
     schemaVersion: z.literal(CURRENT_METADATA_VERSION),
     connections: z.array(connection),
     datasets: z.array(dataset),
+    semanticViews: z.array(semanticViewRecordSchema).max(10000).optional(),
     dashboards: z.array(storedDashboard),
     assetRevisions: z.array(assetRevisionSchema).optional(),
     audit: auditJournalSchema.optional(),
@@ -128,6 +133,37 @@ export function parseMetadata(value: unknown): State {
       )
     )
       throw new Error("SQL datasets require metadata version 5");
+    if (
+      version < 6 &&
+      (Object.hasOwn(value as object, "semanticViews") ||
+        (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+          d.charts?.some((c) => c.query?.semantic),
+        ))
+    )
+      throw new Error("Semantic views require metadata version 6");
+    if (
+      version < 6 &&
+      ((value as { assetRevisions?: { kind: string }[] }).assetRevisions?.some(
+        (r) => r.kind === "semanticView",
+      ) ||
+        (
+          value as {
+            audit?: {
+              events?: {
+                action: string;
+                target?: { kind: string };
+                changes?: { kind: string }[];
+              }[];
+            };
+          }
+        ).audit?.events?.some(
+          (e) =>
+            e.action?.startsWith("semanticView.") ||
+            e.target?.kind === "semanticView" ||
+            e.changes?.some((c) => c.kind === "semanticView"),
+        ))
+    )
+      throw new Error("Semantic assets require metadata version 6");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value
@@ -141,7 +177,11 @@ export function parseMetadata(value: unknown): State {
       throw new Error();
     for (const r of revisions) {
       const exists = (
-        r.kind === "dataset" ? state.datasets : state.dashboards
+        r.kind === "semanticView"
+          ? (state.semanticViews ?? [])
+          : r.kind === "dataset"
+            ? state.datasets
+            : state.dashboards
       ).some((item) => item.id === r.id);
       if (r.deleted === exists) throw new Error();
     }
@@ -158,6 +198,7 @@ export function parseMetadata(value: unknown): State {
     for (const items of [
       state.connections,
       state.datasets,
+      state.semanticViews ?? [],
       state.dashboards,
       state.serviceCredentials ?? [],
     ])
@@ -176,12 +217,40 @@ export function parseMetadata(value: unknown): State {
       )
         throw new Error();
     }
+    for (const view of state.semanticViews ?? []) {
+      const dataset = state.datasets.find((d) => d.id === view.datasetId);
+      if (!dataset) throw new Error();
+      validateSemanticView(view, dataset);
+    }
     for (const dash of state.dashboards)
       for (const chart of dash.charts) {
         const ds = state.datasets.find((d) => d.id === chart.query.datasetId);
         if (!ds) throw new Error();
-        if (!ds.sql && chart.query.parameters !== undefined) throw new Error();
-        const parameters = chart.query.parameters ?? {};
+        const view = (state.semanticViews ?? []).find(
+          (v) => v.id === chart.query.semantic?.viewId,
+        );
+        if (
+          chart.query.semantic &&
+          dash.filters?.some(
+            (f) =>
+              !view?.dimensions.some(
+                (d) => d.field === f.field && d.filterable,
+              ),
+          )
+        )
+          throw new Error();
+        const query = chart.query.semantic
+          ? resolveSemanticQuery(
+              chart.query,
+              view ??
+                (() => {
+                  throw new Error();
+                })(),
+              ds,
+            )
+          : chart.query;
+        if (!ds.sql && query.parameters !== undefined) throw new Error();
+        const parameters = query.parameters ?? {};
         if (
           Object.keys(parameters).some(
             (name) =>
@@ -201,15 +270,15 @@ export function parseMetadata(value: unknown): State {
         )
           throw new Error();
         const fields = [
-          ...(chart.query.dimensions ?? []),
-          ...(chart.query.timeDimensions ?? []).map((t) => t.field),
-          ...(chart.query.metrics ?? []).flatMap((m) => [
+          ...(query.dimensions ?? []),
+          ...(query.timeDimensions ?? []).map((t) => t.field),
+          ...(query.metrics ?? []).flatMap((m) => [
             ...(m.field ? [m.field] : []),
             ...(m.filters ?? []).map((f) => f.field),
             ...expressionFilters(m.where).map((f) => f.field),
           ]),
-          ...(chart.query.filters ?? []).map((f) => f.field),
-          ...expressionFilters(chart.query.where).map((f) => f.field),
+          ...(query.filters ?? []).map((f) => f.field),
+          ...expressionFilters(query.where).map((f) => f.field),
           ...(dash.filters ?? []).map((f) => f.field),
         ];
         if (fields.some((f) => !ds.columns.includes(f))) throw new Error();
@@ -220,7 +289,7 @@ export function parseMetadata(value: unknown): State {
             chart.x,
             chart.y,
             ...(chart.series ?? []).map((s) => s.field),
-            ...(chart.query.orderBy ?? []).map((o) => o.field),
+            ...(query.orderBy ?? []).map((o) => o.field),
           ].some((f) => f && !outputs.includes(f))
         )
           throw new Error();

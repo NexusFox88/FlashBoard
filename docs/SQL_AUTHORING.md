@@ -119,6 +119,8 @@ Copy the returned dataset ID for the next step. Creation executes a bounded quer
 
 SQL datasets cannot also contain `schema`, `table` or structured `joins`. Put the required JOIN in the SQL, or keep using a table dataset. SQL datasets are logical saved queries, not materialized database views: each chart executes the source query and its outer analysis. A saved query that already aggregates by country cannot later provide order-level details or dates it discarded.
 
+For reusable business metrics above a row-level dataset, see [semantic views](SEMANTIC_VIEWS.md). A dataset already aggregated by country cannot recover the order grain needed for order counts.
+
 ## 5. Build a chart from that dataset
 
 Save `sales-dashboard.json`, replacing `DATASET_ID`:
