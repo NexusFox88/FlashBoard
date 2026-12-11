@@ -82,3 +82,7 @@ FlashBoard is a developer preview. Before making the dashboard public, review [d
 ## Use one market filter across datasets (development source)
 
 If revenue uses `country` and targets use `region`, ask your agent to map a single Market control to those two fields and leave unrelated charts unchanged. Both fields must use the same category codes. Click a market in either category chart, check both totals, clear the selection, and verify renewal and CSV with a host-issued session. The [shared dimension tutorial](DIMENSION_FILTERS.md) includes a complete dashboard and CLI/SDK selections. Explicit mappings are not included in public 0.1.3.
+
+## Return to a useful view (development source)
+
+After selecting a market and applying dates, use **Undo** to restore the last selection or expand **Selection history** to return to an earlier step. **Reset all** restores author defaults and can itself be undone. Renewal preserves this local history; reload and changed controls clear it. Read [exploration history](FILTER_HISTORY.md) for scope, export and permission behavior. Public 0.1.3 does not contain this UI.

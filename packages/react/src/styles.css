@@ -471,3 +471,96 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+.fb-selection {
+  border-block: 1px solid #e3e8ef;
+  margin: 0 0 26px;
+  padding: 14px 0;
+  color: #535c6b;
+  font-size: 12px;
+}
+.fb-selection-bar,
+.fb-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fb-selection-bar {
+  justify-content: space-between;
+  gap: 12px;
+}
+.fb-selection-label {
+  font-weight: 650;
+  color: #18202e;
+}
+.fb-selection-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+.fb-selection-values li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  background: #f3f7fb;
+  border-radius: 6px;
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+.fb-selection-values strong {
+  color: #0756b8;
+  font-weight: 600;
+}
+.fb-selection-values span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fb-history-list summary {
+  cursor: pointer;
+  font-size: 11px;
+}
+.fb-history-list ol {
+  list-style: none;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.fb-history-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  text-align: start;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.fb-history-list button span {
+  flex: 0 0 32px;
+  font-size: 10px;
+}
+.fb-history-list button:hover {
+  background: #f3f7fb;
+  color: #0756b8;
+}
+.fb-history-list button[aria-current] {
+  background: #edf4fc;
+  color: #0756b8;
+  box-shadow: inset 2px 0 #0756b8;
+  font-weight: 600;
+}
+.fb-selection button:focus-visible,
+.fb-history-list summary:focus-visible {
+  outline: 2px solid #0756b8;
+  outline-offset: 3px;
+}

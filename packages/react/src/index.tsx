@@ -3,6 +3,8 @@ import {
   dashboardFilterBindings,
   dashboardClickFilter,
 } from "@flash_board/schema";
+import { useSelectionHistory } from "./selection-history.js";
+import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
@@ -468,48 +470,45 @@ export function DashboardView({
   onDateFilterChange?: (values: DateFilterValues) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
-  const calendarKey = JSON.stringify([dashboard.id, dashboard.dateFilters]);
-  const [dates, setDates] = useState<{ key: string; values: DateFilterValues }>(
-    { key: calendarKey, values: {} },
-  );
+  const selectionKey = JSON.stringify([
+    dashboard.id,
+    dashboard.filters,
+    dashboard.dateFilters,
+  ]);
+  const history = useSelectionHistory(selectionKey);
+  const { values, dates } = history.snapshot;
   const dateValues = useMemo<DateFilterValues>(
     () =>
       Object.fromEntries(
         (dashboard.dateFilters ?? []).map((f) => [
           f.id,
-          dates.key === calendarKey && Object.hasOwn(dates.values, f.id)
-            ? dates.values[f.id]
-            : defaultDateFilterValue(f),
+          Object.hasOwn(dates, f.id) ? dates[f.id] : defaultDateFilterValue(f),
         ]),
       ),
-    [calendarKey, dates],
+    [selectionKey, dates],
   );
   useEffect(() => {
     onDateFilterChange?.(dateValues);
   }, [dateValues, onDateFilterChange]);
-  const selectionKey = JSON.stringify([dashboard.id, dashboard.filters]);
-  const [selection, setSelection] = useState<{
-    key: string;
-    values: Record<string, string>;
-  }>({ key: selectionKey, values: {} });
-  // Reset synchronously when switching dashboards: no initial duplicate query,
-  // and no request for the new dashboard with the old dashboard's filters.
-  const values = useMemo(
-    () => (selection.key === selectionKey ? selection.values : {}),
-    [selection, selectionKey],
-  );
   const setValues = (
     next:
       | Record<string, string>
       | ((previous: Record<string, string>) => Record<string, string>),
+    label = "Clear dimension filters",
+    group?: string,
   ) => {
-    setSelection((current) => {
-      const previous = current.key === selectionKey ? current.values : {};
-      return {
-        key: selectionKey,
-        values: typeof next === "function" ? next(previous) : next,
-      };
-    });
+    history.commit(
+      (previous) => ({
+        ...previous,
+        values: Object.fromEntries(
+          Object.entries(
+            typeof next === "function" ? next(previous.values) : next,
+          ).filter(([, value]) => value.trim()),
+        ),
+      }),
+      label,
+      group,
+    );
   };
   const filters = useMemo<Filter[]>(
     () =>
@@ -544,13 +543,21 @@ export function DashboardView({
             <label key={f.field}>
               {f.label}
               <input
+                maxLength={4096}
                 aria-label={f.label}
                 placeholder={`All ${f.label.toLowerCase()}`}
                 type={f.type === "number" ? "number" : "text"}
                 value={values[f.field] ?? ""}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, [f.field]: e.target.value }))
-                }
+                onFocus={history.endGroup}
+                onBlur={history.endGroup}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setValues(
+                    (v) => ({ ...v, [f.field]: value }),
+                    `${f.label}: ${value || "All"}`,
+                    `input:${f.field}`,
+                  );
+                }}
               />
             </label>
           ))}
@@ -572,17 +579,32 @@ export function DashboardView({
               control={control}
               value={dateValues[control.id]}
               onChange={(value) =>
-                setDates((current) => {
-                  const next =
-                    current.key === calendarKey ? { ...current.values } : {};
-                  if (value === undefined) delete next[control.id];
-                  else next[control.id] = value;
-                  return { key: calendarKey, values: next };
-                })
+                history.commit(
+                  (previous) => {
+                    const dates = { ...previous.dates };
+                    if (
+                      value === undefined ||
+                      JSON.stringify(value) ===
+                        JSON.stringify(defaultDateFilterValue(control))
+                    )
+                      delete dates[control.id];
+                    else dates[control.id] = value;
+                    return { ...previous, dates };
+                  },
+                  `${control.label}: ${dateSelectionLabel(value === undefined ? defaultDateFilterValue(control) : value)}`,
+                )
               }
             />
           ))}
         </div>
+      )}
+      {!!(dashboard.filters?.length || dashboard.dateFilters?.length) && (
+        <FilterHistory
+          dashboard={dashboard}
+          filters={filters}
+          dates={dateValues}
+          history={history}
+        />
       )}
       <div className="fb-chart-grid">
         {dashboard.charts.map((chart) => (
@@ -610,7 +632,10 @@ export function DashboardView({
                 (filter.type !== "number" || Number.isFinite(Number(value))) &&
                 (typeof value === "string" || typeof value === "number")
               )
-                setValues((v) => ({ ...v, [filter.field]: String(value) }));
+                setValues(
+                  (v) => ({ ...v, [filter.field]: String(value) }),
+                  `${filter.label}: ${String(value)}`,
+                );
             }}
           />
         ))}
