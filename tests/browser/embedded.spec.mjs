@@ -81,6 +81,59 @@ test("period comparisons retain semantic formatting, scope, filters, renewal and
   expect(csv).toContain('"200.00","100.00","100.00","1"');
   expect(csv).not.toContain("99999");
   await chart.screenshot({ path: testInfo.outputPath("comparison.png") });
+  const trend = frame
+    .locator("article")
+    .filter({
+      has: frame.getByRole("heading", {
+        name: "Revenue trend compared",
+        exact: true,
+      }),
+    });
+  await expect(
+    trend.getByText("Periods paired by position.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    trend.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(2);
+  await expect(
+    trend.locator('[data-series="revenue__previous"] [role="button"]'),
+  ).toHaveCount(1);
+  await expect(
+    trend.locator('[data-series="revenue"] [role="button"]').first(),
+  ).toHaveAttribute("aria-label", /Mar 10, 2026.*Feb 10, 2026.*\$120.00/);
+  const previousOnly = frame
+    .locator("article")
+    .filter({
+      has: frame.getByRole("heading", {
+        name: "Previous period only",
+        exact: true,
+      }),
+    });
+  await expect(
+    previousOnly.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(0);
+  await expect(
+    previousOnly.locator('[data-series="revenue__previous"] [role="button"]'),
+  ).toHaveCount(2);
+  await expect(
+    previousOnly
+      .locator('[data-series="revenue__previous"] [role="button"]')
+      .first(),
+  ).toHaveAttribute("aria-label", /No current period.*Mar 10, 2026/);
+  const trendDownload = page.waitForEvent("download");
+  await trend
+    .getByRole("button", { name: "Download CSV for Revenue trend compared" })
+    .click();
+  const trendCsv = await readFile(await (await trendDownload).path(), "utf8");
+  expect(trendCsv).toContain('"period","period__previous"');
+  expect(trendCsv).toContain(
+    '"2026-03-10T00:00:00Z","2026-02-10T00:00:00Z","120.00","100.00","20.00"',
+  );
+  expect(trendCsv).not.toContain("99999");
+  await trend.screenshot({ path: testInfo.outputPath("comparison-trend.png") });
+  await previousOnly.screenshot({
+    path: testInfo.outputPath("comparison-previous-only.png"),
+  });
 });
 
 test("date controls intersect fixed periods, preserve renewal, and leave unmapped charts alone", async ({

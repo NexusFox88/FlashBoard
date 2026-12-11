@@ -254,6 +254,12 @@ function ChartPanel({
           </p>
           <p className="fb-note">
             Previous: {timeRangeText(state.data.comparison.previous)}
+            {state.data.comparison.series && (
+              <p>
+                Periods paired by position. Both original dates are shown; an
+                unmatched period has no value on the other side.
+              </p>
+            )}
             {state.data.comparison.clamped ? " · Shorter baseline capped" : ""}
           </p>
         </div>

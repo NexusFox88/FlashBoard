@@ -431,6 +431,49 @@ try {
       ],
     }),
   ]);
+  const {
+    id: comparisonId,
+    createdAt: comparisonCreated,
+    updatedAt: comparisonUpdated,
+    ...comparisonDefinition
+  } = comparisonDashboard;
+  await cli([
+    "dashboard",
+    "update",
+    comparisonId,
+    await input("comparison-trend", {
+      ...comparisonDefinition,
+      charts: [
+        ...comparisonDefinition.charts,
+        {
+          id: "trend",
+          title: "Compared trend",
+          type: "line",
+          x: "period",
+          series: [
+            { field: "revenue", label: "Current" },
+            { field: "revenue__previous", label: "Previous" },
+          ],
+          query: {
+            ...comparisonDefinition.charts[0].query,
+            comparison: {
+              ...comparisonDefinition.charts[0].query.comparison,
+              timeAlignment: "position",
+            },
+            timeDimensions: [
+              { field: "occurred_at", grain: "day", as: "period" },
+            ],
+            orderBy: [
+              { field: "period", direction: "asc", nulls: "last" },
+              { field: "period__previous", direction: "asc", nulls: "last" },
+            ],
+          },
+        },
+      ],
+    }),
+    "--if-revision",
+    comparisonUpdated,
+  ]);
   const comparisonSession = await cli([
     "embed",
     comparisonDashboard.id,
@@ -467,6 +510,35 @@ try {
   );
   assert.ok(!comparisonText.includes("99999"));
 
+  const comparisonTrend = await cli(
+    ["chart", "query", comparisonDashboard.id, "trend"],
+    comparisonEnv,
+  );
+  assert.equal(comparisonTrend.comparison.series.alignment, "position");
+  assert.deepEqual(
+    comparisonTrend.rows.map((row) => [
+      row.period,
+      row.period__previous,
+      Number(row.revenue),
+      row.revenue__previous === null ? null : Number(row.revenue__previous),
+    ]),
+    [
+      ["2026-03-10T00:00:00Z", "2026-02-10T00:00:00Z", 150, 150],
+      ["2026-03-11T00:00:00Z", "2026-02-11T00:00:00Z", 80, null],
+    ],
+  );
+  const trendCsv = join(dir, "comparison-trend.csv");
+  await cli(
+    ["chart", "export", comparisonDashboard.id, "trend", trendCsv],
+    comparisonEnv,
+  );
+  const trendText = await readFile(trendCsv, "utf8");
+  assert.ok(trendText.includes('"period","period__previous"'));
+  assert.ok(
+    trendText.includes(
+      '"2026-03-10T00:00:00Z","2026-02-10T00:00:00Z","150.00","150.00","0.00","0"',
+    ),
+  );
   await cli(["dashboard", "delete", comparisonDashboard.id]);
   await cli(["datasets", "delete", comparisonDataset.id]);
   await cli(["dashboard", "delete", dateDashboard.id]);
@@ -1569,7 +1641,7 @@ try {
       passed: true,
       checks: [
         ...connectorChecks,
-        "installed CLI comparison authoring, scoped current/prior/difference/rate and CSV",
+        "installed CLI comparison authoring, positional time series with both dates, scoped current/prior/difference/rate and CSV",
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "installed React component exports, stylesheet and package guide",

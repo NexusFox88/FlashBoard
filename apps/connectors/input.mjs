@@ -5,6 +5,14 @@ import {
   querySchema,
 } from "@flash_board/schema";
 
+const comparisonBucket = z
+  .object({
+    key: z.string().min(10).max(50),
+    start: z.string().min(10).max(50),
+    end: z.string().min(10).max(50),
+  })
+  .strict();
+
 export const executeInput = z
   .object({
     query: querySchema.refine(
@@ -17,6 +25,17 @@ export const executeInput = z
     ),
     comparisonBounds: z
       .object({
+        series: z
+          .array(
+            z
+              .object({
+                current: comparisonBucket.nullable(),
+                previous: comparisonBucket.nullable(),
+              })
+              .strict(),
+          )
+          .max(1000)
+          .optional(),
         current: z
           .object({
             start: z.string().min(10).max(50),

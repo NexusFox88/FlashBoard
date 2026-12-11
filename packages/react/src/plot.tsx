@@ -49,6 +49,31 @@ export function Plot({
   onShowAllSeries?: () => void;
 }) {
   const x = chart.x ?? data.columns[0];
+  const comparisonTime =
+    data.comparison?.series?.field === x ? data.comparison.series : undefined;
+  const pointLabel = (row: Record<string, unknown>, concise = false) => {
+    if (!comparisonTime)
+      return resultText(data, x, row[x], concise ? "date" : undefined);
+    const current =
+      row[x] == null
+        ? "No current period"
+        : resultText(data, x, row[x], concise ? "date" : undefined);
+    const previous =
+      row[comparisonTime.previousField] == null
+        ? "No previous period"
+        : resultText(
+            data,
+            comparisonTime.previousField,
+            row[comparisonTime.previousField],
+            concise ? "date" : undefined,
+          );
+    return `${current} ↔ ${previous}`;
+  };
+  const inspectPoint = (row: Record<string, unknown>) => {
+    const field =
+      comparisonTime && row[x] == null ? comparisonTime.previousField : x;
+    onSelect(field, row[field]);
+  };
   const definitions = chart.series ?? [
     { field: chart.y ?? data.columns.find((c) => c !== x) ?? data.columns[0] },
   ];
@@ -61,7 +86,7 @@ export function Plot({
     points: data.rows.map((row, i) => ({
       row,
       i,
-      label: resultText(data, x, row[x]),
+      label: pointLabel(row),
       value: numeric(row[s.field]),
     })),
   }));
@@ -231,11 +256,11 @@ export function Plot({
                     role="button"
                     tabIndex={0}
                     aria-label={`${s.label}, ${p.label}: ${s.format ? metricText(p.row[s.field], s.format) : numberText(p.value)}. Inspect data`}
-                    onClick={() => onSelect(x, p.row[x])}
+                    onClick={() => inspectPoint(p.row)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        onSelect(x, p.row[x]);
+                        inspectPoint(p.row);
                       }
                     }}
                     className="fb-point"
@@ -274,8 +299,8 @@ export function Plot({
           );
         })}
         {data.rows.map((row, i) => {
-          const label = valueText(row[x]);
-          const dateLabel = resultText(data, x, row[x], "date");
+          const label = comparisonTime ? pointLabel(row) : valueText(row[x]);
+          const dateLabel = pointLabel(row, true);
           const zoned = !!data.timezones?.[x] && dateLabel !== label;
           return data.rows.length <= 10 ||
             i % Math.ceil(data.rows.length / 8) === 0 ? (
@@ -287,7 +312,31 @@ export function Plot({
               className="fb-axis"
               aria-hidden="true"
             >
-              {zoned ? (
+              {comparisonTime ? (
+                <>
+                  <tspan x={sx(i)}>
+                    {row[x] == null
+                      ? "No current period"
+                      : resultText(
+                          data,
+                          x,
+                          row[x],
+                          comparisonTime.grain === "hour" ? "time" : "date",
+                        )}
+                  </tspan>
+                  <tspan x={sx(i)} dy="1.7em">
+                    ↔{" "}
+                    {row[comparisonTime.previousField] == null
+                      ? "No previous period"
+                      : resultText(
+                          data,
+                          comparisonTime.previousField,
+                          row[comparisonTime.previousField],
+                          comparisonTime.grain === "hour" ? "time" : "date",
+                        )}
+                  </tspan>
+                </>
+              ) : zoned ? (
                 <>
                   <tspan x={sx(i)}>{dateLabel}</tspan>
                   <tspan x={sx(i)} dy="1.7em">

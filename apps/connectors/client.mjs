@@ -1,5 +1,9 @@
 import { executeInput } from "./input.mjs";
-import { resolveTimeRange, resolveQueryComparison } from "@flash_board/schema";
+import {
+  resolveTimeRange,
+  resolveQueryComparison,
+  resolveComparisonSeries,
+} from "@flash_board/schema";
 import { requestConnector, ConnectorTransportError } from "./transport.mjs";
 
 /** Trusted backend caller; dataset and policies must come from server state. */
@@ -19,6 +23,9 @@ export function executeConnector(python, credential, input, options) {
     if (parsed.data.query.comparison) {
       const plan = resolveQueryComparison(parsed.data.query.comparison, now);
       comparisonBounds = {
+        ...(parsed.data.query.comparison.timeAlignment
+          ? { series: resolveComparisonSeries(parsed.data.query, plan) }
+          : {}),
         current: { start: plan.current.start, end: plan.current.end },
         previous: { start: plan.previous.start, end: plan.previous.end },
       };

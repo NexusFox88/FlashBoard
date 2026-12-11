@@ -271,3 +271,56 @@ test("comparison transport derives both windows instead of accepting supplied pr
   assert.equal(Number(result.rows[0].total__previous), 150);
   assert.equal(Number(result.rows[0].total__change), 80);
 });
+
+test("time-series transport replaces supplied bucket mapping with calendar-derived intervals", async () => {
+  const dataset = {
+    id: "d",
+    name: "D",
+    connectionId: "c",
+    schema: "public",
+    table: "comparison_sales",
+    columns: ["occurred_at", "amount", "tenant"],
+  };
+  const broad = { start: "2020-01-01T00:00:00Z", end: "2030-01-01T00:00:00Z" };
+  const result = await executeConnector(python, credential, {
+    dataset,
+    query: {
+      datasetId: "d",
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      timeDimensions: [{ field: "occurred_at", grain: "day", as: "period" }],
+      comparison: {
+        timeAlignment: "position",
+        range: {
+          field: "occurred_at",
+          type: "timestamp",
+          range: { kind: "absolute", start: "2026-03-01", end: "2026-04-01" },
+        },
+        baseline: { kind: "absolute", start: "2026-02-01", end: "2026-03-01" },
+      },
+      orderBy: [{ field: "period", direction: "asc" }],
+    },
+    comparisonBounds: {
+      current: broad,
+      previous: broad,
+      series: [
+        {
+          current: { ...broad, key: broad.start },
+          previous: { ...broad, key: broad.start },
+        },
+      ],
+    },
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.deepEqual(
+    result.rows.map((row) => [
+      row.period,
+      row.period__previous,
+      Number(row.total),
+      row.total__previous === null ? null : Number(row.total__previous),
+    ]),
+    [
+      ["2026-03-10T00:00:00Z", "2026-02-10T00:00:00Z", 150, 150],
+      ["2026-03-11T00:00:00Z", "2026-02-11T00:00:00Z", 80, null],
+    ],
+  );
+});

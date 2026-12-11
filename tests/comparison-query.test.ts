@@ -154,6 +154,32 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             filters: [{ field: "segment", label: "Segment", type: "text" }],
             charts: [
               { id: "revenue", title: "Revenue", type: "table", query: input },
+              {
+                id: "trend",
+                title: "Trend",
+                type: "line",
+                x: "period",
+                series: [
+                  { field: "revenue", label: "Current" },
+                  { field: "revenue__previous", label: "Previous" },
+                ],
+                query: {
+                  ...input,
+                  dimensions: [],
+                  comparison: { ...comparison, timeAlignment: "position" },
+                  timeDimensions: [
+                    { field: "occurred_at", grain: "day", as: "period" },
+                  ],
+                  orderBy: [
+                    { field: "period", direction: "asc", nulls: "last" },
+                    {
+                      field: "period__previous",
+                      direction: "asc",
+                      nulls: "last",
+                    },
+                  ],
+                },
+              },
             ],
           });
           const session = await admin.createEmbed(dashboard.id, {
@@ -172,6 +198,121 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
                 },
               }),
           });
+          const trend = await viewer.queryChart(dashboard.id, "trend");
+          assert.equal(trend.comparison!.series!.alignment, "position");
+          assert.deepEqual(
+            trend.rows.map((row) => [
+              row.period,
+              row.period__previous,
+              Number(row.revenue),
+              row.revenue__previous === null
+                ? null
+                : Number(row.revenue__previous),
+            ]),
+            [
+              ["2026-03-10T00:00:00Z", "2026-02-10T00:00:00Z", 150, 150],
+              ["2026-03-11T00:00:00Z", "2026-02-11T00:00:00Z", 80, null],
+            ],
+          );
+          const overlap = await admin.query({
+            ...input,
+            dimensions: [],
+            timeDimensions: [
+              { field: "occurred_at", grain: "day", as: "period" },
+            ],
+            comparison: {
+              ...comparison,
+              timeAlignment: "position",
+              range: {
+                ...comparison.range,
+                range: {
+                  kind: "absolute",
+                  start: "2026-03-10",
+                  end: "2026-03-12",
+                },
+              },
+              baseline: {
+                kind: "absolute",
+                start: "2026-03-11",
+                end: "2026-03-13",
+              },
+            },
+            filters: [{ field: "tenant", op: "eq", value: "alpha" }],
+            orderBy: [{ field: "period", direction: "asc" }],
+          });
+          assert.deepEqual(
+            overlap.rows.map((row) => [
+              Number(row.revenue),
+              row.revenue__previous === null
+                ? null
+                : Number(row.revenue__previous),
+            ]),
+            [
+              [150, 80],
+              [80, null],
+            ],
+          );
+          const previousOnly = await admin.query({
+            ...input,
+            dimensions: [],
+            timeDimensions: [
+              { field: "occurred_at", grain: "day", as: "period" },
+            ],
+            comparison: {
+              ...comparison,
+              timeAlignment: "position",
+              range: {
+                ...comparison.range,
+                range: {
+                  kind: "instant",
+                  start: "2026-04-01T00:00:00Z",
+                  end: "2026-04-01T00:00:00Z",
+                },
+              },
+              baseline: {
+                kind: "absolute",
+                start: "2026-03-10",
+                end: "2026-03-12",
+              },
+            },
+            filters: [{ field: "tenant", op: "eq", value: "alpha" }],
+            orderBy: [{ field: "period__previous", direction: "asc" }],
+          });
+          assert.deepEqual(
+            previousOnly.rows.map((row) => [
+              row.period,
+              row.revenue,
+              Number(row.revenue__previous),
+              Number(row.orders),
+            ]),
+            [
+              [null, null, 150, 0],
+              [null, null, 80, 0],
+            ],
+          );
+          const zonedSeries = await admin.query({
+            ...input,
+            dimensions: [],
+            timeDimensions: [
+              { field: "occurred_at", grain: "day", as: "period" },
+            ],
+            comparison: {
+              ...comparison,
+              timeAlignment: "position",
+              range: { ...comparison.range, timezone: "America/New_York" },
+            },
+            filters: [{ field: "tenant", op: "eq", value: "alpha" }],
+            orderBy: [{ field: "period", direction: "asc" }],
+          });
+          assert.equal(zonedSeries.rows[0].period, "2026-03-10T04:00:00Z");
+          assert.equal(
+            zonedSeries.rows[0].period__previous,
+            "2026-02-10T05:00:00Z",
+          );
+          assert.equal(Number(zonedSeries.rows[0].revenue), 150);
+          const seriesCsv = await viewer.exportChart(dashboard.id, "trend");
+          assert.ok(seriesCsv.content.includes('"period","period__previous"'));
+          assert.ok(!seriesCsv.content.includes("99999"));
           const result = await viewer.queryChart(dashboard.id, "revenue");
           assert.equal(result.comparison!.mode, "previous_period");
           assert.equal(result.comparison!.current.startDate, "2026-03-01");
@@ -401,9 +542,9 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               error.code === "SEMANTIC_FIELD_MISSING",
           );
           const snapshot = await readMetadataSnapshot(dataDir);
-          assert.equal(snapshot.schemaVersion, 13);
+          assert.equal(snapshot.schemaVersion, 14);
           assert.throws(() =>
-            parseMetadata({ ...snapshot, schemaVersion: 12 }),
+            parseMetadata({ ...snapshot, schemaVersion: 13 }),
           );
           if (engine !== "sqlite") {
             const precise = await admin.createDataset({
@@ -434,6 +575,20 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               },
               validation: { identity: { tenant: "alpha" } },
             });
+            const sqlTrend = await admin.query({
+              datasetId: sql.id,
+              metrics: [measure],
+              timeDimensions: [
+                { field: "occurred_at", grain: "day", as: "period" },
+              ],
+              comparison: { ...comparison, timeAlignment: "position" },
+              identity: { tenant: "alpha" },
+              orderBy: [{ field: "period", direction: "asc" }],
+            });
+            assert.deepEqual(
+              sqlTrend.rows.map((row) => Number(row.revenue)),
+              [150, 80],
+            );
             const q = {
               ...input,
               datasetId: sql.id,

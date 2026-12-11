@@ -219,5 +219,38 @@ test("period comparison requires explicit capability before touching a source", 
       (e: unknown) => e instanceof Error && /has not declared/.test(e.message),
     );
   }
+  const scalarOnly = new RoutingExecutor(
+    () => "limited://private",
+    [
+      {
+        id: "limited",
+        schemes: ["limited"],
+        executor,
+        capabilities: {
+          aggregates: ["count"],
+          timeGrains: ["day"],
+          filterOperators: [],
+          maxRows: 1000,
+          dateRanges: true,
+          periodComparisons: true,
+          conditionalAggregates: true,
+          ratioMetrics: true,
+          calculatedMetrics: true,
+        },
+      },
+    ],
+  );
+  assert.throws(
+    () =>
+      scalarOnly.validateQuery(
+        {
+          ...query,
+          comparison: { ...query.comparison, timeAlignment: "position" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "period" }],
+        },
+        dataset,
+      ),
+    /has not declared time-series comparison/,
+  );
   assert.equal(called, false);
 });
