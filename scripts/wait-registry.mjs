@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 import { releasePackages } from "./release-manifest.mjs";
@@ -44,6 +45,33 @@ while (pending.size && Date.now() < deadline) {
       !published.dist?.integrity
     )
       throw new Error(`Unexpected public package metadata for ${name}`);
+    // Metadata can become visible before its tarball is available on every CDN edge.
+    const artifact = new URL(published.dist.tarball);
+    if (
+      artifact.protocol !== "https:" ||
+      artifact.hostname !== "registry.npmjs.org"
+    )
+      throw new Error(`Unexpected artifact origin for ${name}`);
+    let archive;
+    try {
+      archive = await fetch(artifact, {
+        headers: { "Cache-Control": "no-cache" },
+        signal: AbortSignal.timeout(
+          Math.max(1, Math.min(15000, deadline - Date.now())),
+        ),
+      });
+    } catch {
+      continue;
+    }
+    if (!archive.ok) {
+      await archive.body?.cancel();
+      continue;
+    }
+    const bytes = Buffer.from(await archive.arrayBuffer());
+    const actual =
+      "sha512-" + createHash("sha512").update(bytes).digest("base64");
+    if (actual !== published.dist.integrity)
+      throw new Error(`Public artifact integrity mismatch for ${name}`);
     pending.delete(name);
     console.log(JSON.stringify({ publiclyAvailable: name, version }));
   }

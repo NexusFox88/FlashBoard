@@ -14,3 +14,9 @@ npm publication requires ownership of @flash_board and npm trusted publishing co
 Verify public registry installation runs on fresh AMD64/ARM64 runners, uses an empty Docker credential directory, installs packages from registry.npmjs.org into a temporary project, generates deployment files and pulls the published image. It does not build Flashboard source. A dedicated read-only PostgreSQL fixture then exercises catalog, dataset/dashboard creation, scoped query, iframe filtering, CSV, notification completion and renewal at desktop/narrow sizes. The source checkout supplies only the verification harness. For manual archive installation, follow the release download instructions and verify the pinned SHA-256. Archive installation is distinct from npm registry acceptance.
 
 Publication success can precede public availability while npm performs publish-time scanning. The acceptance workflow waits up to 15 minutes for anonymous package metadata before installing. A timeout is not permission to republish an already accepted version: inspect npm status and retry acceptance instead.
+
+## Verify public availability
+
+A successful npm upload can precede public CDN availability. `node scripts/wait-registry.mjs` waits for all four package versions, downloads each public tarball and checks its SHA-512 integrity against registry metadata. The public installation verifier prefers fresh metadata and reports only a safe npm error code when installation fails. Do not republish an existing version to work around a propagation delay.
+
+Publication requires successful independent, connector-runtime and embedded-onboarding CI for the exact source commit. After publishing, dispatch `registry-acceptance.yml` with `profile=native, source=tutorial-sqlite` for the full demo/OIDC browser journey and `profile=base, source=postgres` for PostgreSQL integration. Both run on AMD64 and ARM64.

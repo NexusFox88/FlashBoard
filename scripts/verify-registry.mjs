@@ -38,9 +38,13 @@ const run = async (program, args, options = {}) => {
         ...options,
       })
     ).stdout;
-  } catch {
+  } catch (error) {
+    const npmCode =
+      program === "npm"
+        ? /npm (?:error|ERR!) code ([A-Z0-9_]+)/.exec(error.stderr || "")?.[1]
+        : undefined;
     throw new Error(
-      `${program} operation failed; output withheld to protect credentials`,
+      `${program} operation failed${npmCode ? " (" + npmCode + ")" : ""}; output withheld to protect credentials`,
     );
   }
 };
@@ -68,6 +72,7 @@ try {
     join(dir, ".npmrc"),
     "--registry=https://registry.npmjs.org",
     "--ignore-scripts",
+    "--prefer-online",
     ...install,
   ]);
   // Exercise the distributed Skill runner against published npm packages.
