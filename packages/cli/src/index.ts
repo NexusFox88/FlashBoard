@@ -7,7 +7,7 @@ import { createDemo } from "./demo.js";
 import { initDeployment } from "./deploy.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, open, rm } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import {
   createClient,
@@ -21,6 +21,7 @@ import {
   inputSchemaNameSchema,
   embedInputSchema,
   querySchema,
+  serviceCredentialInputSchema,
 } from "@flash_board/schema";
 
 const usage = {
@@ -157,6 +158,49 @@ async function main() {
     },
   });
   switch (command) {
+    case "credentials":
+      if (action === "list") return client.listServiceCredentials();
+      if (action === "revoke")
+        return client.revokeServiceCredential(required(arg, "credential ID"));
+      if (action === "create") {
+        const input = serviceCredentialInputSchema.parse(await json(arg));
+        const file = required(extra, "new private output file");
+        let handle;
+        try {
+          handle = await open(file, "wx", 0o600);
+        } catch (error) {
+          throw new ApiError(
+            0,
+            (error as NodeJS.ErrnoException).code === "EEXIST"
+              ? "OUTPUT_EXISTS"
+              : "OUTPUT_UNAVAILABLE",
+            "Choose a writable new private output file. No credential was requested.",
+          );
+        }
+        let saved = false;
+        let credentialId: string | undefined;
+        try {
+          const result = await client.createServiceCredential(input);
+          credentialId = result.credential.id;
+          await handle.writeFile(JSON.stringify(result) + "\n");
+          await handle.sync();
+          saved = true;
+          return { credential: result.credential, tokenSaved: true };
+        } catch (error) {
+          if (credentialId)
+            throw new ApiError(
+              0,
+              "CREDENTIAL_OUTPUT_FAILED",
+              "Credential was created but its private file could not be saved. Revoke this credential before retrying.",
+              { credentialId },
+            );
+          throw error;
+        } finally {
+          await handle.close();
+          if (!saved) await rm(file, { force: true });
+        }
+      }
+      break;
     case "health":
       return client.health();
     case "doctor":

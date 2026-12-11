@@ -1,0 +1,74 @@
+# Give an agent limited access
+
+Development status: implemented after the published 0.1.3 release; not available in that public package yet. Use a built checkout until the next preview is verified and published.
+
+Keep the bootstrap `ADMIN_TOKEN` with the operator. Issue a service credential to an agent or CI job with the operations and connection IDs it needs. A service credential is an administrative integration identity, not an embedded viewer identity: query access can read all registered data on its allowed connections, and `embeds:write` can choose viewer policies there. Continue using the host application's authenticated, tenant-scoped embed sessions for customers.
+
+## Create a credential
+
+With the bootstrap administrator configured, list connections and save the chosen IDs in `grant.json`:
+
+```json
+{
+  "name": "Analytics authoring agent",
+  "scopes": [
+    "catalog:read",
+    "datasets:read",
+    "datasets:write",
+    "dashboards:read",
+    "dashboards:write",
+    "queries:execute"
+  ],
+  "connectionIds": ["replace-with-an-existing-connection-id"],
+  "expiresIn": 86400
+}
+```
+
+```bash
+flashboard credentials create grant.json /private/path/new-agent-token.json
+flashboard credentials list
+flashboard credentials revoke CREDENTIAL_ID
+```
+
+The create command reserves a **new** private file (0600) before requesting a token. It writes `{credential, token}` to that file, prints only the public credential and `tokenSaved: true`, and refuses to overwrite an existing file. Supply the token to the agent through your private environment/configuration using `FLASHBOARD_TOKEN`; never paste it into prompts or commit the file. The API/SDK returns it once at creation; later reads return no token or hash. If creation succeeds but the file cannot be saved, the error includes the credential ID so an operator can revoke it.
+
+`flashboard schema serviceCredential` exposes the input JSON Schema. Cross-field constraints, connection existence and effective permission checks remain server-side validation. Valid lifetimes range from 60 seconds to 366 days; choose the shortest appropriate lifetime. The initial store supports up to 1,000 credential records, including revoked records; automatic retention/pruning is not implemented.
+
+## Choose permissions
+
+| Scope               | Permitted operations                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `catalog:read`      | List accessible connections; test them; read their catalogs and connector descriptors        |
+| `connections:write` | Create/update/delete connections; requires explicit `connectionIds: "*"`                     |
+| `datasets:read`     | List accessible datasets, check source drift, validate structured queries                    |
+| `datasets:write`    | Create/update/delete datasets on allowed connections                                         |
+| `dashboards:read`   | List/read dashboards whose datasets are all accessible                                       |
+| `dashboards:write`  | Validate/create/update/delete accessible dashboards                                          |
+| `queries:execute`   | Execute queries on accessible datasets; chart queries additionally require `dashboards:read` |
+| `embeds:write`      | Issue and revoke dashboard embed sessions on accessible sources                              |
+
+Schemas and connector capability inventory are available to authenticated service credentials. There is no implicit scope hierarchy: write does not automatically grant read or query. A credential cannot list, issue or revoke service credentials; those operations require the bootstrap administrator. Future API routes are denied until explicitly added to the scope map.
+
+Connection IDs constrain inventories, catalogs, existing objects and newly submitted definitions. A dashboard mixing permitted and forbidden sources is inaccessible as a whole. A dataset cannot be moved to an unauthorized connection. Source-limited callers do not receive inaccessible dependency names in conflict errors. These are connection-level boundaries, not a project/tenant membership system or per-dashboard sharing model.
+
+## API and SDK
+
+| Operation            | Endpoint                              | SDK                              |
+| -------------------- | ------------------------------------- | -------------------------------- |
+| Issue once           | `POST /api/service-credentials`       | `createServiceCredential(input)` |
+| List public records  | `GET /api/service-credentials`        | `listServiceCredentials()`       |
+| Revoke, idempotently | `DELETE /api/service-credentials/:id` | `revokeServiceCredential(id)`    |
+
+Clients authenticate with `Authorization: Bearer <token>`. Invalid, expired or revoked credentials return `401 UNAUTHORIZED`; insufficient action scope returns `403 INSUFFICIENT_SCOPE`; disallowed sources return `403 RESOURCE_FORBIDDEN`. Secrets are excluded from errors.
+
+## Persistence, recovery and limits
+
+Metadata envelope version 3 stores service credential hashes, grant definitions and revocation timestamps. Legacy/version-1/version-2 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing new credential fields is rejected. Take a backup before accepting writes; old binaries do not read version 3.
+
+The implementation reuses Node's `crypto.randomBytes`, SHA-256 and constant-time comparison for high-entropy opaque credentials, Zod for schemas, and existing metadata transactions for persistence. It introduces no custom JWT scheme or copied authentication framework. Each request checks expiry/revocation; mutations recheck authorization against current state inside the write transaction. Resource resolution retains the request identity through Node's `AsyncLocalStorage` across asynchronous work.
+
+Already-running database reads are not forcibly cancelled when a credential is revoked. Previously minted embed sessions have their own expiry and dashboard revocation lifecycle; revoke those separately if required. Restoring an old backup also restores that backup's credential/revocation state, so reconcile or revoke credentials before reopening external access. Rotating database encryption keys does not invalidate opaque service credentials.
+
+## Verification
+
+`tests/service-credentials.test.ts` runs JSON and SQLite stores against a real SQLite datasource. It checks allowed-source authoring/querying, forbidden-source catalogs/queries/mixed dashboards, independent action scopes, embedded row filters, private CLI output/no overwrite, persisted hashes, restart, expiry, revocation and revocation during an in-flight dataset mutation. This is not a claim of completed audit infrastructure, user membership, identity quotas or service HA.

@@ -29,6 +29,17 @@ export type { SqlDialect } from "./data/sql-dialect.js";
 export type { DataExecutor } from "./data/executor.js";
 export type { DataAdapter } from "./data/registry.js";
 import { z, ZodError } from "zod";
+import { AsyncLocalStorage } from "node:async_hooks";
+import {
+  authenticateService,
+  authorizeServiceResources,
+  checkServiceScopes,
+  issueServiceCredential,
+  publicCredential,
+  visibleConnection,
+  visibleDashboard,
+} from "./service-credentials.js";
+import type { StoredServiceCredential } from "./service-credentials.js";
 import {
   validationIssues,
   querySchema,
@@ -47,6 +58,7 @@ import {
   type Dataset,
   type Catalog,
   type QueryResult,
+  serviceCredentialInputSchema,
 } from "@flash_board/schema";
 
 const connectionUpdateInput = connectionInput
@@ -111,8 +123,19 @@ export async function createServer(
     : undefined;
   const executor = dependencies.executor ?? upstream ?? routing;
   if (executor instanceof UpstreamExecutor) await executor.ready();
-  const body = (req: IncomingMessage) =>
-    readJsonBody(req, config.bodyTimeoutMs);
+  const bodies = new WeakMap<IncomingMessage, Promise<unknown>>();
+  const body = (req: IncomingMessage) => {
+    let value = bodies.get(req);
+    if (!value) {
+      value = readJsonBody(req, config.bodyTimeoutMs);
+      bodies.set(req, value);
+    }
+    return value;
+  };
+  const services = new WeakMap<IncomingMessage, StoredServiceCredential>();
+  const requestIdentity = new AsyncLocalStorage<{
+    service?: StoredServiceCredential;
+  }>();
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
     : undefined;
@@ -120,16 +143,30 @@ export async function createServer(
     config.dataDir,
     config.metadataBackend,
   );
-  const mutate = store.mutate;
-  const connection = (cid: string) =>
-    store.state.connections.find((c) => c.id === cid) ??
-    fail(404, "NOT_FOUND", "Connection not found");
-  const dataset = (did: string) =>
-    store.state.datasets.find((d) => d.id === did) ??
-    fail(404, "NOT_FOUND", "Dataset not found");
-  const dashboard = (did: string) =>
-    store.state.dashboards.find((d) => d.id === did) ??
-    fail(404, "NOT_FOUND", "Dashboard not found");
+  const connection = (cid: string) => {
+    if (!visibleConnection(requestIdentity.getStore()?.service, cid))
+      fail(403, "RESOURCE_FORBIDDEN", "Connection access denied");
+    return (
+      store.state.connections.find((c) => c.id === cid) ??
+      fail(404, "NOT_FOUND", "Connection not found")
+    );
+  };
+  const dataset = (did: string) => {
+    const ds =
+      store.state.datasets.find((d) => d.id === did) ??
+      fail(404, "NOT_FOUND", "Dataset not found");
+    connection(ds.connectionId);
+    return ds;
+  };
+  const dashboard = (did: string) => {
+    const state = store.state;
+    const saved =
+      state.dashboards.find((d) => d.id === did) ??
+      fail(404, "NOT_FOUND", "Dashboard not found");
+    if (!visibleDashboard(requestIdentity.getStore()?.service, state, saved))
+      fail(403, "RESOURCE_FORBIDDEN", "Dashboard access denied");
+    return saved;
+  };
   let activeDatabaseOperations = 0;
   async function database<T>(
     cid: string,
@@ -216,6 +253,17 @@ export async function createServer(
       fail(401, "UNAUTHORIZED", "Bearer authorization required");
     const token = header.slice(7);
     if (equal(token, config.adminToken)) return null;
+    if (token.startsWith("fbsvc_")) {
+      const record = authenticateService(token, store.state);
+      checkServiceScopes(
+        record,
+        req.method ?? "GET",
+        new URL(req.url ?? "/", "http://localhost").pathname,
+      );
+      services.set(req, record);
+      requestIdentity.getStore()!.service = record;
+      return null;
+    }
     if (!dashboardId) fail(403, "FORBIDDEN", "Admin authorization required");
     const parts = token.split(".");
     if (
@@ -255,7 +303,7 @@ export async function createServer(
   const releaseWhenDrained = () => {
     if (closed && activeRequests === 0) store.close();
   };
-  const server = http.createServer(async (req, res) => {
+  const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const closeAfterResponse = () => {
       res.setHeader("Connection", "close");
       res.once("finish", () => req.destroy());
@@ -330,6 +378,70 @@ export async function createServer(
             ? decodeURIComponent(dashMatch![1]!)
             : undefined,
       );
+      const service = services.get(req);
+      const serviceBody =
+        service && ["POST", "PUT"].includes(method)
+          ? await body(req)
+          : undefined;
+      if (service) {
+        authenticateService(req.headers.authorization!.slice(7), store.state);
+        authorizeServiceResources(
+          service,
+          store.state,
+          method,
+          path,
+          serviceBody,
+        );
+      }
+      const mutate: typeof store.mutate = (update) =>
+        store.mutate((next) => {
+          if (service) {
+            const current = authenticateService(
+              req.headers.authorization!.slice(7),
+              next,
+            );
+            checkServiceScopes(current, method, path);
+            authorizeServiceResources(current, next, method, path, serviceBody);
+          }
+          return update(next);
+        });
+      if (path === "/api/service-credentials" && method === "GET") {
+        json(
+          res,
+          200,
+          (store.state.serviceCredentials ?? []).map(publicCredential),
+        );
+        return;
+      }
+      if (path === "/api/service-credentials" && method === "POST") {
+        const input = serviceCredentialInputSchema.parse(await body(req));
+        const { record, token } = issueServiceCredential(input);
+        await mutate((next) => {
+          if ((next.serviceCredentials?.length ?? 0) >= 1000)
+            fail(409, "CREDENTIAL_LIMIT", "Service credential limit reached");
+          if (
+            input.connectionIds !== "*" &&
+            input.connectionIds.some(
+              (id) => !next.connections.some((c) => c.id === id),
+            )
+          )
+            fail(400, "INVALID_CONNECTION", "Choose existing connection IDs");
+          (next.serviceCredentials ??= []).push(record);
+        });
+        json(res, 201, { credential: publicCredential(record), token });
+        return;
+      }
+      const serviceRevoke = path.match(/^\/api\/service-credentials\/([^/]+)$/);
+      if (serviceRevoke && method === "DELETE") {
+        const id = decodeURIComponent(serviceRevoke[1]!);
+        await mutate((next) => {
+          const record = next.serviceCredentials?.find((c) => c.id === id);
+          if (!record) fail(404, "NOT_FOUND", "Service credential not found");
+          record!.revokedAt ??= new Date().toISOString();
+        });
+        json(res, 200, { revoked: true, id });
+        return;
+      }
       if (
         req.headers.origin &&
         (claims || req.headers.origin === new URL(config.publicAppUrl).origin)
@@ -368,7 +480,7 @@ export async function createServer(
               409,
               "RESOURCE_IN_USE",
               "Remove or update dependent resources first",
-              { dependents },
+              { dependents: service ? undefined : dependents },
             );
           if (kind === "connections")
             next.connections = next.connections.filter(
@@ -420,7 +532,9 @@ export async function createServer(
         json(
           res,
           200,
-          store.state.connections.map(({ id, name }) => ({ id, name })),
+          store.state.connections
+            .filter((c) => visibleConnection(service, c.id))
+            .map(({ id, name }) => ({ id, name })),
         );
         return;
       }
@@ -551,6 +665,7 @@ export async function createServer(
           checkedAt: new Date().toISOString(),
           ...inspection,
           dependentDashboards: store.state.dashboards
+            .filter((d) => visibleDashboard(service, store.state, d))
             .filter((d) => d.charts.some((c) => c.query.datasetId === did))
             .map((d) => ({
               id: d.id,
@@ -563,7 +678,13 @@ export async function createServer(
         return;
       }
       if (path === "/api/datasets" && method === "GET") {
-        json(res, 200, store.state.datasets);
+        json(
+          res,
+          200,
+          store.state.datasets.filter((d) =>
+            visibleConnection(service, d.connectionId),
+          ),
+        );
         return;
       }
       if (path === "/api/datasets" && method === "POST") {
@@ -662,7 +783,7 @@ export async function createServer(
               409,
               "DATASET_IN_USE",
               "Dataset update would invalidate saved dashboards; update those dashboards first",
-              { dashboardIds: invalid },
+              service ? undefined : { dashboardIds: invalid },
             );
           const changed =
             before.connectionId !== input.connectionId ||
@@ -715,7 +836,13 @@ export async function createServer(
         return;
       }
       if (path === "/api/dashboards" && method === "GET") {
-        json(res, 200, store.state.dashboards);
+        json(
+          res,
+          200,
+          store.state.dashboards.filter((d) =>
+            visibleDashboard(service, store.state, d),
+          ),
+        );
         return;
       }
       if (path === "/api/dashboards" && method === "POST") {
@@ -860,8 +987,10 @@ export async function createServer(
       }
       const embedMatch = path.match(/^\/api\/dashboards\/([^/]+)\/embed$/);
       if (embedMatch && method === "POST") {
-        const saved = dashboard(decodeURIComponent(embedMatch[1]!));
         const input = embedInputSchema.parse(await body(req));
+        if (service)
+          authenticateService(req.headers.authorization!.slice(7), store.state);
+        const saved = dashboard(decodeURIComponent(embedMatch[1]!));
         for (const chart of saved.charts)
           executor.validateQuery(
             chart.query,
@@ -928,7 +1057,10 @@ export async function createServer(
       responseDone ||= res.writableFinished || res.destroyed;
       release();
     }
-  });
+  };
+  const server = http.createServer((req, res) =>
+    requestIdentity.run({}, () => handleRequest(req, res)),
+  );
   server.once("close", () => {
     closed = true;
     releaseWhenDrained();

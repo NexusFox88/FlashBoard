@@ -5,6 +5,8 @@ export {
   type ValidationIssue,
 } from "./validation.js";
 import { z } from "zod";
+export * from "./service-credentials.js";
+import { serviceCredentialInputSchema } from "./service-credentials.js";
 const identifier = z.string().min(1).max(128);
 const scalar = z.union([
   z.string().max(4096),
@@ -471,6 +473,7 @@ export const inputSchemaNameSchema = z.enum([
   "connection",
   "dataset",
   "embed",
+  "serviceCredential",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -488,6 +491,7 @@ export function describeInputSchema(
     connection: connectionInputSchema,
     dataset: datasetInputSchema,
     embed: embedInputSchema,
+    serviceCredential: serviceCredentialInputSchema,
   };
   return {
     name,
