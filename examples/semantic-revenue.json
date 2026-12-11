@@ -1,0 +1,38 @@
+{
+  "name": "Revenue",
+  "datasetId": "DATASET_ID",
+  "grain": { "kind": "rows", "keys": ["tenant", "id"] },
+  "dimensions": [
+    { "field": "country", "type": "string", "label": "Country" },
+    {
+      "field": "tenant",
+      "type": "string",
+      "label": "Tenant",
+      "filterable": false
+    }
+  ],
+  "where": { "field": "status", "op": "eq", "value": "paid" },
+  "metrics": [
+    {
+      "id": "revenue",
+      "kind": "aggregate",
+      "label": "Net revenue",
+      "op": "sum",
+      "field": "amount",
+      "format": { "style": "currency", "currency": "USD", "precision": 2 }
+    },
+    {
+      "id": "orders",
+      "kind": "aggregate",
+      "label": "Paid orders",
+      "op": "count"
+    },
+    {
+      "id": "aov",
+      "kind": "ratio",
+      "label": "Average order value",
+      "numerator": "revenue",
+      "denominator": "orders"
+    }
+  ]
+}

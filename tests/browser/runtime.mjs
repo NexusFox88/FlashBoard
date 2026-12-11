@@ -128,6 +128,27 @@ export async function startBrowserRuntime(sessionTtl = 30) {
         filters: [{ field: "revenue", op: "gte", value: 1500 }],
       },
     ];
+    const semantic = process.env.BROWSER_SEMANTIC_VIEW === "1";
+    const view = semantic
+      ? await admin.createSemanticView({
+          name: "Sales metrics",
+          datasetId: dataset.id,
+          grain: { kind: "rows", keys: ["tenant_id", "id"] },
+          dimensions: [
+            { field: "market", type: "string", label: "Market" },
+            { field: "month", type: "string", label: "Month" },
+          ],
+          metrics: metrics.map(({ as, ...metric }) => ({
+            id: as,
+            label: as,
+            kind: "aggregate",
+            ...metric,
+          })),
+        })
+      : undefined;
+    const metricQuery = view
+      ? { semantic: { viewId: view.id, metrics: ["total", "large"] } }
+      : { metrics };
     const dashboard = await admin.createDashboard({
       title: "Browser verified analytics",
       filters: [
@@ -149,7 +170,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           query: {
             datasetId: dataset.id,
             dimensions: ["market"],
-            metrics,
+            ...metricQuery,
             orderBy: [{ field: "market", direction: "asc" }],
           },
         },
@@ -163,7 +184,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           query: {
             datasetId: dataset.id,
             dimensions: ["month"],
-            metrics,
+            ...metricQuery,
             orderBy: [{ field: "month", direction: "asc" }],
           },
         },

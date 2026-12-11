@@ -13,6 +13,13 @@ const commands: readonly Command[] = [
   { path: ["doctor"], required: [] },
   { path: ["audit"], required: [], optional: ["after-sequence"] },
   { path: ["asset", "dataset"], required: ["id"] },
+  { path: ["asset", "semanticView"], required: ["id"] },
+  { path: ["views", "list"], required: [], optional: ["search"] },
+  { path: ["views", "get"], required: ["id"] },
+  { path: ["views", "usage"], required: ["id"] },
+  { path: ["views", "create"], required: ["file|-"] },
+  { path: ["views", "update"], required: ["id", "file|-"], version: true },
+  { path: ["views", "delete"], required: ["id"] },
   { path: ["asset", "dashboard"], required: ["id"] },
   { path: ["credentials", "list"], required: [] },
   {
@@ -25,7 +32,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView",
     ],
   },
   { path: ["init"], required: ["new-directory"] },

@@ -158,6 +158,11 @@ jobs:
         env:
           BROWSER_SQL_DATASET: "1"
         run: npm run test:browser
+      - name: Verify semantic metrics in SQL embedded dashboards
+        env:
+          BROWSER_SQL_DATASET: "1"
+          BROWSER_SEMANTIC_VIEW: "1"
+        run: npm run test:browser
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

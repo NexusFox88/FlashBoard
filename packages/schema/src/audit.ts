@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const assetKindSchema = z.enum(["dataset", "dashboard"]);
+export const assetKindSchema = z.enum(["dataset", "dashboard", "semanticView"]);
 export const assetRevisionSchema = z
   .object({
     kind: assetKindSchema,
@@ -19,6 +19,9 @@ export const auditActionSchema = z.enum([
   "connection.create",
   "connection.update",
   "connection.delete",
+  "semanticView.create",
+  "semanticView.update",
+  "semanticView.delete",
   "dataset.create",
   "dataset.update",
   "dataset.delete",
@@ -44,6 +47,7 @@ export const auditEventSchema = z
       .object({
         kind: z.enum([
           "connection",
+          "semanticView",
           "dataset",
           "dashboard",
           "serviceCredential",

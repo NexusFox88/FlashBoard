@@ -109,9 +109,110 @@ export const timeDimensionSchema = z
     as: identifier,
   })
   .strict();
+export const semanticReferenceSchema = z
+  .object({
+    viewId: identifier,
+    metrics: z.array(identifier).min(1).max(20),
+  })
+  .strict();
+const metricFormatSchema = z
+  .object({
+    style: z.enum(["number", "currency", "percent"]).default("number"),
+    precision: z.number().int().min(0).max(12).optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (f) => f.style !== "currency" || !!f.currency,
+    "Currency format requires a currency code",
+  );
+const semanticMetricCommon = {
+  id: identifier,
+  label: z.string().min(1).max(200),
+  description: z.string().max(4000).optional(),
+  format: metricFormatSchema.optional(),
+};
+export const semanticMetricSchema = z.union([
+  z
+    .object({
+      ...semanticMetricCommon,
+      kind: z.literal("aggregate"),
+      op: metricSchema.shape.op,
+      field: identifier.optional(),
+      filters: metricSchema.shape.filters,
+      where: metricSchema.shape.where,
+      additiveOver: z.array(identifier).max(30).optional(),
+    })
+    .strict()
+    .refine(
+      (m) => m.op === "count" || !!m.field,
+      "Aggregation requires a field",
+    ),
+  z
+    .object({
+      ...semanticMetricCommon,
+      kind: z.literal("ratio"),
+      numerator: identifier,
+      denominator: identifier,
+      scale: ratioMetricSchema.shape.scale,
+    })
+    .strict(),
+]);
+export const semanticViewInputSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    description: z.string().max(4000).optional(),
+    datasetId: identifier,
+    grain: z
+      .object({
+        kind: z.enum(["rows", "aggregate"]),
+        keys: z.array(identifier).min(1).max(30),
+      })
+      .strict(),
+    dimensions: z
+      .array(
+        z
+          .object({
+            field: identifier,
+            type: z.enum(["string", "number", "boolean", "date", "timestamp"]),
+            label: z.string().min(1).max(200),
+            description: z.string().max(4000).optional(),
+            filterable: z.boolean().default(true),
+          })
+          .strict(),
+      )
+      .max(30),
+    metrics: z.array(semanticMetricSchema).min(1).max(100),
+    where: filterExpressionSchema.optional(),
+    time: z
+      .object({
+        field: identifier,
+        timezone: z.literal("UTC"),
+        grains: z.array(timeDimensionSchema.shape.grain).min(1).max(6),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export const semanticViewRecordSchema = semanticViewInputSchema.extend({
+  id: identifier,
+});
+export type SemanticViewInput = z.input<typeof semanticViewInputSchema>;
+export type SemanticView = z.infer<typeof semanticViewRecordSchema>;
+export type SemanticMetric = z.infer<typeof semanticMetricSchema>;
+export {
+  resolveSemanticQuery,
+  validateSemanticView,
+  SemanticError,
+} from "./semantic.js";
+
 export const querySchema = z
   .object({
     datasetId: identifier,
+    semantic: semanticReferenceSchema.optional(),
     parameters: sqlValuesSchema.optional(),
     dimensions: z.array(identifier).max(20).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
@@ -138,6 +239,25 @@ export const querySchema = z
   })
   .strict()
   .superRefine((query, context) => {
+    if (
+      query.semantic &&
+      (query.metrics !== undefined || query.ratios !== undefined)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["semantic"],
+        message:
+          "Semantic queries reference metric IDs; inline metric definitions are not allowed",
+      });
+    if (
+      query.semantic &&
+      new Set(query.semantic.metrics).size !== query.semantic.metrics.length
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["semantic", "metrics"],
+        message: "Metric references must be unique",
+      });
     const expressionLeaves = [
       ...expressionFilters(query.where),
       ...expressionFilters(query.aggregateWhere),
@@ -156,7 +276,10 @@ export const querySchema = z
         path: ["orderBy"],
         message: "Pagination requires explicit ordering",
       });
-    const aliases = new Set((query.metrics ?? []).map((metric) => metric.as));
+    const aliases = new Set(
+      query.semantic?.metrics ??
+        (query.metrics ?? []).map((metric) => metric.as),
+    );
     for (const [index, ratio] of (query.ratios ?? []).entries()) {
       for (const field of ["numerator", "denominator"] as const) {
         if (!aliases.has(ratio[field]))
@@ -373,15 +496,17 @@ export function queryOutputFields(
     ...(query.dimensions ?? []),
     ...(query.timeDimensions ?? []).map((t) => t.as),
   ];
-  return query.metrics?.length
-    ? [
-        ...dimensions,
-        ...query.metrics.map((m) => m.as),
-        ...(query.ratios ?? []).map((r) => r.as),
-      ]
-    : dimensions.length
-      ? dimensions
-      : datasetColumns;
+  return query.semantic
+    ? [...dimensions, ...query.semantic.metrics]
+    : query.metrics?.length
+      ? [
+          ...dimensions,
+          ...query.metrics.map((m) => m.as),
+          ...(query.ratios ?? []).map((r) => r.as),
+        ]
+      : dimensions.length
+        ? dimensions
+        : datasetColumns;
 }
 
 /** Declared adapter features, not a claim that every source column supports every operation. */
@@ -545,6 +670,7 @@ export const inputSchemaNameSchema = z.enum([
   "serviceCredential",
   "sqlValidate",
   "sqlPreview",
+  "semanticView",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -567,6 +693,7 @@ export function describeInputSchema(
     serviceCredential: serviceCredentialInputSchema,
     sqlValidate: sqlValidateInputSchema,
     sqlPreview: sqlPreviewInputSchema,
+    semanticView: semanticViewInputSchema,
   };
   return {
     name,

@@ -21,6 +21,12 @@ export function compileQuery(
   dialect: BuiltinSqlDialect | SqlDialect = "postgres",
   source?: { text: string; values: unknown[] },
 ) {
+  if (query.semantic)
+    fail(
+      400,
+      "SEMANTIC_CONTEXT_REQUIRED",
+      "Resolve semantic references before compiling a query",
+    );
   const syntax: SqlDialect | undefined =
     typeof dialect === "string"
       ? Object.hasOwn(sqlDialects, dialect)

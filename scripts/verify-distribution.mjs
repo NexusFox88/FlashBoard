@@ -288,7 +288,7 @@ try {
   const connectorChecks = [];
   if (process.env.SQL_PYTHON) {
     const sql = {
-      text: "WITH scoped AS (SELECT * FROM public.sales WHERE tenant_id=:tenant) SELECT a.country, a.revenue FROM scoped a JOIN scoped b ON a.id=b.id AND a.tenant_id=b.tenant_id WHERE a.revenue>=:minimum",
+      text: "WITH scoped AS (SELECT * FROM public.sales WHERE tenant_id=:tenant) SELECT a.id, a.country, a.revenue FROM scoped a JOIN scoped b ON a.id=b.id AND a.tenant_id=b.tenant_id WHERE a.revenue>=:minimum",
       parameters: [
         { name: "tenant", type: "string", source: "identity" },
         { name: "minimum", type: "number", source: "user" },
@@ -320,7 +320,7 @@ try {
       await input("sql-dataset", {
         ...authorInput,
         name: "SQL sales",
-        columns: ["country", "revenue"],
+        columns: ["id", "country", "revenue"],
         validation,
       }),
     ]);
@@ -336,10 +336,39 @@ try {
       ).status,
       "ok",
     );
+    const viewDefinition = {
+      name: "Reusable sales metrics",
+      datasetId: dataset.id,
+      grain: { kind: "rows", keys: ["id"] },
+      dimensions: [{ field: "country", type: "string", label: "Country" }],
+      metrics: [
+        {
+          id: "total",
+          label: "Revenue",
+          kind: "aggregate",
+          op: "sum",
+          field: "revenue",
+        },
+        { id: "orders", label: "Orders", kind: "aggregate", op: "count" },
+        {
+          id: "average",
+          label: "Average order",
+          kind: "ratio",
+          numerator: "total",
+          denominator: "orders",
+        },
+      ],
+    };
+    const view = await cli([
+      "views",
+      "create",
+      await input("semantic-view", viewDefinition),
+    ]);
+    assert.equal((await cli(["views", "get", view.id])).datasetId, dataset.id);
     const query = {
       datasetId: dataset.id,
       parameters: { minimum: 0 },
-      metrics: [{ op: "sum", field: "revenue", as: "total" }],
+      semantic: { viewId: view.id, metrics: ["total", "average"] },
     };
     assert.equal(
       Number(
@@ -382,6 +411,13 @@ try {
     const filters = await input("sql-filter", [
       { field: "country", op: "eq", value: "US" },
     ]);
+    const result = await cli(["chart", "query", dashboard.id, "total"], scoped);
+    assert.equal(Number(result.rows[0].average), 1350);
+    assert.equal(Object.hasOwn(result.rows[0], "orders"), false);
+    assert.equal(
+      (await cli(["views", "usage", view.id])).usages[0].dashboardId,
+      dashboard.id,
+    );
     assert.equal(
       Number(
         (await cli(["chart", "query", dashboard.id, "total", filters], scoped))
@@ -394,9 +430,22 @@ try {
     assert.match(await readFile(csv, "utf8"), /3000\.00/);
     assert.equal(new URL(session.url).pathname, `/embed/${dashboard.id}`);
     await cli(["dashboard", "delete", dashboard.id]);
+    await cli([
+      "views",
+      "update",
+      view.id,
+      await input("semantic-update", {
+        ...viewDefinition,
+        name: "Updated sales metrics",
+      }),
+      "--if-version",
+      "1",
+    ]);
+    assert.equal((await cli(["asset", "semanticView", view.id])).version, 2);
+    await cli(["views", "delete", view.id]);
     await cli(["datasets", "delete", dataset.id]);
     connectorChecks.push(
-      "installed CLI SQL validate/preview/save/check/query/dashboard/signed identity/embed/filtered CSV",
+      "installed CLI SQL validate/preview/save/check, semantic view CRUD/version/usage, named ratio query/dashboard/signed identity/embed/filtered CSV",
     );
   }
   for (const [engine, uri, schema] of [
