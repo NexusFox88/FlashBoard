@@ -262,10 +262,22 @@ export {
   freezeTimeRange,
   type ResolvedTimeRange,
 } from "./time-range.js";
+export const semanticLookupSelectionsSchema = z
+  .array(
+    z
+      .object({ relationshipId: identifier, field: identifier, as: identifier })
+      .strict(),
+  )
+  .min(1)
+  .max(30);
+export type SemanticLookupSelection = z.infer<
+  typeof semanticLookupSelectionsSchema
+>[number];
 export const semanticReferenceSchema = z
   .object({
     viewId: identifier,
     metrics: z.array(identifier).min(1).max(20),
+    relatedDimensions: semanticLookupSelectionsSchema.optional(),
   })
   .strict();
 export const metricFormatSchema = z
@@ -1259,6 +1271,7 @@ export const connectorCapabilitiesSchema = z
     aggregateFiltering: z.boolean().optional(),
     joins: z.boolean().optional(),
     semanticGrainGuard: z.boolean().optional(),
+    semanticLookups: z.boolean().optional(),
   })
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;

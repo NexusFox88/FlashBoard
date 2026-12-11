@@ -104,6 +104,7 @@ export class RoutingExecutor implements DataExecutor {
         capabilities: {
           ...standardCapabilities,
           semanticGrainGuard: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          semanticLookups: ["postgres", "duckdb", "sqlite"].includes(a.id),
           reportingTimezones: ["postgres", "duckdb"].includes(a.id),
           dateRanges: ["postgres", "duckdb", "sqlite"].includes(a.id),
           periodComparisons: ["postgres", "duckdb", "sqlite"].includes(a.id),

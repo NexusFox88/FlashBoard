@@ -168,7 +168,7 @@ jobs:
           BROWSER_MCP_AUTHORING: "1"
           BROWSER_SQL_DATASET: "1"
           BROWSER_SEMANTIC_VIEW: "1"
-        run: npm run test:browser -- --grep 'joined iframe|real automatic and manual renewal|generated host receives'
+        run: npm run test:browser -- --grep 'semantic lookup dimensions|joined iframe|real automatic and manual renewal|generated host receives'
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

@@ -6,6 +6,12 @@ export type ChartExplanation = {
     dataset: { id: string; name: string; version: number };
     kind: "table" | "joined" | "sql";
     semanticView?: { id: string; name: string; version: number };
+    related?: {
+      relationshipId: string;
+      dataset: { id: string; name: string; version: number };
+      semanticView: { id: string; name: string; version: number };
+      columns: { field: string; as: string }[];
+    }[];
     lineage: "registered-dataset";
   };
   metrics: {

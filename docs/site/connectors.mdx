@@ -73,3 +73,5 @@ The agent authors the dashboard through FlashBoard’s CLI/API. The FlashBoard s
 The agent may read catalog information and query results while verifying the dashboard. Use a reporting account limited to the data you want it to access, and follow your coding agent provider’s data policy.
 
 For driver behavior, tested versions, query limits or custom adapters, open the [connector reference](/connector-reference).
+
+Development native PostgreSQL/DuckDB/SQLite advertise `semanticLookups` for explicit one-hop semantic dimensions with mandatory runtime grain enforcement. The capability does not include composed SQL sources, target fixed predicates or arbitrary relationship traversal. Other adapters do not inherit this capability from ordinary JOIN support. See [related dimensions](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension).
