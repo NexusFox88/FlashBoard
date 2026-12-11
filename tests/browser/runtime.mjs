@@ -31,6 +31,7 @@ async function stopChild(child) {
 }
 /** Isolated metadata/host; the caller supplies an already initialized, read-only test database. */
 export async function startBrowserRuntime(sessionTtl = 30) {
+  let queryTime;
   const filterOperator = process.env.BROWSER_FILTER_OPERATOR ?? "contains";
   if (!["contains", "eq"].includes(filterOperator))
     throw new Error("BROWSER_FILTER_OPERATOR must be contains or eq");
@@ -61,17 +62,20 @@ export async function startBrowserRuntime(sessionTtl = 30) {
     while (hostPort === apiPort) hostPort = await availablePort();
     const apiOrigin = `http://127.0.0.1:${apiPort}`;
     const hostOrigin = `http://127.0.0.1:${hostPort}`;
-    api = await createServer({
-      dataDir: join(dir, "metadata"),
-      staticDir: resolve("apps/playground/dist"),
-      port: apiPort,
-      publicAppUrl: apiOrigin,
-      sqlPython: process.env.SQL_PYTHON,
-      adminToken,
-      tokenSecret,
-      connectionKey,
-      embedParentOrigins: [hostOrigin],
-    });
+    api = await createServer(
+      {
+        dataDir: join(dir, "metadata"),
+        staticDir: resolve("apps/playground/dist"),
+        port: apiPort,
+        publicAppUrl: apiOrigin,
+        sqlPython: process.env.SQL_PYTHON,
+        adminToken,
+        tokenSecret,
+        connectionKey,
+        embedParentOrigins: [hostOrigin],
+      },
+      { queryClock: () => queryTime ?? Date.now() },
+    );
     await new Promise((done, fail) => {
       api.once("error", fail);
       api.listen(apiPort, "127.0.0.1", done);
@@ -287,6 +291,9 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      setQueryTime: (iso) => {
+        queryTime = Date.parse(iso);
+      },
       addTimezoneChart: async (
         weekly = false,
         dateRange = false,
@@ -363,6 +370,16 @@ export async function startBrowserRuntime(sessionTtl = 30) {
                         end: "2026-03-09",
                       },
                       presets: [
+                        {
+                          id: "current_week",
+                          label: "This week to date",
+                          range: { kind: "current", unit: "week" },
+                        },
+                        {
+                          id: "rolling24",
+                          label: "Last 24 hours",
+                          range: { kind: "rolling", unit: "hour", count: 24 },
+                        },
                         {
                           id: "week",
                           label: "Reporting week",

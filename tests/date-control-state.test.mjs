@@ -95,6 +95,10 @@ test("React date selection callbacks preserve renewal, reset on dashboard change
     );
   try {
     await render();
+    assert.ok(
+      !document.body.textContent.includes("Last 24 hours"),
+      "date-only targets have no elapsed-hour preset",
+    );
     assert.deepEqual(changes.at(-1), { period: range });
     assert.equal(calls.length, 1);
     await select("preset:0");
@@ -142,6 +146,32 @@ test("React date selection callbacks preserve renewal, reset on dashboard change
       { period: relative },
       "saved relative default survives clearing",
     );
+    for (const defaultRange of [
+      { kind: "current", unit: "month" },
+      { kind: "rolling", unit: "hour", count: 12 },
+      {
+        kind: "instant",
+        start: "2026-03-08T05:00:00Z",
+        end: "2026-03-08T07:00:00.123Z",
+      },
+    ]) {
+      await render({
+        ...dashboard,
+        dateFilters: [
+          {
+            ...dashboard.dateFilters[0],
+            targets: [{ chartId: "c", field: "day", type: "timestamp" }],
+            defaultRange,
+            presets: [],
+          },
+        ],
+      });
+      await select("all");
+      await click("Apply dates");
+      await select("saved");
+      await click("Apply dates");
+      assert.deepEqual(changes.at(-1), { period: defaultRange });
+    }
   } finally {
     await React.act(async () => root.unmount());
     dom.window.close();

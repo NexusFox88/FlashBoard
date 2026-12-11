@@ -18,16 +18,20 @@ const releaseDirectory = resolve(process.argv[2] ?? "release");
 const release = await verifyRelease(releaseDirectory);
 const dir = await mkdtemp(join(tmpdir(), "flashboard-distribution-"));
 const admin = randomBytes(32).toString("hex");
-const server = await createServer({
-  adminToken: admin,
-  tokenSecret: randomBytes(32).toString("hex"),
-  connectionKey: randomBytes(32).toString("base64"),
-  dataDir: join(dir, "state"),
-  staticDir: join(root, "apps/playground/dist"),
-  publicAppUrl: "http://localhost:4173",
-  port: 0,
-  sqlPython: process.env.SQL_PYTHON,
-});
+let queryTime;
+const server = await createServer(
+  {
+    adminToken: admin,
+    tokenSecret: randomBytes(32).toString("hex"),
+    connectionKey: randomBytes(32).toString("base64"),
+    dataDir: join(dir, "state"),
+    staticDir: join(root, "apps/playground/dist"),
+    publicAppUrl: "http://localhost:4173",
+    port: 0,
+    sqlPython: process.env.SQL_PYTHON,
+  },
+  { queryClock: () => queryTime ?? Date.now() },
+);
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 let host;
@@ -346,6 +350,36 @@ try {
     dateEnv,
   );
   assert.match(await readFile(dateCsv, "utf8"), /"4"/);
+  queryTime = Date.parse("2026-03-15T03:59:00.001Z");
+  for (const [range, expected] of [
+    [{ kind: "current", unit: "month" }, 6],
+    [{ kind: "rolling", unit: "hour", count: 24 }, 4],
+    [
+      {
+        kind: "instant",
+        start: "2026-03-08T05:00:00Z",
+        end: "2026-03-09T04:00:00Z",
+      },
+      2,
+    ],
+  ]) {
+    const selection = await input(`date-${range.kind}`, {
+      dateFilters: { period: range },
+    });
+    const result = await cli(
+      ["chart", "query", dateDashboard.id, "total", selection],
+      dateEnv,
+    );
+    assert.equal(Number(result.rows[0].total), expected);
+    assert.equal(result.timeRanges[0].rangeKind, range.kind);
+    const exported = join(dir, `date-${range.kind}.csv`);
+    await cli(
+      ["chart", "export", dateDashboard.id, "total", exported, selection],
+      dateEnv,
+    );
+    assert.match(await readFile(exported, "utf8"), new RegExp(`"${expected}"`));
+  }
+  queryTime = undefined;
   await cli(["dashboard", "delete", dateDashboard.id]);
   await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));

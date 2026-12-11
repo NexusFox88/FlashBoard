@@ -388,7 +388,7 @@ for (const engine of ["duckdb", "postgres"] as const)
               e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 11);
+          assert.equal(snapshot.schemaVersion, 12);
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 7 }));
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 8 }));
           await admin.updateSemanticView(view.id, {
@@ -433,6 +433,6 @@ test("timezone input rejects expressions, arbitrary offsets and missing zones; v
       datasets: [],
       dashboards: [],
     }).schemaVersion,
-    11,
+    12,
   );
 });

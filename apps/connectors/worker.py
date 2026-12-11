@@ -58,6 +58,9 @@ def parse_request(raw):
             raise InvalidRequest
         if any("weekStart" in item and item["grain"] != "week" for item in payload["query"].get("timeDimensions", [])):
             raise InvalidRequest
+        ranges = ([payload["query"]["timeRange"]] if "timeRange" in payload["query"] else []) + payload["query"].get("timeRanges", [])
+        if any(item["type"] == "date" and item["range"]["kind"] in ("rolling", "instant") for item in ranges):
+            raise InvalidRequest
         if ("timeRange" in payload["query"]) != ("timeRangeBounds" in payload):
             raise InvalidRequest
         if len(payload["query"].get("timeRanges", [])) != len(payload.get("additionalTimeRangeBounds", [])):

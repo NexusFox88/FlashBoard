@@ -43,14 +43,34 @@ export function DateControl({
   value: DateRangeSpec | null;
   onChange: (range: DateRangeSpec | null | undefined) => void;
 }) {
-  const presets = control.presets ?? standardPresets;
+  const presets = control.presets ?? [
+    ...standardPresets,
+    ...(["day", "week", "month", "quarter", "year"] as const).map((unit) => ({
+      id: `current_${unit}`,
+      label: `This ${unit} to date`,
+      range: { kind: "current" as const, unit },
+    })),
+    ...(control.targets.every((t) => t.type === "timestamp")
+      ? [
+          {
+            id: "hours24",
+            label: "Last 24 hours",
+            range: {
+              kind: "rolling" as const,
+              unit: "hour" as const,
+              count: 24,
+            },
+          },
+        ]
+      : []),
+  ];
   const equal = (a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b);
   const match = presets.findIndex((p) => equal(p.range, value));
   const savedRange =
-    value?.kind === "relative"
+    value && value.kind !== "absolute"
       ? value
-      : control.defaultRange?.kind === "relative"
+      : control.defaultRange && control.defaultRange.kind !== "absolute"
         ? control.defaultRange
         : undefined;
   const initial =

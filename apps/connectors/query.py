@@ -102,7 +102,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
         is_date = range_input["type"] == "date"
         parse = date.fromisoformat if is_date else datetime.fromisoformat
         start, end = (parse(bounds[key]) for key in ("start", "end"))
-        if start >= end or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
+        if start > end or (is_date and start == end) or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
             raise ValueError("Invalid calendar bounds")
         target = cast(fields[range_input["field"]], Date if is_date else DateTime(timezone=True))
         range_conditions.append(and_(target >= start, target < end))

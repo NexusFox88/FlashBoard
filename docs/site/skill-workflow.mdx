@@ -27,6 +27,8 @@ Inspect help and the specific schema instead of loading every schema. connect ta
 
 When the connected service's live query schema includes `timeRange` (development source; not public 0.1.3), use it for explicit reporting periods. Absolute ISO dates include start and exclude end; relative day/week/month/quarter/year ranges select complete previous periods. Match date versus timestamp to the source, inherit a semantic view's business calendar, and inspect returned `timeRange` boundaries together with independently expected totals. Do not substitute browser-local dates or let a viewer override signed identity. See [date range examples](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TIME_RANGES.md). Check the live schema before using this extension with a released service.
 
+If that schema also includes `current`, `rolling` and `instant`, distinguish calendar-to-date from elapsed hours: timestamp current periods stop at the service cutoff, date-only periods include all of today, and rolling hours require timestamps. Inspect `start`, `end` and `rangeKind`; use exact instant bounds to repeat a window, without claiming a data snapshot. Renewal and fresh exports re-evaluate dynamic cutoffs.
+
 init writes a new host directory, with .env.example, AGENTS.md, authoring JSON examples, server.mjs and browser modules. Create a credential-free policy.json containing the explicit row-filter array agreed for this preview; [] deliberately allows all rows. Then run the bundled helper from the application directory:
 
 ```sh

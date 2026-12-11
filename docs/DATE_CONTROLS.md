@@ -1,6 +1,6 @@
 # Let customers choose their reporting dates
 
-Development source only; this extension is not in the public 0.1.3 packages or images. Upgrade the service, CLI, schema and renderer together. Back up metadata before moving to format v11.
+Development source only; this extension is not in the public 0.1.3 packages or images. Upgrade the service, CLI, schema and renderer together. Back up metadata before moving to format v12.
 
 Add a date control when customers need to switch reporting periods without asking an agent to edit the dashboard. A control offers presets, custom dates, Apply and Reset. It affects only the charts named in its targets. Your saved query limits and the application's signed tenant restrictions continue to apply.
 
@@ -71,7 +71,7 @@ The initial selection includes March 8–14. The end date is exclusive. Customer
 
 ## Offer useful presets
 
-Without a `presets` property, the control offers the previous seven complete days, week, month, quarter and year, as well as custom dates and all available dates. Set `presets` to a list of `{id,label,range}` objects to choose your own shortcuts; an empty list leaves custom dates and all available dates.
+Without a `presets` property, the control offers the previous seven complete days, week, month, quarter and year; current day/week/month/quarter/year to date; custom dates; and all available dates. Controls whose targets are all timestamps also offer the last 24 hours. Set `presets` to a list of `{id,label,range}` objects to choose your own shortcuts; an empty list leaves custom dates and all available dates.
 
 ```json
 {
@@ -117,12 +117,14 @@ flashboard chart export DASHBOARD_ID revenue revenue.csv selection.json
 
 The optional file accepts the chart query object: `filters`, `dateFilters`, `parameters` and `page`. Legacy files containing only a filter array still work. `chart page` uses its explicit page argument. Exports still require a new file path and never overwrite an existing file.
 
-| Selection input                                             | Meaning                           |
-| ----------------------------------------------------------- | --------------------------------- |
-| Control key omitted                                         | Apply its saved default, if any   |
-| `"reporting": null`                                         | Clear that optional selection     |
-| `"reporting": {"kind":"relative","unit":"month","count":1}` | Use the previous complete month   |
-| An unknown control ID                                       | Reject with `INVALID_DATE_FILTER` |
+| Selection input                                             | Meaning                                           |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| Control key omitted                                         | Apply its saved default, if any                   |
+| `"reporting": null`                                         | Clear that optional selection                     |
+| `"reporting": {"kind":"relative","unit":"month","count":1}` | Use the previous complete month                   |
+| `"reporting": {"kind":"current","unit":"month"}`            | Current month to date                             |
+| `"reporting": {"kind":"rolling","unit":"hour","count":24}`  | Previous 24 elapsed hours, timestamp targets only |
+| An unknown control ID                                       | Reject with `INVALID_DATE_FILTER`                 |
 
 SDK calls use the same fourth argument: `client.queryChart(id, chartId, filters, {dateFilters})` and `client.exportChart(id, chartId, filters, {dateFilters})`. Selections for known controls that do not target this chart are ignored. Each active selection adds an AND condition; it never replaces `query.timeRange`, `query.timeRanges`, semantic predicates or signed restrictions. At most five controls and ten total ranges per chart are allowed. All relative ranges in one chart execution share one service clock reading.
 
@@ -136,4 +138,4 @@ The generated iframe observer also recognizes `{kind:"calendar",status:"changed"
 
 The browser CSV exports the currently displayed result. A CLI or SDK export makes a fresh authorized query using the supplied selection; a relative period may advance at a calendar boundary. Response `timeRange` and `timeRanges` identify the actual fixed and additional bounds. See [date range semantics](TIME_RANGES.md) for timestamp storage, DST, SQLite precision and backend support.
 
-Current-period-to-now, rolling-hour windows, filter history/undo, URL persistence and comparison periods remain separate work. This control does not grant arbitrary queries or change which datasets the host has authorized.
+Current-period and rolling-hour selections use the service clock on each query; renewal retains the selected mode and recomputes its cutoff. Current periods on date-only fields include all of today. Rolling and instant presets require every target to be a timestamp, and incompatible selections are rejected. Filter history/undo, URL persistence and comparison periods remain separate work. This control does not grant arbitrary queries or change which datasets the host has authorized.

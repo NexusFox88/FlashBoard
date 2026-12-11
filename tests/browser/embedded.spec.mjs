@@ -119,6 +119,56 @@ test("date controls intersect fixed periods, preserve renewal, and leave unmappe
   await form.screenshot({ path: testInfo.outputPath("date-control.png") });
 });
 
+test("current and rolling presets display exact service cutoffs through renewal and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  runtime.setQueryTime("2026-03-08T07:00:00.123Z");
+  await runtime.addTimezoneChart(true, true, true);
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Sunday reporting weeks",
+      exact: true,
+    }),
+  });
+  const form = frame.getByRole("form", {
+    name: "Reporting period date filter",
+  });
+  await chart.getByRole("button", { name: "View data" }).click();
+  await form.getByRole("combobox").selectOption({ label: "This week to date" });
+  const applied = page.waitForResponse(
+    (r) => r.url().endsWith("/charts/zoned/query") && r.status() === 200,
+  );
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  const result = await (await applied).json();
+  expect(result.rows.map((r) => Number(r.total))).toEqual([2]);
+  expect(result.timeRanges[0].end).toBe("2026-03-08T07:00:00.123Z");
+  expect(result.timeRanges[0].rangeKind).toBe("current");
+  await expect(chart.getByLabel("Applied date range")).toContainText(
+    "03:00:00.123 GMT-4",
+  );
+  runtime.setQueryTime("2026-03-15T03:59:00.001Z");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("6");
+  await expect(form.getByRole("combobox")).toHaveValue("preset:0");
+  await form.getByRole("combobox").selectOption({ label: "Last 24 hours" });
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  await expect(chart.getByLabel("Applied date range")).toContainText(
+    "23:59:00.001 GMT-4",
+  );
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
+    .click();
+  expect(await readFile(await (await download).path(), "utf8")).toContain(
+    '"2026-03-08T05:00:00.000Z","4"',
+  );
+  await chart.screenshot({ path: testInfo.outputPath("current-period.png") });
+});
+
 test("calendar range remains visible and scoped through iframe renewal and CSV", async ({
   page,
   runtime,
