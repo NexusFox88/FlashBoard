@@ -26,6 +26,21 @@ class WorkerTests(unittest.TestCase):
         for extension in ({"semantic": {"viewId": "v", "metrics": ["m"]}}, {"parameters": {}}):
             self.assertEqual(invoke({**request, "query": {"datasetId": "d", **extension}})["error"]["code"], "INVALID_REQUEST")
 
+    def test_comparison_context_is_required_before_opening_source(self):
+        period = {"field": "occurred", "type": "timestamp", "range": {"kind": "absolute", "start": "2026-03-01", "end": "2026-04-01"}}
+        query = {"datasetId": "d", "metrics": [{"op": "count", "as": "n"}], "comparison": {"range": period, "baseline": "previous_period"}}
+        bounds = {"current": {"start": "2026-03-01T00:00:00Z", "end": "2026-04-01T00:00:00Z"}, "previous": {"start": "2026-02-01T00:00:00Z", "end": "2026-03-01T00:00:00Z"}}
+        request = {"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                   "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["occurred"]},
+                   "authorizationFilters": []}
+        for extension in (
+            {"query": query},
+            {"query": {"datasetId": "d"}, "comparisonBounds": bounds},
+            {"query": {**query, "metrics": []}, "comparisonBounds": bounds},
+            {"query": {**query, "timeDimensions": [{"field": "occurred", "grain": "day", "as": "day"}]}, "comparisonBounds": bounds},
+        ):
+            self.assertEqual(invoke({**request, **extension})["error"]["code"], "INVALID_REQUEST")
+
     def test_invalid_envelopes(self):
         for request in ([], {"version": 2, "operation": "inventory"},
                         {"version": 1, "operation": "sql", "sql": "DELETE FROM sales"},

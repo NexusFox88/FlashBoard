@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   querySchema,
   resolveTimeRange,
+  resolveQueryComparison,
   datasetInputSchema,
   filterSchema,
   expressionFilters,
@@ -199,6 +200,17 @@ export class UpstreamExecutor implements DataExecutor {
     authorizationFilters: Filter[] = [],
   ) {
     query = querySchema.parse(query);
+    if (query.comparison) {
+      try {
+        resolveQueryComparison(query.comparison);
+      } catch {
+        fail(
+          400,
+          "INVALID_COMPARISON_RANGE",
+          "Comparison windows cannot be resolved in this calendar",
+        );
+      }
+    }
     for (const range of [
       ...(query.timeRange ? [query.timeRange] : []),
       ...(query.timeRanges ?? []),
@@ -236,6 +248,7 @@ export class UpstreamExecutor implements DataExecutor {
     }
     for (const dimension of query.dimensions ?? []) check(dimension);
     if (query.timeRange) check(query.timeRange.field);
+    if (query.comparison) check(query.comparison.range.field);
     for (const range of query.timeRanges ?? []) check(range.field);
     for (const dimension of query.timeDimensions ?? []) check(dimension.field);
     for (const item of filters) check(item.field);

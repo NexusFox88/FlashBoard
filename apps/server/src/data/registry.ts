@@ -105,6 +105,7 @@ export class RoutingExecutor implements DataExecutor {
           ...standardCapabilities,
           reportingTimezones: ["postgres", "duckdb"].includes(a.id),
           dateRanges: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          periodComparisons: ["postgres", "duckdb", "sqlite"].includes(a.id),
           configurableWeekStart: ["postgres", "duckdb", "sqlite"].includes(
             a.id,
           ),
@@ -206,7 +207,7 @@ export class RoutingExecutor implements DataExecutor {
         { unsupportedWeekStart: true },
       );
     if (
-      (query.timeRange || query.timeRanges?.length) &&
+      (query.timeRange || query.timeRanges?.length || query.comparison) &&
       !capabilities?.dateRanges
     )
       throw new ApiError(
@@ -214,6 +215,13 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "This connector has not declared date range support",
         { unsupportedDateRanges: true },
+      );
+    if (query.comparison && !capabilities?.periodComparisons)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared period comparison support",
+        { unsupportedPeriodComparisons: true },
       );
     if (!capabilities) return;
     const unsupportedAggregates = (query.metrics ?? [])
@@ -234,8 +242,10 @@ export class RoutingExecutor implements DataExecutor {
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
     const unsupportedConditionalAggregates =
-      !!query.metrics?.some((m) => m.filters?.length || m.where) &&
-      !capabilities.conditionalAggregates;
+      !!(
+        query.comparison ||
+        query.metrics?.some((m) => m.filters?.length || m.where)
+      ) && !capabilities.conditionalAggregates;
     const unsupportedFilterExpressions =
       !!(
         query.where ||
@@ -243,9 +253,11 @@ export class RoutingExecutor implements DataExecutor {
         query.metrics?.some((m) => m.where)
       ) && !capabilities.filterExpressions;
     const unsupportedRatioMetrics =
-      !!query.ratios?.length && !capabilities.ratioMetrics;
+      !!(query.ratios?.length || query.comparison) &&
+      !capabilities.ratioMetrics;
     const unsupportedCalculatedMetrics =
-      !!query.calculations?.length && !capabilities.calculatedMetrics;
+      !!(query.calculations?.length || query.comparison) &&
+      !capabilities.calculatedMetrics;
     const unsupportedPagination =
       (query.offset ?? 0) > 0 && !capabilities.pagination;
     const unsupportedNullOrdering =

@@ -15,6 +15,23 @@ export const executeInput = z
       (dataset) => !dataset.sql,
       "SQL datasets require the SQL execution path",
     ),
+    comparisonBounds: z
+      .object({
+        current: z
+          .object({
+            start: z.string().min(10).max(50),
+            end: z.string().min(10).max(50),
+          })
+          .strict(),
+        previous: z
+          .object({
+            start: z.string().min(10).max(50),
+            end: z.string().min(10).max(50),
+          })
+          .strict(),
+      })
+      .strict()
+      .optional(),
     authorizationFilters: z.array(filterSchema).max(1000),
     additionalTimeRangeBounds: z
       .array(

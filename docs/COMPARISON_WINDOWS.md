@@ -1,10 +1,63 @@
-# Comparison window rules
+# Compare revenue across periods
 
-Implementation in progress. The shared schema package now resolves comparison windows; the query API, chart renderer, difference/change-rate outputs and CSV integration are still being implemented. Public 0.1.3 does not include these helpers. Do not add a `comparison` key to a query yet: the current query contract rejects it.
+Development source only: public npm and container version **0.1.3 does not include period comparisons**. This implementation supports KPI totals and dimension-grouped comparisons through the query API, CLI, iframe/React and CSV. Time-series bucket alignment remains in progress; combining `comparison` with `timeDimensions` is rejected.
+
+Use a comparison to ask “How much revenue did we earn last month, and how did that differ from the preceding month?” Both periods reuse the same metric definitions and authorization. You do not need to save two charts or calculate a percentage in your host application.
+
+## Create a comparison
+
+Save this as `comparison-query.json`, replacing `DATASET_ID` and the registered field names:
+
+```json
+{
+  "datasetId": "DATASET_ID",
+  "metrics": [{ "op": "sum", "field": "amount", "as": "revenue" }],
+  "comparison": {
+    "range": {
+      "field": "occurred_at",
+      "type": "timestamp",
+      "timezone": "UTC",
+      "range": { "kind": "relative", "unit": "month", "count": 1 }
+    },
+    "baseline": "previous_period"
+  }
+}
+```
+
+Run `flashboard query validate comparison-query.json`, then `flashboard query comparison-query.json` with an author credential. Inspect the returned `comparison.current` and `comparison.previous` boundaries before accepting the totals. At any point in April 2026 this example compares March with February. An author query needs explicit tenant restrictions or SQL identity simulation when relevant; an embedded query receives its restrictions from the signed session.
+
+For a named metric, replace `metrics` with `semantic: {"viewId":"VIEW_ID","metrics":["revenue"]}`. The semantic view must declare the filterable time field and its calendar. Ratios and calculations are recomputed from each period's operands; comparing average order values does not average the values of individual groups.
+
+A metric chart with `y: "revenue"` displays the current value plus Previous, Change and Change rate. To compare categories, add `dimensions: ["segment"]` to the query and use a bar chart with `x: "segment"` and `series: [{"field":"revenue","label":"Current"},{"field":"revenue__previous","label":"Previous"}]`. Omit `y` when using `series`.
+
+## Read the result
+
+For every selected numeric output `revenue`, the query also returns:
+
+| Column                 | Meaning                                     | Example   |
+| ---------------------- | ------------------------------------------- | --------- |
+| `revenue`              | Current-period value                        | 230       |
+| `revenue__previous`    | Baseline value                              | 150       |
+| `revenue__change`      | Current minus baseline                      | 80        |
+| `revenue__change_rate` | Difference divided by the absolute baseline | 0.533333… |
+
+Change rate is a fraction, displayed as **53.33%**, and is NULL when the baseline is zero or NULL. A negative baseline uses its absolute magnitude: -100 to -50 gives +50 and +50%. Missing SUM values stay NULL; COUNT over an empty side is zero. A group present in only one period remains visible. No “new customer = 100% growth” value is invented.
+
+Generated names must be unique and at most 128 characters. Ordering and aggregate filters can reference them. Semantic currency/number formats carry to Previous and Change; Change rate uses percent formatting. CSV keeps raw numbers and all selected comparison columns. Database decimal arithmetic computes differences before approximate floating-point division; the source/driver's numeric limits still apply.
+
+## Keep both periods within the same access policy
+
+Both periods execute in one SQL statement using conditional aggregates. Saved filters, semantic conditions, SQL identity bindings, signed row restrictions, `timeRange`, `timeRanges` and viewer controls apply to **both** periods. A fixed March-only restriction will therefore exclude February baseline rows. The comparison does not relax it.
+
+Existing date controls intersect the comparison; they do not replace its current window. Interactive selection of the comparison window is still outstanding. Viewers cannot submit a replacement `comparison` object. Same-dashboard session renewal preserves ordinary filters; a fresh query or export re-evaluates a relative comparison against its own service cutoff.
+
+Native PostgreSQL, DuckDB and SQLite advertise `periodComparisons`. Extracted PostgreSQL and DuckDB have real integration coverage; their inventory still reports unknown capability metadata, so validate against the actual deployment. Other routes reject this operation. This is not certification of every connector, timezone or workload.
 
 Two periods need explicit boundaries before their numbers can be compared. Both windows use the same reporting field, date/timestamp type, timezone and week start. The planner reads the supplied service time once. It neither queries a database nor removes a saved filter or tenant restriction.
 
 ## Choose the baseline
+
+Use `previous_year` for a calendar anniversary. For a custom baseline, replace the string with a date-range specification, for example `{"kind":"absolute","start":"2025-02-01","end":"2025-03-01"}`. It uses the same field, type and calendar as the current window; responses identify this as `mode: "custom"` and `alignment: "explicit"`.
 
 | Current window                           | Previous period                                                                                           | Previous year                                     |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -43,4 +96,8 @@ An empty current timestamp period exactly at its starting midnight is valid and 
 
 The implementation reuses the pinned Temporal dependency and the existing time-range resolver. It introduces no service, database state or dependency. [Window planner](../packages/schema/src/comparison-windows.ts) and [independent expected-boundary tests](../tests/comparison-windows.test.ts) define the implemented behavior.
 
-The next integration reuses the existing conditional aggregates and derived calculations in the native compiler and extracted SQLAlchemy compiler. It must keep both periods under the same signed identity and fixed restrictions, distinguish missing/NULL/zero, handle zero baselines explicitly, align grouped and time-series results, and preserve the result in iframe, React and CSV. Those are outstanding acceptance requirements, not capabilities established by the window-planning tests.
+`resolveQueryComparison(spec, now)` additionally handles custom baselines. The service freezes both windows with one clock reading before dispatching to an adapter. Native SQL and the extracted SQLAlchemy compiler reuse the existing aggregate, ratio and calculation paths; there is no additional query service or JavaScript result-merging engine.
+
+Metadata v13 stores comparison definitions, accepts older supported versions, and rejects comparisons incorrectly marked as v12 or earlier. Comparison-only fields participate in dependency checks. See [real query integration tests](../tests/comparison-query.test.ts), [browser acceptance](../tests/browser/embedded.spec.mjs) and [installed CLI verification](../scripts/verify-distribution.mjs).
+
+Remaining work includes aligned time-series buckets and viewer-controlled comparison windows. These remain unchecked in the [development plan](ANALYTICS_DEVELOPMENT_PLAN.md).

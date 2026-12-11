@@ -48,3 +48,16 @@ CREATE TABLE reporting_dates (day DATE, amount INTEGER, tenant VARCHAR);
 INSERT INTO reporting_dates VALUES
 ('2024-02-28',1,'alpha'),('2024-02-29',2,'alpha'),('2024-03-01',4,'alpha'),
 ('2024-02-29',99999,'beta'),(NULL,8,'alpha');
+
+-- Period comparison fixtures
+CREATE TABLE comparison_sales (occurred_at TIMESTAMPTZ, amount NUMERIC(30,2), segment VARCHAR, tenant VARCHAR);
+INSERT INTO comparison_sales VALUES
+('2026-03-10T12:00:00Z',120,'US','alpha'),('2026-03-11T12:00:00Z',80,'US','alpha'),('2026-02-10T12:00:00Z',100,'US','alpha'),('2025-03-10T12:00:00Z',50,'US','alpha'),
+('2026-03-10T12:00:00Z',50,'EU','alpha'),('2026-02-10T12:00:00Z',100,'EU','alpha'),('2025-03-10T12:00:00Z',25,'EU','alpha'),
+('2026-03-10T12:00:00Z',30,'NEW','alpha'),('2026-02-10T12:00:00Z',40,'LOST','alpha'),
+('2026-03-10T12:00:00Z',0,'ZERO','alpha'),('2026-02-10T12:00:00Z',0,'ZERO','alpha'),
+('2026-03-10T12:00:00Z',-50,'NEG','alpha'),('2026-02-10T12:00:00Z',-100,'NEG','alpha'),
+('2026-03-10T12:00:00Z',NULL,'NULL','alpha'),('2026-02-10T12:00:00Z',10,'NULL','alpha'),
+('2026-03-10T12:00:00Z',99999,'US','beta'),('2026-02-10T12:00:00Z',99999,'US','beta');
+CREATE TABLE comparison_precision (occurred_at TIMESTAMPTZ, amount NUMERIC(30,2), tenant VARCHAR);
+INSERT INTO comparison_precision VALUES ('2026-03-10T12:00:00Z',9007199254740993.25,'alpha'),('2026-02-10T12:00:00Z',9007199254740993.24,'alpha');

@@ -226,6 +226,7 @@ export function resolveSemanticQuery(
   for (const range of [
     ...(query.timeRange ? [query.timeRange] : []),
     ...(query.timeRanges ?? []),
+    ...(query.comparison ? [query.comparison.range] : []),
   ]) {
     if (
       !view.time ||
@@ -372,6 +373,18 @@ export function resolveSemanticQuery(
             ...query.timeRange,
             timezone: view.time!.timezone,
             weekStart: view.time!.weekStart ?? 1,
+          },
+        }
+      : {}),
+    ...(query.comparison
+      ? {
+          comparison: {
+            ...query.comparison,
+            range: {
+              ...query.comparison.range,
+              timezone: view.time!.timezone,
+              weekStart: view.time!.weekStart ?? 1,
+            },
           },
         }
       : {}),

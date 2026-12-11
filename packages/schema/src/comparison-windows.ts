@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { ComparisonMode, TimeRange } from "./index.js";
+import type { ComparisonMode, TimeRange, QueryComparison } from "./index.js";
 import { resolveTimeRange, type ResolvedTimeRange } from "./time-range.js";
 
 export type ComparisonWindows = {
@@ -13,6 +13,29 @@ export type ComparisonWindows = {
     | "elapsed_time";
   clamped: boolean;
 };
+
+export type ResolvedQueryComparison = Omit<
+  ComparisonWindows,
+  "mode" | "alignment"
+> & {
+  mode: ComparisonMode | "custom";
+  alignment: ComparisonWindows["alignment"] | "explicit";
+};
+
+export function resolveQueryComparison(
+  input: QueryComparison,
+  now = Date.now(),
+): ResolvedQueryComparison {
+  if (typeof input.baseline === "string")
+    return resolveComparisonWindows(input.range, input.baseline, now);
+  return {
+    mode: "custom",
+    alignment: "explicit",
+    clamped: false,
+    current: resolveTimeRange(input.range, now),
+    previous: resolveTimeRange({ ...input.range, range: input.baseline }, now),
+  };
+}
 
 /** Plan both windows with the same clock. This does not read data or relax filters. */
 export function resolveComparisonWindows(

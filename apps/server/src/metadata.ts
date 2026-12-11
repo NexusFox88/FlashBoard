@@ -15,7 +15,7 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 12 as const;
+export const CURRENT_METADATA_VERSION = 13 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -32,6 +32,7 @@ export function metadataVersion(
   | 9
   | 10
   | 11
+  | 12
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -49,6 +50,7 @@ export function metadataVersion(
     version !== 9 &&
     version !== 10 &&
     version !== 11 &&
+    version !== 12 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -166,6 +168,13 @@ export function parseMetadata(value: unknown): State {
       throw new Error(
         "Current, rolling and instant ranges require metadata version 12",
       );
+    if (
+      version < 13 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.charts?.some((c) => c.query && Object.hasOwn(c.query, "comparison")),
+      )
+    )
+      throw new Error("Period comparisons require metadata version 13");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
@@ -394,6 +403,7 @@ export function parseMetadata(value: unknown): State {
           ...(query.timeDimensions ?? []).map((t) => t.field),
           ...(query.timeRange ? [query.timeRange.field] : []),
           ...(query.timeRanges ?? []).map((t) => t.field),
+          ...(query.comparison ? [query.comparison.range.field] : []),
           ...(query.metrics ?? []).flatMap((m) => [
             ...(m.field ? [m.field] : []),
             ...(m.filters ?? []).map((f) => f.field),

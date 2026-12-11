@@ -160,3 +160,64 @@ test("capability declarations are immutable snapshots and enforced before adapte
   );
   assert.equal(legacy.describe("legacy://secret").capabilities, null);
 });
+
+test("period comparison requires explicit capability before touching a source", () => {
+  let called = false;
+  const executor: DataExecutor = {
+    validateConnection() {},
+    validateQuery() {
+      called = true;
+    },
+    async test() {},
+    async catalog() {
+      return { tables: [] };
+    },
+    async execute() {
+      called = true;
+      return { columns: [], rows: [], rowCount: 0, truncated: false };
+    },
+  };
+  const dataset = {
+    id: "d",
+    name: "D",
+    connectionId: "c",
+    schema: "s",
+    table: "t",
+    columns: ["occurred"],
+  };
+  const query = {
+    datasetId: "d",
+    metrics: [{ op: "count" as const, as: "n" }],
+    comparison: {
+      range: {
+        field: "occurred",
+        type: "timestamp" as const,
+        range: { kind: "relative" as const, unit: "month" as const, count: 1 },
+      },
+      baseline: "previous_period" as const,
+    },
+  };
+  for (const capabilities of [
+    undefined,
+    {
+      aggregates: ["count" as const],
+      timeGrains: [],
+      filterOperators: [],
+      maxRows: 1000,
+      dateRanges: true,
+      conditionalAggregates: true,
+      ratioMetrics: true,
+      calculatedMetrics: true,
+    },
+  ]) {
+    const router = new RoutingExecutor(
+      () => "limited://private",
+      [{ id: "limited", schemes: ["limited"], executor, capabilities }],
+    );
+    assert.throws(
+      () => router.validateQuery(query, dataset),
+      (e: unknown) => e instanceof Error && /has not declared/.test(e.message),
+    );
+  }
+  assert.equal(called, false);
+});

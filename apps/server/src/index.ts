@@ -85,6 +85,8 @@ import {
   resolveSemanticQuery,
   resolveTimeRange,
   freezeTimeRange,
+  resolveQueryComparison,
+  comparisonFields,
   applyDateFilters,
   SemanticError,
   type DatasetInput,
@@ -488,6 +490,33 @@ export async function createServer(
       : undefined;
     query = resolveQuery(query, ds);
     const rangeNow = (dependencies.queryClock ?? Date.now)();
+    const resolvedComparison = query.comparison
+      ? (() => {
+          try {
+            return resolveQueryComparison(query.comparison, rangeNow);
+          } catch {
+            return fail(
+              400,
+              "INVALID_COMPARISON_RANGE",
+              "Comparison windows cannot be resolved in this calendar",
+            );
+          }
+        })()
+      : undefined;
+    if (resolvedComparison)
+      query = {
+        ...query,
+        comparison: {
+          range: freezeTimeRange(
+            query.comparison!.range,
+            resolvedComparison.current,
+          ),
+          baseline: freezeTimeRange(
+            query.comparison!.range,
+            resolvedComparison.previous,
+          ).range,
+        },
+      };
     const resolvedRanges = (query.timeRanges ?? []).map((range) => {
       try {
         return resolveTimeRange(range, rangeNow);
@@ -590,7 +619,17 @@ export async function createServer(
         .filter((t) => t.timezone && t.timezone !== "UTC")
         .map((t) => [t.as, t.timezone!]),
     );
+    const comparison = resolvedComparison
+      ? { ...resolvedComparison, fields: comparisonFields(originalQuery) }
+      : undefined;
+    const comparisonFormats = Object.fromEntries(
+      Object.values(comparison?.fields ?? {}).map((field) => [
+        field.changeRate,
+        { style: "percent" as const, precision: 2 },
+      ]),
+    );
     const timeMetadata = {
+      ...(comparison ? { comparison, formats: comparisonFormats } : {}),
       ...(Object.keys(timezones).length ? { timezones } : {}),
       ...(resolvedRange ? { timeRange: resolvedRange } : {}),
       ...(resolvedRanges.length ? { timeRanges: resolvedRanges } : {}),
@@ -612,6 +651,24 @@ export async function createServer(
         columns,
         ...(Object.keys(formats).length ? { formats } : {}),
         ...timeMetadata,
+        ...(comparison
+          ? {
+              formats: {
+                ...formats,
+                ...comparisonFormats,
+                ...Object.fromEntries(
+                  Object.entries(comparison.fields).flatMap(([name, fields]) =>
+                    formats[name]
+                      ? [
+                          [fields.previous, formats[name]],
+                          [fields.change, formats[name]],
+                        ]
+                      : [],
+                  ),
+                ),
+              },
+            }
+          : {}),
         rows: result.rows.map((row) =>
           Object.fromEntries(columns.map((name) => [name, row[name]])),
         ),

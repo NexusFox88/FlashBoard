@@ -85,14 +85,16 @@ def expression(item, fields, depth=0):
     return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
 
 
-def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None):
+def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None, comparison_bounds=None):
     source, fields = relations(dataset)
+    # DuckDB FLOAT is binary32; request binary64 for analytic division.
+    float_type = Float(53) if spec.engine == "duckdb" else Float
     range_conditions = []
     ranges = ([query["timeRange"]] if "timeRange" in query else []) + query.get("timeRanges", [])
     bounds_list = ([time_range_bounds] if "timeRange" in query else []) + (additional_time_range_bounds or [])
     if len(ranges) != len(bounds_list):
         raise ValueError("Missing range bounds")
-    for range_input, bounds in zip(ranges, bounds_list):
+    def range_predicate(range_input, bounds):
         if spec.engine not in ("postgresql", "duckdb"):
             from connector_errors import UnsupportedQuery
             raise UnsupportedQuery
@@ -105,7 +107,18 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
         if start > end or (is_date and start == end) or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
             raise ValueError("Invalid calendar bounds")
         target = cast(fields[range_input["field"]], Date if is_date else DateTime(timezone=True))
-        range_conditions.append(and_(target >= start, target < end))
+        return and_(target >= start, target < end)
+    range_conditions = [range_predicate(item, bounds) for item, bounds in zip(ranges, bounds_list)]
+    comparison = query.get("comparison")
+    compare_predicates = None
+    if comparison:
+        if not comparison_bounds or query.get("timeDimensions") or not query.get("metrics"):
+            raise ValueError("Invalid comparison execution context")
+        compare_predicates = {key: range_predicate(comparison["range"], comparison_bounds[key]) for key in ("current", "previous")}
+    elif comparison_bounds is not None:
+        raise ValueError("Unexpected comparison bounds")
+    comparison_names = [item["as"] for item in [*query.get("metrics", []), *query.get("ratios", []), *query.get("calculations", [])]] if comparison else []
+    prior = lambda name: name + "__previous"
     groups = [fields[name] for name in query.get("dimensions", [])]
     outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
@@ -144,21 +157,27 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
             raise ValueError("Invalid aggregate")
         if op != "count" and "field" not in metric:
             raise ValueError("Aggregate requires a field")
-        value = fields[metric["field"]] if "field" in metric else literal(1)
-        conditions = [predicate(item, fields) for item in metric.get("filters", [])]
-        if "where" in metric:
-            conditions.append(expression(metric["where"], fields))
-        if conditions:
-            value = case((and_(*conditions), value), else_=None)
-        aggregate = func.count(value.distinct()) if op == "count_distinct" else getattr(func, op)(value)
-        outputs.append(aggregate.label(metric["as"]))
+        for period in (["current", "previous"] if comparison else [None]):
+            value = fields[metric["field"]] if "field" in metric else literal(1)
+            conditions = [predicate(item, fields) for item in metric.get("filters", [])]
+            if "where" in metric:
+                conditions.append(expression(metric["where"], fields))
+            if period:
+                conditions.append(compare_predicates[period])
+            if conditions:
+                value = case((and_(*conditions), value), else_=None)
+            aggregate = func.count(value.distinct()) if op == "count_distinct" else getattr(func, op)(value)
+            outputs.append(aggregate.label(prior(metric["as"]) if period == "previous" else metric["as"]))
     if not outputs:
         outputs = [fields[name].label(name) for name in dataset["columns"]]
-    output_names = [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
-    if len(output_names) != len(set(output_names)):
-        raise ValueError("Duplicate output fields")
+    base_names = [*query.get("dimensions", []), *[item["as"] for item in query.get("timeDimensions", [])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
+    output_names = [*base_names, *[name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate")]] if comparison else [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
+    if len(output_names) != len(set(output_names)) or any(len(name) > 128 for name in output_names):
+        raise ValueError("Invalid output fields")
     restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
     restrictions.extend(range_conditions)
+    if comparison:
+        restrictions.append(or_(*compare_predicates.values()))
     if "where" in query:
         restrictions.append(expression(query["where"], fields))
     statement = select(*outputs).select_from(source)
@@ -175,35 +194,46 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
         for ratio in query["ratios"]:
             if ratio["numerator"] not in metric_names or ratio["denominator"] not in metric_names:
                 raise ValueError("Invalid ratio operands")
-            ratios.append((cast(aggregated.c[ratio["numerator"]], Float) /
-                           func.nullif(cast(aggregated.c[ratio["denominator"]], Float), 0) *
-                           ratio.get("scale", 1)).label(ratio["as"]))
+            for is_previous in ([False, True] if comparison else [False]):
+                alias = prior if is_previous else lambda name: name
+                ratios.append((cast(aggregated.c[alias(ratio["numerator"])], float_type) /
+                               func.nullif(cast(aggregated.c[alias(ratio["denominator"])], float_type), 0) *
+                               ratio.get("scale", 1)).label(alias(ratio["as"])))
         statement = select(*aggregated.c, *ratios)
     aggregate_names = {item["as"] for item in [*metrics, *query.get("ratios", [])]}
     for index, calculation in enumerate(query.get("calculations", [])):
         previous = statement.subquery(f"calculation_{index}")
-        def operand(item):
-            if "metric" in item:
-                if item["metric"] not in aggregate_names:
-                    raise ValueError("Invalid calculation reference")
-                return previous.c[item["metric"]]
-            return literal(item["value"])
-        left, right = operand(calculation["left"]), operand(calculation["right"])
-        op = calculation["op"]
-        if op == "divide":
-            calculated = cast(left, Float) / func.nullif(cast(right, Float), 0)
-        elif op == "add":
-            calculated = left + right
-        elif op == "subtract":
-            calculated = left - right
-        elif op == "multiply":
-            calculated = left * right
-        else:
-            raise ValueError("Invalid calculation operator")
-        statement = select(*previous.c, (calculated * calculation.get("scale", 1)).label(calculation["as"]))
+        derived = []
+        for is_previous in ([False, True] if comparison else [False]):
+            alias = prior if is_previous else lambda name: name
+            def operand(item):
+                if "metric" in item:
+                    if item["metric"] not in aggregate_names:
+                        raise ValueError("Invalid calculation reference")
+                    return previous.c[alias(item["metric"])]
+                return literal(item["value"])
+            left, right = operand(calculation["left"]), operand(calculation["right"])
+            op = calculation["op"]
+            if op == "divide":
+                calculated = cast(left, float_type) / func.nullif(cast(right, float_type), 0)
+            elif op == "add": calculated = left + right
+            elif op == "subtract": calculated = left - right
+            elif op == "multiply": calculated = left * right
+            else: raise ValueError("Invalid calculation operator")
+            derived.append((calculated * calculation.get("scale", 1)).label(alias(calculation["as"])))
+        statement = select(*previous.c, *derived)
         aggregate_names.add(calculation["as"])
+    if comparison:
+        compared = statement.subquery("compared")
+        changes = []
+        for name in comparison_names:
+            difference = compared.c[name] - compared.c[prior(name)]
+            changes.extend([difference.label(name + "__change"),
+                (cast(difference, float_type) / func.nullif(func.abs(cast(compared.c[prior(name)], float_type)), 0)).label(name + "__change_rate")])
+        statement = select(*compared.c, *changes)
+        aggregate_names.update(name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate"))
     projected = statement.subquery("result")
-    statement = select(*projected.c)
+    statement = select(*[projected.c[name] for name in output_names])
     aggregate_fields = {name: projected.c[name] for name in aggregate_names}
     conditions = [predicate(item, aggregate_fields) for item in query.get("aggregateFilters", [])]
     if "aggregateWhere" in query:

@@ -233,3 +233,41 @@ test("real oversized query result retains the resource-limit reason", async () =
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("comparison transport derives both windows instead of accepting supplied private bounds", async () => {
+  const source = {
+    id: "comparison",
+    name: "Comparison",
+    connectionId: "fixture",
+    schema: "public",
+    table: "comparison_sales",
+    columns: ["occurred_at", "amount", "tenant"],
+  };
+  const broad = { start: "2020-01-01T00:00:00Z", end: "2030-01-01T00:00:00Z" };
+  const result = await executeConnector(python, credential, {
+    dataset: source,
+    query: {
+      datasetId: source.id,
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      comparison: {
+        range: {
+          field: "occurred_at",
+          type: "timestamp",
+          range: { kind: "absolute", start: "2026-03-01", end: "2026-04-01" },
+        },
+        baseline: { kind: "absolute", start: "2026-02-01", end: "2026-03-01" },
+      },
+    },
+    comparisonBounds: { current: broad, previous: broad },
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.deepEqual(result.columns, [
+    "total",
+    "total__previous",
+    "total__change",
+    "total__change_rate",
+  ]);
+  assert.equal(Number(result.rows[0].total), 230);
+  assert.equal(Number(result.rows[0].total__previous), 150);
+  assert.equal(Number(result.rows[0].total__change), 80);
+});

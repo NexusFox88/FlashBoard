@@ -444,3 +444,25 @@
   flex: 1 0 100%;
   margin: 0;
 }
+
+.fb-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #dce4ef;
+}
+.fb-comparison dt {
+  color: #667085;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.fb-comparison dd {
+  margin: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.fb-comparison-window {
+  overflow-wrap: anywhere;
+}

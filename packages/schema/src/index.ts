@@ -219,6 +219,17 @@ export const comparisonModeSchema = z.enum([
   "previous_year",
 ]);
 export type ComparisonMode = z.infer<typeof comparisonModeSchema>;
+export const queryComparisonSchema = z
+  .object({
+    range: timeRangeSchema,
+    baseline: z.union([comparisonModeSchema, dateRangeSpecSchema]),
+  })
+  .strict();
+export type QueryComparison = z.infer<typeof queryComparisonSchema>;
+export {
+  resolveQueryComparison,
+  type ResolvedQueryComparison,
+} from "./comparison-windows.js";
 export {
   resolveComparisonWindows,
   type ComparisonWindows,
@@ -406,6 +417,7 @@ export const querySchema = z
     dimensions: z.array(identifier).max(30).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     timeRange: timeRangeSchema.optional(),
+    comparison: queryComparisonSchema.optional(),
     timeRanges: z.array(timeRangeSchema).max(10).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
@@ -434,6 +446,19 @@ export const querySchema = z
     for (const range of [
       ...(query.timeRange ? [query.timeRange] : []),
       ...(query.timeRanges ?? []),
+      ...(query.comparison
+        ? [
+            query.comparison.range,
+            ...(typeof query.comparison.baseline === "object"
+              ? [
+                  {
+                    ...query.comparison.range,
+                    range: query.comparison.baseline,
+                  },
+                ]
+              : []),
+          ]
+        : []),
     ])
       if (
         range.type === "date" &&
@@ -525,6 +550,31 @@ export const querySchema = z
           message: "Calculation aliases must be unique",
         });
       aliases.add(calculation.as);
+    }
+    if (query.comparison) {
+      if (
+        (!query.metrics?.length && !query.semantic) ||
+        query.timeDimensions?.length
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["comparison"],
+          message:
+            "Comparison requires aggregate metrics; time-series alignment is not yet supported",
+        });
+      const output = queryOutputFields(query, []);
+      if (
+        new Set(output).size !== output.length ||
+        output.some((field) => field.length > 128)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["comparison"],
+          message:
+            "Comparison output aliases must be unique and at most 128 characters",
+        });
+      for (const names of Object.values(comparisonFields(query)))
+        for (const name of Object.values(names)) aliases.add(name);
     }
     const checkAggregateExpression = (
       expression: FilterExpression,
@@ -760,6 +810,9 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  comparison?: import("./comparison-windows.js").ResolvedQueryComparison & {
+    fields: ReturnType<typeof comparisonFields>;
+  };
   timeRanges?: import("./time-range.js").ResolvedTimeRange[];
   timeRange?: import("./time-range.js").ResolvedTimeRange;
   columns: string[];
@@ -792,7 +845,7 @@ export function queryOutputFields(
     ...(query.dimensions ?? []),
     ...(query.timeDimensions ?? []).map((t) => t.as),
   ];
-  return query.semantic
+  const columns = query.semantic
     ? [...dimensions, ...query.semantic.metrics]
     : query.metrics?.length
       ? [
@@ -804,6 +857,33 @@ export function queryOutputFields(
       : dimensions.length
         ? dimensions
         : datasetColumns;
+  return [
+    ...columns,
+    ...Object.values(comparisonFields(query)).flatMap((names) =>
+      Object.values(names),
+    ),
+  ];
+}
+
+export function comparisonFields(
+  query: Query,
+): Record<string, { previous: string; change: string; changeRate: string }> {
+  if (!query.comparison) return {};
+  const names = query.semantic?.metrics ?? [
+    ...(query.metrics ?? []).map((m) => m.as),
+    ...(query.ratios ?? []).map((m) => m.as),
+    ...(query.calculations ?? []).map((m) => m.as),
+  ];
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      {
+        previous: `${name}__previous`,
+        change: `${name}__change`,
+        changeRate: `${name}__change_rate`,
+      },
+    ]),
+  );
 }
 
 /** Declared adapter features, not a claim that every source column supports every operation. */
@@ -814,6 +894,7 @@ export const connectorCapabilitiesSchema = z
     reportingTimezones: z.boolean().optional(),
     configurableWeekStart: z.boolean().optional(),
     dateRanges: z.boolean().optional(),
+    periodComparisons: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),
