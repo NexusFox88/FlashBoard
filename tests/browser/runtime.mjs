@@ -290,6 +290,54 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      addMappedCharts: async () => {
+        // SQL-mode hosts normally use only per-dataset identity. The new table
+        // dataset also needs a signed source restriction in the shared session.
+        await writeFile(
+          join(hostDir, ".env"),
+          'FLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\n',
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const source = await admin.createDataset({
+          name: "Direct countries",
+          connectionId: connection.id,
+          schema: "public",
+          table: "sales",
+          columns: ["country", "revenue", "tenant_id"],
+        });
+        return admin.updateDashboard(dashboard.id, {
+          title: dashboard.title,
+          filters: [
+            {
+              field: "territory",
+              label: "Market selection",
+              type: "text",
+              targets: [
+                { chartId: "markets", field: "market" },
+                { chartId: "countries", field: "country" },
+              ],
+            },
+          ],
+          charts: [
+            ...dashboard.charts,
+            {
+              id: "countries",
+              title: "Country totals",
+              type: "bar",
+              x: "country",
+              y: "total",
+              query: {
+                datasetId: source.id,
+                dimensions: ["country"],
+                metrics: [{ op: "sum", field: "revenue", as: "total" }],
+                orderBy: [{ field: "country", direction: "asc" }],
+              },
+            },
+          ],
+        });
+      },
       addCalendarChart: async () => {
         const source = await admin.createDataset({
           name: "Calendar source",

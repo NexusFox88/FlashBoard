@@ -1221,8 +1221,36 @@ try {
     "create",
     await input("joined-dashboard", {
       title: "Joined markets",
-      filters: [{ field: "market", label: "Market", type: "text" }],
+      filters: [
+        {
+          field: "market",
+          label: "Market",
+          type: "text",
+          targets: [
+            { chartId: "markets", field: "market" },
+            { chartId: "countries", field: "country" },
+          ],
+        },
+      ],
       charts: [
+        {
+          id: "countries",
+          title: "Country total",
+          type: "metric",
+          query: {
+            datasetId: ds.id,
+            metrics: [{ op: "sum", field: "revenue", as: "total" }],
+          },
+        },
+        {
+          id: "unmapped",
+          title: "All markets",
+          type: "metric",
+          query: {
+            datasetId: ds.id,
+            metrics: [{ op: "sum", field: "revenue", as: "total" }],
+          },
+        },
         {
           id: "markets",
           title: "Revenue",
@@ -1272,6 +1300,44 @@ try {
     new URL(joinedSession.url).pathname,
     `/embed/${joinedDashboard.id}`,
   );
+  const mappedSelection = await input("mapped-selection", [
+    { field: "market", op: "eq", value: "US" },
+  ]);
+  assert.equal(
+    Number(
+      (
+        await cli(
+          ["chart", "query", joinedDashboard.id, "countries", mappedSelection],
+          joinedScope,
+        )
+      ).rows[0].total,
+    ),
+    3000,
+  );
+  assert.equal(
+    Number(
+      (
+        await cli(
+          ["chart", "query", joinedDashboard.id, "unmapped", mappedSelection],
+          joinedScope,
+        )
+      ).rows[0].total,
+    ),
+    5400,
+  );
+  const mappedCsv = join(dir, "mapped.csv");
+  await cli(
+    [
+      "chart",
+      "export",
+      joinedDashboard.id,
+      "countries",
+      mappedCsv,
+      mappedSelection,
+    ],
+    joinedScope,
+  );
+  assert.equal(await readFile(mappedCsv, "utf8"), '"total"\r\n"3000.00"\r\n');
   await cli(["dashboard", "delete", joinedDashboard.id]);
   await cli(["datasets", "delete", joined.id]);
   const invalidQueryFile = await input("invalid-type-query", {
@@ -1816,6 +1882,7 @@ try {
       checks: [
         ...connectorChecks,
         "installed CLI comparison authoring, positional time series with both dates, scoped current/prior/difference/rate and CSV",
+        "installed CLI mapped dimensions, unaffected charts, signed tenant isolation and CSV",
         "installed CLI calendar fill, running sums and moving averages preserve signed scope, NULL/zero semantics and CSV",
         "built frontend and API served together",
         "tarballs installed in clean directory",

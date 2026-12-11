@@ -89,6 +89,9 @@ import {
   comparisonFields,
   calendarMissingFields,
   applyDateFilters,
+  dashboardFilterBindings,
+  mapDashboardFilters,
+  DimensionFilterError,
   DateFilterError,
   SemanticError,
   type DatasetInput,
@@ -741,20 +744,21 @@ export async function createServer(
   ) {
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
+      const bindings = dashboardFilterBindings(input, chart.id);
       validateDatasetQuery(
         applyDateFilters(input, chart, {}, true),
         ds,
-        (input.filters ?? []).map((filter) => ({
-          field: filter.field,
-          op: filter.op ?? "eq",
-          value: filter.type === "number" ? 0 : "",
+        bindings.map(({ control, field }) => ({
+          field,
+          op: control.op ?? "eq",
+          value: control.type === "number" ? 0 : "",
         })),
         views,
       );
       if (chart.query.semantic) {
         const view = views.find((v) => v.id === chart.query.semantic!.viewId)!;
         if (
-          input.filters?.some(
+          bindings.some(
             (f) =>
               !view.dimensions.some((d) => d.field === f.field && d.filterable),
           )
@@ -765,12 +769,12 @@ export async function createServer(
             "Dashboard controls must use filterable semantic dimensions",
           );
       }
-      for (const f of input.filters ?? [])
+      for (const f of bindings)
         if (!ds.columns.includes(f.field))
           fail(
             400,
             "INVALID_COLUMN",
-            `Dashboard filter ${f.field} must exist in every chart dataset`,
+            `Dashboard filter ${f.field} must exist in its target chart dataset`,
           );
       const fields = queryOutputFields(chart.query, ds.columns);
       for (const axis of [
@@ -2036,15 +2040,17 @@ export async function createServer(
           const typeAffected = affected.filter(
             (saved) =>
               changedNames.size &&
-              (saved.filters?.some((f) => changedNames.has(f.field)) ||
-                saved.charts.some(
-                  (chart) =>
-                    chart.query.datasetId === did &&
+              saved.charts.some(
+                (chart) =>
+                  chart.query.datasetId === did &&
+                  (dashboardFilterBindings(saved, chart.id).some((f) =>
+                    changedNames.has(f.field),
+                  ) ||
                     queryUsesSqlFields(
                       applyDateFilters(saved, chart, {}, true),
                       changedNames,
-                    ),
-                )),
+                    )),
+              ),
           );
           if (typeAffected.length)
             throw new ApiError(
@@ -2250,13 +2256,6 @@ export async function createServer(
               "INVALID_DATE_FILTER",
               "Date filter is not declared by this dashboard",
             );
-          for (const filter of input.filters ?? [])
-            if (!(saved.filters ?? []).some((f) => f.field === filter.field))
-              fail(
-                400,
-                "INVALID_FILTER",
-                "User filter field is not exposed by this dashboard",
-              );
           json(
             res,
             200,
@@ -2275,7 +2274,10 @@ export async function createServer(
                   (chart.query.offset ?? 0) +
                   (input.page ?? 0) * (chart.query.limit ?? 1000),
               }),
-              [...(input.filters ?? []), ...(claims?.rowFilters ?? [])],
+              [
+                ...mapDashboardFilters(saved, chart.id, input.filters),
+                ...(claims?.rowFilters ?? []),
+              ],
               claims?.identity?.[chart.query.datasetId] ?? {},
             ),
           );
@@ -2389,7 +2391,11 @@ export async function createServer(
         )
       )
         closeAfterResponse();
-      if (error instanceof DateFilterError) {
+      if (error instanceof DimensionFilterError) {
+        json(res, 400, {
+          error: { code: "INVALID_FILTER", message: error.message },
+        });
+      } else if (error instanceof DateFilterError) {
         json(res, 400, {
           error: { code: "INVALID_DATE_FILTER", message: error.message },
         });

@@ -1088,3 +1088,74 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
   );
   await expect(page.locator("#query-status")).toHaveText(text);
 });
+
+test("mapped dimension clicks filter different fields without querying unrelated charts", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  await runtime.addMappedCharts();
+  const requests = [];
+  page.on("request", (request) => {
+    if (/\/charts\/[^/]+\/query$/.test(request.url()))
+      requests.push({
+        chart: request.url().split("/").at(-2),
+        body: request.postDataJSON(),
+      });
+  });
+  const { frame, bar } = await openDashboard(page, runtime);
+  const countries = frame.locator("article").filter({
+    has: frame.getByRole("heading", { name: "Country totals", exact: true }),
+  });
+  const trend = frame.locator("article").filter({
+    has: frame.getByRole("heading", { name: "Monthly revenue", exact: true }),
+  });
+  await expect(countries.locator(".fb-point")).toHaveCount(2);
+  await expect(trend.locator('[data-series="total"] .fb-point')).toHaveCount(2);
+  const before = requests.filter((r) =>
+    ["trend", "records"].includes(r.chart),
+  ).length;
+  await bar.getByRole("button", { name: /^Total revenue, US:/ }).click();
+  await expect(
+    frame.getByLabel("Market selection", { exact: true }),
+  ).toHaveValue("US");
+  await expect(countries.locator(".fb-point")).toHaveCount(1);
+  await expect(countries.locator(".fb-point")).toHaveAttribute(
+    "aria-label",
+    /3,000/,
+  );
+  expect(
+    requests.filter((r) => ["trend", "records"].includes(r.chart)).length,
+  ).toBe(before);
+  expect(
+    requests.filter((r) => r.chart === "countries").at(-1).body.filters,
+  ).toEqual([{ field: "territory", op: "eq", value: "US" }]);
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(
+    frame.getByLabel("Market selection", { exact: true }),
+  ).toHaveValue("US");
+  await expect(countries.locator(".fb-point")).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await countries
+    .getByRole("button", { name: "Download CSV for Country totals" })
+    .click();
+  expect(await readFile(await (await download).path(), "utf8")).toBe(
+    '"country","total"\r\n"US","3000.00"\r\n',
+  );
+  await frame.getByRole("button", { name: /Clear filters/ }).click();
+  await expect(countries.locator(".fb-point")).toHaveCount(2);
+  await countries.getByRole("button", { name: /, CN:/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    frame.getByLabel("Market selection", { exact: true }),
+  ).toHaveValue("CN");
+  await expect(bar.locator('[data-series="total"] .fb-point')).toHaveCount(1);
+  await expect(bar.locator('[data-series="total"] .fb-point')).toHaveAttribute(
+    "aria-label",
+    /2,400/,
+  );
+  await countries.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("dimension-mapping.png"),
+    fullPage: true,
+  });
+});
