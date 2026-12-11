@@ -373,3 +373,7 @@ Every navigate rotates the channel and resets sequence validation. Old-session a
 The receiver drops messages before a channel is installed; register it before setting the iframe URL. There is no message persistence/replay or delivery guarantee, and the protocol is not an audit stream. A blocked/old renderer may produce no notifications; absence is not success. Remounting starts a new observer/session. Reuse the generated module in existing applications without replacing exact origins by wildcard checks.
 
 Iframe channel changes also revalidate the dashboard and restart chart queries when the backend returns an identical token (for example, two signatures issued within the same second). React EmbeddedDashboard exposes optional refreshKey for this purpose. It changes the request generation, not the authorization policy, and preserves same-dashboard interaction state.
+
+### SQL authoring development increment
+
+`POST /api/sql/validate` and `POST /api/sql/preview` accept the discoverable `sqlValidate` and `sqlPreview` schemas. The former checks structure without database execution; the latter executes a bounded author-only query with separate user and identity-simulation values. Service access requires `datasets:write`, plus `queries:execute` for preview, and the matching connection scope. Embeds cannot call these endpoints. SQL definitions are not yet persisted or accepted by dataset creation. See [SQL authoring](SQL_AUTHORING.md) for the full input, output, runtime and error contract. These endpoints are development work and are not in public 0.1.3.

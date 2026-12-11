@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { fork } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -55,6 +56,7 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
   });
 }
 export class SQLiteExecutor implements DataExecutor {
+  readonly sqlDialect = "sqlite" as const;
   private path(credential: string) {
     try {
       const url = new URL(credential);
@@ -103,6 +105,12 @@ export class SQLiteExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "sqlite");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     const result = (await runSQLite({
       path: this.path(credential),
       kind: "query",

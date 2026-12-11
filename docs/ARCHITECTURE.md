@@ -1,5 +1,7 @@
 # Architecture and trust boundaries
 
+Development increment: author-only SQL validation/preview reuses SQLGlot in a disposable Python process and the existing native execution adapters. `executeStatement` is a trusted internal interface, never a raw HTTP statement input. Identity-simulation values are separate from user values; embed tokens cannot access SQL authoring. Saved SQL dataset support is still pending. See [SQL authoring](SQL_AUTHORING.md) for commands, scopes, runtime setup and verification boundaries.
+
 ![FlashBoard ecosystem](brand/architecture.svg)
 
 The overview separates authoring from runtime access. The Skill runner invokes the CLI (skills/flashboard/scripts/flashboard.mjs); apps/server owns catalog/query/dashboard/session APIs; packages/cli/templates supplies the authenticated host adapter; packages/react supplies the renderer. The arrows represent requests, with responses omitted. Database inventory in the figure is profile-dependent, not a claim that every driver ships in the default image.

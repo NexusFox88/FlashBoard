@@ -1,3 +1,5 @@
+import { compileSqlDefinition, bindSqlTemplate } from "./data/sql-authoring.js";
+import { ResultBudget } from "./data/result-budget.js";
 import { embedSignature, verifyEmbedSignature } from "./embed-signing.js";
 import { inspectDatasetCatalog } from "./data/dataset-catalog.js";
 import { readJsonBody } from "./request-body.js";
@@ -52,6 +54,8 @@ import {
 } from "./service-credentials.js";
 import type { StoredServiceCredential } from "./service-credentials.js";
 import {
+  sqlValidateInputSchema,
+  sqlPreviewInputSchema,
   validationIssues,
   querySchema,
   chartQueryInputSchema,
@@ -132,7 +136,7 @@ export async function createServer(
         config.upstream.timeoutMs,
       )
     : undefined;
-  const executor = dependencies.executor ?? upstream ?? routing;
+  const executor: DataExecutor = dependencies.executor ?? upstream ?? routing;
   if (executor instanceof UpstreamExecutor) await executor.ready();
   const bodies = new WeakMap<IncomingMessage, Promise<unknown>>();
   const body = (req: IncomingMessage) => {
@@ -736,6 +740,162 @@ export async function createServer(
       }
       if (connMatch && method === "GET" && connMatch[2] === "catalog") {
         json(res, 200, await catalog(decodeURIComponent(connMatch[1]!)));
+        return;
+      }
+      if (
+        method === "POST" &&
+        ["/api/sql/validate", "/api/sql/preview"].includes(path)
+      ) {
+        const preview = path === "/api/sql/preview";
+        const raw = await body(req);
+        const input = preview
+          ? sqlPreviewInputSchema.parse(raw)
+          : sqlValidateInputSchema.parse(raw);
+        const previewInput = preview
+          ? sqlPreviewInputSchema.parse(raw)
+          : undefined;
+        const originalSecret = connection(input.connectionId).secret;
+        const target = { kind: "connection" as const, id: input.connectionId };
+        const output = await database(
+          input.connectionId,
+          async (credential) => {
+            const dialect = executor.sqlDialectFor
+              ? executor.sqlDialectFor(credential)
+              : executor.sqlDialect;
+            if (!dialect || !executor.executeStatement)
+              return fail(
+                400,
+                "SQL_UNSUPPORTED",
+                "This connector has not enabled SQL authoring; inspect its descriptor",
+              );
+            const template = await compileSqlDefinition(
+              config.sqlPython,
+              dialect,
+              input.sql,
+              previewInput?.limit,
+            );
+            if (connection(input.connectionId).secret !== originalSecret)
+              fail(
+                409,
+                "CONNECTION_CHANGED",
+                "Connection changed during SQL compilation; retry the operation",
+              );
+            if (!previewInput)
+              return {
+                valid: true,
+                dialect,
+                databaseExecuted: false,
+                parameters: input.sql.parameters,
+                references: template.references,
+              };
+            const statement = bindSqlTemplate(
+              template,
+              input.sql,
+              dialect,
+              previewInput.values,
+              previewInput.identity,
+              previewInput.limit,
+            );
+            // Parsing is asynchronous. Recheck author authorization before executing.
+            if (service) {
+              const current = authenticateService(
+                req.headers.authorization!.slice(7),
+                store.state,
+              );
+              checkServiceScopes(current, method, path);
+              authorizeServiceResources(
+                current,
+                store.state,
+                method,
+                path,
+                raw,
+              );
+            }
+            await store.mutate((next) =>
+              appendAudit(
+                next,
+                auditContext,
+                "query.execute",
+                "started",
+                undefined,
+                target,
+              ),
+            );
+            try {
+              if (service) {
+                const current = authenticateService(
+                  req.headers.authorization!.slice(7),
+                  store.state,
+                );
+                checkServiceScopes(current, method, path);
+                authorizeServiceResources(
+                  current,
+                  store.state,
+                  method,
+                  path,
+                  raw,
+                );
+              }
+              if (connection(input.connectionId).secret !== originalSecret)
+                fail(
+                  409,
+                  "CONNECTION_CHANGED",
+                  "Connection changed before SQL execution; retry the operation",
+                );
+              const result = await executor.executeStatement(
+                credential,
+                statement,
+              );
+              if (
+                result.columns.length > 200 ||
+                new Set(result.columns).size !== result.columns.length ||
+                result.columns.some(
+                  (c) => !c || c.length > 128 || c.includes("\0"),
+                )
+              )
+                fail(
+                  422,
+                  "SQL_OUTPUT_FIELDS",
+                  "Use at most 200 unique, nonempty output aliases of up to 128 characters",
+                );
+              const budget = new ResultBudget();
+              budget.account(result.columns);
+              for (const row of result.rows) budget.row(row);
+              await store.mutate((next) =>
+                appendAudit(
+                  next,
+                  auditContext,
+                  "query.execute",
+                  "success",
+                  undefined,
+                  target,
+                ),
+              );
+              return {
+                ...result,
+                fields: result.columns.map((name) => ({
+                  name,
+                  databaseType: null,
+                  nullable: null,
+                })),
+                identityMode: "author-simulation",
+              };
+            } catch (error) {
+              await store.mutate((next) =>
+                appendAudit(
+                  next,
+                  auditContext,
+                  "query.execute",
+                  "failure",
+                  undefined,
+                  target,
+                ),
+              );
+              throw error;
+            }
+          },
+        );
+        json(res, 200, output);
         return;
       }
       const datasetCheck = path.match(/^\/api\/datasets\/([^/]+)\/check$/);

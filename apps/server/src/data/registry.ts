@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { MSSQLExecutor } from "./mssql.js";
 import { SQLiteExecutor } from "./sqlite.js";
 import { classifyFailure } from "./failure.js";
@@ -110,6 +111,14 @@ export class RoutingExecutor implements DataExecutor {
         );
       ids.add(adapter.id);
       const descriptor: ConnectorDescriptor = {
+        ...(adapter.executor.sqlDialect && adapter.executor.executeStatement
+          ? {
+              sql: {
+                dialect: adapter.executor.sqlDialect,
+                preview: true as const,
+              },
+            }
+          : {}),
         id: adapter.id,
         schemes: [...adapter.schemes],
         capabilities: adapter.capabilities
@@ -251,6 +260,21 @@ export class RoutingExecutor implements DataExecutor {
       if (error instanceof ApiError) throw error;
       throw classifyFailure(route.descriptor.id, error);
     }
+  }
+  sqlDialectFor(credential: string) {
+    const executor = this.resolve(credential).executor;
+    return executor.executeStatement ? executor.sqlDialect : undefined;
+  }
+  executeStatement(credential: string, statement: BoundStatement) {
+    return this.run(credential, (executor) => {
+      if (!executor.executeStatement)
+        return fail(
+          400,
+          "SQL_UNSUPPORTED",
+          "This connector has not enabled SQL authoring",
+        );
+      return executor.executeStatement(credential, statement);
+    });
   }
   test(credential: string) {
     return this.run(credential, (executor) => executor.test(credential));

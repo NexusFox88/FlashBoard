@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure, classifyFailure } from "./failure.js";
 import { parse } from "lossless-json";
 import { setTimeout as delay } from "node:timers/promises";
@@ -227,6 +228,7 @@ function literal(value: unknown): string {
   throw new Error("Unsupported parameter");
 }
 export class TrinoExecutor implements DataExecutor {
+  readonly sqlDialect = "trino" as const;
   validateConnection(credential: string) {
     config(credential);
   }
@@ -261,6 +263,12 @@ export class TrinoExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "trino");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     const statement = compiled.values.length
       ? `EXECUTE IMMEDIATE ${literal(compiled.text)} USING ${compiled.values.map(literal).join(", ")}`
       : compiled.text;

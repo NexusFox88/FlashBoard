@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure } from "./failure.js";
 import type { DuckDBConnection, DuckDBValue } from "@duckdb/node-api";
 import type {
@@ -14,6 +15,7 @@ import type { DataExecutor } from "./executor.js";
 import { fail } from "../errors.js";
 
 export class DuckDBExecutor implements DataExecutor {
+  readonly sqlDialect = "duckdb" as const;
   private path(credential: string) {
     try {
       const url = new URL(credential);
@@ -112,6 +114,12 @@ export class DuckDBExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "duckdb");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<QueryResult> {
     return this.run(credential, async (c) => {
       const reader = await c.runAndReadAll(
         compiled.text,

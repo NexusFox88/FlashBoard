@@ -36,16 +36,16 @@ The create command reserves a **new** private file (0600) before requesting a to
 
 ## Choose permissions
 
-| Scope               | Permitted operations                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `catalog:read`      | List accessible connections; test them; read their catalogs and connector descriptors        |
-| `connections:write` | Create/update/delete connections; requires explicit `connectionIds: "*"`                     |
-| `datasets:read`     | List accessible datasets, check source drift, validate structured queries                    |
-| `datasets:write`    | Create/update/delete datasets on allowed connections                                         |
-| `dashboards:read`   | List/read dashboards whose datasets are all accessible                                       |
-| `dashboards:write`  | Validate/create/update/delete accessible dashboards                                          |
-| `queries:execute`   | Execute queries on accessible datasets; chart queries additionally require `dashboards:read` |
-| `embeds:write`      | Issue and revoke dashboard embed sessions on accessible sources                              |
+| Scope               | Permitted operations                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `catalog:read`      | List accessible connections; test them; read their catalogs and connector descriptors                               |
+| `connections:write` | Create/update/delete connections; requires explicit `connectionIds: "*"`                                            |
+| `datasets:read`     | List accessible datasets, check source drift, validate structured queries                                           |
+| `datasets:write`    | Create/update/delete datasets; validate SQL on allowed connections                                                  |
+| `dashboards:read`   | List/read dashboards whose datasets are all accessible                                                              |
+| `dashboards:write`  | Validate/create/update/delete accessible dashboards                                                                 |
+| `queries:execute`   | Query accessible datasets; chart queries also require `dashboards:read`; SQL preview also requires `datasets:write` |
+| `embeds:write`      | Issue and revoke dashboard embed sessions on accessible sources                                                     |
 
 Schemas and connector capability inventory are available to authenticated service credentials. There is no implicit scope hierarchy: write does not automatically grant read or query. A credential cannot list, issue or revoke service credentials; those operations require the bootstrap administrator. Future API routes are denied until explicitly added to the scope map.
 

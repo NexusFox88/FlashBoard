@@ -60,6 +60,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
+      SQL_PYTHON: /tmp/flashboard-sql/bin/python
       TEST_TIDB_URL: tidb://fixture_reader:mysql-fixture-only@127.0.0.1:4000/flashboard_fixture?tls=disabled
       TEST_MSSQL_URL: mssql://fixture_reader:Mssql-Fixture-Only-2026!@127.0.0.1:1433/flashboard_fixture?tls=trust
       TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
@@ -74,6 +75,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned SQL compiler
+        run: |
+          python -m venv /tmp/flashboard-sql
+          /tmp/flashboard-sql/bin/pip install --require-hashes -r apps/sql/requirements.lock
       - run: npm ci
       - name: Prepare isolated read-only fixture
         env:

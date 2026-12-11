@@ -17,7 +17,7 @@ export class ConnectorTransportError extends Error {
 export function requestConnector(
   python,
   request,
-  { timeoutMs = 30000, signal } = {},
+  { timeoutMs = 30000, signal, workerPath = worker, errorCodes = [] } = {},
 ) {
   if (
     typeof python !== "string" ||
@@ -43,7 +43,7 @@ export function requestConnector(
     const env = { ...process.env };
     delete env.PYTHONPATH;
     delete env.PYTHONHOME;
-    const child = spawn(python, [worker], {
+    const child = spawn(python, [workerPath], {
       env,
       stdio: ["pipe", "pipe", "ignore"],
     });
@@ -85,6 +85,7 @@ export function requestConnector(
           throw new Error();
         if (response.error) {
           const allowed = [
+            ...errorCodes,
             "INVALID_REQUEST",
             "CONNECTOR_ERROR",
             "CONNECTOR_NOT_FOUND",
