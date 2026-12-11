@@ -44,10 +44,10 @@ def parse_request(raw):
         if any(schema is not None and (not isinstance(schema, str) or len(schema) > 512) for schema in schemas):
             raise InvalidRequest
     if operation == "execute":
-        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds"))
+        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds"))
         from jsonschema import Draft202012Validator
         schema = json.loads(Path(__file__).with_name("execute.schema.json").read_text())
-        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds") if key in request}
+        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds", "comparisonBounds") if key in request}
         if not Draft202012Validator(schema).is_valid(payload):
             raise InvalidRequest
         if payload["query"]["datasetId"] != payload["dataset"]["id"]:
@@ -58,7 +58,16 @@ def parse_request(raw):
             raise InvalidRequest
         if any("weekStart" in item and item["grain"] != "week" for item in payload["query"].get("timeDimensions", [])):
             raise InvalidRequest
+        if ("comparison" in payload["query"]) != ("comparisonBounds" in payload):
+            raise InvalidRequest
+        if "comparison" in payload["query"] and (not payload["query"].get("metrics") or payload["query"].get("timeDimensions")):
+            raise InvalidRequest
         ranges = ([payload["query"]["timeRange"]] if "timeRange" in payload["query"] else []) + payload["query"].get("timeRanges", [])
+        if "comparison" in payload["query"]:
+            comp = payload["query"]["comparison"]
+            ranges.append(comp["range"])
+            if isinstance(comp["baseline"], dict):
+                ranges.append({**comp["range"], "range": comp["baseline"]})
         if any(item["type"] == "date" and item["range"]["kind"] in ("rolling", "instant") for item in ranges):
             raise InvalidRequest
         if ("timeRange" in payload["query"]) != ("timeRangeBounds" in payload):
@@ -86,7 +95,7 @@ def dispatch(request):
                 from query import compile_query
                 from runtime import execute_select
                 from values import normalize
-                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"), request.get("additionalTimeRangeBounds"))
+                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"), request.get("additionalTimeRangeBounds"), request.get("comparisonBounds"))
                 result = execute_select(engine, statement, {}, request["query"].get("limit", 1000))
                 result["rowCount"] = len(result["rows"])
                 return normalize(result)

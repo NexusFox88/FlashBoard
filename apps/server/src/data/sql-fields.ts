@@ -54,6 +54,7 @@ export function queryUsesSqlFields(
     ...(query.timeDimensions ?? []).map((t) => t.field),
     ...(query.timeRange ? [query.timeRange.field] : []),
     ...(query.timeRanges ?? []).map((t) => t.field),
+    ...(query.comparison ? [query.comparison.range.field] : []),
     ...(query.filters ?? []).map((f) => f.field),
     ...expressionFilters(query.where).map((f) => f.field),
     ...(query.metrics ?? []).flatMap((m) => [

@@ -385,6 +385,90 @@ try {
     assert.match(await readFile(exported, "utf8"), new RegExp(`"${expected}"`));
   }
   queryTime = undefined;
+  const comparisonDataset = await cli([
+    "datasets",
+    "create",
+    await input("comparison-source", {
+      name: "Comparison sales",
+      connectionId: connected.connection.id,
+      schema: "public",
+      table: "comparison_sales",
+      columns: ["occurred_at", "amount", "segment", "tenant"],
+    }),
+  ]);
+  const comparisonDashboard = await cli([
+    "dashboard",
+    "create",
+    await input("comparison-dashboard", {
+      title: "Period comparison",
+      charts: [
+        {
+          id: "revenue",
+          title: "Revenue",
+          type: "metric",
+          y: "revenue",
+          query: {
+            datasetId: comparisonDataset.id,
+            metrics: [{ op: "sum", field: "amount", as: "revenue" }],
+            comparison: {
+              range: {
+                field: "occurred_at",
+                type: "timestamp",
+                range: {
+                  kind: "absolute",
+                  start: "2026-03-01",
+                  end: "2026-04-01",
+                },
+              },
+              baseline: {
+                kind: "absolute",
+                start: "2026-02-01",
+                end: "2026-03-01",
+              },
+            },
+          },
+        },
+      ],
+    }),
+  ]);
+  const comparisonSession = await cli([
+    "embed",
+    comparisonDashboard.id,
+    await input("comparison-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const comparisonEnv = {
+    FLASHBOARD_TOKEN: comparisonSession.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  const comparisonResult = await cli(
+    ["chart", "query", comparisonDashboard.id, "revenue"],
+    comparisonEnv,
+  );
+  assert.deepEqual(
+    comparisonResult.columns.map((name) =>
+      Number(comparisonResult.rows[0][name]),
+    ),
+    [230, 150, 80, 80 / 150],
+  );
+  assert.equal(comparisonResult.comparison.mode, "custom");
+  const comparisonCsv = join(dir, "comparison.csv");
+  await cli(
+    ["chart", "export", comparisonDashboard.id, "revenue", comparisonCsv],
+    comparisonEnv,
+  );
+  const comparisonText = await readFile(comparisonCsv, "utf8");
+  assert.ok(
+    comparisonText.includes(
+      '"revenue__previous","revenue__change","revenue__change_rate"',
+    ),
+  );
+  assert.ok(!comparisonText.includes("99999"));
+
+  await cli(["dashboard", "delete", comparisonDashboard.id]);
+  await cli(["datasets", "delete", comparisonDataset.id]);
   await cli(["dashboard", "delete", dateDashboard.id]);
   await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
@@ -1485,6 +1569,7 @@ try {
       passed: true,
       checks: [
         ...connectorChecks,
+        "installed CLI comparison authoring, scoped current/prior/difference/rate and CSV",
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "installed React component exports, stylesheet and package guide",

@@ -1,5 +1,5 @@
 import { executeInput } from "./input.mjs";
-import { resolveTimeRange } from "@flash_board/schema";
+import { resolveTimeRange, resolveQueryComparison } from "@flash_board/schema";
 import { requestConnector, ConnectorTransportError } from "./transport.mjs";
 
 /** Trusted backend caller; dataset and policies must come from server state. */
@@ -14,8 +14,15 @@ export function executeConnector(python, credential, input, options) {
     return Promise.reject(new ConnectorTransportError("INVALID_REQUEST"));
   }
   const now = Date.now();
-  let additional;
+  let additional, comparisonBounds;
   try {
+    if (parsed.data.query.comparison) {
+      const plan = resolveQueryComparison(parsed.data.query.comparison, now);
+      comparisonBounds = {
+        current: { start: plan.current.start, end: plan.current.end },
+        previous: { start: plan.previous.start, end: plan.previous.end },
+      };
+    }
     additional = parsed.data.query.timeRanges?.map((t) => {
       const r = resolveTimeRange(t, now);
       return { start: r.start, end: r.end };
@@ -33,6 +40,7 @@ export function executeConnector(python, credential, input, options) {
     }
   }
   const {
+    comparisonBounds: ___,
     timeRangeBounds: _,
     additionalTimeRangeBounds: __,
     ...payload
@@ -44,6 +52,7 @@ export function executeConnector(python, credential, input, options) {
       operation: "execute",
       credential,
       ...payload,
+      ...(comparisonBounds ? { comparisonBounds } : {}),
       ...(bounds ? { timeRangeBounds: bounds } : {}),
       ...(additional ? { additionalTimeRangeBounds: additional } : {}),
     },

@@ -290,6 +290,94 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      addComparisonCharts: async () => {
+        queryTime = Date.parse("2026-04-15T12:00:00Z");
+        const source = await admin.createDataset({
+          name: "Comparison source",
+          connectionId: connection.id,
+          columns: ["occurred_at", "amount", "market", "tenant_id"],
+          sql: {
+            text: "SELECT occurred_at,amount,segment AS market,tenant AS tenant_id FROM public.comparison_sales WHERE tenant=:tenant",
+            parameters: [
+              { name: "tenant", source: "identity", type: "string" },
+            ],
+          },
+          validation: { identity: { tenant: "alpha" } },
+        });
+        await writeFile(
+          join(hostDir, ".env"),
+          `FLASHBOARD_IDENTITY=${JSON.stringify({ ...(sqlDataset ? { [dataset.id]: { tenant: "alpha" } } : {}), [source.id]: { tenant: "alpha" } })}\n`,
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const view = await admin.createSemanticView({
+          name: "Comparison metrics",
+          datasetId: source.id,
+          grain: { kind: "rows", keys: ["occurred_at", "market", "tenant_id"] },
+          dimensions: [
+            { field: "occurred_at", label: "When", type: "timestamp" },
+            { field: "market", label: "Market", type: "string" },
+          ],
+          time: { field: "occurred_at", timezone: "UTC", grains: ["month"] },
+          metrics: [
+            {
+              id: "revenue",
+              label: "Revenue",
+              kind: "aggregate",
+              op: "sum",
+              field: "amount",
+              format: { style: "currency", currency: "USD", precision: 2 },
+            },
+          ],
+        });
+        const query = {
+          datasetId: source.id,
+          semantic: { viewId: view.id, metrics: ["revenue"] },
+          comparison: {
+            range: {
+              field: "occurred_at",
+              type: "timestamp",
+              range: { kind: "relative", unit: "month", count: 1 },
+            },
+            baseline: "previous_period",
+          },
+        };
+        const { id, createdAt, updatedAt, ...definition } =
+          await admin.getDashboard(dashboard.id);
+        return admin.updateDashboard(
+          id,
+          {
+            ...definition,
+            charts: [
+              ...definition.charts,
+              {
+                id: "comparison",
+                title: "Revenue compared",
+                type: "metric",
+                y: "revenue",
+                query,
+              },
+              {
+                id: "comparison-segments",
+                title: "Revenue by segment",
+                type: "bar",
+                x: "market",
+                series: [
+                  { field: "revenue", label: "Current" },
+                  { field: "revenue__previous", label: "Previous" },
+                ],
+                query: {
+                  ...query,
+                  dimensions: ["market"],
+                  orderBy: [{ field: "market", direction: "asc" }],
+                },
+              },
+            ],
+          },
+          updatedAt,
+        );
+      },
       revoke: () => admin.revokeEmbeds(dashboard.id),
       setQueryTime: (iso) => {
         queryTime = Date.parse(iso);

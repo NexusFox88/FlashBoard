@@ -247,6 +247,17 @@ function ChartPanel({
             {timeRangeText(range)}
           </p>
         ))}
+      {!state.loading && !state.error && state.data?.comparison && (
+        <div className="fb-comparison-window" aria-label="Comparison windows">
+          <p className="fb-note">
+            Current: {timeRangeText(state.data.comparison.current)}
+          </p>
+          <p className="fb-note">
+            Previous: {timeRangeText(state.data.comparison.previous)}
+            {state.data.comparison.clamped ? " · Shorter baseline capped" : ""}
+          </p>
+        </div>
+      )}
       {state.loading ? (
         <div className="fb-empty" role="status">
           <span className="fb-loader" /> Querying dataset…
@@ -263,24 +274,60 @@ function ChartPanel({
       ) : (
         <>
           {chart.type === "metric" ? (
-            <div className="fb-metric">
-              {resultFormat(state.data, chart.y ?? state.data.columns[0])
-                ? metricText(
-                    state.data.rows[0][chart.y ?? state.data.columns[0]],
-                    resultFormat(state.data, chart.y ?? state.data.columns[0]),
-                  )
-                : typeof state.data.rows[0][
-                      chart.y ?? state.data.columns[0]
-                    ] === "number"
-                  ? numberText(
-                      state.data.rows[0][
-                        chart.y ?? state.data.columns[0]
-                      ] as number,
-                    )
-                  : valueText(
+            <>
+              <div className="fb-metric">
+                {resultFormat(state.data, chart.y ?? state.data.columns[0])
+                  ? metricText(
                       state.data.rows[0][chart.y ?? state.data.columns[0]],
-                    )}
-            </div>
+                      resultFormat(
+                        state.data,
+                        chart.y ?? state.data.columns[0],
+                      ),
+                    )
+                  : typeof state.data.rows[0][
+                        chart.y ?? state.data.columns[0]
+                      ] === "number"
+                    ? numberText(
+                        state.data.rows[0][
+                          chart.y ?? state.data.columns[0]
+                        ] as number,
+                      )
+                    : valueText(
+                        state.data.rows[0][chart.y ?? state.data.columns[0]],
+                      )}
+              </div>
+              {state.data.comparison &&
+                (() => {
+                  const fields =
+                    state.data.comparison.fields[
+                      chart.y ?? state.data.columns[0]
+                    ];
+                  if (!fields) return null;
+                  return (
+                    <dl
+                      className="fb-comparison"
+                      aria-label="Period comparison"
+                    >
+                      {[
+                        ["Previous", fields.previous],
+                        ["Change", fields.change],
+                        ["Change rate", fields.changeRate],
+                      ].map(([label, field]) => (
+                        <div key={field}>
+                          <dt>{label}</dt>
+                          <dd>
+                            {resultText(
+                              state.data!,
+                              field,
+                              state.data!.rows[0][field],
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  );
+                })()}
+            </>
           ) : chart.type === "table" ? (
             <DataTable data={state.data} paginated={paginated && canAdvance} />
           ) : (

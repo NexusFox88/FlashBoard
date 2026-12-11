@@ -6,6 +6,8 @@ import {
 import {
   querySchema,
   resolveTimeRange,
+  resolveQueryComparison,
+  comparisonFields,
   filterSchema,
   queryOutputFields,
   type Query,
@@ -123,6 +125,31 @@ export function compileQuery(
       ")"
     );
   };
+  const comparison = query.comparison
+    ? (() => {
+        try {
+          return resolveQueryComparison(query.comparison);
+        } catch {
+          return fail(
+            400,
+            "INVALID_COMPARISON_RANGE",
+            "Comparison windows cannot be resolved in this calendar",
+          );
+        }
+      })()
+    : undefined;
+  const comparisonColumns = comparisonFields(query);
+  const rangePredicate = (
+    range: import("@flash_board/schema").ResolvedTimeRange,
+  ) =>
+    (
+      syntax.timeRange ??
+      fail(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This SQL dialect does not implement date ranges",
+      )
+    )(column(range.field), range, bind);
   const groups = [
     ...dims.map(column),
     ...times.map((t) =>
@@ -152,15 +179,26 @@ export function compileQuery(
       : metrics.length
         ? []
         : dataset.columns.map(relation.select)),
-    ...metrics.map((m) => {
-      const conditions = compileFilters(m.filters ?? [], column);
-      if (m.where) conditions.push(compileExpression(m.where, column));
-      const value = m.field ? column(m.field) : conditions.length ? "1" : "*";
-      const argument = conditions.length
-        ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
-        : value;
-      const aggregate = syntax.aggregate(m.op, argument);
-      return `${aggregate} AS ${quote(m.as)}`;
+    ...metrics.flatMap((m) => {
+      const metric = (
+        alias: string,
+        range?: import("@flash_board/schema").ResolvedTimeRange,
+      ) => {
+        const conditions = compileFilters(m.filters ?? [], column);
+        if (m.where) conditions.push(compileExpression(m.where, column));
+        if (range) conditions.push(rangePredicate(range));
+        const value = m.field ? column(m.field) : conditions.length ? "1" : "*";
+        const argument = conditions.length
+          ? `CASE WHEN ${conditions.join(" AND ")} THEN ${value} ELSE NULL END`
+          : value;
+        return `${syntax.aggregate(m.op, argument)} AS ${quote(alias)}`;
+      };
+      return comparison
+        ? [
+            metric(m.as, comparison.current),
+            metric(comparisonColumns[m.as].previous, comparison.previous),
+          ]
+        : [metric(m.as)];
     }),
   ];
   const where = compileFilters(filters, column);
@@ -190,6 +228,10 @@ export function compileQuery(
       )(column(range.field), range, bind),
     );
   }
+  if (comparison)
+    where.push(
+      `(${rangePredicate(comparison.current)} OR ${rangePredicate(comparison.previous)})`,
+    );
   if (query.where) where.push(compileExpression(query.where, column));
   const aggregateWhere = compileFilters(query.aggregateFilters ?? [], quote);
   if (query.aggregateWhere)
@@ -208,32 +250,54 @@ export function compileQuery(
   const float = (alias: string) => syntax.float(quote(alias));
   // Derive ratios after aggregation, then filter/order/page the resulting outputs.
   // Scale is a bounded finite number validated by querySchema, never user SQL.
-  const ratios = (query.ratios ?? []).map(
-    (r) =>
-      `(${float(r.numerator)} / NULLIF(${float(r.denominator)}, 0)) * ${String(r.scale ?? 1)} AS ${quote(r.as)}`,
-  );
+  const ratios = (query.ratios ?? []).flatMap((r) => {
+    const emit = (previous: boolean) => {
+      const alias = (name: string) =>
+        previous ? comparisonColumns[name].previous : name;
+      return `(${float(alias(r.numerator))} / NULLIF(${float(alias(r.denominator))}, 0)) * ${String(r.scale ?? 1)} AS ${quote(alias(r.as))}`;
+    };
+    return comparison ? [emit(false), emit(true)] : [emit(false)];
+  });
   let projected = ratios.length
     ? `SELECT *, ${ratios.join(", ")} FROM (${select}) AS ${quote("flashboard_aggregates")}`
     : select;
   for (const [index, calculation] of (query.calculations ?? []).entries()) {
-    const operand = (value: typeof calculation.left) =>
-      "metric" in value ? quote(value.metric) : String(value.value);
-    const left = operand(calculation.left),
-      right = operand(calculation.right);
-    const expression =
-      calculation.op === "divide"
-        ? `(${syntax.float(left)} / NULLIF(${syntax.float(right)}, 0))`
-        : `(${left} ${{ add: "+", subtract: "-", multiply: "*" }[calculation.op]} ${right})`;
-    projected = `SELECT *, ${expression} * ${String(calculation.scale ?? 1)} AS ${quote(calculation.as)} FROM (${projected}) AS ${quote(`flashboard_calculation_${index}`)}`;
+    const emit = (previous: boolean) => {
+      const alias = (name: string) =>
+        previous ? comparisonColumns[name].previous : name;
+      const operand = (value: typeof calculation.left) =>
+        "metric" in value ? quote(alias(value.metric)) : String(value.value);
+      const left = operand(calculation.left),
+        right = operand(calculation.right);
+      const expression =
+        calculation.op === "divide"
+          ? `(${syntax.float(left)} / NULLIF(${syntax.float(right)}, 0))`
+          : `(${left} ${{ add: "+", subtract: "-", multiply: "*" }[calculation.op]} ${right})`;
+      return `${expression} * ${String(calculation.scale ?? 1)} AS ${quote(alias(calculation.as))}`;
+    };
+    projected = `SELECT *, ${[emit(false), ...(comparison ? [emit(true)] : [])].join(", ")} FROM (${projected}) AS ${quote(`flashboard_calculation_${index}`)}`;
+  }
+  if (comparison) {
+    const changes = Object.entries(comparisonColumns).flatMap(
+      ([name, fields]) => {
+        const difference = `(${quote(name)} - ${quote(fields.previous)})`;
+        return [
+          `${difference} AS ${quote(fields.change)}`,
+          `(${syntax.float(difference)} / NULLIF(ABS(${float(fields.previous)}), 0)) AS ${quote(fields.changeRate)}`,
+        ];
+      },
+    );
+    projected = `SELECT *, ${changes.join(", ")} FROM (${projected}) AS ${quote("flashboard_comparison")}`;
   }
   // Some dialects require sorting projected aliases in a separate query scope.
   const statement =
+    comparison ||
     relation.joined ||
     syntax.projection === "always" ||
     aggregateWhere.length ||
     (syntax.projection === "when-null-sorted" &&
       query.orderBy?.some((o) => o.nulls))
-      ? `SELECT * FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
+      ? `SELECT ${comparison ? output.map(quote).join(", ") : "*"} FROM (${projected}) AS ${quote("flashboard_result")}${aggregateWhere.length ? " WHERE " + aggregateWhere.join(" AND ") : ""}`
       : projected;
   return {
     text: statement + syntax.page(order, limit + 1, query.offset ?? 0, bind),

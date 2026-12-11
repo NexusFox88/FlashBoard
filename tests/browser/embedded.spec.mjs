@@ -36,6 +36,53 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("period comparisons retain semantic formatting, scope, filters, renewal and raw CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addComparisonCharts();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue compared",
+      exact: true,
+    }),
+  });
+  await expect(chart.locator(".fb-metric")).toHaveText("$230.00");
+  const summary = chart.getByLabel("Period comparison");
+  await expect(summary).toContainText("$150.00");
+  await expect(summary).toContainText("$80.00");
+  await expect(summary).toContainText("53.33%");
+  await expect(chart.getByLabel("Comparison windows")).toContainText(
+    "2026-02-01 to 2026-03-01",
+  );
+  const grouped = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue by segment",
+      exact: true,
+    }),
+  });
+  await expect(legend(grouped, "Previous")).toBeVisible();
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(chart.locator(".fb-metric")).toHaveText("$200.00");
+  await expect(summary).toContainText("100.00%");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(chart.locator(".fb-metric")).toHaveText("$200.00");
+  await expect(summary).toContainText("100.00%");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Revenue compared" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain(
+    '"revenue__previous","revenue__change","revenue__change_rate"',
+  );
+  expect(csv).toContain('"200.00","100.00","100.00","1"');
+  expect(csv).not.toContain("99999");
+  await chart.screenshot({ path: testInfo.outputPath("comparison.png") });
+});
+
 test("date controls intersect fixed periods, preserve renewal, and leave unmapped charts alone", async ({
   page,
   runtime,
