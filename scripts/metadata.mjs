@@ -9,6 +9,8 @@ import {
 } from "../apps/server/dist/metadata.js";
 import { acquireDirectoryLease } from "../apps/server/dist/directory-lease.js";
 import { decryptCredential } from "../apps/server/dist/credential-crypto.js";
+import { readMetadataBytes } from "../apps/server/dist/metadata-snapshot.js";
+import { openSQLiteMetadataStore } from "../apps/server/dist/sqlite-metadata-store.js";
 class MaintenanceError extends Error {
   constructor(code, message) {
     super(message);
@@ -28,17 +30,17 @@ async function main() {
   if (
     !sourceArg ||
     extra.length ||
-    !["inspect", "upgrade"].includes(command) ||
+    !["inspect", "upgrade", "migrate-sqlite"].includes(command) ||
     (command === "inspect" &&
       targetOrFlag !== undefined &&
       targetOrFlag !== "--verify-key") ||
-    (command === "upgrade" && (!targetOrFlag || targetOrFlag.startsWith("--")))
+    (command !== "inspect" && (!targetOrFlag || targetOrFlag.startsWith("--")))
   )
     throw new MaintenanceError(
       "INVALID_ARGUMENTS",
-      "Usage: npm run metadata -- inspect STOPPED_DATA_DIR [--verify-key] | upgrade STOPPED_DATA_DIR NEW_DATA_DIR. Verification/upgrade requires CONNECTION_KEY in the environment.",
+      "Usage: npm run metadata -- inspect STOPPED_DATA_DIR [--verify-key] | upgrade STOPPED_DATA_DIR NEW_DATA_DIR | migrate-sqlite STOPPED_DATA_DIR NEW_DATA_DIR. Verification/migration requires CONNECTION_KEY in the environment.",
     );
-  const verify = command === "upgrade" || targetOrFlag === "--verify-key";
+  const verify = command !== "inspect" || targetOrFlag === "--verify-key";
   let key;
   if (verify) {
     const value = process.env.CONNECTION_KEY ?? "";
@@ -64,7 +66,7 @@ async function main() {
   try {
     let bytes, raw, state, version;
     try {
-      bytes = await readFile(join(source, "metadata.json"));
+      bytes = await readMetadataBytes(source);
       raw = JSON.parse(bytes.toString("utf8"));
     } catch {
       throw new MaintenanceError(
@@ -124,6 +126,19 @@ async function main() {
           "Destination exists; nothing was overwritten. Choose a new directory.",
         );
       throw error;
+    }
+    if (command === "migrate-sqlite") {
+      const store = await openSQLiteMetadataStore(target, state);
+      store.close();
+      await syncDirectory(target);
+      await syncDirectory(dirname(target));
+      return {
+        migratedCopyCreated: true,
+        backend: "sqlite",
+        ...report,
+        requiresOriginalConnectionKey: true,
+        dashboardRevisionsPreserved: true,
+      };
     }
     releaseTarget = acquireDirectoryLease(target);
     const file = await open(join(target, "metadata.json"), "wx", 0o600);

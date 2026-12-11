@@ -8,6 +8,22 @@ import {
 } from "./metadata.js";
 import { acquireDirectoryLease } from "./directory-lease.js";
 import { ApiError } from "./errors.js";
+import {
+  metadataFileExists,
+  openSQLiteMetadataStore,
+} from "./sqlite-metadata-store.js";
+
+export async function openConfiguredMetadataStore(
+  directory: string,
+  backend: "auto" | "json" | "sqlite",
+) {
+  const sqlite = await metadataFileExists(
+    resolve(directory, "metadata.sqlite"),
+  );
+  if (backend === "sqlite" || (backend === "auto" && sqlite))
+    return openSQLiteMetadataStore(directory);
+  return openMetadataStore(directory);
+}
 
 // IO injection is internal to the store for fault tests, never an HTTP option.
 export async function openMetadataStore(
@@ -18,6 +34,15 @@ export async function openMetadataStore(
   const file = resolve(dir, "metadata.json");
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const release = acquireDirectoryLease(dir);
+  try {
+    if (await metadataFileExists(resolve(dir, "metadata.sqlite")))
+      throw new Error(
+        "SQLite metadata exists; use auto/sqlite storage or restore to a new directory",
+      );
+  } catch (error) {
+    release();
+    throw error;
+  }
   let state: State = {
     schemaVersion: CURRENT_METADATA_VERSION,
     connections: [],

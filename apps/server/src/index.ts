@@ -8,7 +8,11 @@ import {
   encryptCredential as encrypt,
   decryptCredential as decrypt,
 } from "./credential-crypto.js";
-import { openMetadataStore } from "./metadata-store.js";
+import { openConfiguredMetadataStore } from "./metadata-store.js";
+export {
+  readMetadataBytes,
+  readMetadataSnapshot,
+} from "./metadata-snapshot.js";
 import { frontend } from "./frontend.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { randomUUID, timingSafeEqual } from "node:crypto";
@@ -112,7 +116,10 @@ export async function createServer(
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
     : undefined;
-  const store = await openMetadataStore(config.dataDir);
+  const store = await openConfiguredMetadataStore(
+    config.dataDir,
+    config.metadataBackend,
+  );
   const mutate = store.mutate;
   const connection = (cid: string) =>
     store.state.connections.find((c) => c.id === cid) ??
