@@ -1,6 +1,6 @@
 # Explore a category and inspect its source rows
 
-Development source only: public npm and container **0.1.3 do not include this feature**. Use matching development builds of the service, CLI and renderer. Saved drill definitions require metadata format 19.
+Development source only: public npm and container **0.1.3 do not include this feature**. Use matching development builds of the service, CLI and renderer. Saved category definitions require metadata format 19; time paths require format 20.
 
 Start with revenue by country. Click **US** to see its industries, then select an industry to compare products. Open **Source rows** to inspect the records in that selection without leaving the embedded dashboard. The host's tenant restrictions apply at every step, including CSV downloads.
 
@@ -93,4 +93,28 @@ The typed client accepts the same options in `queryChart` and `exportChart`. Rea
 
 Use two tenants with overlapping category names and independently known amounts. Check grouped totals, a NULL category, source pages, CSV, Undo/Redo and renewal. Confirm that a conflicting shared filter returns an empty result, rather than overriding the path or tenant policy. Verify that detail columns exclude fields you did not authorize.
 
-This increment supports a single category dimension at the root of an aggregate chart. Time-bucket drill, period comparisons, calendar/window calculations and aggregate-result filters cannot yet be combined with drill definitions; saving such a combination is rejected. Time ranges and date controls that restrict source rows are supported. Source inspection is bounded, not an unbounded export or automatic SQL lineage explorer.
+A drill chart starts with one category or one time axis. Period comparisons, calendar/window calculations and aggregate-result filters cannot yet be combined with drill definitions; saving such a combination is rejected. Time ranges and date controls that restrict source rows are supported. Source inspection is bounded, not an unbounded export or automatic SQL lineage explorer.
+
+## Start with a time trend
+
+For a monthly revenue chart, keep one `timeDimensions` entry, for example `{"field":"occurred_at","grain":"month","as":"period"}`. Set the chart's `x` to `period`. Replace its drill declaration with:
+
+```json
+{
+  "time": { "type": "timestamp", "grains": ["day", "hour"] },
+  "dimensions": ["industry"],
+  "details": {
+    "columns": ["id", "occurred_at", "industry", "amount"],
+    "orderBy": [{ "field": "id", "direction": "asc" }],
+    "limit": 100
+  }
+}
+```
+
+Selecting a month now shows days; selecting a day shows hours; selecting an hour shows industries. Set `grains` to `[]` to go directly from the month to industries. Use an empty `dimensions` array with `details` to inspect source rows directly after the last time level.
+
+Time grains proceed from larger to smaller: year, quarter, month, week, day, hour. Use only the grains the source and semantic view support. A week may cross a month boundary; all previous selections remain intersected, so rows outside the selected month stay excluded. DATE fields require `type: "date"`, a UTC calendar and no hourly level. TIMESTAMP fields use the explicit chart calendar or inherit the semantic view's timezone and week start.
+
+For CLI/SDK calls, copy the exact bucket value returned by the query into `drill.values`; do not send a formatted axis label. For example, a New York March 2026 bucket begins at `2026-03-01T05:00:00Z`. The service resolves each selected bucket to its source interval, including daylight-saving transitions. Repeated hours remain distinct by offset. NULL time buckets restrict the source time field to NULL.
+
+The path supports at most six time levels and five subsequent category levels. Existing ranges, date controls and time selections share the ten-range query bound. Fixed ranges and tenant restrictions remain active even when the selected bucket is larger. The renderer uses the service's resolved range annotation as the authority; it does not calculate timezone boundaries itself. Undo, renewal, scoped CSV and source-column restrictions work as described above.

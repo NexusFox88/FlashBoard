@@ -1,5 +1,5 @@
 import React from "react";
-import { drillFields, type Chart, type ChartDrill } from "@flash_board/schema";
+import { drillStages, type Chart, type ChartDrill } from "@flash_board/schema";
 export function DrillNavigation({
   chart,
   selection,
@@ -9,7 +9,7 @@ export function DrillNavigation({
   selection?: ChartDrill;
   onChange: (value: ChartDrill | undefined) => void;
 }) {
-  const fields = drillFields(chart),
+  const fields = drillStages(chart).map((s) => s.label),
     values = selection?.values ?? [],
     depth = values.length;
   return (

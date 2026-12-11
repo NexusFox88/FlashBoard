@@ -765,6 +765,7 @@ export async function createServer(
           chart,
           { values: Array(depth).fill(null) },
           applyDateFilters(input, chart, {}, true),
+          views.find((v) => v.id === chart.query.semantic?.viewId),
         );
         validateDatasetQuery(variant.query, ds, [], views);
       }
@@ -2296,6 +2297,9 @@ export async function createServer(
             chart,
             input.drill,
             applyDateFilters(saved, chart, input.dateFilters),
+            chart.query.semantic
+              ? semanticView(chart.query.semantic.viewId)
+              : undefined,
           );
           json(
             res,
