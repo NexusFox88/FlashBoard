@@ -105,7 +105,21 @@ test(
       assert.notEqual(signature, embedSignature(payload, config.tokenSecret));
       assert.equal(await total(old.token), 5400);
       assert.equal(await total(fresh.token), 5400);
-      assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+      const afterState = JSON.parse(
+        await readFile(join(dir, "metadata.json"), "utf8"),
+      );
+      const { audit: beforeAudit, ...beforeAssets } = JSON.parse(before);
+      const { audit: afterAudit, ...afterAssets } = afterState;
+      assert.deepEqual(afterAssets, beforeAssets);
+      assert.ok(
+        afterAudit.events
+          .filter(
+            (e: { sequence: number }) => e.sequence >= beforeAudit.nextSequence,
+          )
+          .every((e: { action: string }) =>
+            ["query.execute", "embed.issue"].includes(e.action),
+          ),
+      );
       await assert.rejects(
         viewer(old.token, "http://wrong.example").getDashboard(dashboard.id),
         errorCode("ORIGIN_DENIED"),

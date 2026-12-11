@@ -6,17 +6,24 @@ import {
   expressionFilters,
   type Dashboard,
   serviceScopeSchema,
+  assetRevisionSchema,
+  auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 3 as const;
+export const CURRENT_METADATA_VERSION = 4 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | 3 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
   const version = (value as { schemaVersion: unknown }).schemaVersion;
-  if (version !== 1 && version !== 2 && version !== CURRENT_METADATA_VERSION)
+  if (
+    version !== 1 &&
+    version !== 2 &&
+    version !== 3 &&
+    version !== CURRENT_METADATA_VERSION
+  )
     throw new Error("Unsupported metadata version");
   return version;
 }
@@ -62,6 +69,8 @@ const stateSchema = z
     connections: z.array(connection),
     datasets: z.array(dataset),
     dashboards: z.array(storedDashboard),
+    assetRevisions: z.array(assetRevisionSchema).optional(),
+    audit: auditJournalSchema.optional(),
     serviceCredentials: z
       .array(
         z
@@ -103,11 +112,39 @@ export function parseMetadata(value: unknown): State {
       throw new Error("Joins require metadata version 2");
     if (version < 3 && Object.hasOwn(value as object, "serviceCredentials"))
       throw new Error("Service credentials require metadata version 3");
+    if (
+      version < 4 &&
+      (Object.hasOwn(value as object, "assetRevisions") ||
+        Object.hasOwn(value as object, "audit"))
+    )
+      throw new Error("Revisions and audit require metadata version 4");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value
         : { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION };
     const state = stateSchema.parse(normalized);
+    const revisions = state.assetRevisions ?? [];
+    if (
+      new Set(revisions.map((r) => `${r.kind}:${r.id}`)).size !==
+      revisions.length
+    )
+      throw new Error();
+    for (const r of revisions) {
+      const exists = (
+        r.kind === "dataset" ? state.datasets : state.dashboards
+      ).some((item) => item.id === r.id);
+      if (r.deleted === exists) throw new Error();
+    }
+    if (state.audit) {
+      const events = state.audit.events;
+      if (
+        events.some(
+          (e, i) =>
+            e.sequence !== state.audit!.nextSequence - events.length + i,
+        )
+      )
+        throw new Error();
+    }
     for (const items of [
       state.connections,
       state.datasets,

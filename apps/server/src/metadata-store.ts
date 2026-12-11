@@ -74,6 +74,8 @@ export async function openMetadataStore(
       const next = structuredClone(state);
       // Validation errors from callers are preserved and do not poison the store.
       result = update(next);
+      // Keep JSON compatibility writes subject to the same integrity checks as SQLite.
+      parseMetadata(next);
       const temp = file + "." + randomUUID() + ".tmp";
       let replaced = false;
       try {

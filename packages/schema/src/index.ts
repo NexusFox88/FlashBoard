@@ -6,6 +6,7 @@ export {
 } from "./validation.js";
 import { z } from "zod";
 export * from "./service-credentials.js";
+export * from "./audit.js";
 import { serviceCredentialInputSchema } from "./service-credentials.js";
 const identifier = z.string().min(1).max(128);
 const scalar = z.union([

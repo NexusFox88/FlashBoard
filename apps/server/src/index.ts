@@ -31,6 +31,17 @@ export type { DataAdapter } from "./data/registry.js";
 import { z, ZodError } from "zod";
 import { AsyncLocalStorage } from "node:async_hooks";
 import {
+  advanceAssetRevisions,
+  appendAudit,
+  assertAssetVersion,
+  auditPage,
+  mutationAction,
+  mutationTarget,
+  newAuditContext,
+  revisionOf,
+  type AuditContext,
+} from "./asset-audit.js";
+import {
   authenticateService,
   authorizeServiceResources,
   checkServiceScopes,
@@ -92,7 +103,7 @@ function json(res: ServerResponse, status: number, value: unknown) {
 
 function jsonDashboard(res: ServerResponse, status: number, value: Dashboard) {
   res.setHeader("ETag", JSON.stringify(value.updatedAt));
-  res.setHeader("Access-Control-Expose-Headers", "ETag");
+  res.setHeader("Access-Control-Expose-Headers", "ETag, X-Request-Id");
   json(res, status, value);
 }
 
@@ -135,6 +146,7 @@ export async function createServer(
   const services = new WeakMap<IncomingMessage, StoredServiceCredential>();
   const requestIdentity = new AsyncLocalStorage<{
     service?: StoredServiceCredential;
+    audit: AuditContext;
   }>();
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
@@ -203,9 +215,34 @@ export async function createServer(
   ): Promise<QueryResult> {
     const ds = dataset(query.datasetId);
     executor.validateQuery(query, ds, extra);
-    return database(ds.connectionId, (credential) =>
-      executor.execute(credential, query, ds, extra),
+    const context = requestIdentity.getStore()!.audit;
+    await store.mutate((next) =>
+      appendAudit(next, context, "query.execute", "started", undefined, {
+        kind: "dataset",
+        id: ds.id,
+      }),
     );
+    let result: QueryResult;
+    try {
+      result = await database(ds.connectionId, (credential) =>
+        executor.execute(credential, query, ds, extra),
+      );
+    } catch (error) {
+      await store.mutate((next) =>
+        appendAudit(next, context, "query.execute", "failure", undefined, {
+          kind: "dataset",
+          id: ds.id,
+        }),
+      );
+      throw error;
+    }
+    await store.mutate((next) =>
+      appendAudit(next, context, "query.execute", "success", undefined, {
+        kind: "dataset",
+        id: ds.id,
+      }),
+    );
+    return result;
   }
   function validateDashboard(
     input: ReturnType<typeof dashboardInputSchema.parse>,
@@ -252,9 +289,16 @@ export async function createServer(
     if (!header.startsWith("Bearer "))
       fail(401, "UNAUTHORIZED", "Bearer authorization required");
     const token = header.slice(7);
-    if (equal(token, config.adminToken)) return null;
+    if (equal(token, config.adminToken)) {
+      requestIdentity.getStore()!.audit.actor = { kind: "administrator" };
+      return null;
+    }
     if (token.startsWith("fbsvc_")) {
       const record = authenticateService(token, store.state);
+      requestIdentity.getStore()!.audit.actor = {
+        kind: "service",
+        id: record.id,
+      };
       checkServiceScopes(
         record,
         req.method ?? "GET",
@@ -262,6 +306,10 @@ export async function createServer(
       );
       services.set(req, record);
       requestIdentity.getStore()!.service = record;
+      requestIdentity.getStore()!.audit.actor = {
+        kind: "service",
+        id: record.id,
+      };
       return null;
     }
     if (!dashboardId) fail(403, "FORBIDDEN", "Admin authorization required");
@@ -296,6 +344,12 @@ export async function createServer(
       fail(403, "ORIGIN_DENIED", "Origin is not allowed by this embed token");
     if (claims!.revision !== dashboard(dashboardId!).updatedAt)
       fail(403, "FORBIDDEN", "Dashboard changed; mint a new embed token");
+    requestIdentity.getStore()!.audit.actor = {
+      kind: "embed",
+      ...(z.string().uuid().safeParse(dashboardId).success
+        ? { id: dashboardId }
+        : {}),
+    };
     return claims!;
   }
   let activeRequests = 0;
@@ -304,6 +358,9 @@ export async function createServer(
     if (closed && activeRequests === 0) store.close();
   };
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
+    const auditContext = requestIdentity.getStore()!.audit;
+    res.setHeader("X-Request-Id", auditContext.requestId);
+    res.setHeader("Access-Control-Expose-Headers", "X-Request-Id");
     const closeAfterResponse = () => {
       res.setHeader("Connection", "close");
       res.once("finish", () => req.destroy());
@@ -378,6 +435,11 @@ export async function createServer(
             ? decodeURIComponent(dashMatch![1]!)
             : undefined,
       );
+      if (
+        req.headers.origin &&
+        (claims || req.headers.origin === new URL(config.publicAppUrl).origin)
+      )
+        res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
       const service = services.get(req);
       const serviceBody =
         service && ["POST", "PUT"].includes(method)
@@ -403,8 +465,52 @@ export async function createServer(
             checkServiceScopes(current, method, path);
             authorizeServiceResources(current, next, method, path, serviceBody);
           }
-          return update(next);
+          const before = structuredClone(next);
+          const result = update(next);
+          const changes = advanceAssetRevisions(before, next);
+          const action = mutationAction(method, path);
+          appendAudit(
+            next,
+            auditContext,
+            action,
+            "success",
+            changes,
+            mutationTarget(before, next, action),
+          );
+          return result;
         });
+      if (path === "/api/audit" && method === "GET") {
+        const input = z
+          .object({
+            after: z.coerce
+              .number()
+              .int()
+              .min(0)
+              .max(Number.MAX_SAFE_INTEGER)
+              .default(0),
+            limit: z.coerce.number().int().min(1).max(200).default(100),
+          })
+          .strict()
+          .parse(Object.fromEntries(url.searchParams));
+        json(res, 200, auditPage(store.state, input.after, input.limit));
+        return;
+      }
+      const assetMatch = path.match(
+        /^\/api\/assets\/(dataset|dashboard)\/([^/]+)$/,
+      );
+      if (assetMatch && method === "GET") {
+        const kind = assetMatch[1] as "dataset" | "dashboard",
+          id = decodeURIComponent(assetMatch[2]!);
+        if (service) {
+          if (kind === "dataset") dataset(id);
+          else dashboard(id);
+        }
+        const revision = revisionOf(store.state, kind, id);
+        res.setHeader("ETag", `"v${revision.version}"`);
+        res.setHeader("Access-Control-Expose-Headers", "ETag, X-Request-Id");
+        json(res, 200, revision);
+        return;
+      }
       if (path === "/api/service-credentials" && method === "GET") {
         json(
           res,
@@ -442,11 +548,6 @@ export async function createServer(
         json(res, 200, { revoked: true, id });
         return;
       }
-      if (
-        req.headers.origin &&
-        (claims || req.headers.origin === new URL(config.publicAppUrl).origin)
-      )
-        res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
       const deleteMatch = path.match(
         /^\/api\/(connections|datasets|dashboards)\/([^/]+)$/,
       );
@@ -729,6 +830,12 @@ export async function createServer(
       if (datasetUpdate && method === "PUT") {
         const did = decodeURIComponent(datasetUpdate[1]!);
         const before = dataset(did);
+        assertAssetVersion(
+          store.state,
+          "dataset",
+          did,
+          req.headers["if-match"],
+        );
         const input = datasetInput.parse(await body(req));
         if (new Set(input.columns).size !== input.columns.length)
           fail(400, "INVALID_DATASET", "Columns must be unique");
@@ -749,6 +856,7 @@ export async function createServer(
           const index = next.datasets.findIndex((d) => d.id === did);
           if (index < 0)
             fail(404, "NOT_FOUND", "Dataset was removed while updating");
+          assertAssetVersion(next, "dataset", did, req.headers["if-match"]);
           if (JSON.stringify(next.datasets[index]) !== JSON.stringify(before))
             fail(
               409,
@@ -872,7 +980,11 @@ export async function createServer(
         if (method === "PUT" && !dashMatch[2]) {
           const condition = req.headers["if-match"];
           let expectedRevision: string | undefined;
-          if (condition !== undefined) {
+          const numericVersion =
+            typeof condition === "string" && condition.startsWith('"v');
+          if (numericVersion)
+            assertAssetVersion(store.state, "dashboard", did, condition);
+          else if (condition !== undefined) {
             if (
               typeof condition !== "string" ||
               !condition.startsWith('"') ||
@@ -910,6 +1022,8 @@ export async function createServer(
             if (index < 0)
               fail(404, "NOT_FOUND", "Dashboard was removed while updating");
             const currentRevision = next.dashboards[index]!.updatedAt;
+            if (numericVersion)
+              assertAssetVersion(next, "dashboard", did, condition);
             if (
               expectedRevision !== undefined &&
               currentRevision !== expectedRevision
@@ -1006,6 +1120,14 @@ export async function createServer(
           rowFilters: input.rowFilters ?? [],
           revision: saved.updatedAt,
         });
+        await store.mutate((next) => {
+          if (service)
+            authenticateService(req.headers.authorization!.slice(7), next);
+          appendAudit(next, auditContext, "embed.issue", "success", undefined, {
+            kind: "dashboard",
+            id: saved.id,
+          });
+        });
         json(res, 200, {
           token,
           expiresAt: new Date(exp * 1000).toISOString(),
@@ -1023,6 +1145,19 @@ export async function createServer(
       if (res.headersSent) {
         res.end();
         return;
+      }
+      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+        try {
+          await store.mutate((next) =>
+            appendAudit(next, auditContext, "access.denied", "failure"),
+          );
+        } catch {
+          error = new ApiError(
+            503,
+            "AUDIT_UNAVAILABLE",
+            "Cannot record access decision; inspect metadata storage",
+          );
+        }
       }
       if (
         error instanceof ApiError &&
@@ -1059,7 +1194,9 @@ export async function createServer(
     }
   };
   const server = http.createServer((req, res) =>
-    requestIdentity.run({}, () => handleRequest(req, res)),
+    requestIdentity.run({ audit: newAuditContext() }, () =>
+      handleRequest(req, res),
+    ),
   );
   server.once("close", () => {
     closed = true;
