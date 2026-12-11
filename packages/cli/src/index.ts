@@ -38,7 +38,10 @@ const usage = {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
     FLASHBOARD_TIMEOUT_MS:
       "Optional per-request deadline, integer 1–300000 milliseconds; no automatic retries",
-    FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
+    FLASHBOARD_CONNECTION_STRING:
+      "Connector URI used by connect and MCP; never output",
+    FLASHBOARD_MCP_OUTPUT_DIR:
+      "Existing private directory for MCP session/CSV artifacts and generated hosts",
     PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
       "Token override for all API commands, taking precedence over admin tokens. For scoped chart query/page/export set FLASHBOARD_ORIGIN; unset it before admin authoring.",
@@ -49,7 +52,7 @@ const usage = {
     ADMIN_TOKEN: "Legacy fallback for FLASHBOARD_ADMIN_TOKEN",
   },
   input:
-    "Pass - to read one JSON document from stdin. stdout is JSON; failures are JSON on stderr with exit code 1.",
+    "Pass - to read one JSON document from stdin. stdout is JSON; failures are JSON on stderr with exit code 1. The mcp command instead reserves stdin/stdout for MCP stdio and returns tool errors through that protocol.",
 };
 function required(value: string | undefined, name: string): string {
   if (!value)
@@ -156,7 +159,7 @@ async function main() {
       process.env.BASE_URL ??
       "http://localhost:4170",
     token,
-    timeoutMs,
+    timeoutMs: timeoutMs ?? (command === "mcp" ? 60000 : undefined),
     fetch: (url, init) => {
       const headers = new Headers(init?.headers);
       if (process.env.FLASHBOARD_ORIGIN)
@@ -164,6 +167,14 @@ async function main() {
       return fetch(url, { ...init, headers });
     },
   });
+  if (command === "mcp") {
+    const { startMcp } = await import("./mcp.js");
+    const pkg = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    startMcp(client, pkg.version);
+    return;
+  }
   switch (command) {
     case "audit":
       return client.listAudit(action === undefined ? 0 : Number(action));
@@ -442,7 +453,10 @@ async function main() {
   );
 }
 main()
-  .then((result) => process.stdout.write(`${JSON.stringify(result)}\n`))
+  .then((result) => {
+    if (result !== undefined)
+      process.stdout.write(`${JSON.stringify(result)}\n`);
+  })
   .catch((error) => {
     const output =
       error instanceof ApiError

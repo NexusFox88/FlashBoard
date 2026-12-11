@@ -5,7 +5,7 @@ description: Build and embed interactive BI dashboards from a user's real data s
 
 # FlashBoard
 
-Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required.
+Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required. If a development MCP connection is already available, use the same workflow through its tools; read [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Do not reconfigure a working CLI integration just to use MCP.
 
 ## Start from what exists
 

@@ -113,3 +113,7 @@ Pass an options file containing `{"drill":{"values":["US"],"details":true},"page
 ## Explain a chart result (development source)
 
 Add `"explain": true` to the chart-query options file. A chart whose author enabled `showExplanation` returns permitted definitions, sources, selection and execution metadata alongside its rows. Other charts omit it. See [explanation tutorial](../EXPLAINING_RESULTS.md); this extension is not in public 0.1.3.
+
+## MCP transport (development)
+
+`flashboard mcp` exposes the existing service operations through stdio tools. It reserves stdin/stdout for MCP instead of the usual one-command JSON output. Set `FLASHBOARD_MCP_OUTPUT_DIR` to an existing private directory for session/CSV files and host templates. No new HTTP listener or model runtime is introduced. See [MCP setup and workflow](../MCP.md); this command is not in public 0.1.3.
