@@ -9,7 +9,7 @@ import type {
   Query,
   QueryResult,
 } from "@flash_board/schema";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
@@ -268,7 +268,7 @@ export class TrinoExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     const statement = compiled.values.length
       ? `EXECUTE IMMEDIATE ${literal(compiled.text)} USING ${compiled.values.map(literal).join(", ")}`
       : compiled.text;
@@ -281,6 +281,15 @@ export class TrinoExecutor implements DataExecutor {
       );
     return {
       columns,
+      ...(compiled.describe
+        ? {
+            fields: result.columns.map((c) => ({
+              name: c.name,
+              databaseType: c.type,
+              nullable: null,
+            })),
+          }
+        : {}),
       rows,
       rowCount: rows.length,
       truncated: result.rows.length > compiled.limit,

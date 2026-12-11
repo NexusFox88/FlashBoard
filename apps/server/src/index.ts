@@ -1,4 +1,9 @@
 import {
+  sqlResultFields,
+  changedSqlFields,
+  queryUsesSqlFields,
+} from "./data/sql-fields.js";
+import {
   compileSqlDefinition,
   bindSqlTemplate,
   compileSqlDatasetQuery,
@@ -332,7 +337,11 @@ export async function createServer(
             "CONNECTION_CHANGED",
             "Connection changed; retry validation",
           );
-        const result = await executor.executeStatement!(credential, statement);
+        const result = await executor.executeStatement!(credential, {
+          ...statement,
+          describe: true,
+        });
+        sqlResultFields(result);
         if (
           result.columns.length > 200 ||
           new Set(result.columns).size !== result.columns.length ||
@@ -397,11 +406,9 @@ export async function createServer(
       return {
         ...definition,
         id,
-        fields: input.columns.map((name) => ({
-          name,
-          databaseType: null,
-          nullable: null,
-        })),
+        fields: input.columns.map(
+          (name) => sqlResultFields(result).find((f) => f.name === name)!,
+        ),
       };
     }
     if (
@@ -475,7 +482,13 @@ export async function createServer(
         id: ds.id,
       }),
     );
-    return result;
+    // Author-only driver descriptors must not flow into ordinary or embedded query responses.
+    return {
+      columns: result.columns,
+      rows: result.rows,
+      rowCount: result.rowCount,
+      truncated: result.truncated,
+    };
   }
   function validateDashboard(
     input: ReturnType<typeof dashboardInputSchema.parse>,
@@ -929,11 +942,14 @@ export async function createServer(
               input.sqlValidation?.[ds.id],
               input.connectionString,
             );
-            if (ds.columns.some((name) => !result.columns.includes(name)))
+            if (
+              ds.columns.some((name) => !result.columns.includes(name)) ||
+              changedSqlFields(ds.fields!, sqlResultFields(result)).length
+            )
               throw new ApiError(
                 409,
                 "INCOMPATIBLE_CONNECTION",
-                "Replacement connection does not expose the SQL dataset fields",
+                "Replacement connection changes the SQL dataset field contract",
                 { datasetIds: [ds.id] },
               );
           }
@@ -1119,10 +1135,10 @@ export async function createServer(
                   "CONNECTION_CHANGED",
                   "Connection changed before SQL execution; retry the operation",
                 );
-              const result = await executor.executeStatement(
-                credential,
-                statement,
-              );
+              const result = await executor.executeStatement(credential, {
+                ...statement,
+                describe: true,
+              });
               if (
                 result.columns.length > 200 ||
                 new Set(result.columns).size !== result.columns.length ||
@@ -1135,7 +1151,9 @@ export async function createServer(
                   "SQL_OUTPUT_FIELDS",
                   "Use at most 200 unique, nonempty output aliases of up to 128 characters",
                 );
+              const fields = sqlResultFields(result);
               const budget = new ResultBudget();
+              budget.account(fields);
               budget.account(result.columns);
               for (const row of result.rows) budget.row(row);
               await store.mutate((next) =>
@@ -1150,11 +1168,7 @@ export async function createServer(
               );
               return {
                 ...result,
-                fields: result.columns.map((name) => ({
-                  name,
-                  databaseType: null,
-                  nullable: null,
-                })),
+                fields,
                 identityMode: "author-simulation",
               };
             } catch (error) {
@@ -1191,15 +1205,20 @@ export async function createServer(
           const missingColumns = before.columns.filter(
             (name) => !result.columns.includes(name),
           );
+          const fields = sqlResultFields(result);
+          const changedFields = changedSqlFields(before.fields, fields);
           inspection = {
-            status: missingColumns.length
-              ? ("drifted" as const)
-              : ("ok" as const),
+            fields,
+            changedFields,
+            status:
+              missingColumns.length || changedFields.length
+                ? ("drifted" as const)
+                : ("ok" as const),
             relationAvailable: true,
             missingColumns,
-            availableColumns: result.columns.map((name) => ({
-              name,
-              type: "unknown",
+            availableColumns: fields.map((field) => ({
+              name: field.name,
+              type: field.databaseType ?? "unknown",
             })),
             unregisteredColumns: result.columns.filter(
               (name) => !before.columns.includes(name),
@@ -1314,6 +1333,41 @@ export async function createServer(
           const affected = next.dashboards.filter((d) =>
             d.charts.some((c) => c.query.datasetId === did),
           );
+          const typeChanges = before.sql
+            ? changedSqlFields(
+                before.fields,
+                record.sql
+                  ? record.fields
+                  : record.columns.map((name) => ({
+                      name,
+                      databaseType: null,
+                      nullable: null,
+                    })),
+              )
+            : [];
+          const changedNames = new Set(typeChanges.map((field) => field.name));
+          const typeAffected = affected.filter(
+            (saved) =>
+              changedNames.size &&
+              (saved.filters?.some((f) => changedNames.has(f.field)) ||
+                saved.charts.some(
+                  (chart) =>
+                    chart.query.datasetId === did &&
+                    queryUsesSqlFields(chart.query, changedNames),
+                )),
+          );
+          if (typeAffected.length)
+            throw new ApiError(
+              409,
+              "SQL_FIELD_CONTRACT_CHANGED",
+              "SQL output types changed for fields used by saved dashboards; migrate dependent dashboards before updating",
+              {
+                fields: typeChanges,
+                ...(service
+                  ? {}
+                  : { dashboardIds: typeAffected.map((d) => d.id) }),
+              },
+            );
           const invalid: string[] = [];
           for (const saved of affected) {
             try {

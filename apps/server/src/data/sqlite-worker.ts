@@ -1,15 +1,22 @@
 import Database from "better-sqlite3";
-import type { Catalog } from "@flash_board/schema";
+import type { Catalog, SqlOutputField } from "@flash_board/schema";
 export type SQLiteJob = {
   path: string;
   kind: "catalog" | "query";
   text?: string;
   values?: unknown[];
+  describe?: boolean;
 };
 export type SQLiteReply =
   | {
       ok: true;
-      result: Catalog | { columns: string[]; rows: Record<string, unknown>[] };
+      result:
+        | Catalog
+        | {
+            columns: string[];
+            rows: Record<string, unknown>[];
+            fields?: SqlOutputField[];
+          };
     }
   | {
       ok: false;
@@ -56,7 +63,8 @@ process.once("message", (job: SQLiteJob) => {
     } else {
       const statement = db.prepare(job.text!);
       if (!statement.readonly) throw new Error("read only");
-      const columns = statement.columns().map((c) => c.name);
+      const metadata = statement.columns();
+      const columns = metadata.map((c) => c.name);
       const rows: Record<string, unknown>[] = [];
       const values = (job.values ?? []).map((v) =>
         typeof v === "boolean" ? Number(v) : v,
@@ -82,7 +90,22 @@ process.once("message", (job: SQLiteJob) => {
         account(row);
         rows.push(row);
       }
-      reply = { ok: true, result: { columns, rows } };
+      reply = {
+        ok: true,
+        result: {
+          columns,
+          rows,
+          ...(job.describe
+            ? {
+                fields: metadata.map((c) => ({
+                  name: c.name,
+                  databaseType: c.type || null,
+                  nullable: null,
+                })),
+              }
+            : {}),
+        },
+      };
     }
   } catch (error) {
     const code = (error as { code?: string })?.code;

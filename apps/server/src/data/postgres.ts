@@ -9,7 +9,7 @@ import type {
   Query,
   QueryResult,
 } from "@flash_board/schema";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
@@ -65,43 +65,45 @@ export class PostgresExecutor implements DataExecutor {
     }
   }
   private collect(client: pg.Client, text: string, values: unknown[] = []) {
-    return new Promise<{ rows: Record<string, unknown>[]; columns: string[] }>(
-      (resolve, reject) => {
-        const budget = new ResultBudget();
-        const rows: Record<string, unknown>[] = [];
-        let stopped = false;
-        const abort = (error: unknown) => {
-          if (stopped) return;
+    return new Promise<{
+      rows: Record<string, unknown>[];
+      columns: string[];
+      nativeFields: pg.FieldDef[];
+    }>((resolve, reject) => {
+      const budget = new ResultBudget();
+      const rows: Record<string, unknown>[] = [];
+      let stopped = false;
+      const abort = (error: unknown) => {
+        if (stopped) return;
+        stopped = true;
+        reject(error);
+        void client.end().catch(() => {});
+      };
+      // Use row events without callback/query_timeout, which enable driver accumulation.
+      const statement = new pg.Query({ text, values });
+      statement.on("error", abort);
+      statement.on("row", (row) => {
+        if (stopped) return;
+        try {
+          budget.row(row);
+          rows.push(row);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      statement.on("end", (result) => {
+        if (stopped) return;
+        try {
+          const columns = result.fields.map((f) => f.name);
+          budget.account(columns);
           stopped = true;
-          reject(error);
-          void client.end().catch(() => {});
-        };
-        // Use row events without callback/query_timeout, which enable driver accumulation.
-        const statement = new pg.Query({ text, values });
-        statement.on("error", abort);
-        statement.on("row", (row) => {
-          if (stopped) return;
-          try {
-            budget.row(row);
-            rows.push(row);
-          } catch (error) {
-            abort(error);
-          }
-        });
-        statement.on("end", (result) => {
-          if (stopped) return;
-          try {
-            const columns = result.fields.map((f) => f.name);
-            budget.account(columns);
-            stopped = true;
-            resolve({ rows, columns });
-          } catch (error) {
-            abort(error);
-          }
-        });
-        client.query(statement);
-      },
-    );
+          resolve({ rows, columns, nativeFields: result.fields });
+        } catch (error) {
+          abort(error);
+        }
+      });
+      client.query(statement);
+    });
   }
   async test(credential: string) {
     await this.transaction(credential, async (client) => {
@@ -146,12 +148,30 @@ export class PostgresExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     return this.transaction(credential, async (client) => {
       const result = await this.collect(client, compiled.text, compiled.values);
       const rows = result.rows.slice(0, compiled.limit);
+      const types = compiled.describe
+        ? await client.query<{ type: string }>(
+            "SELECT pg_catalog.format_type(t.oid, t.modifier) AS type FROM unnest($1::oid[], $2::integer[]) WITH ORDINALITY AS t(oid, modifier, position) ORDER BY t.position",
+            [
+              result.nativeFields.map((f) => f.dataTypeID),
+              result.nativeFields.map((f) => f.dataTypeModifier),
+            ],
+          )
+        : undefined;
       return {
         columns: result.columns,
+        ...(types
+          ? {
+              fields: result.columns.map((name, i) => ({
+                name,
+                databaseType: types.rows[i].type,
+                nullable: null,
+              })),
+            }
+          : {}),
         rows,
         rowCount: rows.length,
         truncated: result.rows.length > compiled.limit,

@@ -14,7 +14,7 @@ import type {
   Query,
   QueryResult,
 } from "@flash_board/schema";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
@@ -168,48 +168,52 @@ export class MySQLExecutor implements DataExecutor {
     text: string,
     values: (string | number | boolean | null)[] = [],
   ) {
-    return new Promise<{ rows: RowDataPacket[]; columns: string[] }>(
-      (resolve, reject) => {
-        const budget = new ResultBudget();
-        const rows: RowDataPacket[] = [];
-        let columns: string[] = [],
-          stopped = false;
-        const abort = (error: unknown) => {
-          if (stopped) return;
+    return new Promise<{
+      rows: RowDataPacket[];
+      columns: string[];
+      fields: FieldPacket[];
+    }>((resolve, reject) => {
+      const budget = new ResultBudget();
+      const rows: RowDataPacket[] = [];
+      let nativeFields: FieldPacket[] = [];
+      let columns: string[] = [],
+        stopped = false;
+      const abort = (error: unknown) => {
+        if (stopped) return;
+        stopped = true;
+        reject(error);
+        connection.destroy();
+      };
+      // No callback: mysql2 emits rows instead of retaining the complete result.
+      const statement = connection.execute(text, values);
+      statement.on("error", abort);
+      statement.on("fields", (fields: unknown) => {
+        if (stopped) return;
+        try {
+          // mysql2 emits FieldPacket[]; its event declaration incorrectly says FieldPacket.
+          nativeFields = fields as FieldPacket[];
+          columns = nativeFields.map((f) => f.name);
+          budget.account(columns);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      statement.on("result", (row) => {
+        if (stopped) return;
+        try {
+          budget.row(row);
+          rows.push(row as RowDataPacket);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      statement.on("end", () => {
+        if (!stopped) {
           stopped = true;
-          reject(error);
-          connection.destroy();
-        };
-        // No callback: mysql2 emits rows instead of retaining the complete result.
-        const statement = connection.execute(text, values);
-        statement.on("error", abort);
-        statement.on("fields", (fields: unknown) => {
-          if (stopped) return;
-          try {
-            // mysql2 emits FieldPacket[]; its event declaration incorrectly says FieldPacket.
-            columns = (fields as FieldPacket[]).map((f) => f.name);
-            budget.account(columns);
-          } catch (error) {
-            abort(error);
-          }
-        });
-        statement.on("result", (row) => {
-          if (stopped) return;
-          try {
-            budget.row(row);
-            rows.push(row as RowDataPacket);
-          } catch (error) {
-            abort(error);
-          }
-        });
-        statement.on("end", () => {
-          if (!stopped) {
-            stopped = true;
-            resolve({ rows, columns });
-          }
-        });
-      },
-    );
+          resolve({ rows, columns, fields: nativeFields });
+        }
+      });
+    });
   }
   async test(credential: string) {
     await this.transaction(credential, async (c) => {
@@ -260,9 +264,13 @@ export class MySQLExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     return this.transaction(credential, async (c) => {
-      const { rows: all, columns } = await this.collect(
+      const {
+        rows: all,
+        columns,
+        fields,
+      } = await this.collect(
         c,
         compiled.text,
         compiled.values as (string | number | boolean | null)[],
@@ -270,6 +278,29 @@ export class MySQLExecutor implements DataExecutor {
       const rows = all.slice(0, compiled.limit);
       return {
         columns,
+        ...(compiled.describe
+          ? {
+              fields: fields.map((field) => {
+                const typeCode = field.columnType ?? field.type;
+                const typeName =
+                  typeCode === undefined
+                    ? undefined
+                    : (mysql.Types as unknown as Record<number, string>)[
+                        typeCode
+                      ];
+                // Preserve wire precision, charset and signedness rather than claiming a portable logical type.
+                const flags =
+                  typeof field.flags === "number" ? field.flags : undefined;
+                return {
+                  name: field.name,
+                  databaseType: typeName
+                    ? `${typeName}(length=${field.columnLength ?? field.length ?? "?"},decimals=${field.decimals},charset=${field.characterSet ?? field.charsetNr ?? "?"},unsigned=${flags === undefined ? "?" : !!(flags & 32)})${field.extendedTypeName ? `:${field.extendedTypeName}` : ""}`
+                    : null,
+                  nullable: flags === undefined ? null : !(flags & 1),
+                };
+              }),
+            }
+          : {}),
         rows,
         rowCount: rows.length,
         truncated: all.length > compiled.limit,

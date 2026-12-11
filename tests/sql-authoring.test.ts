@@ -187,11 +187,14 @@ for (const engine of ["sqlite", "duckdb"] as const) {
           ],
         );
         assert.equal(alpha.identityMode, "author-simulation");
+        assert.ok(alpha.fields.every((f) => f.nullable === null));
         assert.equal(
-          alpha.fields.every(
-            (f) => f.nullable === null && f.databaseType === null,
-          ),
-          true,
+          alpha.fields.find((f) => f.name === "amount")?.databaseType,
+          "INTEGER",
+        );
+        assert.equal(
+          alpha.fields.find((f) => f.name === "total")?.databaseType,
+          engine === "sqlite" ? null : "HUGEINT",
         );
         const beta = await client.previewSql({
           ...preview,
@@ -375,9 +378,15 @@ for (const [env, dialect] of [
         token: "sql-engine-synthetic-admin-token-32",
       });
       try {
+        const uri = new URL(process.env[env]!);
+        if (env === "TEST_MYSQL_URL" && process.env.TEST_MYSQL_PUBLIC_KEY_PATH)
+          uri.searchParams.set(
+            "serverPublicKey",
+            await readFile(process.env.TEST_MYSQL_PUBLIC_KEY_PATH, "utf8"),
+          );
         const conn = await client.createConnection({
           name: "dedicated fixture",
-          connectionString: process.env[env]!,
+          connectionString: uri.href,
         });
         const result = await client.previewSql({
           connectionId: conn.id,
@@ -389,6 +398,86 @@ for (const [env, dialect] of [
         });
         assert.equal(Number(result.rows[0].amount), 42);
         assert.equal(Number(result.rows[0].total), 42);
+        assert.ok(
+          result.fields.every(
+            (f) =>
+              typeof f.databaseType === "string" && f.databaseType.length > 0,
+          ),
+        );
+        const empty = await client.previewSql({
+          connectionId: conn.id,
+          sql: {
+            text: "SELECT CAST(:amount AS INTEGER) AS amount WHERE 1=0",
+            parameters: [{ name: "amount", type: "number", source: "user" }],
+          },
+          values: { amount: 42 },
+        });
+        assert.equal(empty.rowCount, 0);
+        assert.equal(
+          empty.fields[0].databaseType,
+          result.fields[0].databaseType,
+        );
+        if (dialect === "mysql") {
+          const definition = {
+            name: "Nullability contract",
+            connectionId: conn.id,
+            columns: ["amount"],
+            sql: {
+              text: "SELECT CAST(42 AS SIGNED) AS amount WHERE :flag>=0",
+              parameters: [
+                {
+                  name: "flag",
+                  type: "number" as const,
+                  source: "user" as const,
+                },
+              ],
+            },
+            validation: { values: { flag: 1 } },
+          };
+          const dataset = await client.createDataset(definition);
+          assert.equal(dataset.fields?.[0].nullable, false);
+          const dashboard = await client.createDashboard({
+            title: "Non-null amount",
+            charts: [
+              {
+                id: "total",
+                title: "Total",
+                type: "metric",
+                y: "total",
+                query: {
+                  datasetId: dataset.id,
+                  parameters: { flag: 1 },
+                  metrics: [{ op: "sum", field: "amount", as: "total" }],
+                },
+              },
+            ],
+          });
+          const nullable = {
+            ...definition,
+            sql: {
+              ...definition.sql,
+              text: "SELECT CASE WHEN :flag>0 THEN CAST(42 AS SIGNED) ELSE NULL END AS amount",
+            },
+          };
+          const preview = await client.previewSql({
+            connectionId: conn.id,
+            sql: nullable.sql,
+            values: { flag: 1 },
+          });
+          assert.equal(
+            preview.fields[0].databaseType,
+            dataset.fields?.[0].databaseType,
+          );
+          assert.equal(preview.fields[0].nullable, true);
+          await assert.rejects(
+            client.updateDataset(dataset.id, nullable),
+            (error: unknown) =>
+              error instanceof ApiError &&
+              error.code === "SQL_FIELD_CONTRACT_CHANGED",
+          );
+          await client.deleteDashboard(dashboard.id);
+          await client.deleteDataset(dataset.id);
+        }
       } finally {
         server.close();
         await once(server, "close");

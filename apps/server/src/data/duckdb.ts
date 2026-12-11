@@ -11,7 +11,7 @@ import type {
 import { fileURLToPath } from "node:url";
 import { stat } from "node:fs/promises";
 import { compileQuery } from "./structured-query.js";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { fail } from "../errors.js";
 
 export class DuckDBExecutor implements DataExecutor {
@@ -119,7 +119,7 @@ export class DuckDBExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     return this.run(credential, async (c) => {
       const reader = await c.runAndReadAll(
         compiled.text,
@@ -129,6 +129,15 @@ export class DuckDBExecutor implements DataExecutor {
       const rows = all.slice(0, compiled.limit);
       return {
         columns: reader.columnNames(),
+        ...(compiled.describe
+          ? {
+              fields: reader.columnNames().map((name, i) => ({
+                name,
+                databaseType: reader.columnType(i).toString(),
+                nullable: null,
+              })),
+            }
+          : {}),
         rows,
         rowCount: rows.length,
         truncated: all.length > compiled.limit,
