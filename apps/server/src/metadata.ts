@@ -5,6 +5,7 @@ import {
   validateSemanticRelationships,
   resolveSemanticQuery,
   applyDateFilters,
+  dashboardFilterBindings,
   dashboardInputSchema,
   datasetRecordSchema,
   sqlParameterAccepts,
@@ -15,7 +16,7 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 17 as const;
+export const CURRENT_METADATA_VERSION = 18 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -37,6 +38,7 @@ export function metadataVersion(
   | 14
   | 15
   | 16
+  | 17
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -59,6 +61,7 @@ export function metadataVersion(
     version !== 14 &&
     version !== 15 &&
     version !== 16 &&
+    version !== 17 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -217,6 +220,13 @@ export function parseMetadata(value: unknown): State {
       )
     )
       throw new Error("Comparison controls require metadata version 17");
+    if (
+      version < 18 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.filters?.some((f) => Object.hasOwn(f, "targets")),
+      )
+    )
+      throw new Error("Dimension mappings require metadata version 18");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
@@ -396,12 +406,13 @@ export function parseMetadata(value: unknown): State {
       for (const chart of dash.charts) {
         const ds = state.datasets.find((d) => d.id === chart.query.datasetId);
         if (!ds) throw new Error();
+        const bindings = dashboardFilterBindings(dash, chart.id);
         const view = (state.semanticViews ?? []).find(
           (v) => v.id === chart.query.semantic?.viewId,
         );
         if (
           chart.query.semantic &&
-          dash.filters?.some(
+          bindings.some(
             (f) =>
               !view?.dimensions.some(
                 (d) => d.field === f.field && d.filterable,
@@ -453,7 +464,7 @@ export function parseMetadata(value: unknown): State {
           ]),
           ...(query.filters ?? []).map((f) => f.field),
           ...expressionFilters(query.where).map((f) => f.field),
-          ...(dash.filters ?? []).map((f) => f.field),
+          ...bindings.map((f) => f.field),
         ];
         if (fields.some((f) => !ds.columns.includes(f))) throw new Error();
         const outputs = queryOutputFields(chart.query, ds.columns);

@@ -1,4 +1,8 @@
-import { defaultDateFilterValue } from "@flash_board/schema";
+import {
+  defaultDateFilterValue,
+  dashboardFilterBindings,
+  dashboardClickFilter,
+} from "@flash_board/schema";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
@@ -123,11 +127,13 @@ function ChartPanel({
   const hiddenFields =
     visibility.definition === definition ? visibility.hidden : [];
 
+  const filterKey = JSON.stringify(filters);
+  const activeFilters = useMemo(() => filters, [filterKey]);
   const dateFilterKey = JSON.stringify(dateFilters);
   const activeDateFilters = useMemo(() => dateFilters, [dateFilterKey]);
   const context = useMemo(
     () => ({}),
-    [client, dashboardId, chart, filters, activeDateFilters],
+    [client, dashboardId, chart, activeFilters, activeDateFilters],
   );
   const [paging, setPaging] = useState({ context, page: 0 });
   const page = paging.context === context ? paging.page : 0;
@@ -179,7 +185,7 @@ function ChartPanel({
     setResult({ request, loading: true });
     setExportStatus("");
     client
-      .queryChart(dashboardId, chart.id, filters, {
+      .queryChart(dashboardId, chart.id, activeFilters, {
         page,
         ...(Object.keys(activeDateFilters).length
           ? { dateFilters: activeDateFilters }
@@ -208,7 +214,7 @@ function ChartPanel({
     client,
     dashboardId,
     chart,
-    filters,
+    activeFilters,
     activeDateFilters,
     retry,
     request,
@@ -481,15 +487,16 @@ export function DashboardView({
   useEffect(() => {
     onDateFilterChange?.(dateValues);
   }, [dateValues, onDateFilterChange]);
+  const selectionKey = JSON.stringify([dashboard.id, dashboard.filters]);
   const [selection, setSelection] = useState<{
-    dashboardId: string;
+    key: string;
     values: Record<string, string>;
-  }>({ dashboardId: dashboard.id, values: {} });
+  }>({ key: selectionKey, values: {} });
   // Reset synchronously when switching dashboards: no initial duplicate query,
   // and no request for the new dashboard with the old dashboard's filters.
   const values = useMemo(
-    () => (selection.dashboardId === dashboard.id ? selection.values : {}),
-    [selection, dashboard.id],
+    () => (selection.key === selectionKey ? selection.values : {}),
+    [selection, selectionKey],
   );
   const setValues = (
     next:
@@ -497,10 +504,9 @@ export function DashboardView({
       | ((previous: Record<string, string>) => Record<string, string>),
   ) => {
     setSelection((current) => {
-      const previous =
-        current.dashboardId === dashboard.id ? current.values : {};
+      const previous = current.key === selectionKey ? current.values : {};
       return {
-        dashboardId: dashboard.id,
+        key: selectionKey,
         values: typeof next === "function" ? next(previous) : next,
       };
     });
@@ -515,7 +521,7 @@ export function DashboardView({
           value:
             f.type === "number" ? Number(values[f.field]) : values[f.field],
         })),
-    [values, dashboard.filters],
+    [values, selectionKey],
   );
   useEffect(() => {
     onFilterChange?.(filters);
@@ -585,7 +591,11 @@ export function DashboardView({
             chart={chart}
             dashboardId={dashboard.id}
             client={client}
-            filters={filters}
+            filters={filters.filter((f) =>
+              dashboardFilterBindings(dashboard, chart.id).some(
+                ({ control }) => control.field === f.field,
+              ),
+            )}
             dateFilters={Object.fromEntries(
               (dashboard.dateFilters ?? [])
                 .filter((f) => f.targets.some((t) => t.chartId === chart.id))
@@ -593,13 +603,14 @@ export function DashboardView({
             )}
             onQueryStatus={onQueryStatus}
             onSelect={(field, value) => {
-              const filter = dashboard.filters?.find((f) => f.field === field);
+              const filter = dashboardClickFilter(dashboard, chart.id, field);
               if (
                 filter &&
                 value != null &&
+                (filter.type !== "number" || Number.isFinite(Number(value))) &&
                 (typeof value === "string" || typeof value === "number")
               )
-                setValues((v) => ({ ...v, [field]: String(value) }));
+                setValues((v) => ({ ...v, [filter.field]: String(value) }));
             }}
           />
         ))}

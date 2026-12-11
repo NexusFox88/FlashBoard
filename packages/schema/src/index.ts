@@ -7,6 +7,7 @@ export {
 import { z } from "zod";
 export * from "./service-credentials.js";
 export * from "./audit.js";
+export * from "./dimension-filters.js";
 export * from "./sql.js";
 import {
   sqlValidateInputSchema,
@@ -858,6 +859,13 @@ export const dashboardInputSchema = z
             field: identifier,
             label: z.string().min(1).max(100),
             type: z.enum(["text", "number"]),
+            targets: z
+              .array(
+                z.object({ chartId: identifier, field: identifier }).strict(),
+              )
+              .min(1)
+              .max(20)
+              .optional(),
             op: z.enum(["eq", "gte", "lte", "contains"]).optional(),
           })
           .strict()
@@ -883,6 +891,37 @@ export const dashboardInputSchema = z
           path: ["charts", index, "id"],
         });
       seen.add(chart.id);
+    });
+    const filterKeys = new Set<string>();
+    const clickBindings = new Set<string>();
+    d.filters?.forEach((filter, index) => {
+      const targets =
+        filter.targets ??
+        d.charts.map((chart) => ({ chartId: chart.id, field: filter.field }));
+      if (
+        filterKeys.has(filter.field) ||
+        new Set(targets.map((t) => t.chartId)).size !== targets.length ||
+        targets.some((t) => !seen.has(t.chartId))
+      )
+        c.addIssue({
+          code: "custom",
+          path: ["filters", index],
+          message:
+            "Filter keys and chart targets must be unique and reference existing charts",
+        });
+      filterKeys.add(filter.field);
+      if (["eq", "contains"].includes(filter.op ?? "eq"))
+        for (const target of targets) {
+          const key = JSON.stringify([target.chartId, target.field]);
+          if (clickBindings.has(key))
+            c.addIssue({
+              code: "custom",
+              path: ["filters", index],
+              message:
+                "A chart dimension can select only one click-selectable control",
+            });
+          clickBindings.add(key);
+        }
     });
     const controls = new Set<string>();
     const comparedCharts = new Set<string>();
