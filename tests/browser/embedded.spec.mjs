@@ -1416,3 +1416,38 @@ test("opt-in explanation follows scoped filters, source drilling and renewal wit
     fullPage: true,
   });
 });
+
+test("runtime grain failure hides incorrect chart data and export, then repaired grain recovers", async ({
+  page,
+  runtime,
+}) => {
+  test.skip(!runtime.semantic, "Requires semantic model mode");
+  const { frame, bar } = await openDashboard(page, runtime);
+  await bar.getByRole("button", { name: "View data" }).click();
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
+  await runtime.setInvalidGrain(true);
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(bar.getByRole("alert")).toContainText(
+    "declared grain contains duplicate or NULL keys",
+  );
+  await expect(bar.getByRole("table")).toHaveCount(0);
+  await expect(
+    bar.getByRole("button", { name: "Download CSV for Revenue by market" }),
+  ).toHaveCount(0);
+  await expect(page.locator("#query-status")).toContainText(
+    "1 complete · 0 running · 2 failed",
+  );
+  await runtime.setInvalidGrain(false);
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
+  await expect(bar.getByRole("alert")).toHaveCount(0);
+  await expect(
+    bar.getByRole("button", { name: "Download CSV for Revenue by market" }),
+  ).toBeVisible();
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+});

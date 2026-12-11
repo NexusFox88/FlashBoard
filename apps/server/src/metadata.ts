@@ -17,7 +17,7 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 21 as const;
+export const CURRENT_METADATA_VERSION = 22 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -43,6 +43,7 @@ export function metadataVersion(
   | 18
   | 19
   | 20
+  | 21
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -69,6 +70,7 @@ export function metadataVersion(
     version !== 18 &&
     version !== 19 &&
     version !== 20 &&
+    version !== 21 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -371,6 +373,15 @@ export function parseMetadata(value: unknown): State {
       )
         throw new Error("Configurable week starts require metadata version 9");
     }
+    if (
+      version < 22 &&
+      (
+        value as {
+          semanticViews?: import("@flash_board/schema").SemanticView[];
+        }
+      ).semanticViews?.some((v) => v.grain && Object.hasOwn(v.grain, "enforce"))
+    )
+      throw new Error("Runtime grain enforcement requires metadata version 22");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value

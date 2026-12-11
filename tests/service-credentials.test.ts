@@ -302,7 +302,7 @@ test("credential expiry and unknown routes fail closed; historical envelopes can
     expiresIn: 60,
   });
   const state = {
-    schemaVersion: 21 as const,
+    schemaVersion: 22 as const,
     connections: [],
     datasets: [],
     dashboards: [],
@@ -324,7 +324,7 @@ test("credential expiry and unknown routes fail closed; historical envelopes can
       datasets: [],
       dashboards: [],
     }).schemaVersion,
-    21,
+    22,
   );
 });
 

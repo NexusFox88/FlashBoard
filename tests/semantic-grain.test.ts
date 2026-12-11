@@ -121,7 +121,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
         assert.equal(checked.nullKeyRows, "0");
         assert.equal(checked.duplicateKeyFound, false);
         assert.equal(checked.persisted, false);
-        assert.equal(checked.consistency, "separate-read-queries");
+        assert.equal(checked.consistency, "single-statement");
         assert.deepEqual(checked.context, {
           mode: "author-simulation",
           userParameterNames: ["minimum"],
@@ -336,8 +336,10 @@ test("real grain queries reject a concurrent definition update and credential re
     release: (() => void) | undefined,
     barrier: Promise<void> | undefined;
   class HeldSQLite extends SQLiteExecutor {
-    override async execute(...args: Parameters<SQLiteExecutor["execute"]>) {
-      const result = await super.execute(...args);
+    override async executeStatement(
+      ...args: Parameters<SQLiteExecutor["executeStatement"]>
+    ) {
+      const result = await super.executeStatement(...args);
       if (barrier) {
         const held = barrier;
         barrier = undefined;

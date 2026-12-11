@@ -64,6 +64,13 @@ import {
   visibleDashboard,
 } from "./service-credentials.js";
 import type { StoredServiceCredential } from "./service-credentials.js";
+import {
+  compileGrainStatement,
+  compileGrainGuardedQuery,
+  unwrapGuardedResult,
+  checkedGrainDuplicate,
+  supportsCheckedQuery,
+} from "./data/checked-query.js";
 import { grainCheckQueries, checkedCount } from "./data/semantic-grain.js";
 import { explainMetrics, explainSource } from "./chart-explanation.js";
 import { metricGraph, metricSummary } from "./metric-catalog.js";
@@ -324,6 +331,19 @@ export async function createServer(
     filters: Filter[] = [],
     views = store.state.semanticViews ?? [],
   ) {
+    const model = views.find((v) => v.id === query.semantic?.viewId);
+    if (model?.grain.enforce) {
+      const credential = decrypt(connection(ds.connectionId).secret, key);
+      const dialect = executor.sqlDialectFor
+        ? executor.sqlDialectFor(credential)
+        : executor.sqlDialect;
+      if (!executor.executeStatement || !supportsCheckedQuery(dialect))
+        fail(
+          400,
+          "SEMANTIC_GUARD_UNSUPPORTED",
+          "This connector has not enabled runtime grain enforcement",
+        );
+    }
     query = resolveQuery(query, ds, views);
     if (ds.sql) {
       sqlDialect(decrypt(connection(ds.connectionId).secret, key));
@@ -501,6 +521,7 @@ export async function createServer(
       drill?: import("@flash_board/schema").ChartDrill;
       fixedConditions: boolean;
     },
+    grainSummary?: SemanticView,
   ): Promise<QueryResult> {
     const startedAt = new Date().toISOString();
     const start = performance.now();
@@ -608,6 +629,46 @@ export async function createServer(
     let result: QueryResult;
     try {
       result = await database(ds.connectionId, async (credential) => {
+        if (grainSummary) {
+          const checked = await compileGrainStatement({
+            python: config.sqlPython,
+            dialect: sqlDialect(credential),
+            dataset: ds,
+            view: grainSummary,
+            parameters: query.parameters,
+            identity,
+            authorizationFilters: extra,
+          });
+          checkCurrentQuery(ds, originalSecret);
+          return executor.executeStatement!(credential, checked.statement);
+        }
+        if (originalView?.grain.enforce) {
+          const dialect = executor.sqlDialectFor
+            ? executor.sqlDialectFor(credential)
+            : executor.sqlDialect;
+          if (!executor.executeStatement || !supportsCheckedQuery(dialect))
+            fail(
+              400,
+              "SEMANTIC_GUARD_UNSUPPORTED",
+              "This connector has not enabled runtime grain enforcement",
+            );
+          const guarded = await compileGrainGuardedQuery(
+            {
+              python: config.sqlPython,
+              dialect: dialect!,
+              dataset: ds,
+              view: originalView,
+              identity,
+              authorizationFilters: extra,
+            },
+            query,
+          );
+          checkCurrentQuery(ds, originalSecret);
+          return unwrapGuardedResult(
+            await executor.executeStatement!(credential, guarded.statement),
+            guarded,
+          );
+        }
         if (!ds.sql) return executor.execute(credential, query, ds, extra);
         const statement = await compileSqlDatasetQuery(
           config.sqlPython,
@@ -1838,21 +1899,28 @@ export async function createServer(
           unchanged();
           validateDatasetQuery(queries.summary, ds);
           validateDatasetQuery(queries.duplicates, ds);
+          const credential = decrypt(secret, key);
+          const dialect = executor.sqlDialectFor
+            ? executor.sqlDialectFor(credential)
+            : executor.sqlDialect;
+          const singleStatement =
+            !!executor.executeStatement && supportsCheckedQuery(dialect);
           const summary = await execute(
             queries.summary,
             [],
             validation.identity,
+            undefined,
+            undefined,
+            singleStatement ? before : undefined,
           );
           unchanged();
-          const duplicates = await execute(
-            queries.duplicates,
-            [],
-            validation.identity,
-          );
+          const duplicateKeyFound = singleStatement
+            ? checkedGrainDuplicate(summary, queries.duplicateField)
+            : (await execute(queries.duplicates, [], validation.identity)).rows
+                .length > 0;
           unchanged();
           const sourceRows = checkedCount(summary, queries.rows),
             nullKeyRows = checkedCount(summary, queries.nulls);
-          const duplicateKeyFound = duplicates.rows.length > 0;
           json(res, 200, {
             viewId: id,
             datasetId: ds.id,
@@ -1869,7 +1937,9 @@ export async function createServer(
             nullKeyRows,
             duplicateKeyFound,
             checkedAt: new Date().toISOString(),
-            consistency: "separate-read-queries",
+            consistency: singleStatement
+              ? "single-statement"
+              : "separate-read-queries",
             persisted: false,
             context: {
               mode: "author-simulation",

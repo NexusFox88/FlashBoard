@@ -120,3 +120,7 @@ Add `"explain": true` to the chart-query options file. A chart whose author enab
 ## MCP transport (development)
 
 `flashboard mcp` exposes the existing service operations through stdio tools. It reserves stdin/stdout for MCP instead of the usual one-command JSON output. Set `FLASHBOARD_MCP_OUTPUT_DIR` to an existing private directory for session/CSV files and host templates. No new HTTP listener or model runtime is introduced. See [MCP setup and workflow](/mcp); this command is not in public 0.1.3.
+
+## Verify grain at execution time (development)
+
+`views check VIEW_ID [context.json]` is an observation of current data; inspect `status` and `consistency`. To enforce grain during subsequent semantic queries, set `grain.enforce: true` in the saved view definition and update it using its observed asset version. Native PostgreSQL/DuckDB/SQLite expose `semanticGrainGuard` in connector capabilities. `SEMANTIC_GRAIN_VIOLATION` means the model/source must be repaired, not that the CLI should retry without enforcement. See [grain enforcement](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution).

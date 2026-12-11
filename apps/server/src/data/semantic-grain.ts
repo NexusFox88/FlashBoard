@@ -41,6 +41,7 @@ export function grainCheckQueries(
   return {
     rows,
     nulls,
+    duplicateField: alias("flashboard_grain_duplicate"),
     summary: querySchema.parse({
       ...base,
       metrics: [

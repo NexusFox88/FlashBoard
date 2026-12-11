@@ -65,3 +65,7 @@ First inspect the error code and any safe diagnostic details. `UNSUPPORTED_QUERY
 Retry the failing stage after correcting the cause. Do not change databases, remove row policies or disable certificate verification just to obtain a successful response. See [troubleshooting](/troubleshooting).
 
 For exact test versions and coverage, see [testing](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TESTING.md). Contributors extending the runtime can consult [adapter implementation notes](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONNECTOR_REFERENCE.md); these are not required for connecting a database.
+
+## Runtime grain capability (development)
+
+`capabilities.semanticGrainGuard` is true for the native PostgreSQL, DuckDB and SQLite routes. It enables `grain.enforce: true` on semantic views, rejecting duplicate/NULL grain keys in the same statement as each semantic query. It does not infer relationship cardinality or fix an incorrect JOIN. Other routes currently reject enforced queries; author-only checks retain their explicitly reported fallback consistency. See [runtime grain checks](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution). This development capability is not in public 0.1.3.

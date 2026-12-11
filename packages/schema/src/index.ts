@@ -327,6 +327,7 @@ export const semanticViewInputSchema = z
       .object({
         kind: z.enum(["rows", "aggregate"]),
         keys: z.array(identifier).min(1).max(30),
+        enforce: z.boolean().optional(),
       })
       .strict(),
     dimensions: z
@@ -1257,6 +1258,7 @@ export const connectorCapabilitiesSchema = z
     nullOrdering: z.boolean().optional(),
     aggregateFiltering: z.boolean().optional(),
     joins: z.boolean().optional(),
+    semanticGrainGuard: z.boolean().optional(),
   })
   .strict();
 export type ConnectorCapabilities = z.infer<typeof connectorCapabilitiesSchema>;
@@ -1357,7 +1359,7 @@ export interface SemanticGrainCheck {
   nullKeyRows: string;
   duplicateKeyFound: boolean;
   checkedAt: string;
-  consistency: "separate-read-queries";
+  consistency: "single-statement" | "separate-read-queries";
   persisted: false;
   context: {
     mode: "author-simulation";
