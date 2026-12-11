@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 8 (reporting timezones); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 9 (configurable week starts); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 
@@ -136,6 +136,8 @@ Put the same reference in a chart:
 
 Save with `flashboard dashboard create dashboard.json` and follow [authenticated embedding](EMBEDDING.md). A SQL-backed view retains the dataset's required identity parameters: the host signs identity keyed by **dataset ID**, not view ID. The iframe and React component use the existing chart endpoint. CSV, filtering and session renewal resolve the same saved metric definition. Viewers cannot fetch or edit semantic definitions through their embed token.
 
+When adding a second SQL dataset to an existing embedded dashboard, declare its required identity parameter in its own SQL definition and add that dataset ID to the host's trusted identity map. An identity for the first dataset does not scope the second. A required identity parameter without a signed value fails closed; a SQL source without an identity declaration must rely on separately configured database or signed row restrictions. In acceptance tests, compare exact tenant-scoped aggregates—searching the rendered text for an excluded source value cannot detect that value after it has been summed into another number.
+
 ## Why totals stay consistent
 
 For two US orders of 10 and 20 and one CN order of 90, grouped AOV is 15 and 90. Total AOV is **120 / 3 = 40**, not the average of the group ratios, 52.5. The ratio is compiled from aggregate operands in the requested query scope. A zero denominator or missing numerator produces NULL, not a fabricated zero or infinity.
@@ -267,6 +269,6 @@ Relationship validation proves consistency of the **declarations**. It does not 
 
 Reads use `datasets:read`; modeling uses `datasets:write`. Queries retain `queries:execute`, and dashboard operations retain their existing scopes. All routes enforce the underlying dataset's connection scope; hidden-source views and mixed-source dashboard usage are not disclosed. Changes, versions and audit records commit together.
 
-Definitions may declare a default date/timestamp field and permitted grains through `time`, with a reporting timezone supported by the execution path. A query must request a declared time field/grain and inherits the view timezone; a conflicting explicit timezone is rejected. See [reporting timezones](REPORTING_TIMEZONES.md) for supported engines, daylight-saving behavior and raw CSV values. Format annotations are available to agents and applied by the renderer as described above. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
+Definitions may declare a default date/timestamp field and permitted grains through `time`, with a reporting timezone supported by the execution path. A query must request a declared time field/grain and inherits the view timezone and weekly start; a conflicting explicit timezone or week start is rejected. See [reporting timezones](REPORTING_TIMEZONES.md) for supported engines, daylight-saving behavior and raw CSV values. Format annotations are available to agents and applied by the renderer as described above. There is no general semantic join planner, cardinality inference, arbitrary expression language or full metric lineage explorer yet. These remain explicit P2/P3 work.
 
 `tests/semantic-views.test.ts` runs the shared example on real SQLite and DuckDB, across JSON/SQLite metadata stores. It verifies independently known totals, tenant isolation, CSV projection, updates, revisions, dependencies, source scope, CLI usage and restart. `BROWSER_SEMANTIC_VIEW=1` makes the existing browser fixture resolve its aggregate charts through named metrics; combining it with `BROWSER_SQL_DATASET=1` exercises the SQL identity path. Local verification is separate from remote CI and public package/image acceptance.

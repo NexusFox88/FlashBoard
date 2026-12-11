@@ -34,4 +34,13 @@ INSERT INTO reporting_times VALUES
 ('2026-01-01T04:30:00Z',70,'year','alpha'),
 ('2026-01-01T00:30:00Z',80,'fraction','alpha'),
 (NULL,90,'null','alpha'),
-('2026-11-01T05:30:00Z',99999,'fall','beta');
+('2026-11-01T05:30:00Z',99999,'fall','beta'),
+('2026-03-08T04:59:00Z',1,'spring_week','alpha'),
+('2026-03-08T05:00:00Z',2,'spring_week','alpha'),
+('2026-03-15T03:59:00Z',4,'spring_week','alpha'),
+('2026-03-15T04:00:00Z',8,'spring_week','alpha'),
+('2026-11-01T03:59:00Z',1,'fall_week','alpha'),
+('2026-11-01T04:00:00Z',2,'fall_week','alpha'),
+('2026-11-08T04:59:00Z',4,'fall_week','alpha'),
+('2026-11-08T05:00:00Z',8,'fall_week','alpha'),
+('2026-03-08T05:00:00Z',99999,'spring_week','beta');

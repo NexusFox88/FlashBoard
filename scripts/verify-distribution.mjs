@@ -202,6 +202,38 @@ try {
       ["2026-11-01T07:00:00.000Z", 30],
     ],
   );
+  const weekResult = await cli([
+    "query",
+    await input("week-query", {
+      datasetId: timezoneDataset.id,
+      timeDimensions: [
+        {
+          field: "occurred_at",
+          grain: "week",
+          as: "period",
+          timezone: "America/New_York",
+          weekStart: 7,
+        },
+      ],
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      filters: [
+        { field: "scenario", op: "eq", value: "spring_week" },
+        { field: "tenant", op: "eq", value: "alpha" },
+      ],
+      orderBy: [{ field: "period", direction: "asc" }],
+    }),
+  ]);
+  assert.deepEqual(
+    weekResult.rows.map((row) => [
+      new Date(row.period).toISOString(),
+      Number(row.total),
+    ]),
+    [
+      ["2026-03-01T05:00:00.000Z", 1],
+      ["2026-03-08T05:00:00.000Z", 6],
+      ["2026-03-15T04:00:00.000Z", 8],
+    ],
+  );
   await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
   const invalidDelete = await run(

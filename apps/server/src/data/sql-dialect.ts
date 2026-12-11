@@ -23,6 +23,7 @@ export interface SqlDialect {
     grain: TimeGrain,
     timezone: string,
     bind: BindValue,
+    weekStart?: number,
   ) => string;
   readonly aggregate: (
     operation: AggregateOperation,

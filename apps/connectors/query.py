@@ -97,7 +97,10 @@ def compile_query(query, dataset, authorization_filters, spec):
             if TimeGrain.WEEK_STARTING_MONDAY in spec.get_time_grain_expressions():
                 grain = TimeGrain.WEEK_STARTING_MONDAY
         zone = item.get("timezone", "UTC")
-        if zone != "UTC":
+        week_start = item.get("weekStart", 1)
+        if type(week_start) is not int or not 1 <= week_start <= 7 or ("weekStart" in item and item["grain"] != "week"):
+            raise ValueError("Invalid week start")
+        if zone != "UTC" or week_start != 1:
             if spec.engine not in ("postgresql", "duckdb"):
                 from connector_errors import UnsupportedQuery
                 raise UnsupportedQuery
@@ -105,7 +108,9 @@ def compile_query(query, dataset, authorization_filters, spec):
             ZoneInfo(zone)
             instant = cast(fields[item["field"]], DateTime(timezone=True))
             local = func.timezone(zone, instant)
-            truncated = func.date_trunc(item["grain"], local)
+            from datetime import timedelta
+            shift = timedelta(days=week_start - 1)
+            truncated = func.date_trunc(item["grain"], local - shift) + shift if week_start != 1 else func.date_trunc(item["grain"], local)
             bucket = instant - (local - truncated) if item["grain"] == "hour" else func.timezone(zone, truncated)
         else:
             bucket = spec.get_timestamp_expr(fields[item["field"]], None, grain)

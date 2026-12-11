@@ -143,8 +143,13 @@ export const timeDimensionSchema = z
     grain: z.enum(["hour", "day", "week", "month", "quarter", "year"]),
     as: identifier,
     timezone: reportingTimezoneSchema.optional(),
+    weekStart: z.number().int().min(1).max(7).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (t) => t.weekStart === undefined || t.grain === "week",
+    "weekStart only applies to weekly grouping",
+  );
 export const semanticReferenceSchema = z
   .object({
     viewId: identifier,
@@ -255,6 +260,7 @@ export const semanticViewInputSchema = z
       .object({
         field: identifier,
         timezone: reportingTimezoneSchema,
+        weekStart: z.number().int().min(1).max(7).optional(),
         grains: z.array(timeDimensionSchema.shape.grain).min(1).max(6),
       })
       .strict()
@@ -649,6 +655,7 @@ export const connectorCapabilitiesSchema = z
     aggregates: z.array(metricSchema.shape.op),
     timeGrains: z.array(timeDimensionSchema.shape.grain),
     reportingTimezones: z.boolean().optional(),
+    configurableWeekStart: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),

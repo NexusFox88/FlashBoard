@@ -101,6 +101,7 @@ for (const engine of ["duckdb", "postgres"] as const)
             time: {
               field: "occurred_at",
               timezone: "America/New_York",
+              weekStart: 7,
               grains: ["hour", "day", "week", "month", "quarter", "year"],
             },
           };
@@ -212,6 +213,116 @@ for (const engine of ["duckdb", "postgres"] as const)
             ["2026-01-01T00:15:00.000Z", 80],
           ]);
           assert.deepEqual(await run("null", "day"), [[null, 90]]);
+          const weekQuery = (weekStart: number, scenario: string): Query => ({
+            datasetId: dataset.id,
+            timeDimensions: [
+              {
+                field: "occurred_at",
+                grain: "week",
+                as: "period",
+                timezone: "America/New_York",
+                weekStart,
+              },
+            ],
+            metrics: [{ field: "amount", op: "sum", as: "total" }],
+            filters: [
+              { field: "scenario", op: "eq", value: scenario },
+              { field: "tenant", op: "eq", value: "alpha" },
+            ],
+            orderBy: [{ field: "period", direction: "asc" }],
+          });
+          const rows = (result: Awaited<ReturnType<typeof admin.query>>) =>
+            result.rows.map((r) => [
+              new Date(String(r.period)).toISOString(),
+              Number(r.total),
+            ]);
+          const yearStarts = [
+            "2025-12-29",
+            "2025-12-30",
+            "2025-12-31",
+            "2025-12-25",
+            "2025-12-26",
+            "2025-12-27",
+            "2025-12-28",
+          ];
+          for (let weekStart = 1; weekStart <= 7; weekStart++)
+            assert.deepEqual(
+              rows(await admin.query(weekQuery(weekStart, "year"))),
+              [[yearStarts[weekStart - 1] + "T05:00:00.000Z", 70]],
+            );
+          assert.deepEqual(
+            rows(await admin.query(weekQuery(7, "spring_week"))),
+            [
+              ["2026-03-01T05:00:00.000Z", 1],
+              ["2026-03-08T05:00:00.000Z", 6],
+              ["2026-03-15T04:00:00.000Z", 8],
+            ],
+          );
+          assert.deepEqual(rows(await admin.query(weekQuery(7, "fall_week"))), [
+            ["2026-10-25T04:00:00.000Z", 1],
+            ["2026-11-01T04:00:00.000Z", 6],
+            ["2026-11-08T05:00:00.000Z", 8],
+          ]);
+          const weekly = await admin.createDashboard({
+            title: "Sunday business week",
+            charts: [
+              {
+                id: "weeks",
+                title: "Weeks",
+                type: "line",
+                x: "period",
+                y: "total",
+                query: {
+                  ...query,
+                  timeDimensions: [
+                    { field: "occurred_at", grain: "week", as: "period" },
+                  ],
+                  filters: [
+                    { field: "scenario", op: "eq", value: "spring_week" },
+                  ],
+                },
+              },
+            ],
+          });
+          const weeklySession = await admin.createEmbed(weekly.id, {
+            allowedOrigins: ["https://host.example"],
+            rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+          });
+          const weeklyViewer = createClient({
+            baseUrl,
+            token: weeklySession.token,
+            fetch: (url, options) =>
+              fetch(url, {
+                ...options,
+                headers: {
+                  ...options?.headers,
+                  Origin: "https://host.example",
+                },
+              }),
+          });
+          assert.deepEqual(
+            rows(await weeklyViewer.queryChart(weekly.id, "weeks")),
+            [
+              ["2026-03-01T05:00:00.000Z", 1],
+              ["2026-03-08T05:00:00.000Z", 6],
+              ["2026-03-15T04:00:00.000Z", 8],
+            ],
+          );
+          await assert.rejects(
+            admin.query({
+              ...query,
+              timeDimensions: [
+                {
+                  field: "occurred_at",
+                  grain: "week",
+                  as: "period",
+                  weekStart: 1,
+                },
+              ],
+            }),
+            (e: unknown) =>
+              e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
+          );
           if (!bridge && process.env.SQL_PYTHON) {
             const source = await admin.createDataset({
               name: "SQL reporting source",
@@ -251,6 +362,20 @@ for (const engine of ["duckdb", "postgres"] as const)
                 ["2026-11-01T07:00:00.000Z", 30],
               ],
             );
+            assert.deepEqual(
+              rows(
+                await admin.query({
+                  ...weekQuery(7, "spring_week"),
+                  datasetId: source.id,
+                  identity: { tenant: "alpha" },
+                }),
+              ),
+              [
+                ["2026-03-01T05:00:00.000Z", 1],
+                ["2026-03-08T05:00:00.000Z", 6],
+                ["2026-03-15T04:00:00.000Z", 8],
+              ],
+            );
           }
           await assert.rejects(
             admin.query({
@@ -263,8 +388,14 @@ for (const engine of ["duckdb", "postgres"] as const)
               e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 8);
+          assert.equal(snapshot.schemaVersion, 9);
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 7 }));
+          assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 8 }));
+          await admin.updateSemanticView(view.id, {
+            ...definition,
+            time: { ...definition.time!, weekStart: 1 },
+          });
+          await assert.rejects(weeklyViewer.queryChart(weekly.id, "weeks"));
           await admin.updateSemanticView(view.id, {
             ...definition,
             time: { ...definition.time!, timezone: "Asia/Shanghai" },
@@ -302,6 +433,6 @@ test("timezone input rejects expressions, arbitrary offsets and missing zones; v
       datasets: [],
       dashboards: [],
     }).schemaVersion,
-    8,
+    9,
   );
 });

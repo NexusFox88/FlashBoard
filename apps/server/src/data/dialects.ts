@@ -1,4 +1,5 @@
 import type { SqlDialect, TimeGrain, BindValue } from "./sql-dialect.js";
+import { fail } from "../errors.js";
 export type { SqlDialect } from "./sql-dialect.js";
 
 const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
@@ -47,7 +48,7 @@ function mysqlBucket(field: string, grain: TimeGrain) {
         : `MAKEDATE(YEAR(${field}), 1)`;
   return `CAST(${expression} AS DATETIME)`;
 }
-function sqliteBucket(field: string, grain: TimeGrain) {
+function sqliteBucket(field: string, grain: TimeGrain, weekStart = 1) {
   const formats: Record<string, string> = {
     hour: "%Y-%m-%d %H:00:00",
     day: "%Y-%m-%d 00:00:00",
@@ -56,7 +57,7 @@ function sqliteBucket(field: string, grain: TimeGrain) {
   };
   if (formats[grain]) return `strftime('${formats[grain]}', ${field})`;
   if (grain === "week")
-    return `datetime(${field}, 'start of day', '-' || ((CAST(strftime('%w', ${field}) AS INTEGER) + 6) % 7) || ' days')`;
+    return `datetime(${field}, 'start of day', '-' || ((CAST(strftime('%w', ${field}) AS INTEGER) + ${7 - (weekStart % 7)}) % 7) || ' days')`;
   return `datetime(${field}, 'start of month', '-' || ((CAST(strftime('%m', ${field}) AS INTEGER) - 1) % 3) || ' months')`;
 }
 
@@ -66,11 +67,18 @@ function zonedBucket(
   grain: TimeGrain,
   timezone: string,
   bind: BindValue,
+  weekStart = 1,
 ) {
   const zone = bind(timezone);
   const instant = `CAST(${field} AS TIMESTAMPTZ)`;
   const local = `timezone(${zone}, ${instant})`;
-  const truncated = `date_trunc(${bind(grain)}, ${local})`;
+  const shift =
+    grain === "week" && weekStart !== 1
+      ? `(${bind(weekStart - 1)} * INTERVAL '1 day')`
+      : undefined;
+  const truncated = shift
+    ? `(date_trunc(${bind(grain)}, ${local} - ${shift}) + ${shift})`
+    : `date_trunc(${bind(grain)}, ${local})`;
   return grain === "hour"
     ? `(${instant} - (${local} - ${truncated}))`
     : `timezone(${zone}, ${truncated})`;
@@ -130,7 +138,18 @@ export const sqlDialects = Object.freeze({
     ...standard,
     parameter: () => "?",
     contains: (field, parameter) => `instr(${field}, ${parameter}) > 0`,
-    timeBucket: sqliteBucket,
+    timeBucket: (field: string, grain: TimeGrain) => sqliteBucket(field, grain),
+    zonedTimeBucket: (
+      field: string,
+      grain: TimeGrain,
+      timezone: string,
+      _bind: BindValue,
+      weekStart = 1,
+    ) => {
+      if (timezone !== "UTC")
+        fail(400, "UNSUPPORTED_QUERY", "SQLite reporting timezone must be UTC");
+      return sqliteBucket(field, grain, weekStart);
+    },
     float: (expression: string) => `CAST(${expression} AS REAL)`,
     page: limitPage(false),
     groupBy: "ordinal",

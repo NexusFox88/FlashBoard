@@ -15,11 +15,11 @@ test("metadata accepts previous unversioned format but rejects unsupported versi
   assert.equal(
     parseMetadata({ connections: [], datasets: [], dashboards: [] })
       .schemaVersion,
-    8,
+    9,
   );
   assert.throws(() =>
     parseMetadata({
-      schemaVersion: 9,
+      schemaVersion: 10,
       connections: [],
       datasets: [],
       dashboards: [],
