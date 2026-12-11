@@ -296,7 +296,7 @@ test("SQLite cannot commit an asset without its audit event", async () => {
 
 test("bounded audit reports retention gaps and metadata rejects corrupt sequences", () => {
   const state: State = {
-    schemaVersion: 4,
+    schemaVersion: 5,
     connections: [],
     datasets: [],
     dashboards: [],

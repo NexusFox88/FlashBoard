@@ -57,6 +57,24 @@ Open `HOST_ORIGIN`, select **Sign in**, complete your provider's normal login an
 
 ## What happens after login
 
+### SQL datasets
+
+With a matching server that supports SQL datasets (after public 0.1.3), a private grant may include `identity` keyed by dataset ID and an explicit `rowFilters` array:
+
+```json
+{
+  "issuer": "https://your-provider.example/your-issuer",
+  "subject": "user-subject-from-provider",
+  "tenantId": "acme",
+  "rowFilters": [],
+  "identity": { "your-sql-dataset-id": { "tenant": "acme" } }
+}
+```
+
+This assumes the dataset declares `tenant` as an identity parameter and its reviewed SQL applies isolation before JOINs, windows and aggregation. `rowFilters: []` adds no outer policy. If omitted, the host retains its `tenant_id` row restriction. Keep `tenantId` as the grant's required membership marker, and keep all tenant values consistent with that membership. The file is reloaded on each issuance; neither policy nor identity comes from browser input. A signed session's contents are readable, so identity must not contain secrets. The local starter's `FLASHBOARD_IDENTITY` is not used to select OIDC user permissions.
+
+### Session lifecycle
+
 - The browser holds only a random HttpOnly, SameSite cookie. HTTPS adds Secure and the `__Host-` cookie prefix.
 - Authorization state, nonce and PKCE verifier expire after five minutes and are consumed once. Validated identity gets a new session ID; provider tokens never reach browser storage.
 - Application sessions expire after one hour. Permissions are reloaded on **every** embed issuance and renewal.

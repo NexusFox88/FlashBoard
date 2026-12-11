@@ -154,6 +154,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify embedded browser workflow
         run: npm run test:browser
+      - name: Verify SQL dataset embedded browser workflow
+        env:
+          BROWSER_SQL_DATASET: "1"
+        run: npm run test:browser
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

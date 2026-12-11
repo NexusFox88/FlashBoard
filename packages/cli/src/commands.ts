@@ -25,7 +25,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|dashboard|connection|dataset|embed|serviceCredential|sqlValidate|sqlPreview",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview",
     ],
   },
   { path: ["init"], required: ["new-directory"] },
@@ -50,7 +50,11 @@ const commands: readonly Command[] = [
   ]),
   { path: ["connections", "test"], required: ["id"] },
   { path: ["connections", "connector"], required: ["id"] },
-  { path: ["datasets", "check"], required: ["id"] },
+  {
+    path: ["datasets", "check"],
+    required: ["id"],
+    optional: ["validation-file|-"],
+  },
   { path: ["dashboard", "get"], required: ["id"] },
   { path: ["dashboard", "validate"], required: ["file|-"] },
   { path: ["dashboard", "check"], required: ["file|-"] },

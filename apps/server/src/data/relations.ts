@@ -56,7 +56,27 @@ export function resolveDatasetRelations(dataset: DatasetRelations) {
 export function compileRelations(
   dataset: RelationalDataset,
   syntax: SqlDialect,
+  source?: string,
 ) {
+  if (source !== undefined) {
+    const names = new Set(dataset.columns);
+    if (names.size !== dataset.columns.length)
+      fail(400, "INVALID_DATASET", "Dataset fields must be unique");
+    const quote = syntax.quoteIdentifier;
+    const column = (name: string) => {
+      if (!names.has(name))
+        fail(400, "INVALID_COLUMN", "Column is not registered");
+      return quote("flashboard_source") + "." + quote(name);
+    };
+    return {
+      from: "(" + source + ") AS " + quote("flashboard_source"),
+      column,
+      select: column,
+      joined: false,
+    };
+  }
+  if (!dataset.schema || !dataset.table)
+    return fail(400, "SQL_SOURCE_REQUIRED", "Table relation required");
   const { joins, fields } = resolveDatasetRelations(dataset);
   const quote = syntax.quoteIdentifier;
   const root = joins.length ? "flashboard_source" : syntax.sourceAlias;

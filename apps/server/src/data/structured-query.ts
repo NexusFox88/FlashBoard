@@ -19,6 +19,7 @@ export function compileQuery(
   dataset: RelationalDataset,
   extraFilters: Filter[] = [],
   dialect: BuiltinSqlDialect | SqlDialect = "postgres",
+  source?: { text: string; values: unknown[] },
 ) {
   const syntax: SqlDialect | undefined =
     typeof dialect === "string"
@@ -28,7 +29,19 @@ export function compileQuery(
       : dialect;
   if (!syntax) throw new Error("Unknown SQL dialect");
   const quote = syntax.quoteIdentifier;
-  const relation = compileRelations(dataset, syntax);
+  if (dataset.sql && !source)
+    fail(
+      400,
+      "SQL_SOURCE_REQUIRED",
+      "SQL datasets require the authorized SQL execution path",
+    );
+  if (query.parameters)
+    fail(
+      400,
+      "SQL_PARAMETER_SOURCE",
+      "Parameters require a SQL dataset execution context",
+    );
+  const relation = compileRelations(dataset, syntax, source?.text);
   const column = relation.column;
   query = querySchema.parse(query);
   const dims = query.dimensions ?? [],
@@ -38,7 +51,7 @@ export function compileQuery(
       ...(query.filters ?? []),
       ...extraFilters.map((f) => filterSchema.parse(f)),
     ];
-  const values: unknown[] = [];
+  const values: unknown[] = [...(source?.values ?? [])];
   const bind = (value: unknown) => {
     values.push(value);
     return syntax.parameter(values.length, value);

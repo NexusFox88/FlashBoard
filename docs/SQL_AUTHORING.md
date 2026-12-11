@@ -1,6 +1,6 @@
-# Validate and preview an analytical SQL query
+# Turn SQL into an embedded dashboard
 
-Development increment: these commands are implemented in the working source, but are not yet in the public 0.1.3 packages or images. Saving SQL as a dataset and executing it from an embedded dashboard are still being implemented. Existing table datasets and embedded dashboards retain their existing contract.
+Development increment: these commands are implemented in the working source, but are not yet in the public 0.1.3 packages or images. The current source supports saving SQL datasets and querying them from embedded dashboards with backend-issued identity parameters. Existing table datasets remain supported.
 
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 
@@ -73,18 +73,145 @@ The response includes columns, rows, row count, `truncated` and field metadata. 
 
 `identityMode: "author-simulation"` identifies this author-only operation. An authorized author chooses a sample identity to test the SQL; this does not authenticate a user or establish tenant isolation. Passing `tenant` through `values` instead of `identity` fails with `SQL_PARAMETER_SOURCE`. Missing and mistyped values fail with `SQL_PARAMETER_REQUIRED` and `SQL_PARAMETER_TYPE`, without echoing values.
 
-For multi-tenant JOINs, scope each relevant input correctly and join on tenant as well as the business key when those keys are not globally unique. A correct final tenant filter cannot repair a window or aggregate that already combined tenants. The compiler does not prove the author's policy correct. Use restricted database credentials and database-native isolation where appropriate. Runtime host-signed identity binding remains part of the upcoming saved-SQL dataset work.
+For multi-tenant JOINs, scope each relevant input correctly and join on tenant as well as the business key when those keys are not globally unique. A correct final tenant filter cannot repair a window or aggregate that already combined tenants. The compiler does not prove the author's policy correct. Use restricted database credentials and database-native isolation where appropriate. At runtime, the host backend supplies these identity parameters in the signed embed session, as shown below.
+
+## 4. Save a reusable dataset
+
+Save `sales-dataset.json` with the same connection and SQL definition. Add a name, the output fields charts may use, and a temporary validation context:
+
+```json
+{
+  "name": "Revenue by country",
+  "connectionId": "CONNECTION_ID",
+  "columns": ["country", "revenue"],
+  "sql": {
+    "text": "WITH scoped AS (SELECT country, revenue FROM sales WHERE tenant_id = :tenant) SELECT country, SUM(revenue) AS revenue FROM scoped WHERE revenue >= :minimum GROUP BY country",
+    "parameters": [
+      { "name": "tenant", "type": "string", "source": "identity" },
+      { "name": "minimum", "type": "number", "source": "user" }
+    ]
+  },
+  "validation": {
+    "values": { "minimum": 0 },
+    "identity": { "tenant": "alpha" }
+  }
+}
+```
+
+```sh
+flashboard datasets create sales-dataset.json
+```
+
+Copy the returned dataset ID for the next step. Creation executes a bounded query against the actual source, checks unique result aliases and verifies that every selected column exists. `validation` supplies sample values for this check; it is **not saved in metadata or returned in the dataset**. The SQL definition and selected field names are saved. Only explicitly registered fields can be used by charts or filters.
+
+SQL datasets cannot also contain `schema`, `table` or structured `joins`. Put the required JOIN in the SQL, or keep using a table dataset. SQL datasets are logical saved queries, not materialized database views: each chart executes the source query and its outer analysis. A saved query that already aggregates by country cannot later provide order-level details or dates it discarded.
+
+## 5. Build a chart from that dataset
+
+Save `sales-dashboard.json`, replacing `DATASET_ID`:
+
+```json
+{
+  "title": "Customer revenue",
+  "charts": [
+    {
+      "id": "revenue",
+      "title": "Revenue by country",
+      "type": "bar",
+      "query": {
+        "datasetId": "DATASET_ID",
+        "parameters": { "minimum": 0 },
+        "dimensions": ["country"],
+        "metrics": [{ "field": "revenue", "op": "sum", "as": "revenue" }]
+      },
+      "x": "country",
+      "y": "revenue"
+    }
+  ],
+  "filters": [{ "field": "country", "label": "Country", "type": "text" }]
+}
+```
+
+```sh
+flashboard dashboard check sales-dashboard.json
+flashboard dashboard create sales-dashboard.json
+```
+
+Chart definitions save **user parameters only**. Missing required user parameters prevent saving. Identity values cannot be saved inside a chart; they come from the host at view time. Preflight checks structure and references without executing the database. To check actual values before embedding, run `flashboard query query.json` with the chart's query plus a top-level `identity` sample. `schema queryExecution` describes that author-only input; `schema query` describes the persistable query and `query validate` input.
+
+The renderer's field filters operate on the saved SQL's output. They do not rewrite an inner CTE or change the inputs to an already calculated window. The chart query/CSV API and SDK also accept `parameters` to override declared user parameters; no parameter control UI is added by this increment. Declare authorization inputs as `identity`, never as user parameters, because viewers may change user parameters.
+
+## 6. Bind your logged-in user and embed
+
+The host backend authenticates the application session, looks up that user's tenant access, and issues an embed session:
+
+```ts
+const session = await client.createEmbed(dashboardId, {
+  allowedOrigins: ["https://analytics.example.com"],
+  identity: {
+    [datasetId]: { tenant: authorizedTenantId },
+  },
+});
+```
+
+`authorizedTenantId` must come from verified application state. Do not copy an identity, dashboard ID or policy from the browser request. `allowedOrigins` contains the **renderer document's origin**; the host page's framing policy is configured separately. Return only the session URL and expiry to the browser and use the standard iframe/session integration from [authenticated embedding](EMBEDDING.md).
+
+Identity is keyed by dataset ID so a dashboard can use multiple SQL datasets with different parameter names. Session issuance rejects unrelated datasets, wrong types, user parameters passed as identity, and missing required identity values. Every chart execution combines the saved query, permitted viewer filters and user parameters with this signed identity. The chart endpoint does not accept an identity override. JSON queries and CSV exports use the same path. Refresh sessions through the backend after rechecking the current user's permissions.
+
+For the generated backend helper `authenticated-session.mjs`, return identity from `authorize(principal)` and forward the resulting grant from `issue`:
+
+```ts
+const sessionHandler = createAuthenticatedSessionHandler({
+  hostOrigin: "https://app.example.com",
+  authenticate: readVerifiedApplicationSession,
+  authorize: async (principal) => {
+    const membership = await lookupCurrentMembership(principal.userId);
+    if (!membership) return null;
+    return {
+      dashboardId,
+      rowFilters: [],
+      identity: { [datasetId]: { tenant: membership.tenantId } },
+    };
+  },
+  issue: (grant) =>
+    client.createEmbed(grant.dashboardId, {
+      allowedOrigins: ["https://analytics.example.com"],
+      rowFilters: grant.rowFilters,
+      identity: grant.identity,
+    }),
+});
+```
+
+The authentication and membership callbacks belong to your application. The helper ignores request-body policy JSON. In the generated OIDC host, the server-owned permissions grant can include `identity` and an explicit `rowFilters` array; when `rowFilters` is absent it retains the tutorial's `tenant_id` restriction. In the local-only starter, `FLASHBOARD_IDENTITY` accepts the equivalent JSON map; set `FLASHBOARD_ROW_FILTERS=[]` when tenant isolation is entirely inside the reviewed SQL. This local environment is not an application login system.
+
+A signed session is readable by its bearer; do not put passwords, API keys or other secrets in identity values. These values are authorization context, not an encrypted secret store. Session expiry, exact renderer Origin, dashboard revision and revocation checks remain mandatory. Saving a changed SQL definition or rotating its connection invalidates prior dashboard sessions.
+
+## 7. Check and update without silently breaking charts
+
+```sh
+flashboard datasets check DATASET_ID validation.json
+flashboard asset dataset DATASET_ID
+flashboard datasets update DATASET_ID sales-dataset.json --if-version 1
+```
+
+`validation.json` contains just `values` and `identity`, as above. The source check reports missing registered fields and dependent dashboards; it does not silently rewrite the dataset. Updating requires the complete new dataset input, including temporary validation values when the SQL has parameters. Removing a field used by a saved chart or changing a user parameter incompatibly returns `DATASET_IN_USE`. Stale numeric versions return `REVISION_CONFLICT`; reload and merge before retrying.
+
+When replacing connection credentials, include `sqlValidation: {"DATASET_ID": {"values": {...}, "identity": {...}}}` in `connections update CONNECTION_ID update.json` for each parameterized SQL dataset on that connection. The server tests the candidate connection and executes each saved SQL definition before committing it. Validation contexts are discarded. Concurrent dataset/connection changes abort the update; unknown dataset keys are rejected. A connection rename alone requires no SQL execution. Field name compatibility is checked; reliable field-type compatibility and semantic metric dependencies remain future work.
 
 ## Agent and backend integration
 
-| Operation               | HTTP                     | SDK                         | Service scopes                         |
-| ----------------------- | ------------------------ | --------------------------- | -------------------------------------- |
-| Validate structure      | `POST /api/sql/validate` | `client.validateSql(input)` | `datasets:write`                       |
-| Execute bounded preview | `POST /api/sql/preview`  | `client.previewSql(input)`  | `datasets:write` and `queries:execute` |
+| Operation                        | HTTP                                          | SDK                              | Required service scopes                                  |
+| -------------------------------- | --------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
+| Validate SQL structure           | `POST /api/sql/validate`                      | `validateSql(input)`             | `datasets:write`                                         |
+| Execute bounded SQL preview      | `POST /api/sql/preview`                       | `previewSql(input)`              | `datasets:write`, `queries:execute`                      |
+| Save/update SQL dataset          | `POST /api/datasets`, `PUT /api/datasets/:id` | `createDataset`, `updateDataset` | `datasets:write`, `queries:execute`                      |
+| Check SQL source                 | `POST /api/datasets/:id/check`                | `checkDataset(id, validation)`   | `datasets:read`, `datasets:write`, `queries:execute`     |
+| Execute an author query          | `POST /api/query`                             | `query(input)`                   | `queries:execute`                                        |
+| Replace a connection used by SQL | `PUT /api/connections/:id`                    | `updateConnection`               | `connections:write`, `datasets:write`, `queries:execute` |
 
-Both operations also require access to the connection ID. Embed tokens cannot call either operation. The preview rechecks service credential authorization after asynchronous parsing and before execution. Already-running queries are not cancelled by credential revocation.
+Connection scopes apply to every operation. Embedded viewers can only read their scoped dashboard and execute its saved charts; they cannot use SQL authoring or modeling endpoints. The service rechecks credentials and resource revisions around asynchronous work. Already-running database reads are not forcibly cancelled on revocation.
 
-Use `flashboard schema sqlValidate` and `flashboard schema sqlPreview` to discover the JSON inputs. CLI arguments and JSON documents use the existing size limits and error envelope. Query preview audit records contain the actor, request ID, connection ID and outcome, without SQL, values or result rows. They share the [bounded audit journal](ASSET_AUDIT.md).
+Use `flashboard schemas` for discoverable inputs, including `dataset`, `sqlValidate`, `sqlPreview`, `queryExecution`, `chartQuery`, `connectionUpdate` and `embed`. Query audits record the actor, request ID, target and outcome, without SQL, sample identity, parameter values or result rows. See [bounded audit journal](ASSET_AUDIT.md).
 
 ## Execution limits and troubleshooting
 
@@ -107,4 +234,4 @@ The parser uses SQLGlot AST parsing and same-dialect generation with unsupported
 
 [SQLGlot](https://github.com/tobymao/sqlglot) 30.40.0 is a pinned MIT dependency; its original notice is retained at [SQLGLOT_LICENSE.txt](../apps/sql/SQLGLOT_LICENSE.txt). We reuse its parser, AST traversal and dialect generator rather than writing a SQL grammar. Parameter values stay in Node and use the existing adapter bind mechanisms. The disposable Python transport reuses the existing connector worker transport, without importing the originating BI framework.
 
-`tests/sql-authoring.test.ts` exercises actual SQLite and DuckDB data with overlapping tenant business IDs, JOINs, window totals, identity simulation, repeated identities, hostile values, truncation, service scopes, audit and the built CLI. Other engine cases require their dedicated fixture environment variables. Parser-only dialect tests are explicitly separate from real-engine tests. CI configures the pinned compiler; local passing tests are not remote CI evidence. Saving SQL datasets, trustworthy field type discovery, host-signed runtime identity, SQL dependency compatibility and browser embedding are still outstanding P1 work.
+`tests/sql-authoring.test.ts` exercises actual SQLite and DuckDB data with overlapping tenant business IDs, JOINs, window totals, identity simulation, repeated identities, hostile values, truncation, service scopes, audit and the built CLI. Other engine cases require their dedicated fixture environment variables. Parser-only dialect tests are explicitly separate from real-engine tests. CI configures the pinned compiler; local passing tests are not remote CI evidence. `tests/sql-datasets.test.ts` adds both metadata backends, persistent SQL datasets, signed identities, outer-query binding order, parameter tampering, host-policy forwarding, CSV, conditional updates, connection replacement and restart. The PostgreSQL browser fixture also supports `BROWSER_SQL_DATASET=1` for the same iframe, filtering, export and renewal regression used by table datasets. Reliable field type discovery, type-change compatibility and broader real-engine SQL certification remain outstanding. No public release or external independent onboarding is claimed by these local checks.

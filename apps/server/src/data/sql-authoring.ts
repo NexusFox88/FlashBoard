@@ -1,8 +1,13 @@
+import { randomUUID } from "node:crypto";
+import { compileQuery } from "./structured-query.js";
+import type { Dataset, Query, Filter } from "@flash_board/schema";
+import type { SqlDialect } from "./dialects.js";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import {
   sqlDefinitionSchema,
   sqlValuesSchema,
+  sqlParameterAccepts,
   type SqlDefinition,
   type SqlValues,
 } from "@flash_board/schema";
@@ -108,15 +113,13 @@ export async function compileSqlDefinition(
   }
 }
 
-/** Trusted identity and user values are disjoint. Missing/unknown/wrong-source values fail closed. */
-export function bindSqlTemplate(
-  template: SqlTemplate,
+/** Validate before storage, signing or execution; identity may be absent only for shape checks. */
+export function resolveSqlValues(
   definition: SqlDefinition,
-  dialect: BuiltinSqlDialect,
   userValues: SqlValues,
   identityValues: SqlValues,
-  limit: number,
-): BoundStatement {
+  requireIdentity = true,
+) {
   const user = sqlValuesSchema.parse(userValues),
     identity = sqlValuesSchema.parse(identityValues);
   for (const [values, source] of [
@@ -138,6 +141,7 @@ export function bindSqlTemplate(
   }
   const resolved = new Map<string, string | number | boolean | null>();
   for (const parameter of definition.parameters) {
+    if (parameter.source === "identity" && !requireIdentity) continue;
     const source = parameter.source === "identity" ? identity : user;
     if (!Object.hasOwn(source, parameter.name))
       fail(
@@ -146,14 +150,7 @@ export function bindSqlTemplate(
         "Supply every declared SQL parameter through its configured source",
       );
     const value = source[parameter.name];
-    const valid =
-      value === null
-        ? parameter.nullable === true
-        : parameter.type === "date"
-          ? z.iso.date().safeParse(value).success
-          : parameter.type === "timestamp"
-            ? z.iso.datetime({ offset: true }).safeParse(value).success
-            : typeof value === parameter.type;
+    const valid = sqlParameterAccepts(parameter, value);
     if (!valid)
       fail(
         400,
@@ -162,6 +159,18 @@ export function bindSqlTemplate(
       );
     resolved.set(parameter.name, value);
   }
+  return resolved;
+}
+export function bindSqlTemplate(
+  template: SqlTemplate,
+  definition: SqlDefinition,
+  dialect: BuiltinSqlDialect,
+  userValues: SqlValues,
+  identityValues: SqlValues,
+  limit: number,
+  parameter: SqlDialect["parameter"] = sqlDialects[dialect].parameter,
+): BoundStatement {
+  const resolved = resolveSqlValues(definition, userValues, identityValues);
   const values: unknown[] = [];
   let text = template.segments[0];
   template.parameters.forEach((name, index) => {
@@ -173,9 +182,63 @@ export function bindSqlTemplate(
       );
     const value = resolved.get(name);
     values.push(value);
-    text +=
-      sqlDialects[dialect].parameter(values.length, value) +
-      template.segments[index + 1];
+    text += parameter(values.length, value) + template.segments[index + 1];
   });
   return { text, values, limit };
+}
+
+/** Shape-only dataset for the existing adapter validators, never executed. */
+export function sqlQueryShape(dataset: Dataset): Dataset {
+  return {
+    id: dataset.id,
+    name: dataset.name,
+    connectionId: dataset.connectionId,
+    schema: "flashboard",
+    table: "sql_shape",
+    columns: dataset.columns,
+  };
+}
+/** Compose source SQL and outer filters without assuming placeholder allocation order equals SQL order. */
+export async function compileSqlDatasetQuery(
+  python: string | undefined,
+  dialect: BuiltinSqlDialect,
+  query: Query,
+  dataset: Dataset,
+  filters: Filter[],
+  identity: SqlValues,
+): Promise<BoundStatement> {
+  if (!dataset.sql) return fail(400, "INVALID_DATASET", "SQL source required");
+  const template = await compileSqlDefinition(python, dialect, dataset.sql);
+  let prefix = "fb_bind_" + randomUUID().replaceAll("-", "") + "_";
+  const authored = JSON.stringify([dataset, query, filters]);
+  while (authored.includes(prefix))
+    prefix = "fb_bind_" + randomUUID().replaceAll("-", "") + "_";
+  const parameter = (index: number) => prefix + index;
+  const source = bindSqlTemplate(
+    template,
+    dataset.sql,
+    dialect,
+    query.parameters ?? {},
+    identity,
+    1000,
+    parameter,
+  );
+  const { parameters: _, ...structured } = query;
+  const compiled = compileQuery(
+    structured,
+    dataset,
+    filters,
+    { ...sqlDialects[dialect], parameter },
+    source,
+  );
+  const values: unknown[] = [];
+  const text = compiled.text.replace(
+    new RegExp("\\b" + prefix + "(\\d+)\\b", "g"),
+    (_, index: string) => {
+      const value = compiled.values[Number(index) - 1];
+      values.push(value);
+      return sqlDialects[dialect].parameter(values.length, value);
+    },
+  );
+  return { text, values, limit: compiled.limit };
 }

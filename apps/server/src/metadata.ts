@@ -1,7 +1,8 @@
 import { z } from "zod";
 import {
   dashboardInputSchema,
-  datasetInputSchema,
+  datasetRecordSchema,
+  sqlParameterAccepts,
   queryOutputFields,
   expressionFilters,
   type Dashboard,
@@ -9,11 +10,11 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 4 as const;
+export const CURRENT_METADATA_VERSION = 5 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | 2 | 3 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | 3 | 4 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
@@ -22,6 +23,7 @@ export function metadataVersion(
     version !== 1 &&
     version !== 2 &&
     version !== 3 &&
+    version !== 4 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -38,7 +40,7 @@ const connection = z
       .refine((v) => Buffer.from(v, "base64").length > 28),
   })
   .strict();
-const dataset = datasetInputSchema.safeExtend({ id });
+const dataset = datasetRecordSchema;
 const storedDashboard = z.unknown().transform((value, ctx) => {
   try {
     const {
@@ -118,6 +120,14 @@ export function parseMetadata(value: unknown): State {
         Object.hasOwn(value as object, "audit"))
     )
       throw new Error("Revisions and audit require metadata version 4");
+    if (
+      version < 5 &&
+      Array.isArray(historical.datasets) &&
+      historical.datasets.some(
+        (d) => d && typeof d === "object" && Object.hasOwn(d, "sql"),
+      )
+    )
+      throw new Error("SQL datasets require metadata version 5");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value
@@ -155,6 +165,12 @@ export function parseMetadata(value: unknown): State {
         throw new Error();
     for (const ds of state.datasets) {
       if (
+        ds.sql &&
+        (ds.fields.length !== ds.columns.length ||
+          ds.columns.some((c, i) => ds.fields[i].name !== c))
+      )
+        throw new Error();
+      if (
         !state.connections.some((c) => c.id === ds.connectionId) ||
         new Set(ds.columns).size !== ds.columns.length
       )
@@ -164,6 +180,26 @@ export function parseMetadata(value: unknown): State {
       for (const chart of dash.charts) {
         const ds = state.datasets.find((d) => d.id === chart.query.datasetId);
         if (!ds) throw new Error();
+        if (!ds.sql && chart.query.parameters !== undefined) throw new Error();
+        const parameters = chart.query.parameters ?? {};
+        if (
+          Object.keys(parameters).some(
+            (name) =>
+              !ds.sql?.parameters.some(
+                (p) => p.name === name && p.source === "user",
+              ),
+          )
+        )
+          throw new Error();
+        if (
+          ds.sql?.parameters.some(
+            (p) =>
+              p.source === "user" &&
+              (!Object.hasOwn(parameters, p.name) ||
+                !sqlParameterAccepts(p, parameters[p.name])),
+          )
+        )
+          throw new Error();
         const fields = [
           ...(chart.query.dimensions ?? []),
           ...(chart.query.timeDimensions ?? []).map((t) => t.field),

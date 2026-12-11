@@ -80,25 +80,41 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       name: "Isolated browser fixture",
       connectionString: uri,
     });
-    const dataset = await admin.createDataset({
-      name: "Joined sales",
-      connectionId: connection.id,
-      schema: "public",
-      table: "sales",
-      columns: ["id", "market", "month", "revenue", "tenant_id"],
-      joins: [
-        {
-          type: "left",
-          schema: "public",
-          table: "sales",
-          on: [
-            { base: "id", joined: "id" },
-            { base: "tenant_id", joined: "tenant_id" },
-          ],
-          columns: [{ field: "country", as: "market" }],
-        },
-      ],
-    });
+    const sqlDataset = process.env.BROWSER_SQL_DATASET === "1";
+    const dataset = await admin.createDataset(
+      sqlDataset
+        ? {
+            name: "SQL scoped sales",
+            connectionId: connection.id,
+            columns: ["id", "market", "month", "revenue", "tenant_id"],
+            sql: {
+              text: "WITH scoped AS (SELECT * FROM public.sales WHERE tenant_id = :tenant) SELECT b.id, c.country AS market, b.month, b.revenue, b.tenant_id FROM scoped b LEFT JOIN scoped c ON b.id=c.id AND b.tenant_id=c.tenant_id",
+              parameters: [
+                { name: "tenant", source: "identity", type: "string" },
+              ],
+            },
+            validation: { identity: { tenant: "alpha" } },
+          }
+        : {
+            name: "Joined sales",
+            connectionId: connection.id,
+            schema: "public",
+            table: "sales",
+            columns: ["id", "market", "month", "revenue", "tenant_id"],
+            joins: [
+              {
+                type: "left",
+                schema: "public",
+                table: "sales",
+                on: [
+                  { base: "id", joined: "id" },
+                  { base: "tenant_id", joined: "tenant_id" },
+                ],
+                columns: [{ field: "country", as: "market" }],
+              },
+            ],
+          },
+    );
     const series = [
       { field: "total", label: "Total revenue" },
       { field: "large", label: "Large orders" },
@@ -176,6 +192,12 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       `FLASHBOARD_URL=${apiOrigin}\nFLASHBOARD_IFRAME_ORIGIN=${apiOrigin}\nFLASHBOARD_ADMIN_TOKEN=${adminToken}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${hostOrigin}\nPORT=${hostPort}\nSESSION_TTL_SECONDS=${sessionTtl}\n`,
       { mode: 0o600 },
     );
+    if (sqlDataset)
+      await writeFile(
+        join(hostDir, ".env"),
+        `FLASHBOARD_ROW_FILTERS=[]\nFLASHBOARD_IDENTITY=${JSON.stringify({ [dataset.id]: { tenant: "alpha" } })}\n`,
+        { flag: "a" },
+      );
     host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
       cwd: hostDir,
       env: { PATH: process.env.PATH },
