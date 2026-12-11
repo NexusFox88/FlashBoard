@@ -106,6 +106,9 @@ export class RoutingExecutor implements DataExecutor {
           reportingTimezones: ["postgres", "duckdb"].includes(a.id),
           dateRanges: ["postgres", "duckdb", "sqlite"].includes(a.id),
           periodComparisons: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          periodComparisonSeries: ["postgres", "duckdb", "sqlite"].includes(
+            a.id,
+          ),
           configurableWeekStart: ["postgres", "duckdb", "sqlite"].includes(
             a.id,
           ),
@@ -215,6 +218,15 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "This connector has not declared date range support",
         { unsupportedDateRanges: true },
+      );
+    if (
+      query.comparison?.timeAlignment &&
+      !capabilities?.periodComparisonSeries
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared time-series comparison support",
       );
     if (query.comparison && !capabilities?.periodComparisons)
       throw new ApiError(

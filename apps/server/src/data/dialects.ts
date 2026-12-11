@@ -85,18 +85,27 @@ function zonedBucket(
 }
 
 /** Immutable built-in syntax strategies. MariaDB deliberately shares the MySQL strategy. */
+const temporalBounds: NonNullable<SqlDialect["timeRangeBounds"]> = (
+  field,
+  kind,
+  start,
+  end,
+) => {
+  const type = kind === "date" ? "DATE" : "TIMESTAMPTZ";
+  return `(CAST(${field} AS ${type}) >= CAST(${start} AS ${type}) AND CAST(${field} AS ${type}) < CAST(${end} AS ${type}))`;
+};
 const temporalRange: NonNullable<SqlDialect["timeRange"]> = (
   field,
   range,
   bind,
 ) => {
-  const type = range.type === "date" ? "DATE" : "TIMESTAMPTZ";
-  return `(CAST(${field} AS ${type}) >= CAST(${bind(range.start)} AS ${type}) AND CAST(${field} AS ${type}) < CAST(${bind(range.end)} AS ${type}))`;
+  return temporalBounds(field, range.type, bind(range.start), bind(range.end));
 };
 export const sqlDialects = Object.freeze({
   postgres: Object.freeze({
     ...standard,
     timeRange: temporalRange,
+    timeRangeBounds: temporalBounds,
     zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::text, ${field}::timestamptz, 'UTC')`,
@@ -105,6 +114,7 @@ export const sqlDialects = Object.freeze({
   duckdb: Object.freeze({
     ...standard,
     timeRange: temporalRange,
+    timeRangeBounds: temporalBounds,
     zonedTimeBucket: zonedBucket,
     timeBucket: (field: string, grain: TimeGrain, bind: BindValue) =>
       `date_trunc(${bind(grain)}::VARCHAR, CAST(${field} AS TIMESTAMP))`,
@@ -146,6 +156,10 @@ export const sqlDialects = Object.freeze({
   } satisfies SqlDialect),
   sqlite: Object.freeze({
     ...standard,
+    timeRangeBounds: (field, type, start, end) => {
+      const convert = type === "date" ? "date" : "julianday";
+      return `(${convert}(${field}) >= ${convert}(${start}) AND ${convert}(${field}) < ${convert}(${end}))`;
+    },
     timeRange: (field, range, bind) => {
       const convert = range.type === "date" ? "date" : "julianday";
       return `(${convert}(${field}) >= ${convert}(${bind(range.start)}) AND ${convert}(${field}) < ${convert}(${bind(range.end)}))`;

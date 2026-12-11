@@ -3,6 +3,7 @@ import {
   querySchema,
   resolveTimeRange,
   resolveQueryComparison,
+  resolveComparisonSeries,
   datasetInputSchema,
   filterSchema,
   expressionFilters,
@@ -202,7 +203,10 @@ export class UpstreamExecutor implements DataExecutor {
     query = querySchema.parse(query);
     if (query.comparison) {
       try {
-        resolveQueryComparison(query.comparison);
+        resolveComparisonSeries(
+          query,
+          resolveQueryComparison(query.comparison),
+        );
       } catch {
         fail(
           400,

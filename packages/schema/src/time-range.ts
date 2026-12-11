@@ -13,7 +13,7 @@ export type ResolvedTimeRange = {
   rangeKind: TimeRange["range"]["kind"];
 };
 
-function periodStart(
+export function periodStart(
   today: Temporal.PlainDate,
   unit: string,
   weekStart: number,

@@ -104,4 +104,4 @@ Run npm test and npm run docs:check for local checks. The [testing guide](docs/T
 
 FlashBoard's implementation is independently authored. The connector package contains locally extracted Apache-2.0 engine code with its notices preserved; it does not install or start the originating BI application. See [reuse boundaries](docs/CONNECTOR_REUSE.md). Report vulnerabilities using the [security policy](SECURITY.md).
 
-Development source also includes [period comparisons](docs/COMPARISON_WINDOWS.md): named metrics can report current/previous values, differences and change rates in KPI or category charts, with the same signed scope in iframe and CSV. This work is not in public 0.1.3; time-series alignment remains in progress.
+Development source also includes [period comparisons](docs/COMPARISON_WINDOWS.md): named metrics can report current/previous values, differences and change rates in KPI, category charts or explicitly position-aligned trends, with both period dates and the same signed scope in iframe and CSV. This work is not in public 0.1.3; comparison controls and automatic date filling remain in progress.

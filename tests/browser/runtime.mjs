@@ -319,7 +319,11 @@ export async function startBrowserRuntime(sessionTtl = 30) {
             { field: "occurred_at", label: "When", type: "timestamp" },
             { field: "market", label: "Market", type: "string" },
           ],
-          time: { field: "occurred_at", timezone: "UTC", grains: ["month"] },
+          time: {
+            field: "occurred_at",
+            timezone: "UTC",
+            grains: ["day", "month"],
+          },
           metrics: [
             {
               id: "revenue",
@@ -357,6 +361,68 @@ export async function startBrowserRuntime(sessionTtl = 30) {
                 type: "metric",
                 y: "revenue",
                 query,
+              },
+              {
+                id: "comparison-trend",
+                title: "Revenue trend compared",
+                type: "line",
+                x: "period",
+                series: [
+                  { field: "revenue", label: "Current" },
+                  { field: "revenue__previous", label: "Previous" },
+                ],
+                query: {
+                  ...query,
+                  comparison: {
+                    ...query.comparison,
+                    timeAlignment: "position",
+                  },
+                  timeDimensions: [
+                    { field: "occurred_at", grain: "day", as: "period" },
+                  ],
+                  orderBy: [
+                    { field: "period", direction: "asc", nulls: "last" },
+                    {
+                      field: "period__previous",
+                      direction: "asc",
+                      nulls: "last",
+                    },
+                  ],
+                },
+              },
+              {
+                id: "comparison-previous",
+                title: "Previous period only",
+                type: "line",
+                x: "period",
+                series: [
+                  { field: "revenue", label: "Current" },
+                  { field: "revenue__previous", label: "Previous" },
+                ],
+                query: {
+                  ...query,
+                  comparison: {
+                    timeAlignment: "position",
+                    range: {
+                      field: "occurred_at",
+                      type: "timestamp",
+                      range: {
+                        kind: "instant",
+                        start: "2026-04-01T00:00:00Z",
+                        end: "2026-04-01T00:00:00Z",
+                      },
+                    },
+                    baseline: {
+                      kind: "absolute",
+                      start: "2026-03-10",
+                      end: "2026-03-12",
+                    },
+                  },
+                  timeDimensions: [
+                    { field: "occurred_at", grain: "day", as: "period" },
+                  ],
+                  orderBy: [{ field: "period__previous", direction: "asc" }],
+                },
               },
               {
                 id: "comparison-segments",

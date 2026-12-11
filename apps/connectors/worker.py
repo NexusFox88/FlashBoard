@@ -60,11 +60,18 @@ def parse_request(raw):
             raise InvalidRequest
         if ("comparison" in payload["query"]) != ("comparisonBounds" in payload):
             raise InvalidRequest
-        if "comparison" in payload["query"] and (not payload["query"].get("metrics") or payload["query"].get("timeDimensions")):
+        if "comparison" in payload["query"] and not payload["query"].get("metrics"):
             raise InvalidRequest
         ranges = ([payload["query"]["timeRange"]] if "timeRange" in payload["query"] else []) + payload["query"].get("timeRanges", [])
         if "comparison" in payload["query"]:
             comp = payload["query"]["comparison"]
+            times = payload["query"].get("timeDimensions", [])
+            series = payload["comparisonBounds"].get("series")
+            if bool(times) != (comp.get("timeAlignment") == "position") or bool(times) != (series is not None):
+                raise InvalidRequest
+            if times and (len(times) != 1 or times[0]["field"] != comp["range"]["field"] or (comp["range"]["type"] == "date" and times[0]["grain"] == "hour")):
+                raise InvalidRequest
+
             ranges.append(comp["range"])
             if isinstance(comp["baseline"], dict):
                 ranges.append({**comp["range"], "range": comp["baseline"]})

@@ -507,6 +507,7 @@ export async function createServer(
       query = {
         ...query,
         comparison: {
+          ...query.comparison!,
           range: freezeTimeRange(
             query.comparison!.range,
             resolvedComparison.current,
@@ -620,8 +621,25 @@ export async function createServer(
         .map((t) => [t.as, t.timezone!]),
     );
     const comparison = resolvedComparison
-      ? { ...resolvedComparison, fields: comparisonFields(originalQuery) }
+      ? {
+          ...resolvedComparison,
+          fields: comparisonFields(originalQuery),
+          ...(query.comparison?.timeAlignment && query.timeDimensions?.[0]
+            ? {
+                series: {
+                  alignment: "position" as const,
+                  field: query.timeDimensions[0].as,
+                  previousField: query.timeDimensions[0].as + "__previous",
+                  grain: query.timeDimensions[0].grain,
+                },
+              }
+            : {}),
+        }
       : undefined;
+    if (comparison?.series) {
+      timezones[comparison.series.field] = comparison.current.timezone;
+      timezones[comparison.series.previousField] = comparison.previous.timezone;
+    }
     const comparisonFormats = Object.fromEntries(
       Object.values(comparison?.fields ?? {}).map((field) => [
         field.changeRate,

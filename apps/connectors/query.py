@@ -4,7 +4,7 @@ Private library: public schema validation must run before calling. All exposed
 fields are resolved against the registered dataset; policies are mandatory ANDs.
 No user SQL fragments or function names are accepted.
 """
-from sqlalchemy import (Date, DateTime, Float, and_, case, cast, column, false, func, literal, literal_column,
+from sqlalchemy import (Date, DateTime, Float, String, values, and_, case, cast, column, false, func, literal, literal_column,
                         or_, select, table, true)
 
 from literal_search import literal_contains
@@ -94,7 +94,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
     bounds_list = ([time_range_bounds] if "timeRange" in query else []) + (additional_time_range_bounds or [])
     if len(ranges) != len(bounds_list):
         raise ValueError("Missing range bounds")
-    def range_predicate(range_input, bounds):
+    def range_predicate(range_input, bounds, expressions=False):
         if spec.engine not in ("postgresql", "duckdb"):
             from connector_errors import UnsupportedQuery
             raise UnsupportedQuery
@@ -103,25 +103,40 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
         from datetime import date, datetime
         is_date = range_input["type"] == "date"
         parse = date.fromisoformat if is_date else datetime.fromisoformat
-        start, end = (parse(bounds[key]) for key in ("start", "end"))
-        if start > end or (is_date and start == end) or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
+        start, end = (cast(bounds[key], Date if is_date else DateTime(timezone=True)) if expressions else parse(bounds[key]) for key in ("start", "end"))
+        if not expressions and (start > end or (is_date and start == end) or (not is_date and (start.tzinfo is None or end.tzinfo is None))):
             raise ValueError("Invalid calendar bounds")
         target = cast(fields[range_input["field"]], Date if is_date else DateTime(timezone=True))
         return and_(target >= start, target < end)
     range_conditions = [range_predicate(item, bounds) for item, bounds in zip(ranges, bounds_list)]
     comparison = query.get("comparison")
     compare_predicates = None
+    series = comparison_bounds.get("series") if comparison_bounds else None
     if comparison:
-        if not comparison_bounds or query.get("timeDimensions") or not query.get("metrics"):
+        if not comparison_bounds or not query.get("metrics"):
             raise ValueError("Invalid comparison execution context")
         compare_predicates = {key: range_predicate(comparison["range"], comparison_bounds[key]) for key in ("current", "previous")}
     elif comparison_bounds is not None:
         raise ValueError("Unexpected comparison bounds")
+    bucket_table = None
+    if series is not None:
+        if comparison.get("timeAlignment") != "position" or len(query.get("timeDimensions", [])) != 1:
+            raise ValueError("Invalid comparison series context")
+        names = [side + "_" + key for side in ("current", "previous") for key in ("key", "start", "end")]
+        rows = [tuple(pair[side][key] if pair[side] else None for side in ("current", "previous") for key in ("key", "start", "end")) for pair in series] or [(None,) * 6]
+        bucket_table = values(*[column(name, String) for name in names], name="comparison_buckets").data(rows)
+        compare_predicates = {side: range_predicate(comparison["range"], {key: bucket_table.c[side + "_" + key] for key in ("start", "end")}, True) for side in ("current", "previous")}
+        source = source.join(bucket_table, or_(*compare_predicates.values()))
     comparison_names = [item["as"] for item in [*query.get("metrics", []), *query.get("ratios", []), *query.get("calculations", [])]] if comparison else []
     prior = lambda name: name + "__previous"
     groups = [fields[name] for name in query.get("dimensions", [])]
     outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
+        if series is not None:
+            groups.extend([bucket_table.c.current_key, bucket_table.c.previous_key])
+            outputs.extend([bucket_table.c.current_key.label(item["as"]),bucket_table.c.previous_key.label(item["as"] + "__previous")])
+            continue
+
         grain = GRAINS[item["grain"]]
         if item["grain"] == "week":
             from vendor.engine_specs.constants import TimeGrain
@@ -170,7 +185,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
             outputs.append(aggregate.label(prior(metric["as"]) if period == "previous" else metric["as"]))
     if not outputs:
         outputs = [fields[name].label(name) for name in dataset["columns"]]
-    base_names = [*query.get("dimensions", []), *[item["as"] for item in query.get("timeDimensions", [])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
+    base_names = [*query.get("dimensions", []), *[name for item in query.get("timeDimensions", []) for name in ([item["as"],item["as"] + "__previous"] if series is not None else [item["as"]])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
     output_names = [*base_names, *[name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate")]] if comparison else [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
     if len(output_names) != len(set(output_names)) or any(len(name) > 128 for name in output_names):
         raise ValueError("Invalid output fields")

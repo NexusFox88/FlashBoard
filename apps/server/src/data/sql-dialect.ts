@@ -7,6 +7,12 @@ export type BindValue = (value: unknown) => string;
 
 /** Trusted server code, not a JSON/API plugin. Expressions passed to hooks are already quoted/compiled. */
 export interface SqlDialect {
+  readonly timeRangeBounds?: (
+    field: string,
+    type: "date" | "timestamp",
+    start: string,
+    end: string,
+  ) => string;
   readonly timeRange?: (
     field: string,
     range: import("@flash_board/schema").ResolvedTimeRange,

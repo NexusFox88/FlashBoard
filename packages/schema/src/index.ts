@@ -223,6 +223,7 @@ export const queryComparisonSchema = z
   .object({
     range: timeRangeSchema,
     baseline: z.union([comparisonModeSchema, dateRangeSpecSchema]),
+    timeAlignment: z.literal("position").optional(),
   })
   .strict();
 export type QueryComparison = z.infer<typeof queryComparisonSchema>;
@@ -552,15 +553,33 @@ export const querySchema = z
       aliases.add(calculation.as);
     }
     if (query.comparison) {
-      if (
-        (!query.metrics?.length && !query.semantic) ||
-        query.timeDimensions?.length
-      )
+      if (!query.metrics?.length && !query.semantic)
         context.addIssue({
           code: "custom",
           path: ["comparison"],
+          message: "Comparison requires aggregate metrics",
+        });
+      const time = query.timeDimensions?.[0];
+      const range = query.comparison.range;
+      if (
+        time
+          ? query.timeDimensions!.length !== 1 ||
+            query.comparison.timeAlignment !== "position" ||
+            time.field !== range.field ||
+            (range.type === "date" && time.grain === "hour") ||
+            (time.timezone !== undefined &&
+              range.timezone !== undefined &&
+              time.timezone !== range.timezone) ||
+            (time.weekStart !== undefined &&
+              range.weekStart !== undefined &&
+              time.weekStart !== range.weekStart)
+          : query.comparison.timeAlignment !== undefined
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["comparison", "timeAlignment"],
           message:
-            "Comparison requires aggregate metrics; time-series alignment is not yet supported",
+            "Position alignment requires one time dimension matching the comparison field and calendar",
         });
       const output = queryOutputFields(query, []);
       if (
@@ -812,6 +831,12 @@ export type Dashboard = DashboardInput & {
 export type QueryResult = {
   comparison?: import("./comparison-windows.js").ResolvedQueryComparison & {
     fields: ReturnType<typeof comparisonFields>;
+    series?: {
+      alignment: "position";
+      field: string;
+      previousField: string;
+      grain: NonNullable<Query["timeDimensions"]>[number]["grain"];
+    };
   };
   timeRanges?: import("./time-range.js").ResolvedTimeRange[];
   timeRange?: import("./time-range.js").ResolvedTimeRange;
@@ -843,7 +868,9 @@ export function queryOutputFields(
 ): string[] {
   const dimensions = [
     ...(query.dimensions ?? []),
-    ...(query.timeDimensions ?? []).map((t) => t.as),
+    ...(query.timeDimensions ?? []).flatMap((t) =>
+      query.comparison?.timeAlignment ? [t.as, `${t.as}__previous`] : [t.as],
+    ),
   ];
   const columns = query.semantic
     ? [...dimensions, ...query.semantic.metrics]
@@ -895,6 +922,7 @@ export const connectorCapabilitiesSchema = z
     configurableWeekStart: z.boolean().optional(),
     dateRanges: z.boolean().optional(),
     periodComparisons: z.boolean().optional(),
+    periodComparisonSeries: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),
@@ -1170,3 +1198,10 @@ export type EmbedRevocation = {
   revision: string;
   revoked: true;
 };
+
+export {
+  resolveComparisonSeries,
+  MAX_COMPARISON_BUCKETS,
+  type ComparisonBucket,
+  type ComparisonSeries,
+} from "./comparison-series.js";

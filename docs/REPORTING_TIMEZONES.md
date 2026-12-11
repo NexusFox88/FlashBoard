@@ -1,6 +1,6 @@
 # Group events in your customer's reporting timezone
 
-Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. The current metadata version is 13 (period comparisons; v12 introduced current/rolling/instant ranges; v11 introduced date controls; v10 introduced date ranges; v9 introduced configurable week starts); the loader accepts versions 0–12 and rejects newer fields smuggled into older envelopes.
+Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. The current metadata version is 14 (comparison time series; v13 introduced period comparisons; v12 introduced current/rolling/instant ranges; v11 introduced date controls; v10 introduced date ranges; v9 introduced configurable week starts); the loader accepts versions 0–13 and rejects newer fields smuggled into older envelopes.
 
 An order placed at `2026-01-01T04:30:00Z` belongs to December 31 in New York. Choose the reporting timezone in the saved query or semantic view so the KPI breakdown, graph, table and CSV use the same bucket boundaries. A browser's local timezone does not decide query grouping.
 

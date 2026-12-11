@@ -1,6 +1,6 @@
 # Compare revenue across periods
 
-Development source only: public npm and container version **0.1.3 does not include period comparisons**. This implementation supports KPI totals and dimension-grouped comparisons through the query API, CLI, iframe/React and CSV. Time-series bucket alignment remains in progress; combining `comparison` with `timeDimensions` is rejected.
+Development source only: public npm and container version **0.1.3 does not include period comparisons**. This implementation supports KPI totals, dimension-grouped comparisons and explicitly position-aligned time series through the query API, CLI, iframe/React and CSV.
 
 Use a comparison to ask “How much revenue did we earn last month, and how did that differ from the preceding month?” Both periods reuse the same metric definitions and authorization. You do not need to save two charts or calculate a percentage in your host application.
 
@@ -29,6 +29,44 @@ Run `flashboard query validate comparison-query.json`, then `flashboard query co
 For a named metric, replace `metrics` with `semantic: {"viewId":"VIEW_ID","metrics":["revenue"]}`. The semantic view must declare the filterable time field and its calendar. Ratios and calculations are recomputed from each period's operands; comparing average order values does not average the values of individual groups.
 
 A metric chart with `y: "revenue"` displays the current value plus Previous, Change and Change rate. To compare categories, add `dimensions: ["segment"]` to the query and use a bar chart with `x: "segment"` and `series: [{"field":"revenue","label":"Current"},{"field":"revenue__previous","label":"Previous"}]`. Omit `y` when using `series`.
+
+## Compare two trends
+
+Add one time dimension and explicitly opt into positional pairing:
+
+```json
+{
+  "datasetId": "DATASET_ID",
+  "metrics": [{ "op": "sum", "field": "amount", "as": "revenue" }],
+  "timeDimensions": [
+    { "field": "occurred_at", "grain": "day", "as": "period" }
+  ],
+  "comparison": {
+    "range": {
+      "field": "occurred_at",
+      "type": "timestamp",
+      "timezone": "America/New_York",
+      "range": { "kind": "relative", "unit": "month", "count": 1 }
+    },
+    "baseline": "previous_period",
+    "timeAlignment": "position"
+  },
+  "orderBy": [
+    { "field": "period", "direction": "asc", "nulls": "last" },
+    { "field": "period__previous", "direction": "asc", "nulls": "last" }
+  ]
+}
+```
+
+Run the same validate/query commands. For a line chart use `x: "period"` and the current/previous `series` from the bar example. Both original dates appear in labels, point descriptions, data details and CSV. Response `comparison.series` identifies the alignment, grain, current date field and previous date field.
+
+“Position” means first calendar bucket against first calendar bucket, second against second, and so on. It does **not** promise the same weekday, day-of-year or hour of the clock. For example, a 23-hour spring-forward day paired against a 24-hour day has one trailing baseline-only bucket. Comparing a leap February with a non-leap February leaves February 29 unmatched. Both actual dates remain available; no date is stretched or reassigned to hide the difference.
+
+The comparison range defines the calendar. The time dimension must reference that same field; an explicitly supplied timezone/week start must match. Hour, day, week, month, quarter and year grains use the existing reporting calendar. Date-only fields cannot use hourly buckets. The first and last bucket are clipped to their actual window, so partial periods do not read outside their bounds. Overlapping custom windows are supported: a source record can contribute to its own bucket on each side without multiplying either aggregate.
+
+The date columns are `period` and `period__previous`. If one period has fewer buckets, its date and SUM values are NULL on the unmatched side; COUNT remains zero. Buckets with no authorized source rows on either side are not emitted yet—automatic date filling is a separate outstanding feature. Ordering by current date with NULL last, then previous date, retains chronological position for trailing baseline-only rows. Explicit metric sorting instead orders by that metric, just as in ordinary queries.
+
+At most **1,000 calendar buckets per period** are allowed, independently of the result-row limit. Reduce the window or choose a coarser grain when validation rejects it; pagination cannot bypass this planning bound. Native PostgreSQL/DuckDB/SQLite declare `periodComparisonSeries`; extracted PostgreSQL/DuckDB have real execution coverage. Backend query timeouts and result limits continue to apply.
 
 ## Read the result
 
@@ -98,6 +136,6 @@ The implementation reuses the pinned Temporal dependency and the existing time-r
 
 `resolveQueryComparison(spec, now)` additionally handles custom baselines. The service freezes both windows with one clock reading before dispatching to an adapter. Native SQL and the extracted SQLAlchemy compiler reuse the existing aggregate, ratio and calculation paths; there is no additional query service or JavaScript result-merging engine.
 
-Metadata v13 stores comparison definitions, accepts older supported versions, and rejects comparisons incorrectly marked as v12 or earlier. Comparison-only fields participate in dependency checks. See [real query integration tests](../tests/comparison-query.test.ts), [browser acceptance](../tests/browser/embedded.spec.mjs) and [installed CLI verification](../scripts/verify-distribution.mjs).
+Metadata v14 adds time-series alignment and accepts earlier supported versions. v13 introduced scalar/group comparisons. A timeAlignment field in a v13-or-earlier envelope is rejected; an ordinary comparison in v12 or earlier is also rejected. Comparison-only fields participate in dependency checks. See [real query integration tests](../tests/comparison-query.test.ts), [browser acceptance](../tests/browser/embedded.spec.mjs) and [installed CLI verification](../scripts/verify-distribution.mjs).
 
-Remaining work includes aligned time-series buckets and viewer-controlled comparison windows. These remain unchecked in the [development plan](ANALYTICS_DEVELOPMENT_PLAN.md).
+Remaining work includes viewer-controlled comparison windows, automatic date filling and alternative alignment policies such as matching weekdays. These remain unchecked in the [development plan](ANALYTICS_DEVELOPMENT_PLAN.md).
