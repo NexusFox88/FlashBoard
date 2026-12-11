@@ -106,8 +106,19 @@ test("authoring schema discovery and preflight use live metadata without databas
       const document = await client.getInputSchema(name);
       assert.equal(document.name, name);
       assert.equal(document.requiresServerValidation, true);
-      assert.equal(document.schema.type, "object");
-      assert.equal(document.schema.additionalProperties, false);
+      if (name === "dataset") {
+        const branches = document.schema.anyOf as Record<string, unknown>[];
+        assert.equal(branches.length, 2);
+        for (const branch of branches) {
+          assert.equal(branch.type, "object");
+          assert.equal(branch.additionalProperties, false);
+        }
+        assert.ok((branches[0].required as string[]).includes("table"));
+        assert.ok((branches[1].required as string[]).includes("sql"));
+      } else {
+        assert.equal(document.schema.type, "object");
+        assert.equal(document.schema.additionalProperties, false);
+      }
       assert.ok(!JSON.stringify(document).includes("private-credential"));
     }
     assert.deepEqual(await client.validateQuery(query), {

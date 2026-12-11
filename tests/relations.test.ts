@@ -148,7 +148,11 @@ test("internal relational compiler executes composite left/inner joins and prese
   const db = new Database(":memory:");
   try {
     db.exec(fixture);
-    const run = async (query: Query, source = dataset, filters = policy) => {
+    const run = async (
+      query: Query,
+      source: RelationalDataset = dataset,
+      filters = policy,
+    ) => {
       const c = compileQuery(query, source, filters, "sqlite");
       const statement = db.prepare(c.text);
       assert.equal(statement.readonly, true);
@@ -193,7 +197,7 @@ test("internal relational compiler executes the same join contract on DuckDB", a
   try {
     await db.run(fixture);
     await assertJoinedResults(
-      async (query, source = dataset, filters = policy) => {
+      async (query, source: RelationalDataset = dataset, filters = policy) => {
         const c = compileQuery(query, source, filters, "duckdb");
         const statement = await db.prepare(c.text);
         try {

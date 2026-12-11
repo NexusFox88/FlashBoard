@@ -13,6 +13,7 @@ import {
   createClient,
   ApiError,
   type ConnectionInput,
+  type ConnectionUpdateInput,
   type DatasetInput,
 } from "@flash_board/client";
 import {
@@ -23,6 +24,7 @@ import {
   inputSchemaNameSchema,
   embedInputSchema,
   querySchema,
+  queryExecutionInputSchema,
   serviceCredentialInputSchema,
 } from "@flash_board/schema";
 
@@ -295,7 +297,7 @@ async function main() {
       if (action === "update")
         return client.updateConnection(
           required(arg, "connection ID"),
-          (await json(args[3])) as Partial<ConnectionInput>,
+          (await json(args[3])) as ConnectionUpdateInput,
         );
       if (action === "delete")
         return client.deleteConnection(required(arg, "connection ID"));
@@ -310,7 +312,15 @@ async function main() {
     case "datasets":
     case "dataset":
       if (action === "check")
-        return client.checkDataset(required(arg, "dataset ID"));
+        return client.checkDataset(
+          required(arg, "dataset ID"),
+          extra
+            ? ((await json(extra)) as {
+                values?: import("@flash_board/schema").SqlValues;
+                identity?: import("@flash_board/schema").SqlValues;
+              })
+            : {},
+        );
       if (action === "update")
         return client.updateDataset(
           required(arg, "dataset ID"),
@@ -336,7 +346,7 @@ async function main() {
     case "query":
       if (action === "validate")
         return client.validateQuery(querySchema.parse(await json(arg)));
-      return client.query(querySchema.parse(await json(action)));
+      return client.query(queryExecutionInputSchema.parse(await json(action)));
     case "dashboard":
     case "dashboards":
       if (action === "revoke-embeds") {

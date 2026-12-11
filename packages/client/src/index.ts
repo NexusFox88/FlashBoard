@@ -9,6 +9,10 @@ import type {
   SqlPreviewInput,
   SqlValidation,
   SqlPreview,
+  DatasetInput,
+  ConnectionUpdateInput,
+  QueryExecutionInput,
+  SqlValues,
   Catalog,
   InputSchemaName,
   InputSchemaDocument,
@@ -75,7 +79,7 @@ export type ClientOptions = {
   timeoutMs?: number;
 };
 export type ConnectionInput = { name: string; connectionString: string };
-export type DatasetInput = Omit<Dataset, "id">;
+
 function revisionHeaders(options: {
   expectedVersion?: number;
   expectedRevision?: string;
@@ -211,7 +215,7 @@ export function createClient(options: ClientOptions) {
     health: () => request<{ status: "ok" }>("GET", "/health"),
     createConnection: (input: ConnectionInput) =>
       request<Connection>("POST", "/connections", input),
-    updateConnection: (id: string, input: Partial<ConnectionInput>) =>
+    updateConnection: (id: string, input: ConnectionUpdateInput) =>
       request<Connection>("PUT", `/connections/${segment(id)}`, input),
     listInputSchemas: () =>
       request<{ names: InputSchemaName[] }>("GET", "/schemas"),
@@ -249,10 +253,18 @@ export function createClient(options: ClientOptions) {
         input,
         revisionHeaders(options),
       ),
-    checkDataset: (id: string) =>
-      request<DatasetCheck>("POST", `/datasets/${segment(id)}/check`),
+    checkDataset: (
+      id: string,
+      validation: { values?: SqlValues; identity?: SqlValues } = {},
+    ) =>
+      request<DatasetCheck>(
+        "POST",
+        `/datasets/${segment(id)}/check`,
+        validation,
+      ),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
-    query: (input: Query) => request<QueryResult>("POST", "/query", input),
+    query: (input: QueryExecutionInput) =>
+      request<QueryResult>("POST", "/query", input),
     createDashboard: (input: DashboardInput) =>
       request<Dashboard>("POST", "/dashboards", input),
     listDashboards: () => request<Dashboard[]>("GET", "/dashboards"),
@@ -273,7 +285,7 @@ export function createClient(options: ClientOptions) {
       id: string,
       chartId: string,
       filters?: Filter[],
-      options: { page?: number } = {},
+      options: { page?: number; parameters?: SqlValues } = {},
     ): Promise<CsvExport> => {
       const result = await request<QueryResult>(
         "POST",
@@ -292,7 +304,7 @@ export function createClient(options: ClientOptions) {
       id: string,
       chartId: string,
       filters?: Filter[],
-      options: { page?: number } = {},
+      options: { page?: number; parameters?: SqlValues } = {},
     ) =>
       request<QueryResult>(
         "POST",

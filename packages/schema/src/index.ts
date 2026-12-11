@@ -8,7 +8,12 @@ import { z } from "zod";
 export * from "./service-credentials.js";
 export * from "./audit.js";
 export * from "./sql.js";
-import { sqlValidateInputSchema, sqlPreviewInputSchema } from "./sql.js";
+import {
+  sqlValidateInputSchema,
+  sqlPreviewInputSchema,
+  sqlDefinitionSchema,
+  sqlValuesSchema,
+} from "./sql.js";
 import { serviceCredentialInputSchema } from "./service-credentials.js";
 const identifier = z.string().min(1).max(128);
 const scalar = z.union([
@@ -107,6 +112,7 @@ export const timeDimensionSchema = z
 export const querySchema = z
   .object({
     datasetId: identifier,
+    parameters: sqlValuesSchema.optional(),
     dimensions: z.array(identifier).max(20).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
@@ -194,10 +200,15 @@ export const querySchema = z
         });
     }
   });
+export const queryExecutionInputSchema = querySchema.safeExtend({
+  identity: sqlValuesSchema.optional(),
+});
+export type QueryExecutionInput = z.infer<typeof queryExecutionInputSchema>;
 export const chartQueryInputSchema = z
   .object({
     filters: z.array(filterSchema).max(30).optional(),
     page: z.number().int().min(0).max(100000).optional(),
+    parameters: sqlValuesSchema.optional(),
   })
   .strict();
 export const chartSeriesSchema = z
@@ -318,6 +329,10 @@ export const embedInputSchema = z
       .min(1)
       .max(20),
     rowFilters: z.array(filterSchema).max(30).optional(),
+    identity: z
+      .record(identifier, sqlValuesSchema)
+      .refine((v) => Object.keys(v).length <= 50)
+      .optional(),
   })
   .strict();
 export type Filter = z.infer<typeof filterSchema>;
@@ -337,15 +352,8 @@ export type QueryResult = {
   truncated: boolean;
 };
 export type Connection = { id: string; name: string };
-export type Dataset = {
-  id: string;
-  name: string;
-  connectionId: string;
-  schema: string;
-  table: string;
-  columns: string[];
-  joins?: z.infer<typeof datasetJoinsSchema>;
-};
+export type Dataset = z.infer<typeof datasetRecordSchema>;
+export type DatasetInput = z.input<typeof datasetInputSchema>;
 export type Catalog = {
   tables: {
     schema: string;
@@ -446,7 +454,7 @@ export const datasetJoinsSchema = z
       .strict(),
   )
   .max(3);
-export const datasetInputSchema = z
+const tableDatasetSchema = z
   .object({
     name: z.string().min(1).max(200),
     connectionId: identifier,
@@ -454,6 +462,8 @@ export const datasetInputSchema = z
     table: identifier,
     columns: z.array(identifier).min(1).max(200),
     joins: datasetJoinsSchema.optional(),
+    sql: z.never().optional(),
+    fields: z.never().optional(),
   })
   .strict()
   .superRefine((dataset, ctx) => {
@@ -470,11 +480,65 @@ export const datasetInputSchema = z
       }),
     );
   });
+export const sqlDatasetValidationSchema = z
+  .object({
+    values: sqlValuesSchema.default({}),
+    identity: sqlValuesSchema.default({}),
+  })
+  .strict();
+export const connectionUpdateInputSchema = connectionInputSchema
+  .partial()
+  .extend({
+    sqlValidation: z.record(identifier, sqlDatasetValidationSchema).optional(),
+  })
+  .refine(
+    (input) => input.name !== undefined || input.connectionString !== undefined,
+    "Provide name or connectionString",
+  )
+  .refine(
+    (input) =>
+      input.sqlValidation === undefined || input.connectionString !== undefined,
+    "SQL validation requires a replacement connectionString",
+  );
+export type ConnectionUpdateInput = z.input<typeof connectionUpdateInputSchema>;
+export const sqlOutputFieldSchema = z
+  .object({
+    name: identifier,
+    databaseType: z.string().nullable(),
+    nullable: z.boolean().nullable(),
+  })
+  .strict();
+const sqlDatasetSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    connectionId: identifier,
+    columns: z.array(identifier).min(1).max(200),
+    sql: sqlDefinitionSchema,
+    schema: z.never().optional(),
+    table: z.never().optional(),
+    joins: z.never().optional(),
+  })
+  .strict();
+export const datasetInputSchema = z.union([
+  tableDatasetSchema,
+  sqlDatasetSchema.extend({
+    validation: sqlDatasetValidationSchema.optional(),
+  }),
+]);
+export const datasetRecordSchema = z.union([
+  tableDatasetSchema.safeExtend({ id: identifier }),
+  sqlDatasetSchema.extend({
+    id: identifier,
+    fields: z.array(sqlOutputFieldSchema).min(1).max(200),
+  }),
+]);
 export const inputSchemaNameSchema = z.enum([
   "query",
+  "queryExecution",
   "chartQuery",
   "dashboard",
   "connection",
+  "connectionUpdate",
   "dataset",
   "embed",
   "serviceCredential",
@@ -492,9 +556,11 @@ export function describeInputSchema(
 ): InputSchemaDocument {
   const definitions = {
     query: querySchema,
+    queryExecution: queryExecutionInputSchema,
     chartQuery: chartQueryInputSchema,
     dashboard: dashboardInputSchema,
     connection: connectionInputSchema,
+    connectionUpdate: connectionUpdateInputSchema,
     dataset: datasetInputSchema,
     embed: embedInputSchema,
     serviceCredential: serviceCredentialInputSchema,

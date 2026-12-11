@@ -51,7 +51,18 @@ export function readHostConfig(env) {
     invalid("FLASHBOARD_ROW_FILTERS");
   }
   if (!Array.isArray(rowFilters)) invalid("FLASHBOARD_ROW_FILTERS");
+  let identity;
+  if (env.FLASHBOARD_IDENTITY !== undefined) {
+    try {
+      identity = JSON.parse(env.FLASHBOARD_IDENTITY);
+    } catch {
+      invalid("FLASHBOARD_IDENTITY");
+    }
+    if (!identity || typeof identity !== "object" || Array.isArray(identity))
+      invalid("FLASHBOARD_IDENTITY");
+  }
   return {
+    ...(identity === undefined ? {} : { identity }),
     api,
     iframeOrigin,
     hostOrigin,

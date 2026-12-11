@@ -31,7 +31,10 @@ const session = createAuthenticatedSessionHandler({
       return null;
     return {
       dashboardId: dashboard,
-      rowFilters: [{ field: "tenant_id", op: "eq", value: grant.tenantId }],
+      rowFilters: grant.rowFilters ?? [
+        { field: "tenant_id", op: "eq", value: grant.tenantId },
+      ],
+      ...(grant.identity === undefined ? {} : { identity: grant.identity }),
     };
   },
   issue: async (grant) => {
@@ -50,6 +53,7 @@ const session = createAuthenticatedSessionHandler({
           expiresIn: sessionTtl,
           allowedOrigins: [iframeOrigin],
           rowFilters: grant.rowFilters,
+          ...(grant.identity === undefined ? {} : { identity: grant.identity }),
         }),
         signal: AbortSignal.timeout(10000),
         redirect: "error",

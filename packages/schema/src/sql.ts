@@ -62,6 +62,20 @@ export const sqlPreviewInputSchema = sqlValidateInputSchema
   .strict();
 export type SqlDefinition = z.infer<typeof sqlDefinitionSchema>;
 export type SqlValues = z.infer<typeof sqlValuesSchema>;
+/** Shared by persistence and execution; never coerce a value into an identity. */
+export function sqlParameterAccepts(
+  parameter: z.infer<typeof sqlParameterSchema>,
+  value: unknown,
+): boolean {
+  if (value === null) return parameter.nullable === true;
+  if (parameter.type === "date") return z.iso.date().safeParse(value).success;
+  if (parameter.type === "timestamp")
+    return z.iso.datetime({ offset: true }).safeParse(value).success;
+  return (
+    typeof value === parameter.type &&
+    (typeof value !== "number" || Number.isFinite(value))
+  );
+}
 export type SqlValidateInput = z.input<typeof sqlValidateInputSchema>;
 export type SqlPreviewInput = z.input<typeof sqlPreviewInputSchema>;
 export interface SqlValidation {

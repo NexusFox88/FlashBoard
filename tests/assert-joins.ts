@@ -16,6 +16,7 @@ export async function assertJoins(
       ?.joins,
     true,
   );
+  assert.ok(original.schema && original.table);
   const input: DatasetInput = {
     name: "Joined events",
     connectionId: original.connectionId,

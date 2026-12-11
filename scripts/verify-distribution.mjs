@@ -26,6 +26,7 @@ const server = await createServer({
   staticDir: join(root, "apps/playground/dist"),
   publicAppUrl: "http://localhost:4173",
   port: 0,
+  sqlPython: process.env.SQL_PYTHON,
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -285,6 +286,119 @@ try {
   );
   sqliteWriter.close();
   const connectorChecks = [];
+  if (process.env.SQL_PYTHON) {
+    const sql = {
+      text: "WITH scoped AS (SELECT * FROM public.sales WHERE tenant_id=:tenant) SELECT a.country, a.revenue FROM scoped a JOIN scoped b ON a.id=b.id AND a.tenant_id=b.tenant_id WHERE a.revenue>=:minimum",
+      parameters: [
+        { name: "tenant", type: "string", source: "identity" },
+        { name: "minimum", type: "number", source: "user" },
+      ],
+    };
+    const validation = {
+      values: { minimum: 0 },
+      identity: { tenant: "alpha" },
+    };
+    const authorInput = { connectionId: connected.connection.id, sql };
+    assert.equal(
+      (await cli(["sql", "validate", await input("sql-validate", authorInput)]))
+        .databaseExecuted,
+      false,
+    );
+    assert.equal(
+      (
+        await cli([
+          "sql",
+          "preview",
+          await input("sql-preview", { ...authorInput, ...validation }),
+        ])
+      ).identityMode,
+      "author-simulation",
+    );
+    const dataset = await cli([
+      "datasets",
+      "create",
+      await input("sql-dataset", {
+        ...authorInput,
+        name: "SQL sales",
+        columns: ["country", "revenue"],
+        validation,
+      }),
+    ]);
+    assert.equal(Object.hasOwn(dataset, "validation"), false);
+    assert.equal(
+      (
+        await cli([
+          "datasets",
+          "check",
+          dataset.id,
+          await input("sql-check", validation),
+        ])
+      ).status,
+      "ok",
+    );
+    const query = {
+      datasetId: dataset.id,
+      parameters: { minimum: 0 },
+      metrics: [{ op: "sum", field: "revenue", as: "total" }],
+    };
+    assert.equal(
+      Number(
+        (
+          await cli([
+            "query",
+            await input("sql-query", {
+              ...query,
+              identity: { tenant: "alpha" },
+            }),
+          ])
+        ).rows[0].total,
+      ),
+      5400,
+    );
+    const dashboard = await cli([
+      "dashboard",
+      "create",
+      await input("sql-dashboard", {
+        title: "SQL sales",
+        filters: [{ field: "country", label: "Country", type: "text" }],
+        charts: [
+          { id: "total", title: "Revenue", type: "metric", y: "total", query },
+        ],
+      }),
+    ]);
+    const session = await cli([
+      "embed",
+      dashboard.id,
+      await input("sql-embed", {
+        allowedOrigins: ["http://localhost:4173"],
+        identity: { [dataset.id]: { tenant: "alpha" } },
+      }),
+    ]);
+    const scoped = {
+      FLASHBOARD_ADMIN_TOKEN: "",
+      FLASHBOARD_TOKEN: session.token,
+      FLASHBOARD_ORIGIN: "http://localhost:4173",
+    };
+    const filters = await input("sql-filter", [
+      { field: "country", op: "eq", value: "US" },
+    ]);
+    assert.equal(
+      Number(
+        (await cli(["chart", "query", dashboard.id, "total", filters], scoped))
+          .rows[0].total,
+      ),
+      3000,
+    );
+    const csv = join(dir, "sql-export.csv");
+    await cli(["chart", "export", dashboard.id, "total", csv, filters], scoped);
+    assert.match(await readFile(csv, "utf8"), /3000\.00/);
+    assert.equal(new URL(session.url).pathname, `/embed/${dashboard.id}`);
+    await cli(["dashboard", "delete", dashboard.id]);
+    await cli(["datasets", "delete", dataset.id]);
+    connectorChecks.push(
+      "installed CLI SQL validate/preview/save/check/query/dashboard/signed identity/embed/filtered CSV",
+    );
+  }
   for (const [engine, uri, schema] of [
     ["clickhouse", process.env.TEST_CLICKHOUSE_URL, "flashboard_fixture"],
     ["trino", process.env.TEST_TRINO_URL, "default"],

@@ -47,9 +47,17 @@ export function createAuthenticatedSessionHandler({
         !Array.isArray(grant.rowFilters)
       )
         return fail(500, "INVALID_SESSION_POLICY");
+      if (
+        grant.identity !== undefined &&
+        (!grant.identity ||
+          typeof grant.identity !== "object" ||
+          Array.isArray(grant.identity))
+      )
+        return fail(500, "INVALID_SESSION_POLICY");
       const session = await issue({
         dashboardId: grant.dashboardId,
         rowFilters: grant.rowFilters,
+        ...(grant.identity === undefined ? {} : { identity: grant.identity }),
       });
       // Do not return the separate token, upstream diagnostics or application identity.
       return reply(200, { url: session.url, expiresAt: session.expiresAt });

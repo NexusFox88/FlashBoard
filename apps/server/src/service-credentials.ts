@@ -198,6 +198,32 @@ export function authorizeServiceResources(
   if (!body || typeof body !== "object" || Array.isArray(body)) return;
   const input = body as Record<string, unknown>;
   if (
+    method === "PUT" &&
+    resource?.[1] === "connections" &&
+    input.connectionString !== undefined &&
+    state.datasets.some(
+      (d) => d.connectionId === decodeURIComponent(resource[2]!) && d.sql,
+    ) &&
+    (!record.scopes.includes("datasets:write") ||
+      !record.scopes.includes("queries:execute"))
+  )
+    fail(
+      403,
+      "INSUFFICIENT_SCOPE",
+      "SQL connection validation requires datasets:write and queries:execute",
+    );
+  if (
+    input.sql &&
+    ((method === "POST" && path === "/api/datasets") ||
+      (method === "PUT" && /^\/api\/datasets\/[^/]+$/.test(path))) &&
+    !record.scopes.includes("queries:execute")
+  )
+    fail(
+      403,
+      "INSUFFICIENT_SCOPE",
+      "SQL dataset registration executes validation and requires queries:execute",
+    );
+  if (
     path === "/api/sql/validate" ||
     path === "/api/sql/preview" ||
     path === "/api/datasets" ||

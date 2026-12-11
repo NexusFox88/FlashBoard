@@ -47,6 +47,8 @@ The create command reserves a **new** private file (0600) before requesting a to
 | `queries:execute`   | Query accessible datasets; chart queries also require `dashboards:read`; SQL preview also requires `datasets:write` |
 | `embeds:write`      | Issue and revoke dashboard embed sessions on accessible sources                                                     |
 
+SQL dataset creation, updates and source checks execute validation queries: they additionally require `datasets:write` and `queries:execute`. Replacing credentials for a connection with SQL datasets requires those two scopes alongside `connections:write`; renaming a connection does not. SQL checking also retains `datasets:read`. See [SQL dataset workflow](SQL_AUTHORING.md).
+
 Schemas and connector capability inventory are available to authenticated service credentials. There is no implicit scope hierarchy: write does not automatically grant read or query. A credential cannot list, issue or revoke service credentials; those operations require the bootstrap administrator. Future API routes are denied until explicitly added to the scope map.
 
 Connection IDs constrain inventories, catalogs, existing objects and newly submitted definitions. A dashboard mixing permitted and forbidden sources is inaccessible as a whole. A dataset cannot be moved to an unauthorized connection. Source-limited callers do not receive inaccessible dependency names in conflict errors. These are connection-level boundaries, not a project/tenant membership system or per-dashboard sharing model.
@@ -63,7 +65,7 @@ Clients authenticate with `Authorization: Bearer <token>`. Invalid, expired or r
 
 ## Persistence, recovery and limits
 
-Service credential hashes, grant definitions and revocation timestamps were introduced in metadata envelope version 3; the current version 4 additionally stores asset revisions and audit. Legacy/version-1/version-2/version-3 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing fields introduced after its version is rejected. Take a backup before accepting writes; old binaries do not read version 4.
+Service credential hashes, grant definitions and revocation timestamps were introduced in metadata envelope version 3; version 4 added asset revisions and audit, and current version 5 adds SQL datasets. Legacy/version-1/version-2/version-3/version-4 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing fields introduced after its version is rejected. Take a backup before accepting writes; old binaries do not read version 5.
 
 The implementation reuses Node's `crypto.randomBytes`, SHA-256 and constant-time comparison for high-entropy opaque credentials, Zod for schemas, and existing metadata transactions for persistence. It introduces no custom JWT scheme or copied authentication framework. Each request checks expiry/revocation; mutations recheck authorization against current state inside the write transaction. Resource resolution retains the request identity through Node's `AsyncLocalStorage` across asynchronous work.
 

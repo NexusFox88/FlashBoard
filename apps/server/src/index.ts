@@ -1,4 +1,10 @@
-import { compileSqlDefinition, bindSqlTemplate } from "./data/sql-authoring.js";
+import {
+  compileSqlDefinition,
+  bindSqlTemplate,
+  compileSqlDatasetQuery,
+  sqlQueryShape,
+  resolveSqlValues,
+} from "./data/sql-authoring.js";
 import { ResultBudget } from "./data/result-budget.js";
 import { embedSignature, verifyEmbedSignature } from "./embed-signing.js";
 import { inspectDatasetCatalog } from "./data/dataset-catalog.js";
@@ -58,8 +64,14 @@ import {
   sqlPreviewInputSchema,
   validationIssues,
   querySchema,
+  queryExecutionInputSchema,
+  sqlDatasetValidationSchema,
+  type SqlValues,
+  type SqlDefinition,
+  type DatasetInput,
   chartQueryInputSchema,
   connectionInputSchema as connectionInput,
+  connectionUpdateInputSchema as connectionUpdateInput,
   datasetInputSchema as datasetInput,
   inputSchemaNameSchema,
   describeInputSchema,
@@ -76,18 +88,13 @@ import {
   serviceCredentialInputSchema,
 } from "@flash_board/schema";
 
-const connectionUpdateInput = connectionInput
-  .partial()
-  .refine(
-    (value) => Object.keys(value).length > 0,
-    "Provide name or connectionString",
-  );
 interface Claims {
   v: 1;
   dashboardId: string;
   exp: number;
   allowedOrigins: string[];
   rowFilters: Filter[];
+  identity?: Record<string, SqlValues>;
   revision: string;
 }
 function equal(a: string, b: string) {
@@ -150,6 +157,8 @@ export async function createServer(
   const services = new WeakMap<IncomingMessage, StoredServiceCredential>();
   const requestIdentity = new AsyncLocalStorage<{
     service?: StoredServiceCredential;
+    token?: string;
+    embed?: Claims;
     audit: AuditContext;
   }>();
   const serveFrontend = config.staticDir
@@ -213,12 +222,216 @@ export async function createServer(
   }
   const catalog = (cid: string): Promise<Catalog> =>
     database(cid, (credential) => executor.catalog(credential));
+  function sqlDialect(credential: string) {
+    const dialect = executor.sqlDialectFor
+      ? executor.sqlDialectFor(credential)
+      : executor.sqlDialect;
+    if (!dialect || !executor.executeStatement)
+      return fail(
+        400,
+        "SQL_UNSUPPORTED",
+        "This connector does not support SQL datasets",
+      );
+    return dialect;
+  }
+  function checkSqlAuthor() {
+    const context = requestIdentity.getStore()!;
+    if (!context.service) return;
+    const current = authenticateService(context.token!, store.state);
+    if (
+      !["datasets:write", "queries:execute"].every((scope) =>
+        current.scopes.includes(scope as "datasets:write" | "queries:execute"),
+      )
+    )
+      fail(
+        403,
+        "INSUFFICIENT_SCOPE",
+        "SQL dataset validation requires modeling and query execution scopes",
+      );
+  }
+  function validateDatasetQuery(
+    query: Query,
+    ds: Dataset,
+    filters: Filter[] = [],
+  ) {
+    if (ds.sql) {
+      sqlDialect(decrypt(connection(ds.connectionId).secret, key));
+      resolveSqlValues(ds.sql, query.parameters ?? {}, {}, false);
+      const { parameters: _, ...structured } = query;
+      return executor.validateQuery(structured, sqlQueryShape(ds), filters);
+    }
+    if (query.parameters)
+      fail(400, "SQL_PARAMETER_SOURCE", "Parameters require a SQL dataset");
+    return executor.validateQuery(query, ds, filters);
+  }
+  function checkCurrentQuery(ds: Dataset, secret: string) {
+    const context = requestIdentity.getStore()!;
+    if (context.service) authenticateService(context.token!, store.state);
+    if (
+      connection(ds.connectionId).secret !== secret ||
+      JSON.stringify(dataset(ds.id)) !== JSON.stringify(ds)
+    )
+      fail(
+        409,
+        "DATASET_CHANGED",
+        "Dataset or connection changed during query execution; reload and retry",
+      );
+    if (
+      context.embed &&
+      (context.embed.exp <= Date.now() / 1000 ||
+        dashboard(context.embed.dashboardId).updatedAt !==
+          context.embed.revision)
+    )
+      fail(
+        403,
+        "FORBIDDEN",
+        "Embed session expired or dashboard changed; obtain a new session",
+      );
+  }
+  async function previewDatasetSource(
+    connectionId: string,
+    sql: SqlDefinition,
+    validation = { values: {} as SqlValues, identity: {} as SqlValues },
+    replacementCredential?: string,
+  ) {
+    checkSqlAuthor();
+    const context = requestIdentity.getStore()!.audit;
+    const target = { kind: "connection" as const, id: connectionId };
+    const originalSecret = connection(connectionId).secret;
+    const run = async (credential: string) => {
+      const dialect = sqlDialect(credential);
+      const template = await compileSqlDefinition(
+        config.sqlPython,
+        dialect,
+        sql,
+        1,
+      );
+      const statement = bindSqlTemplate(
+        template,
+        sql,
+        dialect,
+        validation.values,
+        validation.identity,
+        1,
+      );
+      await store.mutate((next) =>
+        appendAudit(
+          next,
+          context,
+          "query.execute",
+          "started",
+          undefined,
+          target,
+        ),
+      );
+      try {
+        checkSqlAuthor();
+        if (connection(connectionId).secret !== originalSecret)
+          fail(
+            409,
+            "CONNECTION_CHANGED",
+            "Connection changed; retry validation",
+          );
+        const result = await executor.executeStatement!(credential, statement);
+        if (
+          result.columns.length > 200 ||
+          new Set(result.columns).size !== result.columns.length ||
+          result.columns.some((c) => !c || c.length > 128 || c.includes("\0"))
+        )
+          fail(
+            422,
+            "SQL_OUTPUT_FIELDS",
+            "SQL must expose at most 200 unique output aliases",
+          );
+        const budget = new ResultBudget();
+        budget.account(result.columns);
+        for (const row of result.rows) budget.row(row);
+        await store.mutate((next) =>
+          appendAudit(
+            next,
+            context,
+            "query.execute",
+            "success",
+            undefined,
+            target,
+          ),
+        );
+        return result;
+      } catch (error) {
+        await store.mutate((next) =>
+          appendAudit(
+            next,
+            context,
+            "query.execute",
+            "failure",
+            undefined,
+            target,
+          ),
+        );
+        throw error;
+      }
+    };
+    return replacementCredential === undefined
+      ? database(connectionId, run)
+      : withCredential(replacementCredential, run);
+  }
+  async function prepareDataset(
+    id: string,
+    input: ReturnType<typeof datasetInput.parse>,
+  ): Promise<Dataset> {
+    if (new Set(input.columns).size !== input.columns.length)
+      fail(400, "INVALID_DATASET", "Columns must be unique");
+    if (input.sql) {
+      const { validation, ...definition } = input;
+      const result = await previewDatasetSource(
+        input.connectionId,
+        input.sql,
+        validation,
+      );
+      if (input.columns.some((name) => !result.columns.includes(name)))
+        fail(
+          400,
+          "INVALID_DATASET",
+          "Selected columns are not exposed by this SQL query",
+        );
+      return {
+        ...definition,
+        id,
+        fields: input.columns.map((name) => ({
+          name,
+          databaseType: null,
+          nullable: null,
+        })),
+      };
+    }
+    if (
+      inspectDatasetCatalog(input, await catalog(input.connectionId)).status ===
+      "drifted"
+    )
+      fail(
+        400,
+        "INVALID_DATASET",
+        "Relation or selected columns do not exist or are inaccessible",
+      );
+    const record = { id, ...input };
+    if (record.joins?.length)
+      validateDatasetQuery({ datasetId: id, limit: 1 }, record);
+    return record;
+  }
   async function execute(
     query: Query,
     extra: Filter[] = [],
+    identity: SqlValues = {},
   ): Promise<QueryResult> {
     const ds = dataset(query.datasetId);
-    executor.validateQuery(query, ds, extra);
+    const originalSecret = connection(ds.connectionId).secret;
+    if (!ds.sql && Object.keys(identity).length)
+      fail(
+        400,
+        "SQL_PARAMETER_SOURCE",
+        "Identity parameters require a SQL dataset",
+      );
+    validateDatasetQuery(query, ds, extra);
     const context = requestIdentity.getStore()!.audit;
     await store.mutate((next) =>
       appendAudit(next, context, "query.execute", "started", undefined, {
@@ -228,9 +441,25 @@ export async function createServer(
     );
     let result: QueryResult;
     try {
-      result = await database(ds.connectionId, (credential) =>
-        executor.execute(credential, query, ds, extra),
-      );
+      result = await database(ds.connectionId, async (credential) => {
+        if (!ds.sql) return executor.execute(credential, query, ds, extra);
+        const statement = await compileSqlDatasetQuery(
+          config.sqlPython,
+          sqlDialect(credential),
+          query,
+          ds,
+          extra,
+          identity,
+        );
+        checkCurrentQuery(ds, originalSecret);
+        return executor.executeStatement!(credential, statement);
+      });
+      checkCurrentQuery(ds, originalSecret);
+      if (ds.sql) {
+        const budget = new ResultBudget();
+        budget.account(result.columns);
+        for (const row of result.rows) budget.row(row);
+      }
     } catch (error) {
       await store.mutate((next) =>
         appendAudit(next, context, "query.execute", "failure", undefined, {
@@ -254,7 +483,7 @@ export async function createServer(
   ) {
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
-      executor.validateQuery(
+      validateDatasetQuery(
         chart.query,
         ds,
         (input.filters ?? []).map((filter) => ({
@@ -286,6 +515,12 @@ export async function createServer(
   }
   function sign(claims: Claims) {
     const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+    if (payload.length > 12000)
+      fail(
+        400,
+        "EMBED_POLICY_TOO_LARGE",
+        "Embed policy exceeds the token size limit; reduce identity values or row restrictions",
+      );
     return payload + "." + embedSignature(payload, config.tokenSecret);
   }
   function auth(req: IncomingMessage, dashboardId?: string): Claims | null {
@@ -310,6 +545,7 @@ export async function createServer(
       );
       services.set(req, record);
       requestIdentity.getStore()!.service = record;
+      requestIdentity.getStore()!.token = token;
       requestIdentity.getStore()!.audit.actor = {
         kind: "service",
         id: record.id,
@@ -354,6 +590,7 @@ export async function createServer(
         ? { id: dashboardId }
         : {}),
     };
+    requestIdentity.getStore()!.embed = claims!;
     return claims!;
   }
   let activeRequests = 0;
@@ -660,6 +897,21 @@ export async function createServer(
         const cid = decodeURIComponent(connectionUpdate[1]!);
         const before = connection(cid);
         const input = connectionUpdateInput.parse(await body(req));
+        const sqlDatasets = store.state.datasets.filter(
+          (d) => d.connectionId === cid && d.sql,
+        );
+        if (input.connectionString !== undefined && sqlDatasets.length)
+          checkSqlAuthor();
+        if (
+          Object.keys(input.sqlValidation ?? {}).some(
+            (id) => !sqlDatasets.some((d) => d.id === id),
+          )
+        )
+          fail(
+            400,
+            "INVALID_SQL_VALIDATION",
+            "SQL validation must reference SQL datasets on this connection",
+          );
         let discovered: Catalog | undefined;
         if (input.connectionString !== undefined) {
           executor.validateConnection(input.connectionString);
@@ -670,6 +922,21 @@ export async function createServer(
               return executor.catalog(credential);
             },
           );
+          for (const ds of sqlDatasets) {
+            const result = await previewDatasetSource(
+              cid,
+              ds.sql!,
+              input.sqlValidation?.[ds.id],
+              input.connectionString,
+            );
+            if (ds.columns.some((name) => !result.columns.includes(name)))
+              throw new ApiError(
+                409,
+                "INCOMPATIBLE_CONNECTION",
+                "Replacement connection does not expose the SQL dataset fields",
+                { datasetIds: [ds.id] },
+              );
+          }
         }
         const result = await mutate((next) => {
           const current = next.connections.find((c) => c.id === cid);
@@ -685,9 +952,19 @@ export async function createServer(
             const affected = next.datasets.filter(
               (d) => d.connectionId === cid,
             );
+            if (
+              JSON.stringify(affected.filter((d) => d.sql)) !==
+              JSON.stringify(sqlDatasets)
+            )
+              fail(
+                409,
+                "DATASET_CHANGED",
+                "SQL datasets changed during connection validation; reload and retry",
+              );
             const incompatible = affected.filter(
               (d) =>
-                inspectDatasetCatalog(d, discovered!).status === "drifted" ||
+                (!d.sql &&
+                  inspectDatasetCatalog(d, discovered!).status === "drifted") ||
                 (!!d.joins?.length &&
                   executor instanceof RoutingExecutor &&
                   !executor.describe(input.connectionString!).capabilities
@@ -900,13 +1177,41 @@ export async function createServer(
       }
       const datasetCheck = path.match(/^\/api\/datasets\/([^/]+)\/check$/);
       if (datasetCheck && method === "POST") {
-        z.object({})
-          .strict()
-          .parse(await body(req));
+        const raw = await body(req);
         const did = decodeURIComponent(datasetCheck[1]!);
         const before = dataset(did);
         const originalSecret = connection(before.connectionId).secret;
-        const discovered = await catalog(before.connectionId);
+        let inspection;
+        if (before.sql) {
+          const result = await previewDatasetSource(
+            before.connectionId,
+            before.sql,
+            sqlDatasetValidationSchema.parse(raw),
+          );
+          const missingColumns = before.columns.filter(
+            (name) => !result.columns.includes(name),
+          );
+          inspection = {
+            status: missingColumns.length
+              ? ("drifted" as const)
+              : ("ok" as const),
+            relationAvailable: true,
+            missingColumns,
+            availableColumns: result.columns.map((name) => ({
+              name,
+              type: "unknown",
+            })),
+            unregisteredColumns: result.columns.filter(
+              (name) => !before.columns.includes(name),
+            ),
+          };
+        } else {
+          z.object({}).strict().parse(raw);
+          inspection = inspectDatasetCatalog(
+            before,
+            await catalog(before.connectionId),
+          );
+        }
         const current = dataset(did);
         if (JSON.stringify(current) !== JSON.stringify(before))
           fail(
@@ -920,7 +1225,7 @@ export async function createServer(
             "CONNECTION_CHANGED",
             "Connection changed during discovery; retry the check",
           );
-        const inspection = inspectDatasetCatalog(current, discovered);
+
         json(res, 200, {
           datasetId: did,
           checkedAt: new Date().toISOString(),
@@ -950,21 +1255,8 @@ export async function createServer(
       }
       if (path === "/api/datasets" && method === "POST") {
         const input = datasetInput.parse(await body(req));
-        if (new Set(input.columns).size !== input.columns.length)
-          fail(400, "INVALID_DATASET", "Columns must be unique");
         const originalSecret = connection(input.connectionId).secret;
-        if (
-          inspectDatasetCatalog(input, await catalog(input.connectionId))
-            .status === "drifted"
-        )
-          fail(
-            400,
-            "INVALID_DATASET",
-            "Relation or selected columns do not exist or are inaccessible",
-          );
-        const record = { id: randomUUID(), ...input };
-        if (record.joins?.length)
-          executor.validateQuery({ datasetId: record.id, limit: 1 }, record);
+        const record = await prepareDataset(randomUUID(), input);
         await mutate((next) => {
           if (!next.connections.some((c) => c.id === input.connectionId))
             fail(
@@ -997,21 +1289,8 @@ export async function createServer(
           req.headers["if-match"],
         );
         const input = datasetInput.parse(await body(req));
-        if (new Set(input.columns).size !== input.columns.length)
-          fail(400, "INVALID_DATASET", "Columns must be unique");
         const source = connection(input.connectionId);
-        if (
-          inspectDatasetCatalog(input, await catalog(input.connectionId))
-            .status === "drifted"
-        )
-          fail(
-            400,
-            "INVALID_DATASET",
-            "Relation or selected columns do not exist or are inaccessible",
-          );
-        const record = { id: did, ...input };
-        if (record.joins?.length)
-          executor.validateQuery({ datasetId: record.id, limit: 1 }, record);
+        const record = await prepareDataset(did, input);
         await mutate((next) => {
           const index = next.datasets.findIndex((d) => d.id === did);
           if (index < 0)
@@ -1054,6 +1333,8 @@ export async function createServer(
               service ? undefined : { dashboardIds: invalid },
             );
           const changed =
+            JSON.stringify(before.sql) !== JSON.stringify(record.sql) ||
+            JSON.stringify(before.fields) !== JSON.stringify(record.fields) ||
             before.connectionId !== input.connectionId ||
             before.schema !== input.schema ||
             before.table !== input.table ||
@@ -1073,7 +1354,7 @@ export async function createServer(
       if (path === "/api/query/validate" && method === "POST") {
         const input = querySchema.parse(await body(req));
         const ds = dataset(input.datasetId);
-        executor.validateQuery(input, ds);
+        validateDatasetQuery(input, ds);
         json(res, 200, {
           valid: true,
           datasetId: ds.id,
@@ -1100,7 +1381,10 @@ export async function createServer(
         return;
       }
       if (path === "/api/query" && method === "POST") {
-        json(res, 200, await execute(querySchema.parse(await body(req))));
+        const { identity, ...query } = queryExecutionInputSchema.parse(
+          await body(req),
+        );
+        json(res, 200, await execute(query, [], identity));
         return;
       }
       if (path === "/api/dashboards" && method === "GET") {
@@ -1225,11 +1509,20 @@ export async function createServer(
             await execute(
               querySchema.parse({
                 ...chart.query,
+                ...(input.parameters
+                  ? {
+                      parameters: {
+                        ...chart.query.parameters,
+                        ...input.parameters,
+                      },
+                    }
+                  : {}),
                 offset:
                   (chart.query.offset ?? 0) +
                   (input.page ?? 0) * (chart.query.limit ?? 1000),
               }),
               [...(input.filters ?? []), ...(claims?.rowFilters ?? [])],
+              claims?.identity?.[chart.query.datasetId] ?? {},
             ),
           );
           return;
@@ -1265,12 +1558,27 @@ export async function createServer(
         if (service)
           authenticateService(req.headers.authorization!.slice(7), store.state);
         const saved = dashboard(decodeURIComponent(embedMatch[1]!));
-        for (const chart of saved.charts)
-          executor.validateQuery(
-            chart.query,
-            dataset(chart.query.datasetId),
-            input.rowFilters ?? [],
+        const sqlIds = new Set(
+          saved.charts
+            .filter((c) => dataset(c.query.datasetId).sql)
+            .map((c) => c.query.datasetId),
+        );
+        if (Object.keys(input.identity ?? {}).some((id) => !sqlIds.has(id)))
+          fail(
+            400,
+            "SQL_PARAMETER_SOURCE",
+            "Identity context must target SQL datasets used by this dashboard",
           );
+        for (const chart of saved.charts) {
+          const ds = dataset(chart.query.datasetId);
+          validateDatasetQuery(chart.query, ds, input.rowFilters ?? []);
+          if (ds.sql)
+            resolveSqlValues(
+              ds.sql,
+              chart.query.parameters ?? {},
+              input.identity?.[ds.id] ?? {},
+            );
+        }
         const exp = Math.floor(Date.now() / 1000) + (input.expiresIn ?? 900);
         const token = sign({
           v: 1,
@@ -1278,6 +1586,7 @@ export async function createServer(
           exp,
           allowedOrigins: input.allowedOrigins,
           rowFilters: input.rowFilters ?? [],
+          ...(input.identity ? { identity: input.identity } : {}),
           revision: saved.updatedAt,
         });
         await store.mutate((next) => {

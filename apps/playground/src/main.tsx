@@ -582,7 +582,8 @@ function Studio() {
                         <div>
                           <strong>{d.name}</strong>
                           <small>
-                            {d.schema}.{d.table} · {d.columns.length} columns
+                            {d.sql ? "SQL dataset" : `${d.schema}.${d.table}`} ·{" "}
+                            {d.columns.length} columns
                           </small>
                         </div>
                         <button
