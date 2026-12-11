@@ -118,3 +118,5 @@ Dashboard statuses are loading/loaded/error; loaded only acknowledges the author
 ### Date control notifications (development source)
 
 With a renderer supporting date controls, the observer also reports `kind: "calendar"`, `status: "changed"` and `activeCount` (integer 0–5). The count describes applied controls, not completed chart queries. No date values, filters or data are included. The starter shows this separately from chart progress and clears it while a dashboard loads or fails. The same origin, source-window, session-channel and sequence checks apply. This extension is not in the public 0.1.3 template.
+
+Declared comparison controls use the same calendar notification channel and count. Their current range/baseline selections stay inside the renderer; the host receives no selected dates. Apply changes both periods together, and same-dashboard renewal retains the selection. This development extension is not included in public 0.1.3.

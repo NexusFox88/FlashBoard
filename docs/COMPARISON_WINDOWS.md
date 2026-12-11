@@ -87,7 +87,7 @@ Generated names must be unique and at most 128 characters. Ordering and aggregat
 
 Both periods execute in one SQL statement using conditional aggregates. Saved filters, semantic conditions, SQL identity bindings, signed row restrictions, `timeRange`, `timeRanges` and viewer controls apply to **both** periods. A fixed March-only restriction will therefore exclude February baseline rows. The comparison does not relax it.
 
-Existing date controls intersect the comparison; they do not replace its current window. Interactive selection of the comparison window is still outstanding. Viewers cannot submit a replacement `comparison` object. Same-dashboard session renewal preserves ordinary filters; a fresh query or export re-evaluates a relative comparison against its own service cutoff.
+Ordinary date controls intersect the comparison; they do not replace its current window. Explicitly declared [comparison controls](COMPARISON_CONTROLS.md) let viewers select both periods through the dateFilters input. Viewers still cannot submit a replacement top-level `comparison` object. Same-dashboard session renewal preserves ordinary filters; a fresh query or export re-evaluates a relative comparison against its own service cutoff.
 
 Native PostgreSQL, DuckDB and SQLite advertise `periodComparisons`. Extracted PostgreSQL and DuckDB have real integration coverage; their inventory still reports unknown capability metadata, so validate against the actual deployment. Other routes reject this operation. This is not certification of every connector, timezone or workload.
 

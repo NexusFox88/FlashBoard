@@ -550,7 +550,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           assert.equal(paged.rows[0].day, "2026-03-03T00:00:00Z");
           assert.equal(paged.truncated, true);
           const snapshot = await readMetadataSnapshot(dataDir);
-          assert.equal(snapshot.schemaVersion, 16);
+          assert.equal(snapshot.schemaVersion, 17);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 14 }),
           );

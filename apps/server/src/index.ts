@@ -89,6 +89,7 @@ import {
   comparisonFields,
   calendarMissingFields,
   applyDateFilters,
+  DateFilterError,
   SemanticError,
   type DatasetInput,
   chartQueryInputSchema,
@@ -2388,7 +2389,11 @@ export async function createServer(
         )
       )
         closeAfterResponse();
-      if (error instanceof ZodError) {
+      if (error instanceof DateFilterError) {
+        json(res, 400, {
+          error: { code: "INVALID_DATE_FILTER", message: error.message },
+        });
+      } else if (error instanceof ZodError) {
         json(res, 400, {
           error: {
             code: "VALIDATION_ERROR",

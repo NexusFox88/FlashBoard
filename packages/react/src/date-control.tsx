@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import {
   dateRangeSpecSchema,
+  comparisonBaselineSchema,
+  type DateFilterValue,
   type DateFilter,
-  type DateRangeSpec,
 } from "@flash_board/schema";
 
 const standardPresets = [
@@ -36,13 +37,35 @@ const standardPresets = [
 /** Draft dates never trigger queries until the complete range has been applied. */
 export function DateControl({
   control,
-  value,
+  value: selection,
   onChange,
 }: {
   control: DateFilter;
-  value: DateRangeSpec | null;
-  onChange: (range: DateRangeSpec | null | undefined) => void;
+  value: DateFilterValue;
+  onChange: (range: DateFilterValue | undefined) => void;
 }) {
+  const value = selection?.kind === "comparison" ? selection.range : selection;
+  const baseline =
+    selection?.kind === "comparison"
+      ? selection.baseline
+      : control.comparison?.baseline;
+  const baselineMode =
+    typeof baseline === "string"
+      ? baseline
+      : baseline?.kind === "absolute"
+        ? "custom"
+        : "saved";
+  const [compareMode, setCompareMode] = useState(baselineMode);
+  const [previousStart, setPreviousStart] = useState(
+    typeof baseline === "object" && baseline.kind === "absolute"
+      ? baseline.start
+      : "",
+  );
+  const [previousEnd, setPreviousEnd] = useState(
+    typeof baseline === "object" && baseline.kind === "absolute"
+      ? baseline.end
+      : "",
+  );
   const presets = control.presets ?? [
     ...standardPresets,
     ...(["day", "week", "month", "quarter", "year"] as const).map((unit) => ({
@@ -108,7 +131,25 @@ export function DateControl({
       return;
     }
     setError("");
-    onChange(parsed.data);
+    if (control.comparison) {
+      const candidateBaseline =
+        compareMode === "custom"
+          ? { kind: "absolute", start: previousStart, end: previousEnd }
+          : compareMode === "saved"
+            ? baseline
+            : compareMode;
+      const parsedBaseline =
+        comparisonBaselineSchema.safeParse(candidateBaseline);
+      if (!parsedBaseline.success) {
+        setError("Choose a valid comparison period.");
+        return;
+      }
+      onChange({
+        kind: "comparison",
+        range: parsed.data,
+        baseline: parsedBaseline.data,
+      });
+    } else onChange(parsed.data);
   }
   return (
     <form
@@ -126,7 +167,9 @@ export function DateControl({
             setError("");
           }}
         >
-          <option value="all">All available dates</option>
+          {!control.comparison && (
+            <option value="all">All available dates</option>
+          )}
           {savedRange && <option value="saved">Saved reporting period</option>}
           {presets.map((preset, i) => (
             <option key={preset.id} value={`preset:${i}`}>
@@ -162,6 +205,54 @@ export function DateControl({
           </label>
         </>
       )}
+      {control.comparison && (
+        <>
+          <label className="fb-date-period">
+            Compare with
+            <select
+              aria-label={`${control.label} compare with`}
+              value={compareMode}
+              onChange={(e) => {
+                setCompareMode(e.target.value);
+                setError("");
+              }}
+            >
+              <option value="previous_period">Previous period</option>
+              <option value="previous_year">Previous year</option>
+              {typeof baseline === "object" && baseline.kind !== "absolute" && (
+                <option value="saved">Saved comparison period</option>
+              )}
+              <option value="custom">Custom comparison dates</option>
+            </select>
+          </label>
+          {compareMode === "custom" && (
+            <>
+              <label>
+                Comparison start
+                <input
+                  type="date"
+                  min="0100-01-01"
+                  max="9999-12-31"
+                  aria-label={`${control.label} comparison start date`}
+                  value={previousStart}
+                  onChange={(e) => setPreviousStart(e.target.value)}
+                />
+              </label>
+              <label>
+                Comparison end (exclusive)
+                <input
+                  type="date"
+                  min="0100-01-01"
+                  max="9999-12-31"
+                  aria-label={`${control.label} comparison end date`}
+                  value={previousEnd}
+                  onChange={(e) => setPreviousEnd(e.target.value)}
+                />
+              </label>
+            </>
+          )}
+        </>
+      )}
       <div className="fb-date-actions">
         <button type="submit" className="fb-small-button">
           Apply dates
@@ -184,6 +275,24 @@ export function DateControl({
             setStart(range?.kind === "absolute" ? range.start : "");
             setEnd(range?.kind === "absolute" ? range.end : "");
             setError("");
+            const base = control.comparison?.baseline;
+            setCompareMode(
+              typeof base === "string"
+                ? base
+                : base?.kind === "absolute"
+                  ? "custom"
+                  : "saved",
+            );
+            setPreviousStart(
+              typeof base === "object" && base.kind === "absolute"
+                ? base.start
+                : "",
+            );
+            setPreviousEnd(
+              typeof base === "object" && base.kind === "absolute"
+                ? base.end
+                : "",
+            );
             onChange(undefined);
           }}
         >

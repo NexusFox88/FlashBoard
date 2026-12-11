@@ -440,6 +440,24 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           id,
           {
             ...definition,
+            dateFilters: [
+              ...(definition.dateFilters ?? []),
+              {
+                id: "comparison-period",
+                label: "Revenue period",
+                defaultRange: { kind: "relative", unit: "month", count: 1 },
+                comparison: { baseline: "previous_period" },
+                targets: [
+                  "comparison",
+                  "comparison-trend",
+                  "comparison-segments",
+                ].map((chartId) => ({
+                  chartId,
+                  field: "occurred_at",
+                  type: "timestamp",
+                })),
+              },
+            ],
             charts: [
               ...definition.charts,
               {
