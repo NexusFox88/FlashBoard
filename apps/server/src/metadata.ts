@@ -5,17 +5,18 @@ import {
   queryOutputFields,
   expressionFilters,
   type Dashboard,
+  serviceScopeSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 2 as const;
+export const CURRENT_METADATA_VERSION = 3 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
-): 0 | 1 | typeof CURRENT_METADATA_VERSION {
+): 0 | 1 | 2 | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
   if (!Object.hasOwn(value, "schemaVersion")) return 0;
   const version = (value as { schemaVersion: unknown }).schemaVersion;
-  if (version !== 1 && version !== CURRENT_METADATA_VERSION)
+  if (version !== 1 && version !== 2 && version !== CURRENT_METADATA_VERSION)
     throw new Error("Unsupported metadata version");
   return version;
 }
@@ -61,6 +62,26 @@ const stateSchema = z
     connections: z.array(connection),
     datasets: z.array(dataset),
     dashboards: z.array(storedDashboard),
+    serviceCredentials: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid(),
+            name: z.string().min(1).max(200),
+            scopes: z.array(serviceScopeSchema).min(1).max(8),
+            connectionIds: z.union([
+              z.literal("*"),
+              z.array(id).min(1).max(100),
+            ]),
+            createdAt: z.string().datetime(),
+            expiresAt: z.string().datetime(),
+            revokedAt: z.string().datetime().optional(),
+            tokenHash: z.string().regex(/^[a-f0-9]{64}$/),
+          })
+          .strict(),
+      )
+      .max(1000)
+      .optional(),
   })
   .strict();
 export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
@@ -73,19 +94,26 @@ export function parseMetadata(value: unknown): State {
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
     if (
-      version !== CURRENT_METADATA_VERSION &&
+      version < 2 &&
       Array.isArray(historical.datasets) &&
       historical.datasets.some(
         (d) => d && typeof d === "object" && Object.hasOwn(d, "joins"),
       )
     )
       throw new Error("Joins require metadata version 2");
+    if (version < 3 && Object.hasOwn(value as object, "serviceCredentials"))
+      throw new Error("Service credentials require metadata version 3");
     const normalized =
       version === CURRENT_METADATA_VERSION
         ? value
         : { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION };
     const state = stateSchema.parse(normalized);
-    for (const items of [state.connections, state.datasets, state.dashboards])
+    for (const items of [
+      state.connections,
+      state.datasets,
+      state.dashboards,
+      state.serviceCredentials ?? [],
+    ])
       if (new Set(items.map((x) => x.id)).size !== items.length)
         throw new Error();
     for (const ds of state.datasets) {

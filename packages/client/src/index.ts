@@ -22,6 +22,9 @@ import type {
   Filter,
   Query,
   QueryResult,
+  ServiceCredentialInput,
+  ServiceCredential,
+  IssuedServiceCredential,
 } from "@flash_board/schema";
 export type * from "@flash_board/schema";
 
@@ -146,6 +149,15 @@ export function createClient(options: ClientOptions) {
   }
   const segment = encodeURIComponent;
   return {
+    createServiceCredential: (input: ServiceCredentialInput) =>
+      request<IssuedServiceCredential>("POST", "/service-credentials", input),
+    listServiceCredentials: () =>
+      request<ServiceCredential[]>("GET", "/service-credentials"),
+    revokeServiceCredential: (id: string) =>
+      request<{ revoked: true; id: string }>(
+        "DELETE",
+        `/service-credentials/${segment(id)}`,
+      ),
     deleteConnection: (id: string) =>
       request<{ deleted: true; id: string }>(
         "DELETE",

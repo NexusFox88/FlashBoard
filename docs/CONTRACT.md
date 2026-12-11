@@ -1,5 +1,7 @@
 # V1 implementation contract
 
+Development extension: [service credentials](SERVICE_CREDENTIALS.md) add scoped administrative identities with explicit connection boundaries, while the bootstrap token retains credential administration. The persisted envelope is now version 3; historical versions migrate through the shared parser. These changes are not included in the already published 0.1.3 artifacts.
+
 Node >=22, TypeScript strict, npm workspaces, ESM. Original implementation, no legacy dependencies.
 Packages @flash_board/schema, @flash_board/client, @flash_board/react; apps/server and apps/playground; packages/cli.
 Shared imports use workspace names. Build schema → client → React → CLI with tsc; package exports resolve compiled dist JavaScript and declarations. Vite builds the playground. Run build after modifying package sources.
