@@ -111,6 +111,39 @@ Deleting a view used by a dashboard, or deleting a dataset used by a view, is bl
 
 To migrate a legacy chart, create a view with metric IDs matching its output aliases, then replace the chart's inline `metrics` and `ratios` with `semantic: {viewId, metrics}`. Keep compatible axes/series, dimensions, user parameters and filters. Validate and query the new definition against an independently known result before updating the dashboard. No automatic bulk conversion is performed.
 
+## Describe relationships without changing query results
+
+Use `relationships` to tell your agent how two views relate. These are validated model references, not implicit joins: querying the orders view continues to execute only its registered dataset. To analyze customer attributes together with orders now, prepare an explicit SQL dataset with the correct keys and tenant restrictions.
+
+For example, an orders view may declare this relationship to a customer view on the same registered connection:
+
+```json
+{
+  "relationships": [
+    {
+      "id": "customer",
+      "targetViewId": "CUSTOMERS_VIEW_ID",
+      "description": "Each order belongs to a customer within the same tenant",
+      "cardinality": "many_to_one",
+      "on": [
+        { "source": "tenant", "target": "tenant" },
+        { "source": "customer_id", "target": "id" }
+      ]
+    }
+  ]
+}
+```
+
+This is the `relationships` section to add to a complete view definition. Register `tenant` and `customer_id` in the orders dataset and dimensions first; the customer view must declare `tenant` and `id` dimensions with matching types and grain keys `["tenant", "id"]`. Identity fields may remain `filterable: false`. A modeler needs access to both views' underlying connections.
+
+- The target view must exist. Relationship IDs are unique within the source view, and a key field cannot repeat on either side.
+- Keys must be declared dimensions with equal declared types. No implicit string/number or date/timestamp casts are inferred.
+- `many_to_one` requires every target grain key; `one_to_many` requires every source grain key; `one_to_one` requires both. Omitting `tenant` from the example is rejected. `many_to_many` describes a potentially multiplying relationship and does not authorize a safe aggregate join.
+- Views must share one registered connection. This rule deliberately does not imply that arbitrary SQL datasets can be safely combined or that their parameter/identity contexts are equivalent.
+- Changes are checked in the metadata transaction, including incoming relationships. Removing a key dimension, changing its type or grain, moving one dataset to another connection, or deleting a referenced view is rejected when it would invalidate the graph. `flashboard views usage CUSTOMERS_VIEW_ID` lists incoming relationship IDs alongside dashboard usage.
+
+The check proves consistency of the **declarations**. It does not scan data for uniqueness, infer database constraints, prove tenant completeness beyond the declared grain, or prevent fanout in author-written SQL. Graph cycles and self-references are allowed as descriptions; no recursive query traversal is performed. Automatic joins and data-backed cardinality verification remain separate work.
+
 ## API, permissions and current limits
 
 | Operation            | API                                                              | SDK                                                              |

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   semanticViewRecordSchema,
   validateSemanticView,
+  validateSemanticRelationships,
   resolveSemanticQuery,
   dashboardInputSchema,
   datasetRecordSchema,
@@ -222,6 +223,7 @@ export function parseMetadata(value: unknown): State {
       if (!dataset) throw new Error();
       validateSemanticView(view, dataset);
     }
+    validateSemanticRelationships(state.semanticViews ?? [], state.datasets);
     for (const dash of state.dashboards)
       for (const chart of dash.charts) {
         const ds = state.datasets.find((d) => d.id === chart.query.datasetId);

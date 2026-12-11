@@ -374,6 +374,196 @@ for (const engine of ["sqlite", "duckdb"] as const)
             }),
             denied("SEMANTIC_ROLLUP_UNSAFE"),
           );
+          // Relationships document compatible joins; declaring one never executes it.
+          const relationalInput: SemanticViewInput = {
+            ...input,
+            dimensions: [
+              ...input.dimensions,
+              {
+                field: "id",
+                label: "Order ID",
+                type: "number",
+                filterable: false,
+              },
+            ],
+          };
+          const target = await client.createSemanticView({
+            ...relationalInput,
+            name: "Order identities",
+          });
+          const relationship = {
+            id: "order_identity",
+            targetViewId: target.id,
+            cardinality: "many_to_one" as const,
+            on: [
+              { source: "tenant", target: "tenant" },
+              { source: "id", target: "id" },
+            ],
+          };
+          const relatedInput = {
+            ...relationalInput,
+            relationships: [relationship],
+          };
+          const related = await client.createSemanticView(relatedInput);
+          assert.deepEqual(
+            (await client.semanticViewUsage(target.id)).relationships,
+            [{ viewId: related.id, relationshipId: relationship.id }],
+          );
+          assert.equal(
+            Number(
+              (
+                await client.query({
+                  ...authorQuery,
+                  semantic: { viewId: related.id, metrics: ["aov"] },
+                })
+              ).rows[0].aov,
+            ),
+            40,
+          );
+          await assert.rejects(
+            client.deleteSemanticView(target.id),
+            denied("RESOURCE_IN_USE"),
+          );
+          await assert.rejects(
+            client.createSemanticView({
+              ...relatedInput,
+              relationships: [
+                { ...relationship, targetViewId: "missing-view" },
+              ],
+            }),
+            denied("SEMANTIC_RELATIONSHIP_MISSING"),
+          );
+          await assert.rejects(
+            client.createSemanticView({
+              ...relatedInput,
+              relationships: [relationship, relationship],
+            }),
+            denied("SEMANTIC_RELATIONSHIP_DUPLICATE"),
+          );
+          // Dropping tenant from a composite identity cannot claim a many-to-one relation.
+          await assert.rejects(
+            client.createSemanticView({
+              ...relatedInput,
+              relationships: [
+                { ...relationship, on: [{ source: "id", target: "id" }] },
+              ],
+            }),
+            denied("SEMANTIC_RELATIONSHIP_GRAIN"),
+          );
+          await assert.rejects(
+            client.updateSemanticView(target.id, {
+              ...relationalInput,
+              dimensions: relationalInput.dimensions.map((d) =>
+                d.field === "id" ? { ...d, type: "string" } : d,
+              ),
+            }),
+            denied("SEMANTIC_RELATIONSHIP_TYPE"),
+          );
+          await assert.rejects(
+            client.updateSemanticView(target.id, {
+              ...relationalInput,
+              dimensions: relationalInput.dimensions.filter(
+                (d) => d.field !== "id",
+              ),
+            }),
+            denied("SEMANTIC_RELATIONSHIP_FIELD"),
+          );
+          await assert.rejects(
+            client.updateSemanticView(target.id, {
+              ...relationalInput,
+              grain: { kind: "rows", keys: ["tenant", "id", "country"] },
+            }),
+            denied("SEMANTIC_RELATIONSHIP_GRAIN"),
+          );
+          assert.equal(
+            (await client.getAssetRevision("semanticView", target.id)).version,
+            1,
+          );
+          const foreignDataset = await client.createDataset({
+            ...definition,
+            connectionId: other.id,
+          });
+          const foreignView = await client.createSemanticView({
+            ...relationalInput,
+            datasetId: foreignDataset.id,
+          });
+          await assert.rejects(
+            client.createSemanticView({
+              ...relatedInput,
+              relationships: [
+                { ...relationship, targetViewId: foreignView.id },
+              ],
+            }),
+            denied("SEMANTIC_RELATIONSHIP_SOURCE"),
+          );
+          const writer = await client.createServiceCredential({
+            name: "Scoped modeler",
+            scopes: ["datasets:write"],
+            connectionIds: [connection.id],
+            expiresIn: 300,
+          });
+          await assert.rejects(
+            createClient({ baseUrl, token: writer.token }).createSemanticView({
+              ...relatedInput,
+              relationships: [
+                { ...relationship, targetViewId: foreignView.id },
+              ],
+            }),
+            denied("RESOURCE_FORBIDDEN"),
+          );
+          // A valid registry cannot be silently moved to a different connection.
+          const sourceDataset = await client.createDataset(definition);
+          const sourceView = await client.createSemanticView({
+            ...relatedInput,
+            datasetId: sourceDataset.id,
+          });
+          await assert.rejects(
+            client.updateDataset(sourceDataset.id, {
+              ...definition,
+              connectionId: other.id,
+            }),
+            denied("SEMANTIC_RELATIONSHIP_SOURCE"),
+          );
+          assert.equal(
+            (await client.getAssetRevision("dataset", sourceDataset.id))
+              .version,
+            1,
+          );
+          await stop();
+          const graphSnapshot = await readMetadataSnapshot(config.dataDir);
+          assert.throws(
+            () =>
+              parseMetadata({
+                ...graphSnapshot,
+                semanticViews: graphSnapshot.semanticViews?.map((v) =>
+                  v.id === related.id
+                    ? {
+                        ...v,
+                        relationships: [
+                          { ...relationship, targetViewId: "missing-view" },
+                        ],
+                      }
+                    : v,
+                ),
+              }),
+            /Invalid or unsupported/,
+          );
+          server = await createServer(config);
+          baseUrl = await start();
+          client = createClient({ baseUrl, token: config.adminToken });
+          assert.equal(
+            (await client.semanticViewUsage(target.id)).relationships.length,
+            2,
+          );
+          await client.deleteSemanticView(sourceView.id);
+          await client.updateSemanticView(related.id, relationalInput, {
+            expectedVersion: 1,
+          });
+          assert.deepEqual(
+            (await client.semanticViewUsage(target.id)).relationships,
+            [],
+          );
+          await client.deleteSemanticView(target.id);
         } finally {
           if (server.listening) await stop();
           await rm(dir, { recursive: true, force: true });
