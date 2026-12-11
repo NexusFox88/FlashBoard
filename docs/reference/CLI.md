@@ -109,3 +109,7 @@ For a service whose live `chartQuery` schema contains `dateFilters`, the optiona
 ## Explore a saved chart (development source)
 
 Pass an options file containing `{"drill":{"values":["US"],"details":true},"page":0}` to `flashboard chart query DASHBOARD_ID CHART_ID selection.json` or `flashboard chart export DASHBOARD_ID CHART_ID new-file.csv selection.json`. The chart must declare that path and its detail columns. See [drill tutorial](../DRILLDOWN.md); public 0.1.3 does not support it.
+
+## Explain a chart result (development source)
+
+Add `"explain": true` to the chart-query options file. A chart whose author enabled `showExplanation` returns permitted definitions, sources, selection and execution metadata alongside its rows. Other charts omit it. See [explanation tutorial](../EXPLAINING_RESULTS.md); this extension is not in public 0.1.3.

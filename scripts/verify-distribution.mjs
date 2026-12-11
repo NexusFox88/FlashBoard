@@ -1329,6 +1329,7 @@ try {
           id: "markets",
           title: "Revenue",
           type: "bar",
+          showExplanation: true,
           x: "market",
           y: "total",
           drilldown: {
@@ -1451,6 +1452,24 @@ try {
     [[2, "US", 1800]],
   );
   const detailCsv = join(dir, "source-rows.csv");
+  const explained = await cli(
+    [
+      "chart",
+      "query",
+      joinedDashboard.id,
+      "markets",
+      await input("explain-selection", {
+        explain: true,
+        filters: [{ field: "market", op: "eq", value: "US" }],
+      }),
+    ],
+    joinedScope,
+  );
+  assert.equal(explained.explanation.source.kind, "joined");
+  assert.equal(explained.explanation.metrics[0].formula, "SUM(revenue)");
+  assert.equal(explained.explanation.execution.dataUpdatedAt, null);
+  assert.equal(explained.explanation.selection.filters[0].value, "US");
+  assert.ok(!JSON.stringify(explained.explanation).includes("alpha"));
   await cli(
     [
       "chart",

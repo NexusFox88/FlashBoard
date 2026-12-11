@@ -466,7 +466,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 20);
+          assert.equal(snapshot.schemaVersion, 21);
           assert.ok(!JSON.stringify(snapshot).includes(tenantA));
           assert.ok(!JSON.stringify(snapshot).includes(tenantB));
           const hostileSnapshot = structuredClone(snapshot);

@@ -130,3 +130,7 @@ With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept 
 ## Category drill (development source)
 
 `queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](../DRILLDOWN.md) for a complete definition, semantic constraints and tenant-scoped verification. Public 0.1.3 does not include this extension.
+
+## Explain a result (development source)
+
+For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, filters, {explain: true})`. The optional response `explanation` includes permitted metric dependencies, source versions, caller selections and execution metadata. It never elevates access to SQL, models or audit logs. See [result explanations](../EXPLAINING_RESULTS.md) for disclosure and unknown freshness semantics.
