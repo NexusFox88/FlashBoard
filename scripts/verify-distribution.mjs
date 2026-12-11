@@ -1197,7 +1197,7 @@ try {
       connectionId: connected.connection.id,
       schema: "public",
       table: "sales",
-      columns: ["tenant_id", "revenue", "market"],
+      columns: ["tenant_id", "revenue", "market", "month", "id"],
       joins: [
         {
           type: "left",
@@ -1257,6 +1257,14 @@ try {
           type: "bar",
           x: "market",
           y: "total",
+          drilldown: {
+            dimensions: ["month"],
+            details: {
+              columns: ["id", "market", "month", "revenue"],
+              orderBy: [{ field: "id", direction: "asc" }],
+              limit: 1,
+            },
+          },
           query: {
             datasetId: joined.id,
             dimensions: ["market"],
@@ -1338,6 +1346,55 @@ try {
     joinedScope,
   );
   assert.equal(await readFile(mappedCsv, "utf8"), '"total"\r\n"3000.00"\r\n');
+  const drilled = await cli(
+    [
+      "chart",
+      "query",
+      joinedDashboard.id,
+      "markets",
+      await input("drill-months", { drill: { values: ["US"] } }),
+    ],
+    joinedScope,
+  );
+  assert.deepEqual(
+    drilled.rows.map((r) => [r.month, Number(r.total)]),
+    [
+      ["2026-01", 1200],
+      ["2026-02", 1800],
+    ],
+  );
+  const detailSelection = await input("drill-source-page", {
+    drill: { values: ["US"], details: true },
+    page: 1,
+  });
+  const detailPage = await cli(
+    ["chart", "query", joinedDashboard.id, "markets", detailSelection],
+    joinedScope,
+  );
+  assert.deepEqual(detailPage.columns, ["id", "market", "month", "revenue"]);
+  assert.deepEqual(
+    detailPage.rows.map((r) => [Number(r.id), r.market, Number(r.revenue)]),
+    [[2, "US", 1800]],
+  );
+  const detailCsv = join(dir, "source-rows.csv");
+  await cli(
+    [
+      "chart",
+      "export",
+      joinedDashboard.id,
+      "markets",
+      detailCsv,
+      detailSelection,
+    ],
+    joinedScope,
+  );
+  assert.equal(
+    await readFile(detailCsv, "utf8"),
+    '"id","market","month","revenue"\r\n"2","US","2026-02","1800.00"\r\n',
+  );
+  connectorChecks.push(
+    "installed CLI declared drill, scoped source paging and CSV",
+  );
   await cli(["dashboard", "delete", joinedDashboard.id]);
   await cli(["datasets", "delete", joined.id]);
   const invalidQueryFile = await input("invalid-type-query", {

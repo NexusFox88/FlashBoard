@@ -1258,3 +1258,65 @@ test("selection history restores mapped dimensions and dates through renewal and
     fullPage: true,
   });
 });
+
+test("declared category drill reaches scoped source rows and survives history, renewal and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  await runtime.addDrillCharts();
+  const { frame, bar } = await openDashboard(page, runtime);
+  const nav = bar.getByRole("navigation", {
+    name: "Revenue by market exploration",
+  });
+  const history = frame.getByRole("navigation", { name: "Filter history" });
+  await bar.getByRole("button", { name: /^Total revenue, US:/ }).click();
+  await expect(nav).toContainText("Select a month to view source rows.");
+  await expect(
+    bar.getByRole("button", { name: /^Total revenue, 2026-01:/ }),
+  ).toBeVisible();
+  await expect(
+    frame.getByLabel(runtime.filterLabel, { exact: true }),
+  ).toHaveValue("");
+  await nav.getByRole("button", { name: "Source rows", exact: true }).click();
+  await expect(bar.locator("tbody tr")).toHaveCount(1);
+  await expect(bar.locator("tbody td").first()).toHaveText("1");
+  await bar.getByRole("button", { name: /Next/ }).click();
+  await expect(bar.locator("tbody td").first()).toHaveText("2");
+  const download = page.waitForEvent("download");
+  await bar
+    .getByRole("button", { name: "Download CSV for Revenue by market" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toBe(
+    '"id","market","month","revenue"\r\n"2","US","2026-02","1800.00"\r\n',
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(nav).toContainText("market = US");
+  await expect(bar.locator("tbody td").first()).toHaveText("1");
+  await history.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(nav).toContainText("Select a month to view source rows.");
+  await history.getByRole("button", { name: "Redo →", exact: true }).click();
+  await expect(bar.locator("tbody td").first()).toHaveText("1");
+  await nav.getByRole("button", { name: "← Back", exact: true }).click();
+  await bar.getByRole("button", { name: /^Total revenue, 2026-01:/ }).click();
+  await expect(bar.locator("tbody tr")).toHaveCount(1);
+  await expect(bar.locator("tbody td").last()).toHaveText("1200.00");
+  await expect(bar.getByRole("button", { name: /Next/ })).toBeDisabled();
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("CN");
+  await expect(
+    bar.getByRole("button", { name: /^Total revenue, CN:/ }),
+  ).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: "Overview", exact: true }),
+  ).toBeDisabled();
+  await history.getByRole("button", { name: "← Undo", exact: true }).click();
+  await expect(
+    frame.getByLabel(runtime.filterLabel, { exact: true }),
+  ).toHaveValue("");
+  await expect(bar.locator("tbody td").last()).toHaveText("1200.00");
+  await nav.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: testInfo.outputPath("category-drill.png"),
+    fullPage: true,
+  });
+});

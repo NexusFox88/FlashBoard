@@ -1,0 +1,96 @@
+# Explore a category and inspect its source rows
+
+Development source only: public npm and container **0.1.3 do not include this feature**. Use matching development builds of the service, CLI and renderer. Saved drill definitions require metadata format 19.
+
+Start with revenue by country. Click **US** to see its industries, then select an industry to compare products. Open **Source rows** to inspect the records in that selection without leaving the embedded dashboard. The host's tenant restrictions apply at every step, including CSV downloads.
+
+The dashboard author decides which dimensions and detail columns viewers may explore. Viewers select values along that saved path; they cannot supply new field names or SQL.
+
+## Add a path to a chart
+
+Register an orders dataset exposing `id`, `tenant_id`, `country`, `industry`, `product`, `amount` and `status`. Replace `ORDERS_DATASET_ID` below with its returned ID. Save this definition with `flashboard dashboard create dashboard.json`:
+
+```json
+{
+  "title": "Orders",
+  "charts": [
+    {
+      "id": "revenue",
+      "title": "Revenue by country",
+      "type": "bar",
+      "x": "country",
+      "y": "total",
+      "query": {
+        "datasetId": "ORDERS_DATASET_ID",
+        "dimensions": ["country"],
+        "metrics": [{ "op": "sum", "field": "amount", "as": "total" }],
+        "filters": [{ "field": "status", "op": "eq", "value": "paid" }],
+        "orderBy": [{ "field": "country", "direction": "asc" }]
+      },
+      "drilldown": {
+        "dimensions": ["industry", "product"],
+        "details": {
+          "columns": ["id", "country", "industry", "product", "amount"],
+          "orderBy": [{ "field": "id", "direction": "asc" }],
+          "limit": 100
+        }
+      }
+    }
+  ]
+}
+```
+
+The existing `country` grouping is the first level. `drilldown.dimensions` supplies the next levels in order. Select a plotted category or a category cell in a table to move forward. A chart with a drill path uses its category clicks for that path; it does not also change a shared dashboard filter. Other charts keep their selections.
+
+At every level, **Source rows** opens the allowed columns for the current selection. At the last level, selecting a category opens its source rows directly. Omit `details` to provide grouped exploration only. To offer source rows without another grouping, set `dimensions` to an empty array and provide `details`.
+
+The service validates all declared levels and columns when saving the dashboard. A path supports up to five additional dimensions; each must be distinct. A detail definition allows 1–30 columns, a required sort using those columns, and 1–1,000 rows per page (default 100). Choose a stable ordering with a unique tie-breaker such as `id`; the service does not infer uniqueness. Concurrent source changes can still shift offset-based pages.
+
+## Keep the meaning of a number clear
+
+Each step retains fixed query conditions, semantic view conditions, applied date controls, mapped dimension controls and host-issued restrictions. Selecting US and Retail adds those conditions; it does not replace any existing restriction. A missing category adds a NULL condition.
+
+Source rows come from the **registered dataset**. For a SQL dataset, these are rows returned by its saved SQL; they are not necessarily physical transactions from the original tables. For a joined dataset, the author remains responsible for its join grain.
+
+Individual conditional metrics can apply different conditions to the same source. Source rows retain the chart's source conditions, rather than selecting the contributing rows of a particular numerator or metric. In the example, `status = paid` is a chart condition and therefore remains in detail queries. If it were only a condition on one metric, the detail table could include other statuses. Put a shared restriction in the query/view when all charts and details should obey it.
+
+Semantic drill dimensions must be declared filterable. Source rows require a row-grain semantic view. Detail results expose the declared columns and raw values, without applying an aggregate metric's display format to unrelated columns.
+
+## Return to an earlier view
+
+Use the chart's **Overview**, category breadcrumbs or **Back** button. The dashboard's **Undo**, **Redo** and **Selection history** restore the chart path together with dimension and applied date selections. **Reset all** also clears paths and can itself be undone.
+
+Changing a dimension/date control clears paths only on charts that it targets. Undo restores the prior control and paths together. Same-definition session renewal preserves the path and re-queries with current credentials; the detail page returns to its first page. Changing a saved chart query or drill definition clears the combined exploration history. Reloading clears it too. Paths are never persisted in URLs or browser storage.
+
+## Query the same selection through an agent
+
+Use the existing chart query endpoint through the client or CLI. Save this as `selection.json` to compare products inside US / Retail:
+
+```json
+{ "drill": { "values": ["US", "Retail"] } }
+```
+
+```bash
+flashboard chart query DASHBOARD_ID revenue selection.json
+```
+
+To inspect the second page of the same scope, use:
+
+```json
+{ "drill": { "values": ["US", "Retail"], "details": true }, "page": 1 }
+```
+
+```bash
+flashboard chart query DASHBOARD_ID revenue selection.json
+flashboard chart export DASHBOARD_ID revenue source-rows.csv selection.json
+```
+
+Pages are zero-based. Pass ordinary `filters` and `dateFilters` alongside `drill` when reproducing the viewer's full selection. Configure the CLI with the current scoped session and origin as described in [embedding](EMBEDDING.md); do not place an administrator credential in the browser. A malformed/undeclared path returns a validation error or `INVALID_DRILL` without broadening the query.
+
+The typed client accepts the same options in `queryChart` and `exportChart`. React's `onDrillChange(paths)` reports a chart-ID map of `{values, details?}` selections; an overview chart is absent from that map. Renewal does not emit a duplicate selection callback. Iframe query-completion notifications use the existing protocol and do not disclose path values to the parent.
+
+## Verify before embedding
+
+Use two tenants with overlapping category names and independently known amounts. Check grouped totals, a NULL category, source pages, CSV, Undo/Redo and renewal. Confirm that a conflicting shared filter returns an empty result, rather than overriding the path or tenant policy. Verify that detail columns exclude fields you did not authorize.
+
+This increment supports a single category dimension at the root of an aggregate chart. Time-bucket drill, period comparisons, calendar/window calculations and aggregate-result filters cannot yet be combined with drill definitions; saving such a combination is rejected. Time ranges and date controls that restrict source rows are supported. Source inspection is bounded, not an unbounded export or automatic SQL lineage explorer.

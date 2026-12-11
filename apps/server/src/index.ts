@@ -92,6 +92,12 @@ import {
   dashboardFilterBindings,
   mapDashboardFilters,
   DimensionFilterError,
+  DrillError,
+  drillFields,
+  resolveChartDrill,
+  sourceDetailQuery,
+  validateChartDrill,
+  type SourceDetails,
   DateFilterError,
   SemanticError,
   type DatasetInput,
@@ -487,6 +493,7 @@ export async function createServer(
     query: Query,
     extra: Filter[] = [],
     identity: SqlValues = {},
+    sourceDetails?: SourceDetails,
   ): Promise<QueryResult> {
     const ds = dataset(query.datasetId);
     const originalQuery = query;
@@ -494,6 +501,7 @@ export async function createServer(
       ? semanticView(query.semantic.viewId)
       : undefined;
     query = resolveQuery(query, ds);
+    if (sourceDetails) query = sourceDetailQuery(query, sourceDetails);
     const rangeNow = (dependencies.queryClock ?? Date.now)();
     const resolvedComparison = query.comparison
       ? (() => {
@@ -686,7 +694,7 @@ export async function createServer(
       ...(resolvedRange ? { timeRange: resolvedRange } : {}),
       ...(resolvedRanges.length ? { timeRanges: resolvedRanges } : {}),
     };
-    if (originalQuery.semantic) {
+    if (originalQuery.semantic && !sourceDetails) {
       const columns = queryOutputFields(originalQuery, ds.columns);
       const formats = Object.fromEntries(
         originalView!.metrics
@@ -745,6 +753,30 @@ export async function createServer(
     for (const chart of input.charts) {
       const ds = resolveDataset(chart.query.datasetId);
       const bindings = dashboardFilterBindings(input, chart.id);
+      semanticOperation(() =>
+        validateChartDrill(
+          chart,
+          ds,
+          views.find((v) => v.id === chart.query.semantic?.viewId),
+        ),
+      );
+      for (let depth = 0; depth < drillFields(chart).length; depth++) {
+        const variant = resolveChartDrill(
+          chart,
+          { values: Array(depth).fill(null) },
+          applyDateFilters(input, chart, {}, true),
+        );
+        validateDatasetQuery(variant.query, ds, [], views);
+      }
+      if (chart.drilldown?.details)
+        validateDatasetQuery(
+          sourceDetailQuery(
+            resolveQuery(applyDateFilters(input, chart, {}, true), ds, views),
+            chart.drilldown.details,
+          ),
+          ds,
+        );
+
       validateDatasetQuery(
         applyDateFilters(input, chart, {}, true),
         ds,
@@ -2043,9 +2075,13 @@ export async function createServer(
               saved.charts.some(
                 (chart) =>
                   chart.query.datasetId === did &&
-                  (dashboardFilterBindings(saved, chart.id).some((f) =>
-                    changedNames.has(f.field),
-                  ) ||
+                  ([
+                    ...drillFields(chart),
+                    ...(chart.drilldown?.details?.columns ?? []),
+                  ].some((field) => changedNames.has(field)) ||
+                    dashboardFilterBindings(saved, chart.id).some((f) =>
+                      changedNames.has(f.field),
+                    ) ||
                     queryUsesSqlFields(
                       applyDateFilters(saved, chart, {}, true),
                       changedNames,
@@ -2256,12 +2292,17 @@ export async function createServer(
               "INVALID_DATE_FILTER",
               "Date filter is not declared by this dashboard",
             );
+          const drill = resolveChartDrill(
+            chart,
+            input.drill,
+            applyDateFilters(saved, chart, input.dateFilters),
+          );
           json(
             res,
             200,
             await execute(
               querySchema.parse({
-                ...applyDateFilters(saved, chart, input.dateFilters),
+                ...drill.query,
                 ...(input.parameters
                   ? {
                       parameters: {
@@ -2271,14 +2312,18 @@ export async function createServer(
                     }
                   : {}),
                 offset:
-                  (chart.query.offset ?? 0) +
-                  (input.page ?? 0) * (chart.query.limit ?? 1000),
+                  (drill.query.offset ?? 0) +
+                  (input.page ?? 0) *
+                    (drill.details
+                      ? (drill.details.limit ?? 100)
+                      : (drill.query.limit ?? 1000)),
               }),
               [
                 ...mapDashboardFilters(saved, chart.id, input.filters),
                 ...(claims?.rowFilters ?? []),
               ],
               claims?.identity?.[chart.query.datasetId] ?? {},
+              drill.details,
             ),
           );
           return;
@@ -2391,7 +2436,11 @@ export async function createServer(
         )
       )
         closeAfterResponse();
-      if (error instanceof DimensionFilterError) {
+      if (error instanceof DrillError) {
+        json(res, 400, {
+          error: { code: "INVALID_DRILL", message: error.message },
+        });
+      } else if (error instanceof DimensionFilterError) {
         json(res, 400, {
           error: { code: "INVALID_FILTER", message: error.message },
         });

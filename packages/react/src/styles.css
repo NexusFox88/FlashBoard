@@ -564,3 +564,33 @@
   outline: 2px solid #0756b8;
   outline-offset: 3px;
 }
+
+.fb-drill {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e3e8ef;
+}
+.fb-drill-path {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fb-drill-path button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fb-drill p {
+  color: #5c6471;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+.fb-drill-value {
+  border: 0;
+  background: transparent;
+  color: #0756b8;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}

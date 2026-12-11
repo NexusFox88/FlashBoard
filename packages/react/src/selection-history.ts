@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import type { DateFilterValues } from "@flash_board/schema";
+import type { DateFilterValues, ChartDrill } from "@flash_board/schema";
 
 export type SelectionSnapshot = {
   values: Record<string, string>;
   dates: DateFilterValues;
+  drills?: Record<string, ChartDrill>;
 };
 type Entry = { snapshot: SelectionSnapshot; label: string };
 type History = { key: string; entries: Entry[]; index: number; group?: string };
@@ -34,6 +35,14 @@ export function useSelectionHistory(key: string) {
       const previous = current.entries[current.index].snapshot;
       const next = update(previous);
       const snapshot = {
+        ...(next.drills && Object.keys(next.drills).length
+          ? {
+              drills:
+                JSON.stringify(next.drills) === JSON.stringify(previous.drills)
+                  ? previous.drills
+                  : next.drills,
+            }
+          : {}),
         values:
           JSON.stringify(next.values) === JSON.stringify(previous.values)
             ? previous.values

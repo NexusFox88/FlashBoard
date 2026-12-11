@@ -290,6 +290,33 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      addDrillCharts: async () => {
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: input.charts.map((c) =>
+              c.id !== "markets"
+                ? c
+                : {
+                    ...c,
+                    drilldown: {
+                      dimensions: ["month"],
+                      details: {
+                        columns: ["id", "market", "month", "revenue"],
+                        orderBy: [{ field: "id", direction: "asc" }],
+                        limit: 1,
+                      },
+                    },
+                  },
+            ),
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       addMappedCharts: async () => {
         // SQL-mode hosts normally use only per-dataset identity. The new table
         // dataset also needs a signed source restriction in the shared session.
