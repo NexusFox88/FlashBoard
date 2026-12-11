@@ -266,5 +266,38 @@ test("period comparison requires explicit capability before touching a source", 
       ),
     /has not declared calendar fill/,
   );
+  const calendarOnly = new RoutingExecutor(
+    () => "limited://private",
+    [
+      {
+        id: "limited",
+        schemes: ["limited"],
+        executor,
+        capabilities: {
+          aggregates: ["count"],
+          timeGrains: ["day"],
+          filterOperators: [],
+          maxRows: 1000,
+          dateRanges: true,
+          calendarFill: true,
+        },
+      },
+    ],
+  );
+  assert.throws(
+    () =>
+      calendarOnly.validateQuery(
+        {
+          ...query,
+          comparison: undefined,
+          timeRange: query.comparison.range,
+          timeSeries: { fill: "calendar" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "day" }],
+          windowMetrics: [{ op: "running_sum", field: "n", as: "cumulative" }],
+        },
+        dataset,
+      ),
+    /has not declared window metric/,
+  );
   assert.equal(called, false);
 });

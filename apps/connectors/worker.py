@@ -70,6 +70,11 @@ def parse_request(raw):
             window = payload["query"].get("comparison", {}).get("range") or payload["query"].get("timeRange")
             if len(time) != 1 or not payload["query"].get("metrics") or not window or time[0]["field"] != window["field"] or (window["type"] == "date" and time[0]["grain"] == "hour"):
                 raise InvalidRequest
+        try:
+            from query import validate_window_metrics
+            validate_window_metrics(payload["query"])
+        except (ValueError, KeyError, TypeError):
+            raise InvalidRequest from None
         ranges = ([payload["query"]["timeRange"]] if "timeRange" in payload["query"] else []) + payload["query"].get("timeRanges", [])
         if "comparison" in payload["query"]:
             comp = payload["query"]["comparison"]

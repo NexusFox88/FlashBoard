@@ -260,6 +260,12 @@ function ChartPanel({
           records from NULL values.
         </p>
       )}
+      {!state.loading && !state.error && state.data?.windowMetrics?.length ? (
+        <p className="fb-note" aria-label="Window calculations">
+          Cumulative values start at the reporting window. Moving averages
+          ignore NULL values. Paging does not restart these calculations.
+        </p>
+      ) : null}
       {!state.loading && !state.error && state.data?.comparison && (
         <div className="fb-comparison-window" aria-label="Comparison windows">
           <p className="fb-note">

@@ -456,7 +456,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 15);
+          assert.equal(snapshot.schemaVersion, 16);
           assert.throws(
             () => parseMetadata({ ...snapshot, schemaVersion: 6 }),
             /Invalid or unsupported/,

@@ -55,3 +55,7 @@ Use `comparison` only when the connected service's live query schema includes it
 ### Calendar filling (development source)
 
 When the live query schema exposes `timeSeries`, use `{fill:"calendar"}` with one matching time dimension and an explicit `timeRange` (or position-aligned comparison). Inspect `timeSeries.missingField`: no source records, source NULL and real zero are distinct; do not coalesce all missing metrics to zero. Keep missing flags in exports. The authored range anchors the grid; viewer date filters restrict records without replacing that range. Group domains come only from authorized rows within the windows. Verify these semantics against expected data before embedding. Public 0.1.3 does not include this feature; see [calendar filling](../../../docs/CALENDAR_FILL.md).
+
+### Cumulative and moving metrics (development source)
+
+Check the connected query schema for `windowMetrics`. Use `running_sum` only for additive SUM/COUNT inputs; never sum bucket averages, ratios or distinct counts. Use `moving_average` with an explicit bucket count and optional non-NULL `minPeriods`. Calendar fill is required so missing dates occupy a position. Validate at least one missing/NULL/zero case and a later page: windows compute before result filtering/paging, inside each authorized dimension group. A mean of bucket ratios is not a combined business ratio. Keep raw metrics and missing flags visible for interpretation; see [window metrics](../../../docs/WINDOW_METRICS.md).

@@ -335,6 +335,15 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           datasetId: source.id,
           semantic: { viewId: view.id, metrics: ["revenue", "orders"] },
           timeSeries: { fill: "calendar" },
+          windowMetrics: [
+            { op: "running_sum", field: "revenue", as: "cumulative" },
+            {
+              op: "moving_average",
+              field: "revenue",
+              as: "average_2",
+              periods: 2,
+            },
+          ],
           timeRange: {
             field: "occurred_at",
             type: "timestamp",
@@ -356,7 +365,11 @@ export async function startBrowserRuntime(sessionTtl = 30) {
                 title: "Daily revenue with gaps",
                 type: "line",
                 x: "day",
-                y: "revenue",
+                series: [
+                  { field: "revenue", label: "Daily revenue" },
+                  { field: "cumulative", label: "Cumulative revenue" },
+                  { field: "average_2", label: "2-day average" },
+                ],
                 query,
               },
             ],

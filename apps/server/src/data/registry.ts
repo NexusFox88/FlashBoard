@@ -107,6 +107,7 @@ export class RoutingExecutor implements DataExecutor {
           dateRanges: ["postgres", "duckdb", "sqlite"].includes(a.id),
           periodComparisons: ["postgres", "duckdb", "sqlite"].includes(a.id),
           calendarFill: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          windowMetrics: ["postgres", "duckdb", "sqlite"].includes(a.id),
           periodComparisonSeries: ["postgres", "duckdb", "sqlite"].includes(
             a.id,
           ),
@@ -226,6 +227,13 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "This connector has not declared calendar fill support",
         { unsupportedCalendarFill: true },
+      );
+    if (query.windowMetrics?.length && !capabilities?.windowMetrics)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared window metric support",
+        { unsupportedWindowMetrics: true },
       );
     if (
       query.comparison?.timeAlignment &&

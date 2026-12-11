@@ -50,6 +50,10 @@ test("calendar fill separates missing, NULL and zero through filtering, renewal 
     }),
   });
   await expect(chart.getByLabel("Calendar fill")).toBeVisible();
+  await expect(chart.getByLabel("Window calculations")).toBeVisible();
+  await expect(
+    chart.locator('[data-series="cumulative"] [role="button"]'),
+  ).toHaveCount(5);
   await expect(
     chart.locator('[data-series="revenue"] [role="button"]'),
   ).toHaveCount(3);
@@ -80,11 +84,29 @@ test("calendar fill separates missing, NULL and zero through filtering, renewal 
     .getByRole("button", { name: "Download CSV for Daily revenue with gaps" })
     .click();
   const csv = await readFile(await (await download).path(), "utf8");
-  expect(csv).toContain('"day","revenue","orders","day__missing"');
-  expect(csv).toContain('"2026-03-02T00:00:00Z","","0","true"');
-  expect(csv).toContain('"2026-03-03T00:00:00Z","0.00","1","false"');
-  expect(csv).toContain('"2026-03-04T00:00:00Z","","1","false"');
+  expect(csv).toContain(
+    '"day","revenue","orders","cumulative","average_2","day__missing"',
+  );
+  const cells = csv
+    .trim()
+    .split("\r\n")
+    .slice(1)
+    .map((line) => line.slice(1, -1).split('","'));
+  expect(cells.map((row) => Number(row[3]))).toEqual([10, 10, 10, 10, 10]);
+  expect(cells.map((row) => (row[4] === "" ? null : Number(row[4])))).toEqual([
+    10,
+    10,
+    0,
+    0,
+    null,
+  ]);
+  expect(cells[1].slice(0, 3)).toEqual(["2026-03-02T00:00:00Z", "", "0"]);
+  expect(cells[2].slice(0, 3)).toEqual(["2026-03-03T00:00:00Z", "0.00", "1"]);
+  expect(cells[3].slice(0, 3)).toEqual(["2026-03-04T00:00:00Z", "", "1"]);
   expect(csv).not.toContain("99999");
+  await expect(
+    chart.locator("tbody tr").nth(4).locator("td").nth(3),
+  ).toHaveText("$10.00");
   await chart.getByRole("button", { name: "Hide data" }).click();
   await chart.screenshot({ path: testInfo.outputPath("calendar-fill.png") });
 });
