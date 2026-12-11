@@ -15,6 +15,7 @@ export interface ServerConfig {
   previousTokenSecrets?: readonly PreviousTokenSecret[];
   connectionKey: string;
   dataDir: string;
+  metadataBackend: "auto" | "json" | "sqlite";
   publicAppUrl: string;
   port: number;
   maxHttpRequests: number;
@@ -34,6 +35,8 @@ export function loadConfig(
     tokenSecret: process.env.TOKEN_SECRET ?? "",
     connectionKey: process.env.CONNECTION_KEY ?? "",
     dataDir: process.env.DATA_DIR ?? "./data",
+    metadataBackend: (process.env.METADATA_BACKEND ??
+      "auto") as ServerConfig["metadataBackend"],
     publicAppUrl: process.env.PUBLIC_APP_URL ?? "http://localhost:4173",
     port: Number(process.env.PORT ?? 4170),
     staticDir: process.env.STATIC_DIR || undefined,
@@ -46,6 +49,8 @@ export function loadConfig(
         : parseUpstreamConfig(overrides.upstream),
     ...overrides,
   };
+  if (!["auto", "json", "sqlite"].includes(config.metadataBackend))
+    throw new Error("METADATA_BACKEND must be auto, json or sqlite");
   if (
     typeof config.adminToken !== "string" ||
     !/^[\x21-\x7e]{32,4096}$/.test(config.adminToken) ||

@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, rm, open } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { createHash } from "node:crypto";
 import { parseMetadata } from "../apps/server/dist/metadata.js";
+import { readMetadataSnapshot } from "../apps/server/dist/metadata-snapshot.js";
 const hash = (content) => createHash("sha256").update(content).digest("hex");
 async function persist(path, content) {
   const file = await open(path, "wx", 0o600);
@@ -24,11 +25,7 @@ async function main() {
       code: "INVALID_USAGE",
     });
   if (command === "create") {
-    const state = parseMetadata(
-      JSON.parse(
-        await readFile(join(resolve(source), "metadata.json"), "utf8"),
-      ),
-    );
+    const state = await readMetadataSnapshot(resolve(source));
     const content = JSON.stringify(state);
     await persist(
       resolve(target),
