@@ -7,7 +7,7 @@ import type {
   Query,
   QueryResult,
 } from "@flash_board/schema";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
@@ -117,7 +117,7 @@ export class ClickHouseExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     const result = await this.run(
       credential,
       compiled.text,
@@ -129,6 +129,17 @@ export class ClickHouseExecutor implements DataExecutor {
     const rows = result.data.slice(0, compiled.limit);
     return {
       columns: result.meta.map((c) => c.name),
+      ...(compiled.describe
+        ? {
+            fields: result.meta.map((c) => ({
+              name: c.name,
+              databaseType: c.type,
+              nullable: /^(Nullable\(|LowCardinality\(Nullable\()/.test(c.type)
+                ? true
+                : null,
+            })),
+          }
+        : {}),
       rows,
       rowCount: rows.length,
       truncated: result.data.length > compiled.limit,

@@ -61,6 +61,7 @@ export interface BoundStatement {
   text: string;
   values: unknown[];
   limit: number;
+  describe?: boolean;
 }
 
 export async function compileSqlDefinition(

@@ -7,7 +7,10 @@ import type {
   Filter,
   Query,
   QueryResult,
+  SqlOutputField,
 } from "@flash_board/schema";
+/** Field metadata is requested only by trusted authoring paths, never viewer requests. */
+export type StatementResult = QueryResult & { fields?: SqlOutputField[] };
 
 /** Trusted server extension. No HTTP, embedding tokens, model SDK or metadata storage. */
 export interface DataExecutor {
@@ -17,7 +20,7 @@ export interface DataExecutor {
   executeStatement?(
     credential: string,
     statement: BoundStatement,
-  ): Promise<QueryResult>;
+  ): Promise<StatementResult>;
   list?(): ConnectorDescriptor[];
   describe?(credential: string): ConnectorDescriptor;
   validateConnection(credential: string): void;

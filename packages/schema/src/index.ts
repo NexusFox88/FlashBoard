@@ -504,10 +504,11 @@ export type ConnectionUpdateInput = z.input<typeof connectionUpdateInputSchema>;
 export const sqlOutputFieldSchema = z
   .object({
     name: identifier,
-    databaseType: z.string().nullable(),
+    databaseType: z.string().min(1).max(1024).nullable(),
     nullable: z.boolean().nullable(),
   })
   .strict();
+export type SqlOutputField = z.infer<typeof sqlOutputFieldSchema>;
 const sqlDatasetSchema = z
   .object({
     name: z.string().min(1).max(200),
@@ -593,6 +594,12 @@ export interface DatasetCheck {
   missingColumns: string[];
   availableColumns: { name: string; type: string }[];
   unregisteredColumns: string[];
+  fields?: SqlOutputField[];
+  changedFields?: {
+    name: string;
+    before: SqlOutputField;
+    after: SqlOutputField;
+  }[];
   relations?: {
     relation: number;
     schema: string;

@@ -8,9 +8,10 @@ import type {
   Filter,
   Query,
   QueryResult,
+  SqlOutputField,
 } from "@flash_board/schema";
 import type { SQLiteJob, SQLiteReply } from "./sqlite-worker.js";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { DataSourceFailure } from "./failure.js";
 import { fail } from "../errors.js";
 import { compileQuery } from "./structured-query.js";
@@ -20,7 +21,12 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
   if (!(await stat(job.path)).isFile())
     throw new DataSourceFailure("connection");
   return new Promise<
-    Catalog | { columns: string[]; rows: Record<string, unknown>[] }
+    | Catalog
+    | {
+        columns: string[];
+        rows: Record<string, unknown>[];
+        fields?: SqlOutputField[];
+      }
   >((resolve, reject) => {
     const child = fork(
       new URL("../../dist/data/sqlite-worker.js", import.meta.url),
@@ -110,16 +116,22 @@ export class SQLiteExecutor implements DataExecutor {
   async executeStatement(
     credential: string,
     compiled: BoundStatement,
-  ): Promise<QueryResult> {
+  ): Promise<StatementResult> {
     const result = (await runSQLite({
       path: this.path(credential),
       kind: "query",
       text: compiled.text,
       values: compiled.values,
-    })) as { columns: string[]; rows: Record<string, unknown>[] };
+      describe: compiled.describe,
+    })) as {
+      columns: string[];
+      rows: Record<string, unknown>[];
+      fields?: SqlOutputField[];
+    };
     const rows = result.rows.slice(0, compiled.limit);
     return {
       columns: result.columns,
+      ...(result.fields ? { fields: result.fields } : {}),
       rows,
       rowCount: rows.length,
       truncated: result.rows.length > compiled.limit,

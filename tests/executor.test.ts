@@ -51,6 +51,9 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
         rows: [{ amount: 42 }],
         rowCount: 1,
         truncated: false,
+        fields: [
+          { name: "amount", databaseType: "INTERNAL_TYPE", nullable: false },
+        ],
       };
     },
   };
@@ -112,11 +115,9 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
       },
     });
     const country: Filter = { field: "country", op: "eq", value: "US" };
-    assert.equal(
-      (await viewer.queryChart(dashboard.id, "total", [country])).rows[0]
-        .amount,
-      42,
-    );
+    const result = await viewer.queryChart(dashboard.id, "total", [country]);
+    assert.equal(result.rows[0].amount, 42);
+    assert.equal(Object.hasOwn(result, "fields"), false);
     assert.deepEqual(calls[0], {
       credential: "service://opaque-credential",
       filters: [country, policy],

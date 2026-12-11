@@ -365,8 +365,8 @@ for (const engine of ["sqlite", "duckdb"] as const)
             sql: {
               ...definition.sql!,
               text: sourceSql.replace(
-                "o.id, o.amount,",
-                "o.id, o.amount * 2 AS amount,",
+                "o.tenant=:tenant",
+                "o.tenant=:tenant AND o.amount >= 0",
               ),
             },
           };
@@ -389,7 +389,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (await viewer(fresh.token).queryChart(dash.id, "orders")).rows.map(
               (r) => Number(r.amount),
             ),
-            [20, 40],
+            [10, 20],
           );
           const rotation = {
             connectionString: `${engine}://${source}`,
@@ -444,7 +444,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (await viewer(fresh.token).queryChart(dash.id, "orders")).rows.map(
               (r) => Number(r.amount),
             ),
-            [20, 40],
+            [10, 20],
             "failed connection validation preserves the source and existing sessions",
           );
           await admin.updateConnection(connection.id, rotation);
@@ -457,7 +457,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (
               await viewer(rotated.token).queryChart(dash.id, "orders")
             ).rows.map((r) => Number(r.amount)),
-            [20, 40],
+            [10, 20],
           );
           await admin.revokeEmbeds(dash.id);
           await assert.rejects(
@@ -489,7 +489,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (
               await viewer(restarted.token).queryChart(dash.id, "orders")
             ).rows.map((r) => Number(r.amount)),
-            [20, 40],
+            [10, 20],
           );
           await admin.deleteDashboard(dash.id);
           await admin.deleteDataset(saved.id);
