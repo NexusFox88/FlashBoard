@@ -125,15 +125,15 @@ export function compileQuery(
   const groups = [
     ...dims.map(column),
     ...times.map((t) =>
-      t.timezone && t.timezone !== "UTC"
+      (t.timezone && t.timezone !== "UTC") || (t.weekStart ?? 1) !== 1
         ? (
             syntax.zonedTimeBucket ??
             fail(
               400,
               "UNSUPPORTED_QUERY",
-              "This SQL dialect does not implement reporting timezones",
+              "This SQL dialect does not implement the requested reporting calendar",
             )
-          )(column(t.field), t.grain, t.timezone, bind)
+          )(column(t.field), t.grain, t.timezone ?? "UTC", bind, t.weekStart)
         : syntax.timeBucket(column(t.field), t.grain, bind),
     ),
   ];

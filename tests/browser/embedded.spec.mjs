@@ -36,6 +36,74 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("Sunday business weeks inherit the semantic calendar through iframe filters, renewal and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addTimezoneChart(true);
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Sunday reporting weeks",
+      exact: true,
+    }),
+  });
+  await expect(chart.getByRole("button", { name: "View data" })).toBeVisible();
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("table")).toContainText(
+    "Mar 8, 2026, 00:00 GMT-5",
+  );
+  await expect(chart.locator("table")).toContainText(
+    "Mar 15, 2026, 00:00 GMT-4",
+  );
+  await expect(chart.locator("tbody tr")).toHaveCount(3);
+  await expect(
+    chart.locator("tbody tr").nth(1).locator("td").nth(1),
+  ).toHaveText("6");
+  const filtered = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/charts/zoned/query") &&
+      response.status() === 200,
+  );
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
+  expect(
+    (await (await filtered).json()).rows.map((row) => Number(row.total)),
+  ).toEqual([1, 6, 8]);
+  await expect(chart.locator("tbody tr")).toHaveCount(3);
+  const renewed = page.waitForResponse(
+    (response) =>
+      response.url() === `${runtime.hostOrigin}/api/session` &&
+      response.status() === 200,
+  );
+  const queried = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/charts/zoned/query") &&
+      response.status() === 200,
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await renewed;
+  const refreshedRows = (await (await queried).json()).rows;
+  expect(refreshedRows.map((row) => Number(row.total))).toEqual([1, 6, 8]);
+  await expect(chart.locator("table")).toContainText(
+    "Mar 8, 2026, 00:00 GMT-5",
+  );
+  await expect(
+    frame.getByRole("textbox", { name: runtime.filterLabel }),
+  ).toHaveValue("US");
+  const pending = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
+    .click();
+  const csv = await readFile(await (await pending).path(), "utf8");
+  expect(csv).toContain('"2026-03-08T05:00:00.000Z","6"');
+  expect(csv).toContain('"2026-03-15T04:00:00.000Z","8"');
+  expect(csv).not.toContain("99999");
+  await chart.screenshot({
+    path: testInfo.outputPath("sunday-reporting-weeks.png"),
+  });
+});
+
 test("reporting timezone labels distinguish repeated hours in iframe, details and raw CSV", async ({
   page,
   runtime,
@@ -79,6 +147,15 @@ test("reporting timezone labels distinguish repeated hours in iframe, details an
   await chart.getByRole("button", { name: "View data" }).click();
   await expect(chart.locator("table")).toContainText("GMT-4");
   await expect(chart.locator("table")).toContainText("GMT-5");
+  await expect(
+    chart.locator("tbody tr").nth(0).locator("td").nth(1),
+  ).toHaveText("10");
+  await expect(
+    chart.locator("tbody tr").nth(1).locator("td").nth(1),
+  ).toHaveText("20");
+  await expect(
+    chart.locator("tbody tr").nth(2).locator("td").nth(1),
+  ).toHaveText("30");
   const download = page.waitForEvent("download");
   await chart
     .getByRole("button", {

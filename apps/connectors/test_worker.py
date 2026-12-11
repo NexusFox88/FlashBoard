@@ -33,6 +33,13 @@ class WorkerTests(unittest.TestCase):
                         {"version": 1, "operation": "catalog", "credential": "secret", "schemas": []}):
             self.assertEqual(invoke(request)["error"]["code"], "INVALID_REQUEST")
 
+    def test_week_start_requires_a_week_before_opening_source(self):
+        response = invoke({"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                           "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["occurred"]},
+                           "query": {"datasetId": "d", "timeDimensions": [{"field": "occurred", "grain": "day", "as": "day", "weekStart": 7}]},
+                           "authorizationFilters": []})
+        self.assertEqual(response["error"]["code"], "INVALID_REQUEST")
+
     def test_real_catalog(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "fixture.db"

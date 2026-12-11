@@ -234,7 +234,9 @@ export function resolveSemanticQuery(
       dimension.field !== view.time.field ||
       !view.time.grains.includes(dimension.grain) ||
       (dimension.timezone !== undefined &&
-        dimension.timezone !== view.time.timezone)
+        dimension.timezone !== view.time.timezone) ||
+      (dimension.weekStart !== undefined &&
+        dimension.weekStart !== (view.time.weekStart ?? 1))
     )
       invalid(
         "SEMANTIC_TIME_INVALID",
@@ -331,6 +333,9 @@ export function resolveSemanticQuery(
           timeDimensions: query.timeDimensions.map((t) => ({
             ...t,
             timezone: view.time!.timezone,
+            ...(t.grain === "week" && view.time!.weekStart !== undefined
+              ? { weekStart: view.time!.weekStart }
+              : {}),
           })),
         }
       : {}),

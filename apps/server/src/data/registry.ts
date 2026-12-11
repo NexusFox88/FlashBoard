@@ -104,6 +104,9 @@ export class RoutingExecutor implements DataExecutor {
         capabilities: {
           ...standardCapabilities,
           reportingTimezones: ["postgres", "duckdb"].includes(a.id),
+          configurableWeekStart: ["postgres", "duckdb", "sqlite"].includes(
+            a.id,
+          ),
         },
       })),
       ...adapters,
@@ -190,6 +193,16 @@ export class RoutingExecutor implements DataExecutor {
         "UNSUPPORTED_QUERY",
         "This connector has not declared reporting timezone support",
         { unsupportedReportingTimezones: true },
+      );
+    if (
+      query.timeDimensions?.some((t) => (t.weekStart ?? 1) !== 1) &&
+      !capabilities?.configurableWeekStart
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared configurable week starts",
+        { unsupportedWeekStart: true },
       );
     if (!capabilities) return;
     const unsupportedAggregates = (query.metrics ?? [])

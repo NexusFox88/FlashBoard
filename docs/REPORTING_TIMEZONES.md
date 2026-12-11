@@ -1,6 +1,6 @@
 # Group events in your customer's reporting timezone
 
-Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. Reporting timezone definitions use metadata version 8; the loader accepts versions 0–7 and rejects newer fields smuggled into older envelopes.
+Development source only; this capability is not in the published 0.1.3 packages or images. Upgrade the service, CLI and renderer together, with a metadata backup. The current metadata version is 9 (configurable week starts); the loader accepts versions 0–8 and rejects newer fields smuggled into older envelopes.
 
 An order placed at `2026-01-01T04:30:00Z` belongs to December 31 in New York. Choose the reporting timezone in the saved query or semantic view so the KPI breakdown, graph, table and CSV use the same bucket boundaries. A browser's local timezone does not decide query grouping.
 
@@ -40,11 +40,33 @@ Set the semantic view's `time` declaration:
 
 This is the `time` section of a complete view definition, not a standalone view. Its field must be a declared date/timestamp dimension. A semantic chart inherits this timezone when it omits its own; explicitly selecting a different timezone returns `SEMANTIC_TIME_INVALID`. Changing the view's timezone advances revisions and invalidates old embed sessions. Aggregated semantic sources still cannot be rebucketed without a safe rollup model.
 
+## Choose the start of your business week
+
+For a Sunday-to-Saturday reporting week, add `weekStart: 7` to a weekly time dimension:
+
+```json
+{
+  "field": "occurred_at",
+  "grain": "week",
+  "as": "week",
+  "timezone": "America/New_York",
+  "weekStart": 7
+}
+```
+
+The ISO weekday numbers are 1 Monday, 2 Tuesday, 3 Wednesday, 4 Thursday, 5 Friday, 6 Saturday and 7 Sunday. Omission preserves Monday. `weekStart` is rejected on a non-weekly query dimension; it does not change monthly or yearly boundaries or introduce fiscal week numbering.
+
+To make the calendar reusable, add `weekStart: 7` beside `timezone` in the semantic view's `time` section. Weekly charts inherit that setting; an explicit different start returns `SEMANTIC_TIME_INVALID`. A view without a week-start declaration uses Monday. Changing the view calendar advances revisions and invalidates old embed sessions. Query/CSV/iframe use the same saved definition and signed restrictions.
+
+Week boundaries are calculated in the reporting timezone, then converted to instants. New York's Sunday week beginning March 8, 2026 ends at March 15 local midnight, **167 elapsed hours** later. The November 1 week lasts **169 hours**. Adding a fixed seven-day duration to an instant would give the wrong boundary; the implementation shifts/truncates local calendar values using the existing database functions instead.
+
+Native PostgreSQL and DuckDB, and their extracted SQLAlchemy paths, support all seven starts with their reporting timezone support. Native SQLite supports all seven starts in UTC using its existing datetime functions; its bucket strings retain the existing UTC-naive representation. Native descriptors advertise `configurableWeekStart`. Other routes reject a non-Monday request until they implement the capability. Extracted connector inventory remains capability-null, so verify the query on the selected engine.
+
 ## Read the result correctly
 
 Results keep bucket starts as instants. The API adds `timezones: {"period":"America/New_York"}` so the renderer formats that column in the business timezone. Plot labels, accessible point labels and tables show the offset. During the November clock change, the two `01:00` hours remain separate: one is GMT-4, the other GMT-5. Spring's nonexistent hour is not synthesized. NULL timestamps remain a NULL bucket; no zero filling is performed.
 
-CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Weekly buckets currently start Monday. Caller-selected week starts, relative date controls, period comparisons and filling missing dates remain separate planned work.
+CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Relative date controls, period comparisons and filling missing dates remain separate planned work.
 
 ## Connector support and verification
 

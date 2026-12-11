@@ -250,31 +250,35 @@ export async function startBrowserRuntime(sessionTtl = 30) {
         `FLASHBOARD_ROW_FILTERS=[]\nFLASHBOARD_IDENTITY=${JSON.stringify({ [dataset.id]: { tenant: "alpha" } })}\n`,
         { flag: "a" },
       );
-    host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
-      cwd: hostDir,
-      env: { PATH: process.env.PATH },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    host.stderr.resume();
-    await new Promise((done, fail) => {
-      const timer = setTimeout(
-        () => fail(new Error("Generated browser host startup timed out")),
-        10000,
-      );
-      const finish = (error) => {
-        clearTimeout(timer);
-        error ? fail(error) : done();
-      };
-      host.once("error", () =>
-        finish(new Error("Generated browser host could not start")),
-      );
-      host.once("exit", () =>
-        finish(new Error("Generated browser host exited before readiness")),
-      );
-      host.stdout.on("data", (chunk) => {
-        if (chunk.toString().includes("Embed starter listening at ")) finish();
+    async function startHost() {
+      host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
+        cwd: hostDir,
+        env: { PATH: process.env.PATH },
+        stdio: ["ignore", "pipe", "pipe"],
       });
-    });
+      host.stderr.resume();
+      await new Promise((done, fail) => {
+        const timer = setTimeout(
+          () => fail(new Error("Generated browser host startup timed out")),
+          10000,
+        );
+        const finish = (error) => {
+          clearTimeout(timer);
+          error ? fail(error) : done();
+        };
+        host.once("error", () =>
+          finish(new Error("Generated browser host could not start")),
+        );
+        host.once("exit", () =>
+          finish(new Error("Generated browser host exited before readiness")),
+        );
+        host.stdout.on("data", (chunk) => {
+          if (chunk.toString().includes("Embed starter listening at "))
+            finish();
+        });
+      });
+    }
+    await startHost();
     return {
       semantic,
       hostOrigin,
@@ -283,16 +287,52 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
-      addTimezoneChart: async () => {
+      addTimezoneChart: async (weekly = false) => {
         const source = await admin.createDataset({
           name: "Reporting timezone source",
           connectionId: connection.id,
           columns: ["occurred_at", "amount", "tenant_id", "market"],
           sql: {
-            text: "SELECT occurred_at, amount, tenant AS tenant_id, 'US' AS market FROM public.reporting_times WHERE scenario = 'fall'",
-            parameters: [],
+            text: `SELECT occurred_at, amount, tenant AS tenant_id, 'US' AS market FROM public.reporting_times WHERE scenario = '${weekly ? "spring_week" : "fall"}' AND tenant = :tenant`,
+            parameters: [
+              { name: "tenant", source: "identity", type: "string" },
+            ],
           },
+          validation: { identity: { tenant: "alpha" } },
         });
+        await writeFile(
+          join(hostDir, ".env"),
+          `FLASHBOARD_IDENTITY=${JSON.stringify({ ...(sqlDataset ? { [dataset.id]: { tenant: "alpha" } } : {}), [source.id]: { tenant: "alpha" } })}\n`,
+          { flag: "a" },
+        );
+        await stopChild(host);
+        await startHost();
+        const calendar = weekly
+          ? await admin.createSemanticView({
+              name: "Sunday reporting calendar",
+              datasetId: source.id,
+              grain: { kind: "rows", keys: ["occurred_at", "tenant_id"] },
+              dimensions: [
+                { field: "occurred_at", label: "When", type: "timestamp" },
+                { field: "market", label: "Market", type: "string" },
+              ],
+              metrics: [
+                {
+                  id: "total",
+                  label: "Amount",
+                  kind: "aggregate",
+                  op: "sum",
+                  field: "amount",
+                },
+              ],
+              time: {
+                field: "occurred_at",
+                timezone: "America/New_York",
+                weekStart: 7,
+                grains: ["week"],
+              },
+            })
+          : undefined;
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
           dashboard.id,
         );
@@ -304,7 +344,9 @@ export async function startBrowserRuntime(sessionTtl = 30) {
               ...input.charts,
               {
                 id: "zoned",
-                title: "New York repeated hours",
+                title: weekly
+                  ? "Sunday reporting weeks"
+                  : "New York repeated hours",
                 type: "line",
                 x: "period",
                 y: "total",
@@ -313,12 +355,16 @@ export async function startBrowserRuntime(sessionTtl = 30) {
                   timeDimensions: [
                     {
                       field: "occurred_at",
-                      grain: "hour",
+                      grain: weekly ? "week" : "hour",
                       as: "period",
-                      timezone: "America/New_York",
+                      ...(weekly ? {} : { timezone: "America/New_York" }),
                     },
                   ],
-                  metrics: [{ op: "sum", field: "amount", as: "total" }],
+                  ...(calendar
+                    ? { semantic: { viewId: calendar.id, metrics: ["total"] } }
+                    : {
+                        metrics: [{ op: "sum", field: "amount", as: "total" }],
+                      }),
                   orderBy: [{ field: "period", direction: "asc" }],
                 },
               },

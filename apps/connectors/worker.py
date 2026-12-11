@@ -56,6 +56,8 @@ def parse_request(raw):
         # this execution boundary before a direct worker caller opens a source.
         if any(key in payload["query"] for key in ("semantic", "parameters")) or "sql" in payload["dataset"]:
             raise InvalidRequest
+        if any("weekStart" in item and item["grain"] != "week" for item in payload["query"].get("timeDimensions", [])):
+            raise InvalidRequest
     if request.keys() - allowed:
         raise InvalidRequest
     return request
