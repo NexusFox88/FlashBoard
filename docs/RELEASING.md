@@ -22,7 +22,7 @@ No npm registry publication, public container publication or GitHub release is p
 
 Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
 
-## Download 0.1.3
+## Download the public preview
 
 [Developer preview 0.1.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.3) adds the no-config `demo` command and complete OIDC embedded application example. Start with [the first dashboard tutorial](FIRST_DASHBOARD.md), or use the [existing-login guide](EMBEDDING.md).
 
