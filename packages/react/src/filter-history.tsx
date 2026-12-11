@@ -36,7 +36,8 @@ export function FilterHistory({
 }) {
   const initial =
     !Object.keys(history.snapshot.values).length &&
-    !Object.keys(history.snapshot.dates).length;
+    !Object.keys(history.snapshot.dates).length &&
+    !Object.keys(history.snapshot.drills ?? {}).length;
   return (
     <section className="fb-selection" aria-label="Report selection">
       <div className="fb-selection-bar">

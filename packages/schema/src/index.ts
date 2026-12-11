@@ -8,6 +8,7 @@ import { z } from "zod";
 export * from "./service-credentials.js";
 export * from "./audit.js";
 export * from "./dimension-filters.js";
+export * from "./drill.js";
 export * from "./sql.js";
 import {
   sqlValidateInputSchema,
@@ -749,9 +750,37 @@ export const queryExecutionInputSchema = querySchema.safeExtend({
   identity: sqlValuesSchema.optional(),
 });
 export type QueryExecutionInput = z.infer<typeof queryExecutionInputSchema>;
+export const chartDrillInputSchema = z
+  .object({ values: z.array(scalar).max(6), details: z.boolean().optional() })
+  .strict();
+export type ChartDrill = z.infer<typeof chartDrillInputSchema>;
+export const chartDrilldownSchema = z
+  .object({
+    dimensions: z.array(identifier).max(5),
+    details: z
+      .object({
+        columns: z.array(identifier).min(1).max(30),
+        orderBy: z
+          .array(
+            z
+              .object({ field: identifier, direction: z.enum(["asc", "desc"]) })
+              .strict(),
+          )
+          .min(1)
+          .max(10),
+        limit: z.number().int().min(1).max(1000).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type SourceDetails = NonNullable<
+  z.infer<typeof chartDrilldownSchema>["details"]
+>;
 export const chartQueryInputSchema = z
   .object({
     dateFilters: dateFilterValuesSchema.optional(),
+    drill: chartDrillInputSchema.optional(),
     filters: z.array(filterSchema).max(30).optional(),
     page: z.number().int().min(0).max(100000).optional(),
     parameters: sqlValuesSchema.optional(),
@@ -783,9 +812,48 @@ export const chartSchema = z
     y: identifier.optional(),
     series: z.array(chartSeriesSchema).min(1).max(8).optional(),
     layout: chartLayoutSchema.optional(),
+    drilldown: chartDrilldownSchema.optional(),
   })
   .strict()
   .superRefine((chart, context) => {
+    if (chart.drilldown) {
+      const query = chart.query,
+        drill = chart.drilldown;
+      const fields = [...(query.dimensions ?? []), ...drill.dimensions];
+      if (
+        chart.type === "metric" ||
+        query.dimensions?.length !== 1 ||
+        query.timeDimensions?.length ||
+        !(query.metrics?.length || query.semantic) ||
+        query.comparison ||
+        query.timeSeries ||
+        query.windowMetrics?.length ||
+        query.aggregateFilters?.length ||
+        query.aggregateWhere ||
+        (chart.x && chart.x !== query.dimensions?.[0]) ||
+        new Set(fields).size !== fields.length ||
+        (!drill.dimensions.length && !drill.details)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["drilldown"],
+          message:
+            "Dimension drilling requires one category axis, aggregate metrics and unique stages; time/comparison/window and aggregate-result filtering need a separate drill definition",
+        });
+      if (
+        drill.details &&
+        (new Set(drill.details.columns).size !== drill.details.columns.length ||
+          drill.details.orderBy.some(
+            (o) => !drill.details!.columns.includes(o.field),
+          ))
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["drilldown", "details"],
+          message:
+            "Source detail columns must be unique and include every ordering field",
+        });
+    }
     if (!chart.series) return;
     if (chart.type !== "bar" && chart.type !== "line")
       context.addIssue({

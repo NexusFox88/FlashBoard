@@ -52,7 +52,7 @@ test("offline rotation preserves source, privately re-encrypts every connector a
     newKey = randomBytes(32);
   await mkdir(source, { mode: 0o700 });
   const state = {
-    schemaVersion: 18,
+    schemaVersion: 19,
     connections: fixtures.map((credential, i) => ({
       id: String(i),
       name: `Connection ${i}`,
@@ -109,7 +109,7 @@ test("offline rotation preserves source, privately re-encrypts every connector a
     assert.deepEqual(JSON.parse(stdout), {
       rotated: true,
       connections: 4,
-      schemaVersion: 18,
+      schemaVersion: 19,
       sourceUnchanged: true,
       requiresNewConnectionKey: true,
       embedSigningKeyChanged: false,

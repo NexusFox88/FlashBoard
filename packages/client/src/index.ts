@@ -36,6 +36,7 @@ import type {
   EmbedRevocation,
   Filter,
   DateFilterValues,
+  ChartDrill,
   Query,
   QueryResult,
   ServiceCredentialInput,
@@ -349,6 +350,7 @@ export function createClient(options: ClientOptions) {
         page?: number;
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;
+        drill?: ChartDrill;
       } = {},
     ): Promise<CsvExport> => {
       const result = await request<QueryResult>(
@@ -372,6 +374,7 @@ export function createClient(options: ClientOptions) {
         page?: number;
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;
+        drill?: ChartDrill;
       } = {},
     ) =>
       request<QueryResult>(

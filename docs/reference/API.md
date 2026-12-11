@@ -126,3 +126,7 @@ For implementation-level behavior, contributors can consult the repository's [im
 ## Mapped dimension selections (development source)
 
 With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept ordinary Filter arrays, but field names are logical control keys. For example, `{field:"market",op:"eq",value:"US"}` may map to country in one chart and region in another. The backend resolves only declared targets; signed row filters remain actual dataset fields. Unknown control keys return INVALID_FILTER. A known control without a target contributes no restriction to that chart. See [the complete mapping example](../DIMENSION_FILTERS.md). Public 0.1.3 lacks explicit targets.
+
+## Category drill (development source)
+
+`queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](../DRILLDOWN.md) for a complete definition, semantic constraints and tenant-scoped verification. Public 0.1.3 does not include this extension.

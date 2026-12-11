@@ -6,6 +6,7 @@ import {
   resolveSemanticQuery,
   applyDateFilters,
   dashboardFilterBindings,
+  validateChartDrill,
   dashboardInputSchema,
   datasetRecordSchema,
   sqlParameterAccepts,
@@ -16,7 +17,7 @@ import {
   assetRevisionSchema,
   auditJournalSchema,
 } from "@flash_board/schema";
-export const CURRENT_METADATA_VERSION = 18 as const;
+export const CURRENT_METADATA_VERSION = 19 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -39,6 +40,7 @@ export function metadataVersion(
   | 15
   | 16
   | 17
+  | 18
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -62,6 +64,7 @@ export function metadataVersion(
     version !== 15 &&
     version !== 16 &&
     version !== 17 &&
+    version !== 18 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -227,6 +230,13 @@ export function parseMetadata(value: unknown): State {
       )
     )
       throw new Error("Dimension mappings require metadata version 18");
+    if (
+      version < 19 &&
+      (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
+        d.charts?.some((c) => Object.hasOwn(c, "drilldown")),
+      )
+    )
+      throw new Error("Drill definitions require metadata version 19");
     // Older formats never contained joins. Do not reinterpret an unversioned/v1
     // extension as a new relationship; owners must register it explicitly.
     const historical = value as { datasets?: unknown };
@@ -420,6 +430,7 @@ export function parseMetadata(value: unknown): State {
           )
         )
           throw new Error();
+        validateChartDrill(chart, ds, view);
         const controlled = applyDateFilters(dash, chart, {}, true);
         const query = controlled.semantic
           ? resolveSemanticQuery(

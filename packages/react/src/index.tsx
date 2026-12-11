@@ -2,9 +2,13 @@ import {
   defaultDateFilterValue,
   dashboardFilterBindings,
   dashboardClickFilter,
+  drillFields,
+  resolveChartDrill,
+  sourceDetailQuery,
 } from "@flash_board/schema";
 import { useSelectionHistory } from "./selection-history.js";
 import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
+import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import {
@@ -19,6 +23,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
   Chart,
+  ChartDrill,
   Dashboard,
   Filter,
   DateFilterValues,
@@ -31,9 +36,13 @@ export type DashboardClient = Pick<
 function DataTable({
   data,
   paginated = false,
+  selectField,
+  onSelect,
 }: {
   data: QueryResult;
   paginated?: boolean;
+  selectField?: string;
+  onSelect?: (field: string, value: unknown) => void;
 }) {
   return (
     <div className="fb-table-scroll">
@@ -60,7 +69,17 @@ function DataTable({
                   }
                   title={resultFormat(data, c) ? valueText(r[c]) : undefined}
                 >
-                  {resultText(data, c, r[c])}
+                  {c === selectField && onSelect ? (
+                    <button
+                      type="button"
+                      className="fb-drill-value"
+                      onClick={() => onSelect(c, r[c])}
+                    >
+                      {resultText(data, c, r[c]) || "Missing"}
+                    </button>
+                  ) : (
+                    resultText(data, c, r[c])
+                  )}
                 </td>
               ))}
             </tr>
@@ -85,7 +104,9 @@ export type ChartQueryStatus = {
   status: "loading" | "success" | "error";
 };
 function ChartPanel({
-  chart,
+  chart: definition,
+  drill,
+  onDrill,
   dashboardId,
   client,
   filters,
@@ -94,6 +115,8 @@ function ChartPanel({
   onQueryStatus,
 }: {
   chart: Chart;
+  drill?: ChartDrill;
+  onDrill: (value: ChartDrill | undefined) => void;
   dashboardId: string;
   client: DashboardClient;
   filters: Filter[];
@@ -101,6 +124,49 @@ function ChartPanel({
   onSelect: (field: string, value: unknown) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
+  const drillKey = JSON.stringify(drill);
+  const activeDrill = useMemo(() => drill, [drillKey]);
+  const chart = useMemo<Chart>(() => {
+    if (!activeDrill) return definition;
+    const resolved = resolveChartDrill(definition, activeDrill);
+    return resolved.details
+      ? {
+          ...definition,
+          type: "table",
+          query: sourceDetailQuery(resolved.query, resolved.details),
+          x: undefined,
+          y: undefined,
+          series: undefined,
+        }
+      : {
+          ...definition,
+          query: resolved.query,
+          x: resolved.query.dimensions![0],
+        };
+  }, [definition, activeDrill]);
+  const fields = drillFields(definition);
+  const depth = activeDrill?.values.length ?? 0;
+  const canDrill =
+    !activeDrill?.details &&
+    (depth < fields.length - 1 || !!definition.drilldown?.details);
+  const select = (field: string, value: unknown) => {
+    if (
+      canDrill &&
+      field === fields[depth] &&
+      (value === null || ["string", "number", "boolean"].includes(typeof value))
+    ) {
+      onDrill({
+        values: [
+          ...(activeDrill?.values ?? []),
+          value as string | number | boolean | null,
+        ],
+        ...(depth === fields.length - 1 ? { details: true } : {}),
+      });
+    } else {
+      setDetails(true);
+      onSelect(field, value);
+    }
+  };
   const [result, setResult] = useState<{
     request?: object;
     loading: boolean;
@@ -118,16 +184,16 @@ function ChartPanel({
   const [details, setDetails] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
-  const definition = useMemo(
+  const seriesDefinition = useMemo(
     () => JSON.stringify([dashboardId, chart]),
     [dashboardId, chart],
   );
   const [visibility, setVisibility] = useState<{
     definition: string;
     hidden: string[];
-  }>({ definition, hidden: [] });
+  }>({ definition: seriesDefinition, hidden: [] });
   const hiddenFields =
-    visibility.definition === definition ? visibility.hidden : [];
+    visibility.definition === seriesDefinition ? visibility.hidden : [];
 
   const filterKey = JSON.stringify(filters);
   const activeFilters = useMemo(() => filters, [filterKey]);
@@ -189,6 +255,7 @@ function ChartPanel({
     client
       .queryChart(dashboardId, chart.id, activeFilters, {
         page,
+        ...(activeDrill ? { drill: activeDrill } : {}),
         ...(Object.keys(activeDateFilters).length
           ? { dateFilters: activeDateFilters }
           : {}),
@@ -218,6 +285,7 @@ function ChartPanel({
     chart,
     activeFilters,
     activeDateFilters,
+    activeDrill,
     retry,
     request,
     page,
@@ -228,6 +296,13 @@ function ChartPanel({
       data-new-row={chart.layout?.newRow || undefined}
       style={{ "--fb-span": chart.layout?.span ?? 6 } as React.CSSProperties}
     >
+      {definition.drilldown && (
+        <DrillNavigation
+          chart={definition}
+          selection={activeDrill}
+          onChange={onDrill}
+        />
+      )}
       <header className="fb-chart-head">
         <div>
           <span className="fb-eyebrow">
@@ -363,7 +438,12 @@ function ChartPanel({
                 })()}
             </>
           ) : chart.type === "table" ? (
-            <DataTable data={state.data} paginated={paginated && canAdvance} />
+            <DataTable
+              data={state.data}
+              paginated={paginated && canAdvance}
+              selectField={canDrill ? fields[depth] : undefined}
+              onSelect={select}
+            />
           ) : (
             <Plot
               chart={chart}
@@ -372,20 +452,21 @@ function ChartPanel({
               onToggleSeries={(field) =>
                 setVisibility((current) => {
                   const hidden =
-                    current.definition === definition ? current.hidden : [];
+                    current.definition === seriesDefinition
+                      ? current.hidden
+                      : [];
                   return {
-                    definition,
+                    definition: seriesDefinition,
                     hidden: hidden.includes(field)
                       ? hidden.filter((f) => f !== field)
                       : [...hidden, field],
                   };
                 })
               }
-              onShowAllSeries={() => setVisibility({ definition, hidden: [] })}
-              onSelect={(field, value) => {
-                setDetails(true);
-                onSelect(field, value);
-              }}
+              onShowAllSeries={() =>
+                setVisibility({ definition: seriesDefinition, hidden: [] })
+              }
+              onSelect={select}
             />
           )}
           {details && chart.type !== "table" && (
@@ -462,21 +543,37 @@ export function DashboardView({
   client,
   onFilterChange,
   onDateFilterChange,
+  onDrillChange,
   onQueryStatus,
 }: {
   dashboard: Dashboard;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
   onDateFilterChange?: (values: DateFilterValues) => void;
+  onDrillChange?: (values: Record<string, ChartDrill>) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const selectionKey = JSON.stringify([
     dashboard.id,
     dashboard.filters,
     dashboard.dateFilters,
+    dashboard.charts.map((c) => [c.id, c.query, c.drilldown]),
   ]);
   const history = useSelectionHistory(selectionKey);
   const { values, dates } = history.snapshot;
+  const drills = useMemo(
+    () => history.snapshot.drills ?? {},
+    [history.snapshot.drills],
+  );
+  useEffect(() => {
+    onDrillChange?.(drills);
+  }, [drills, onDrillChange]);
+  const dropDrills = (previous: typeof history.snapshot, ids: string[]) => {
+    const next = Object.fromEntries(
+      Object.entries(previous.drills ?? {}).filter(([id]) => !ids.includes(id)),
+    );
+    return Object.keys(next).length ? next : undefined;
+  };
   const dateValues = useMemo<DateFilterValues>(
     () =>
       Object.fromEntries(
@@ -498,14 +595,24 @@ export function DashboardView({
     group?: string,
   ) => {
     history.commit(
-      (previous) => ({
-        ...previous,
-        values: Object.fromEntries(
+      (previous) => {
+        const values = Object.fromEntries(
           Object.entries(
             typeof next === "function" ? next(previous.values) : next,
           ).filter(([, value]) => value.trim()),
-        ),
-      }),
+        );
+        const changed = (dashboard.filters ?? []).filter(
+          (f) => values[f.field] !== previous.values[f.field],
+        );
+        const ids = dashboard.charts
+          .filter((c) =>
+            dashboardFilterBindings(dashboard, c.id).some((b) =>
+              changed.some((f) => f.field === b.control.field),
+            ),
+          )
+          .map((c) => c.id);
+        return { ...previous, values, drills: dropDrills(previous, ids) };
+      },
       label,
       group,
     );
@@ -513,7 +620,9 @@ export function DashboardView({
   const filters = useMemo<Filter[]>(
     () =>
       (dashboard.filters ?? [])
-        .filter((f) => values[f.field]?.trim())
+        .filter(
+          (f) => Object.hasOwn(values, f.field) && values[f.field]?.trim(),
+        )
         .map((f) => ({
           field: f.field,
           op: f.op ?? "eq",
@@ -547,7 +656,7 @@ export function DashboardView({
                 aria-label={f.label}
                 placeholder={`All ${f.label.toLowerCase()}`}
                 type={f.type === "number" ? "number" : "text"}
-                value={values[f.field] ?? ""}
+                value={Object.hasOwn(values, f.field) ? values[f.field] : ""}
                 onFocus={history.endGroup}
                 onBlur={history.endGroup}
                 onChange={(e) => {
@@ -588,8 +697,21 @@ export function DashboardView({
                         JSON.stringify(defaultDateFilterValue(control))
                     )
                       delete dates[control.id];
-                    else dates[control.id] = value;
-                    return { ...previous, dates };
+                    else
+                      Object.defineProperty(dates, control.id, {
+                        value,
+                        enumerable: true,
+                        configurable: true,
+                        writable: true,
+                      });
+                    return {
+                      ...previous,
+                      dates,
+                      drills: dropDrills(
+                        previous,
+                        control.targets.map((t) => t.chartId),
+                      ),
+                    };
                   },
                   `${control.label}: ${dateSelectionLabel(value === undefined ? defaultDateFilterValue(control) : value)}`,
                 )
@@ -598,7 +720,11 @@ export function DashboardView({
           ))}
         </div>
       )}
-      {!!(dashboard.filters?.length || dashboard.dateFilters?.length) && (
+      {!!(
+        dashboard.filters?.length ||
+        dashboard.dateFilters?.length ||
+        dashboard.charts.some((c) => c.drilldown)
+      ) && (
         <FilterHistory
           dashboard={dashboard}
           filters={filters}
@@ -611,6 +737,27 @@ export function DashboardView({
           <ChartPanel
             key={chart.id}
             chart={chart}
+            drill={
+              Object.hasOwn(drills, chart.id) ? drills[chart.id] : undefined
+            }
+            onDrill={(value) =>
+              history.commit(
+                (previous) => {
+                  const drills = { ...previous.drills };
+                  if (!value || (!value.values.length && !value.details))
+                    delete drills[chart.id];
+                  else
+                    Object.defineProperty(drills, chart.id, {
+                      value,
+                      enumerable: true,
+                      configurable: true,
+                      writable: true,
+                    });
+                  return { ...previous, drills };
+                },
+                `${chart.title}: ${value?.details ? "source rows" : value?.values.length ? value.values.map((v) => (v === null ? "Missing" : String(v))).join(" → ") : "overview"}`,
+              )
+            }
             dashboardId={dashboard.id}
             client={client}
             filters={filters.filter((f) =>
@@ -660,6 +807,7 @@ export function EmbeddedDashboard({
   onStatusChange,
   onFilterChange,
   onDateFilterChange,
+  onDrillChange,
   onQueryStatus,
 }: {
   dashboardId: string;
@@ -669,6 +817,7 @@ export function EmbeddedDashboard({
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
   onDateFilterChange?: (values: DateFilterValues) => void;
+  onDrillChange?: (values: Record<string, ChartDrill>) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
   const [status, setStatus] = useState<EmbedStatus>();
@@ -761,6 +910,7 @@ export function EmbeddedDashboard({
             onDateFilterChange={
               ready && !error ? onDateFilterChange : undefined
             }
+            onDrillChange={ready && !error ? onDrillChange : undefined}
             onQueryStatus={ready && !error ? onQueryStatus : undefined}
           />
         )}

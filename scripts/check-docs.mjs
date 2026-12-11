@@ -113,12 +113,14 @@ if (
   ).success
 )
   failures.push("examples/semantic-revenue.json: invalid semantic definition");
-try {
-  const source = await readFile("docs/DIMENSION_FILTERS.md", "utf8");
-  const example = source.match(/```json\n([\s\S]*?)\n```/)?.[1];
-  dashboardInputSchema.parse(JSON.parse(example ?? ""));
-} catch {
-  failures.push("docs/DIMENSION_FILTERS.md: invalid dashboard example");
+for (const file of ["docs/DIMENSION_FILTERS.md", "docs/DRILLDOWN.md"]) {
+  try {
+    const source = await readFile(file, "utf8");
+    const example = source.match(/```json\n([\s\S]*?)\n```/)?.[1];
+    dashboardInputSchema.parse(JSON.parse(example ?? ""));
+  } catch {
+    failures.push(`${file}: invalid dashboard example`);
+  }
 }
 if (failures.length) {
   console.error(failures.join("\n"));
@@ -128,7 +130,7 @@ if (failures.length) {
     JSON.stringify({
       documents: documents.length,
       localLinks: checked,
-      examples: 6,
+      examples: 7,
       remoteLinksChecked: false,
     }),
   );

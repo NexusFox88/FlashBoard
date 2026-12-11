@@ -1,6 +1,6 @@
 # Explore, undo and return to a useful view
 
-Development source only: public npm and container **0.1.3 do not include selection history**. Update the renderer together with the development service and CLI. This increment adds no server endpoint or metadata format.
+Development source only: public npm and container **0.1.3 do not include selection history**. Update the renderer together with the development service and CLI. History uses the existing chart query endpoint; saved drill definitions require metadata format 19.
 
 Suppose you select **US**, narrow the reporting period, then want to compare the result with the view you had a moment ago. Use the **Current selection** bar below the dashboard controls. You can undo one step, redo it, or return to an earlier selection without rebuilding the dashboard.
 
@@ -20,7 +20,7 @@ Typing in one focused input is one history step, while each keystroke retains th
 
 ## Return to an earlier selection
 
-Expand **Selection history** and choose an entry. Both dimension and applied date/comparison selections are restored together. There is no intermediate query with half of the restored selection. A comparison's current range and baseline move together.
+Expand **Selection history** and choose an entry. Dimension, applied date/comparison selections and per-chart drill paths are restored together. There is no intermediate query with half of the restored selection. A comparison's current range and baseline move together.
 
 **Initial view** returns to the author's default controls, even after older history has been discarded. Undo and redo move through retained selections. Making a new selection while viewing an earlier step removes the abandoned redo branch.
 
@@ -30,7 +30,7 @@ History retains the initial view and up to **50 recent changes**. It is a local 
 
 A session renewal for the same dashboard and identical control definitions preserves the history and current position. Restoring a selection always queries with the **current** client/session. It never restores an old credential or cached query result. Late responses from an abandoned selection cannot replace the current chart or its CSV.
 
-Switching dashboards or changing either dimension or date control definitions clears the combined history. Reloading/unmounting the dashboard also clears it: nothing is written to local storage, session storage, browser history or URL parameters. The host should clear or unmount the embed on logout and identity changes, as described in the [embedding guide](EMBEDDING.md).
+Switching dashboards or changing dimension/date controls or saved chart query/drill definitions clears the combined history. Reloading/unmounting the dashboard also clears it: nothing is written to local storage, session storage, browser history or URL parameters. The host should clear or unmount the embed on logout and identity changes, as described in the [embedding guide](EMBEDDING.md).
 
 Relative and current-period entries restore the range specification, not an earlier timestamp. For example, returning to “Current month” on a later day queries through the new service cutoff. The chart's resolved date-window annotation is the authority for the actual bounds.
 
@@ -54,3 +54,5 @@ Check this with two users whose source rows differ:
 - Log out and sign in as another user through your host. The embed must be cleared/remounted, with no prior user's history remaining.
 
 History covers viewer dimension and date/comparison controls. Table pagination, legend visibility, chart-detail expansion and future drill paths are not history entries in this increment; lower-level drill navigation remains separate roadmap work.
+
+Declared category paths and source-row navigation now participate in this history. See [category drill and source rows](DRILLDOWN.md). Changes to shared controls clear paths only on affected charts; undo restores the previous controls and paths atomically. Table page numbers and legend visibility are not history entries.
