@@ -44,3 +44,7 @@ INSERT INTO reporting_times VALUES
 ('2026-11-08T04:59:00Z',4,'fall_week','alpha'),
 ('2026-11-08T05:00:00Z',8,'fall_week','alpha'),
 ('2026-03-08T05:00:00Z',99999,'spring_week','beta');
+CREATE TABLE reporting_dates (day DATE, amount INTEGER, tenant VARCHAR);
+INSERT INTO reporting_dates VALUES
+('2024-02-28',1,'alpha'),('2024-02-29',2,'alpha'),('2024-03-01',4,'alpha'),
+('2024-02-29',99999,'beta'),(NULL,8,'alpha');

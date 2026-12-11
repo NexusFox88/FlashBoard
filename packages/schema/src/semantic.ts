@@ -223,6 +223,22 @@ export function resolveSemanticQuery(
       "Semantic view and query source do not match",
     );
   const dims = new Map(view.dimensions.map((d) => [d.field, d]));
+  if (query.timeRange) {
+    const range = query.timeRange;
+    if (
+      !view.time ||
+      range.field !== view.time.field ||
+      dims.get(range.field)?.type !== range.type ||
+      !dims.get(range.field)?.filterable ||
+      (range.timezone !== undefined && range.timezone !== view.time.timezone) ||
+      (range.weekStart !== undefined &&
+        range.weekStart !== (view.time.weekStart ?? 1))
+    )
+      invalid(
+        "SEMANTIC_TIME_INVALID",
+        "Date range must use the view's filterable time field and calendar",
+      );
+  }
   if ((query.dimensions ?? []).some((field) => !dims.has(field)))
     invalid(
       "SEMANTIC_DIMENSION_FORBIDDEN",
@@ -337,6 +353,15 @@ export function resolveSemanticQuery(
               ? { weekStart: view.time!.weekStart }
               : {}),
           })),
+        }
+      : {}),
+    ...(query.timeRange
+      ? {
+          timeRange: {
+            ...query.timeRange,
+            timezone: view.time!.timezone,
+            weekStart: view.time!.weekStart ?? 1,
+          },
         }
       : {}),
     metrics,

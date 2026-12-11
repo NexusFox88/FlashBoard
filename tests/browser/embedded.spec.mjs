@@ -36,6 +36,53 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("calendar range remains visible and scoped through iframe renewal and CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addTimezoneChart(true, true);
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Sunday reporting weeks",
+      exact: true,
+    }),
+  });
+  await expect(chart.getByLabel("Query date range")).toHaveText(
+    "2026-03-08 to 2026-03-15 (end exclusive) · America/New_York",
+  );
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("tbody tr")).toHaveCount(1);
+  await expect(chart.locator("tbody tr td").nth(1)).toHaveText("6");
+  const filtered = page.waitForResponse(
+    (r) => r.url().endsWith("/charts/zoned/query") && r.status() === 200,
+  );
+  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
+  expect(
+    (await (await filtered).json()).rows.map((r) => Number(r.total)),
+  ).toEqual([6]);
+  const renewed = page.waitForResponse(
+    (r) => r.url().endsWith("/charts/zoned/query") && r.status() === 200,
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  const result = await (await renewed).json();
+  expect(result.timeRange.start).toBe("2026-03-08T05:00:00Z");
+  expect(result.timeRange.end).toBe("2026-03-15T04:00:00Z");
+  expect(result.rows.map((r) => Number(r.total))).toEqual([6]);
+  await expect(chart.getByLabel("Query date range")).toContainText(
+    "2026-03-08 to 2026-03-15",
+  );
+  const pending = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
+    .click();
+  const csv = await readFile(await (await pending).path(), "utf8");
+  expect(csv).toContain('"2026-03-08T05:00:00.000Z","6"');
+  expect(csv).not.toContain("2026-03-15T04:00:00.000Z");
+  await chart.screenshot({ path: testInfo.outputPath("calendar-range.png") });
+});
+
 test("Sunday business weeks inherit the semantic calendar through iframe filters, renewal and CSV", async ({
   page,
   runtime,

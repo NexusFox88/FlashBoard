@@ -106,7 +106,7 @@ jobs:
           node --test apps/connectors/test_http.mjs
           node --test apps/connectors/test_startup.mjs
       - name: Verify reporting calendars across native and extracted engines
-        run: npx --no-install tsx --test tests/reporting-timezones.test.ts tests/week-start.test.ts
+        run: npx --no-install tsx --test tests/reporting-timezones.test.ts tests/week-start.test.ts tests/time-range.test.ts
       - run: node scripts/pack.mjs
       - run: npm run test:distribution:upstream
       - name: Build opt-in upstream image

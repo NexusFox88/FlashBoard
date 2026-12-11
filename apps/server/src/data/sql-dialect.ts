@@ -7,6 +7,11 @@ export type BindValue = (value: unknown) => string;
 
 /** Trusted server code, not a JSON/API plugin. Expressions passed to hooks are already quoted/compiled. */
 export interface SqlDialect {
+  readonly timeRange?: (
+    field: string,
+    range: import("@flash_board/schema").ResolvedTimeRange,
+    bind: BindValue,
+  ) => string;
   readonly quoteIdentifier: (identifier: string) => string;
   /** One-based parameter index. Values stay in the compiler's separate ordered array. */
   readonly parameter: (index: number, value: unknown) => string;

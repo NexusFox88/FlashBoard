@@ -234,6 +234,29 @@ try {
       ["2026-03-15T04:00:00.000Z", 8],
     ],
   );
+  const rangeResult = await cli([
+    "query",
+    await input("range-query", {
+      datasetId: timezoneDataset.id,
+      timeRange: {
+        field: "occurred_at",
+        type: "timestamp",
+        timezone: "America/New_York",
+        range: { kind: "absolute", start: "2026-03-08", end: "2026-03-15" },
+      },
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      filters: [
+        { field: "scenario", op: "eq", value: "spring_week" },
+        { field: "tenant", op: "eq", value: "alpha" },
+      ],
+    }),
+  ]);
+  assert.deepEqual(
+    rangeResult.rows.map((row) => Number(row.total)),
+    [6],
+  );
+  assert.equal(rangeResult.timeRange.start, "2026-03-08T05:00:00Z");
+  assert.equal(rangeResult.timeRange.end, "2026-03-15T04:00:00Z");
   await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
   const invalidDelete = await run(

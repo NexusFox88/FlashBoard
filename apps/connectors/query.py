@@ -4,7 +4,7 @@ Private library: public schema validation must run before calling. All exposed
 fields are resolved against the registered dataset; policies are mandatory ANDs.
 No user SQL fragments or function names are accepted.
 """
-from sqlalchemy import (DateTime, Float, and_, case, cast, column, false, func, literal, literal_column,
+from sqlalchemy import (Date, DateTime, Float, and_, case, cast, column, false, func, literal, literal_column,
                         or_, select, table, true)
 
 from literal_search import literal_contains
@@ -85,8 +85,23 @@ def expression(item, fields, depth=0):
     return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
 
 
-def compile_query(query, dataset, authorization_filters, spec):
+def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None):
     source, fields = relations(dataset)
+    range_condition = None
+    if "timeRange" in query:
+        if spec.engine not in ("postgresql", "duckdb"):
+            from connector_errors import UnsupportedQuery
+            raise UnsupportedQuery
+        if time_range_bounds is None:
+            raise ValueError("Date ranges require resolved calendar bounds")
+        from datetime import date, datetime
+        is_date = query["timeRange"]["type"] == "date"
+        parse = date.fromisoformat if is_date else datetime.fromisoformat
+        start, end = (parse(time_range_bounds[key]) for key in ("start", "end"))
+        if start >= end or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
+            raise ValueError("Invalid calendar bounds")
+        target = cast(fields[query["timeRange"]["field"]], Date if is_date else DateTime(timezone=True))
+        range_condition = and_(target >= start, target < end)
     groups = [fields[name] for name in query.get("dimensions", [])]
     outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
@@ -139,6 +154,8 @@ def compile_query(query, dataset, authorization_filters, spec):
     if len(output_names) != len(set(output_names)):
         raise ValueError("Duplicate output fields")
     restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
+    if range_condition is not None:
+        restrictions.append(range_condition)
     if "where" in query:
         restrictions.append(expression(query["where"], fields))
     statement = select(*outputs).select_from(source)
