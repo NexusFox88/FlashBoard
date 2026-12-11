@@ -56,7 +56,7 @@ _Actual before/after browser captures with sample data: all markets → US. [Try
 
 Your coding agent does the authoring. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
 
-The Skill is the entry point; the CLI and typed API are the execution interface. It is a BI product for customer-facing analytics, not a task board. This release does not ship an MCP server.
+The Skill is the entry point; the CLI and typed API are the execution interface. It is a BI product for customer-facing analytics, not a task board. The public 0.1.3 release does not ship an MCP server. The development tree adds an optional [stdio MCP adapter](docs/MCP.md) over the same service and permissions.
 
 ## Where FlashBoard fits
 

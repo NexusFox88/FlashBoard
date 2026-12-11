@@ -32,7 +32,7 @@
       },
       {
         "group": "Reference",
-        "pages": ["cli", "api", "connector-reference", "architecture"]
+        "pages": ["cli", "mcp", "api", "connector-reference", "architecture"]
       }
     ]
   },

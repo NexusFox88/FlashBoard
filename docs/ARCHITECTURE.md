@@ -85,3 +85,7 @@ Running sums and moving averages wrap the existing authorized calendar aggregate
 ## Editable comparison windows
 
 Comparison controls extend existing dashboard date controls instead of adding another input/state/protocol stack. A tagged selection carries both date range and baseline atomically through the same API, CLI, React callback and iframe calendar notification lifecycle. Shared dashboard validation checks matching chart bindings and one comparison control per chart. applyDateFilters replaces only the declared comparison boundaries, preserving the original field, calendar, alignment and every fixed/signed restriction. Ordinary controls still add AND predicates. The same saved/default selection resolver serves backend and renderer. Metadata v17 rejects comparison-control declarations in earlier envelopes; no new service or dependency is introduced.
+
+## MCP transport (development)
+
+`packages/cli/src/mcp.ts` registers bounded tools through the official MCP TypeScript SDK and its stdio transport. Handlers reuse `FlashboardClient`, existing shared schemas and host generators. The service remains the sole execution/authority boundary; no second HTTP service, model or metadata store is introduced. Nested document schemas are discovered on demand. Connection URIs come from private process configuration; session/CSV artifacts use exclusive 0600 files under an explicit output directory. Author and viewer credentials retain their normal service restrictions. See [MCP](MCP.md) for limits and verification.

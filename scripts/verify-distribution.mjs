@@ -1,3 +1,5 @@
+import { Client as McpClient } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { verifyRelease } from "./release-manifest.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm, stat } from "node:fs/promises";
@@ -1716,6 +1718,76 @@ try {
       rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
     }),
   ]);
+  // Launch the independently installed CLI, not the workspace executable.
+  const mcp = new McpClient({
+    name: "flashboard-distribution",
+    version: "1.0.0",
+  });
+  const mcpTransport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(dir, "node_modules/@flash_board/cli/dist/index.js"), "mcp"],
+    cwd: dir,
+    env: {
+      PATH: process.env.PATH,
+      FLASHBOARD_URL: base,
+      FLASHBOARD_TOKEN: session.token,
+      FLASHBOARD_ORIGIN: "http://localhost:4173",
+      FLASHBOARD_MCP_OUTPUT_DIR: dir,
+    },
+    stderr: "pipe",
+  });
+  let mcpErrors = "";
+  mcpTransport.stderr.on("data", (chunk) => {
+    mcpErrors += chunk;
+  });
+  try {
+    await mcp.connect(mcpTransport);
+    assert.ok(
+      (await mcp.listTools()).tools.some(
+        (tool) => tool.name === "flashboard_chart_query",
+      ),
+    );
+    const queried = await mcp.callTool({
+      name: "flashboard_chart_query",
+      arguments: { dashboardId: dashboard.id, chartId: "ratio" },
+    });
+    assert.notEqual(queried.isError, true);
+    assert.equal(
+      Number(queried.structuredContent.result.rows[0].average),
+      1350,
+    );
+    const exported = await mcp.callTool({
+      name: "flashboard_chart_export",
+      arguments: {
+        dashboardId: dashboard.id,
+        chartId: "ratio",
+        file: "mcp-ratio.csv",
+      },
+    });
+    assert.notEqual(exported.isError, true);
+    assert.match(
+      await readFile(exported.structuredContent.result.path, "utf8"),
+      /1350/,
+    );
+    assert.equal(
+      (await stat(exported.structuredContent.result.path)).mode & 0o777,
+      0o600,
+    );
+    assert.ok(!JSON.stringify([queried, exported]).includes(session.token));
+    const denied = await mcp.callTool({
+      name: "flashboard_dashboard_delete",
+      arguments: { id: dashboard.id },
+    });
+    assert.equal(denied.isError, true);
+  } finally {
+    await mcp.close();
+  }
+  assert.ok(!mcpErrors.includes(session.token));
+  const mcpNotice = await readFile(
+    join(dir, "node_modules/@flash_board/cli/THIRD_PARTY_NOTICES"),
+    "utf8",
+  );
+  assert.match(mcpNotice, /Apache License/);
   const scoped = {
     FLASHBOARD_TOKEN: session.token,
     FLASHBOARD_ORIGIN: "http://localhost:4173",
@@ -2031,6 +2103,7 @@ try {
       passed: true,
       checks: [
         ...connectorChecks,
+        "installed MCP stdio query and private CSV preserve PostgreSQL tenant scope and deny viewer writes; upstream notice included",
         "installed CLI comparison authoring, positional time series with both dates, scoped current/prior/difference/rate and CSV",
         "installed CLI mapped dimensions, unaffected charts, signed tenant isolation and CSV",
         "installed CLI calendar fill, running sums and moving averages preserve signed scope, NULL/zero semantics and CSV",

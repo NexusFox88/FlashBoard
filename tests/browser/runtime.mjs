@@ -1,3 +1,5 @@
+import { Client as McpClient } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createServer as createPortProbe } from "node:net";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
@@ -46,9 +48,10 @@ export async function startBrowserRuntime(sessionTtl = 30) {
   const adminToken = randomBytes(32).toString("hex");
   const tokenSecret = randomBytes(32).toString("hex");
   const connectionKey = randomBytes(32).toString("base64");
-  let api, host;
+  let api, host, mcp;
   const dispose = async () => {
     await stopChild(host);
+    if (mcp) await mcp.close();
     if (api) {
       api.closeAllConnections();
       await new Promise((done) => api.close(() => done()));
@@ -80,7 +83,53 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       api.once("error", fail);
       api.listen(apiPort, "127.0.0.1", done);
     });
-    const admin = createClient({ baseUrl: apiOrigin, token: adminToken });
+    const sdk = createClient({ baseUrl: apiOrigin, token: adminToken });
+    let mcpCall;
+    if (process.env.BROWSER_MCP_AUTHORING === "1") {
+      mcp = new McpClient({
+        name: "flashboard-browser-author",
+        version: "1.0.0",
+      });
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [resolve("packages/cli/dist/index.js"), "mcp"],
+        cwd: dir,
+        env: {
+          PATH: process.env.PATH,
+          FLASHBOARD_URL: apiOrigin,
+          FLASHBOARD_TOKEN: adminToken,
+          FLASHBOARD_CONNECTION_STRING: uri,
+          FLASHBOARD_MCP_OUTPUT_DIR: dir,
+        },
+        stderr: "pipe",
+      });
+      transport.stderr.resume();
+      await mcp.connect(transport);
+      mcpCall = async (name, args) => {
+        const response = await mcp.callTool({
+          name: `flashboard_${name}`,
+          arguments: args,
+        });
+        if (response.isError)
+          throw new Error(
+            `MCP browser setup failed: ${name}; details withheld`,
+          );
+        return response.structuredContent.result;
+      };
+    }
+    const admin = mcpCall
+      ? {
+          ...sdk,
+          createConnection: async ({ name }) =>
+            (await mcpCall("connect", { name })).connection,
+          createDataset: (input) => mcpCall("dataset_create", { input }),
+          createSemanticView: (input) => mcpCall("view_create", { input }),
+          createDashboard: async (input) => {
+            await mcpCall("dashboard_validate", { input });
+            return mcpCall("dashboard_create", { input });
+          },
+        }
+      : sdk;
     const connection = await admin.createConnection({
       name: "Isolated browser fixture",
       connectionString: uri,
@@ -238,11 +287,14 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       ],
     });
     const hostDir = join(dir, "host");
-    await run(process.execPath, [
-      resolve("packages/cli/dist/index.js"),
-      "init",
-      hostDir,
-    ]);
+    if (mcpCall)
+      await mcpCall("host_init", { directory: "host", mode: "local" });
+    else
+      await run(process.execPath, [
+        resolve("packages/cli/dist/index.js"),
+        "init",
+        hostDir,
+      ]);
     await writeFile(
       join(hostDir, ".env"),
       `FLASHBOARD_URL=${apiOrigin}\nFLASHBOARD_IFRAME_ORIGIN=${apiOrigin}\nFLASHBOARD_ADMIN_TOKEN=${adminToken}\nFLASHBOARD_DASHBOARD_ID=${dashboard.id}\nFLASHBOARD_ROW_FILTERS=[{"field":"tenant_id","op":"eq","value":"alpha"}]\nHOST_ORIGIN=${hostOrigin}\nPORT=${hostPort}\nSESSION_TTL_SECONDS=${sessionTtl}\n`,

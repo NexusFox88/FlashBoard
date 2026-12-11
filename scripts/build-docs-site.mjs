@@ -37,6 +37,7 @@ const pages = {
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
   readiness: ["docs/PRODUCT_READINESS.md", "Preview limitations"],
   cli: ["docs/reference/CLI.md", "CLI"],
+  mcp: ["docs/MCP.md", "MCP integration"],
   api: ["docs/reference/API.md", "API and SDK"],
   architecture: ["docs/reference/ARCHITECTURE.md", "Architecture"],
   "skill-recovery": [

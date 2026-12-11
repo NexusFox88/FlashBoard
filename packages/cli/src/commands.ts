@@ -9,6 +9,7 @@ interface Command {
 }
 const commands: readonly Command[] = [
   { path: ["version"], required: [] },
+  { path: ["mcp"], required: [] },
   { path: ["health"], required: [] },
   { path: ["doctor"], required: [] },
   { path: ["audit"], required: [], optional: ["after-sequence"] },

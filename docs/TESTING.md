@@ -351,3 +351,15 @@ Final local evidence: full suite 263 cases, 240 passed, 23 unavailable-environme
 The complete Chromium suite passed 30 desktop/narrow cases. The new scenario changes baseline mode, selects two custom periods, checks only mapped charts re-query, receives a fresh calendar notification, applies a dimension filter, renews the session, exports exact scoped values and resets defaults. A final two-case replay after tightening calendar binding and widening the narrow dropdown also passed; both screenshots were visually inspected. Existing generated host messages continue to carry only control counts, never selected dates or baseline values.
 
 Final full local suite: 264 cases, 241 passed, 23 unavailable-environment skips, zero failures. Build/pack and independent-directory installed CLI acceptance passed, including saved comparison controls and explicit selection/export through the installed packages. The distribution fixture's control default was aligned with its existing custom baseline after the verifier detected a mode mismatch. These are local source/archive checks, not public 0.1.3 or remote CI certification.
+
+## MCP stdio and embedded workflow
+
+`tests/mcp.test.mjs` launches the compiled CLI with the official MCP client over stdio. A real synthetic SQLite source supplies independent totals (all tenants 100029, scoped tenant 30). The test creates a semantic metric and dashboard, validates an optimistic update conflict, saves a private scoped session, queries/exports it, generates a host, checks viewer/service permissions and revocation, and rejects overwrite/path traversal. Configured credentials and session bearer material must not appear in tool responses. When `SQL_PYTHON` is configured it also exercises SQL validation and identity-bound preview.
+
+`BROWSER_MCP_AUTHORING=1` makes the existing browser fixture create its connection, SQL/table datasets, semantic views, dashboard and host via an actual MCP child process. It leaves runtime authorization on the normal host/service path. Reproduce the focused embedded regression with the dedicated PostgreSQL fixture and SQL Python runtime:
+
+```sh
+BROWSER_MCP_AUTHORING=1 BROWSER_SQL_DATASET=1 BROWSER_SEMANTIC_VIEW=1 npm run test:browser -- --grep 'joined iframe|real automatic and manual renewal|generated host receives'
+```
+
+Local evidence for this increment: 287 full-suite cases, 264 passed, 23 environment skips, zero failures; the six desktop/narrow MCP authoring browser cases passed. Independent archive installation verifies installed MCP query/CSV against PostgreSQL, tenant scope, viewer-write rejection and packaged upstream notices. This verifies the MCP protocol and real rendering, not a live Claude/Codex configuration or external unassisted acceptance. Public 0.1.3 and remote CI remain separate release gates.
