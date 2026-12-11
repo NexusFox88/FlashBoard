@@ -399,6 +399,17 @@ try {
       [{ viewId: view.id, relationshipId: "sale" }],
     );
     assert.equal((await cli(["views", "get", view.id])).datasetId, dataset.id);
+    const grain = await cli([
+      "views",
+      "check",
+      view.id,
+      await input("grain-context", validation),
+    ]);
+    assert.equal(grain.status, "valid");
+    assert.equal(grain.sourceRows, "4");
+    assert.equal(grain.nullKeyRows, "0");
+    assert.equal(grain.persisted, false);
+    assert.ok(!JSON.stringify(grain).includes('"alpha"'));
     const query = {
       datasetId: dataset.id,
       parameters: { minimum: 0 },

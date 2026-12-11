@@ -62,6 +62,8 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (method === "POST" && /^\/api\/semantic-views\/[^/]+\/check$/.test(path))
+    return ["datasets:read", "queries:execute"];
   if (
     method === "GET" &&
     (/^\/api\/semantic-views(?:\/[^/]+(?:\/usage)?)?$/.test(path) ||

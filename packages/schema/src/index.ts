@@ -264,7 +264,7 @@ export const querySchema = z
     datasetId: identifier,
     semantic: semanticReferenceSchema.optional(),
     parameters: sqlValuesSchema.optional(),
-    dimensions: z.array(identifier).max(20).optional(),
+    dimensions: z.array(identifier).max(30).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
@@ -690,6 +690,27 @@ export const sqlDatasetValidationSchema = z
     identity: sqlValuesSchema.default({}),
   })
   .strict();
+export type SemanticCheckInput = z.input<typeof sqlDatasetValidationSchema>;
+export interface SemanticGrainCheck {
+  viewId: string;
+  datasetId: string;
+  viewVersion: number;
+  datasetVersion: number;
+  status: "valid" | "invalid" | "empty";
+  grain: SemanticView["grain"];
+  sourceRows: string;
+  nullKeyRows: string;
+  duplicateKeyFound: boolean;
+  checkedAt: string;
+  consistency: "separate-read-queries";
+  persisted: false;
+  context: {
+    mode: "author-simulation";
+    userParameterNames: string[];
+    identityParameterNames: string[];
+    fixedViewFilter: boolean;
+  };
+}
 export const connectionUpdateInputSchema = connectionInputSchema
   .partial()
   .extend({
@@ -750,6 +771,7 @@ export const inputSchemaNameSchema = z.enum([
   "sqlValidate",
   "sqlPreview",
   "semanticView",
+  "semanticCheck",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -773,6 +795,7 @@ export function describeInputSchema(
     sqlValidate: sqlValidateInputSchema,
     sqlPreview: sqlPreviewInputSchema,
     semanticView: semanticViewInputSchema,
+    semanticCheck: sqlDatasetValidationSchema,
   };
   return {
     name,

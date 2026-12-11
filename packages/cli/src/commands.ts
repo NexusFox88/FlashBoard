@@ -17,6 +17,7 @@ const commands: readonly Command[] = [
   { path: ["views", "list"], required: [], optional: ["search"] },
   { path: ["views", "get"], required: ["id"] },
   { path: ["views", "usage"], required: ["id"] },
+  { path: ["views", "check"], required: ["id"], optional: ["context-file|-"] },
   { path: ["views", "create"], required: ["file|-"] },
   { path: ["views", "update"], required: ["id", "file|-"], version: true },
   { path: ["views", "delete"], required: ["id"] },
@@ -32,7 +33,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck",
     ],
   },
   { path: ["init"], required: ["new-directory"] },
