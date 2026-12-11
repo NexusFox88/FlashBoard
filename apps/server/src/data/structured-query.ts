@@ -164,10 +164,13 @@ export function compileQuery(
     }),
   ];
   const where = compileFilters(filters, column);
-  if (query.timeRange) {
+  for (const input of [
+    ...(query.timeRange ? [query.timeRange] : []),
+    ...(query.timeRanges ?? []),
+  ]) {
     const range = (() => {
       try {
-        return resolveTimeRange(query.timeRange!);
+        return resolveTimeRange(input);
       } catch {
         return fail(
           400,

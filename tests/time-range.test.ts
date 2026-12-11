@@ -326,9 +326,154 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           );
           assert.equal(override.status, 400);
           assert.equal((await override.json()).error.code, "VALIDATION_ERROR");
+          const controlled = await admin.createDashboard({
+            title: "Controlled dates",
+            dateFilters: [
+              {
+                id: "period",
+                label: "Reporting period",
+                targets: [
+                  { chartId: "total", field: "occurred_at", type: "timestamp" },
+                ],
+                defaultRange: {
+                  kind: "absolute",
+                  start: "2026-03-08",
+                  end: "2026-03-09",
+                },
+              },
+            ],
+            charts: [
+              {
+                id: "total",
+                title: "Scoped dates",
+                type: "metric",
+                query: semantic,
+              },
+            ],
+          });
+          const scoped = await admin.createEmbed(controlled.id, {
+            allowedOrigins: ["https://host.example"],
+            rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+          });
+          const consumer = createClient({
+            baseUrl,
+            token: scoped.token,
+            fetch: (url, options) =>
+              fetch(url, {
+                ...options,
+                headers: {
+                  ...options?.headers,
+                  Origin: "https://host.example",
+                },
+              }),
+          });
+          assert.equal(
+            Number(
+              (await consumer.queryChart(controlled.id, "total")).rows[0].total,
+            ),
+            2,
+          );
+          const selected = {
+            period: {
+              kind: "absolute" as const,
+              start: "2026-03-09",
+              end: "2026-03-15",
+            },
+          };
+          const selectedResult = await consumer.queryChart(
+            controlled.id,
+            "total",
+            [],
+            { dateFilters: selected },
+          );
+          assert.equal(Number(selectedResult.rows[0].total), 4);
+          assert.equal(selectedResult.timeRange!.startDate, "2026-03-08");
+          assert.equal(selectedResult.timeRanges![0].startDate, "2026-03-09");
+          assert.match(
+            (
+              await consumer.exportChart(controlled.id, "total", [], {
+                dateFilters: selected,
+              })
+            ).content,
+            /"4"/,
+          );
+          assert.equal(
+            Number(
+              (
+                await consumer.queryChart(controlled.id, "total", [], {
+                  dateFilters: { period: null },
+                })
+              ).rows[0].total,
+            ),
+            6,
+          );
+          assert.equal(
+            Number(
+              (
+                await consumer.queryChart(controlled.id, "total", [], {
+                  dateFilters: {
+                    period: {
+                      kind: "absolute",
+                      start: "2020-01-01",
+                      end: "2030-01-01",
+                    },
+                  },
+                })
+              ).rows[0].total,
+            ),
+            6,
+          );
+          assert.equal(
+            (
+              await consumer.queryChart(controlled.id, "total", [], {
+                dateFilters: {
+                  period: {
+                    kind: "absolute",
+                    start: "2024-01-01",
+                    end: "2024-02-01",
+                  },
+                },
+              })
+            ).rows[0].total,
+            null,
+          );
+          await assert.rejects(
+            consumer.queryChart(controlled.id, "total", [], {
+              dateFilters: { unknown: null },
+            }),
+            (e: unknown) =>
+              e instanceof ApiError && e.code === "INVALID_DATE_FILTER",
+          );
+          await assert.rejects(
+            admin.createDashboard({
+              title: "Bad binding",
+              dateFilters: [
+                {
+                  id: "period",
+                  label: "Period",
+                  targets: [
+                    { chartId: "total", field: "tenant", type: "timestamp" },
+                  ],
+                },
+              ],
+              charts: [
+                {
+                  id: "total",
+                  title: "Scoped dates",
+                  type: "metric",
+                  query: semantic,
+                },
+              ],
+            }),
+            (e: unknown) =>
+              e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
+          );
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 10);
+          assert.equal(snapshot.schemaVersion, 11);
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 9 }));
+          assert.throws(() =>
+            parseMetadata({ ...snapshot, schemaVersion: 10 }),
+          );
           const dates = await admin.createDataset({
             name: "Dates",
             connectionId: connection.id,
@@ -351,6 +496,90 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             metrics: [{ op: "sum", field: "amount", as: "total" }],
             filters: [{ field: "tenant", op: "eq", value: "alpha" }],
           };
+          const mapped = await admin.createDashboard({
+            title: "One range, two fields",
+            dateFilters: [
+              {
+                id: "period",
+                label: "Period",
+                defaultRange: {
+                  kind: "absolute",
+                  start: "2024-02-29",
+                  end: "2024-03-01",
+                },
+                targets: [
+                  {
+                    chartId: "events",
+                    field: "occurred_at",
+                    type: "timestamp",
+                    timezone: "America/New_York",
+                  },
+                  { chartId: "dates", field: "day", type: "date" },
+                ],
+              },
+            ],
+            charts: [
+              {
+                id: "events",
+                title: "Events",
+                type: "metric",
+                query: {
+                  datasetId: dataset.id,
+                  metrics: [{ op: "sum", field: "amount", as: "total" }],
+                  filters: [{ field: "scenario", op: "eq", value: "leap" }],
+                },
+              },
+              {
+                id: "dates",
+                title: "Dates",
+                type: "metric",
+                query: {
+                  datasetId: dates.id,
+                  metrics: [{ op: "sum", field: "amount", as: "total" }],
+                },
+              },
+            ],
+          });
+          const mappedSession = await admin.createEmbed(mapped.id, {
+            allowedOrigins: ["https://host.example"],
+            rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+          });
+          const mappedViewer = createClient({
+            baseUrl,
+            token: mappedSession.token,
+            fetch: (url, options) =>
+              fetch(url, {
+                ...options,
+                headers: {
+                  ...options?.headers,
+                  Origin: "https://host.example",
+                },
+              }),
+          });
+          assert.equal(
+            Number(
+              (await mappedViewer.queryChart(mapped.id, "events")).rows[0]
+                .total,
+            ),
+            60,
+          );
+          assert.equal(
+            Number(
+              (await mappedViewer.queryChart(mapped.id, "dates")).rows[0].total,
+            ),
+            2,
+          );
+          await assert.rejects(
+            admin.updateDataset(dates.id, {
+              name: "Dates",
+              connectionId: connection.id,
+              schema,
+              table: "reporting_dates",
+              columns: ["amount", "tenant"],
+            }),
+            (e: unknown) =>
+              e instanceof ApiError && e.code === "DATASET_IN_USE",
+          );
           assert.equal(Number((await admin.query(dateQuery)).rows[0].total), 2);
           const currentYear = new Date().getUTCFullYear();
           assert.ok(

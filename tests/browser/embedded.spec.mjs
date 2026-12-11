@@ -36,6 +36,89 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("date controls intersect fixed periods, preserve renewal, and leave unmapped charts alone", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addTimezoneChart(true, true, true);
+  await page.addInitScript(() => {
+    window.calendarNotices = [];
+    window.addEventListener("message", (e) => {
+      if (e.data?.protocol === "flashboard.embed" && e.data.kind === "calendar")
+        window.calendarNotices.push(e.data);
+    });
+  });
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Sunday reporting weeks",
+      exact: true,
+    }),
+  });
+  const form = frame.getByRole("form", {
+    name: "Reporting period date filter",
+  });
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  const otherQueries = [];
+  page.on("request", (r) => {
+    if (
+      /\/charts\/[^/]+\/query$/.test(r.url()) &&
+      !r.url().endsWith("/charts/zoned/query")
+    )
+      otherQueries.push(r.url());
+  });
+  await form.getByLabel("Reporting period start date").fill("2026-03-09");
+  await form.getByLabel("Reporting period end date").fill("2026-03-15");
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  const apply = page.waitForResponse(
+    (r) => r.url().endsWith("/charts/zoned/query") && r.status() === 200,
+  );
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  expect((await (await apply).json()).rows.map((r) => Number(r.total))).toEqual(
+    [4],
+  );
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("4");
+  expect(otherQueries).toEqual([]);
+  const renewed = page.waitForResponse(
+    (r) => r.url().endsWith("/charts/zoned/query") && r.status() === 200,
+  );
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  expect(
+    (await (await renewed).json()).rows.map((r) => Number(r.total)),
+  ).toEqual([4]);
+  await expect(form.getByLabel("Reporting period start date")).toHaveValue(
+    "2026-03-09",
+  );
+  const pending = page.waitForEvent("download");
+  await chart
+    .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
+    .click();
+  expect(await readFile(await (await pending).path(), "utf8")).toContain(
+    '"2026-03-08T05:00:00.000Z","4"',
+  );
+  const notices = await page.evaluate(() => window.calendarNotices);
+  expect(notices.some((e) => e.activeCount === 1)).toBe(true);
+  expect(JSON.stringify(notices)).not.toMatch(
+    /2026|token|tenant|reporting|rows/,
+  );
+  await form
+    .getByRole("combobox", { name: "Reporting period", exact: true })
+    .selectOption("all");
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("6");
+  await form.getByRole("button", { name: "Reset dates" }).click();
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await form.getByLabel("Reporting period end date").fill("2026-03-01");
+  await form.getByRole("button", { name: "Apply dates" }).click();
+  await expect(form.getByRole("alert")).toContainText("end after the start");
+  await expect(chart.locator("tbody td").nth(1)).toHaveText("2");
+  await form.getByRole("button", { name: "Reset dates" }).click();
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await form.screenshot({ path: testInfo.outputPath("date-control.png") });
+});
+
 test("calendar range remains visible and scoped through iframe renewal and CSV", async ({
   page,
   runtime,

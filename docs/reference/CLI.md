@@ -101,3 +101,7 @@ flashboard init-oidc analytics-app
 ```
 
 Generates the complete login host and a provider setup guide. Configure your provider and private tenant grants, install dependencies, then start the application. This is separate from `init`, which creates a fixed-policy local preview without login.
+
+## Date selections in chart requests (development source)
+
+For a service whose live `chartQuery` schema contains `dateFilters`, the optional chart input file may contain `{ "dateFilters": { "reporting": { "kind": "absolute", "start": "2026-03-01", "end": "2026-04-01" } } }`. Use the same file with `chart query`, `chart page` or `chart export`. The full object also accepts `filters`, `parameters` and `page`; the explicit `chart page` argument takes precedence. Existing filter-array files remain valid. A null control value clears that optional selection; omitted keys use saved defaults. This extension is not in public 0.1.3. See [date controls](../DATE_CONTROLS.md) for a complete dashboard and scoped export example.

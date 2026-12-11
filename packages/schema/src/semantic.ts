@@ -223,8 +223,10 @@ export function resolveSemanticQuery(
       "Semantic view and query source do not match",
     );
   const dims = new Map(view.dimensions.map((d) => [d.field, d]));
-  if (query.timeRange) {
-    const range = query.timeRange;
+  for (const range of [
+    ...(query.timeRange ? [query.timeRange] : []),
+    ...(query.timeRanges ?? []),
+  ]) {
     if (
       !view.time ||
       range.field !== view.time.field ||
@@ -352,6 +354,15 @@ export function resolveSemanticQuery(
             ...(t.grain === "week" && view.time!.weekStart !== undefined
               ? { weekStart: view.time!.weekStart }
               : {}),
+          })),
+        }
+      : {}),
+    ...(query.timeRanges
+      ? {
+          timeRanges: query.timeRanges.map((t) => ({
+            ...t,
+            timezone: view.time!.timezone,
+            weekStart: view.time!.weekStart ?? 1,
           })),
         }
       : {}),

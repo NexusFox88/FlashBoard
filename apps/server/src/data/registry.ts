@@ -205,7 +205,10 @@ export class RoutingExecutor implements DataExecutor {
         "This connector has not declared configurable week starts",
         { unsupportedWeekStart: true },
       );
-    if (query.timeRange && !capabilities?.dateRanges)
+    if (
+      (query.timeRange || query.timeRanges?.length) &&
+      !capabilities?.dateRanges
+    )
       throw new ApiError(
         400,
         "UNSUPPORTED_QUERY",

@@ -257,6 +257,96 @@ try {
   );
   assert.equal(rangeResult.timeRange.start, "2026-03-08T05:00:00Z");
   assert.equal(rangeResult.timeRange.end, "2026-03-15T04:00:00Z");
+  const dateDashboard = await cli([
+    "dashboard",
+    "create",
+    await input("date-controls", {
+      title: "Controlled reporting dates",
+      dateFilters: [
+        {
+          id: "period",
+          label: "Period",
+          targets: [
+            {
+              chartId: "total",
+              field: "occurred_at",
+              type: "timestamp",
+              timezone: "America/New_York",
+            },
+          ],
+          defaultRange: {
+            kind: "absolute",
+            start: "2026-03-08",
+            end: "2026-03-09",
+          },
+        },
+      ],
+      charts: [
+        {
+          id: "total",
+          title: "Total",
+          type: "metric",
+          query: {
+            datasetId: timezoneDataset.id,
+            timeRange: {
+              field: "occurred_at",
+              type: "timestamp",
+              timezone: "America/New_York",
+              range: {
+                kind: "absolute",
+                start: "2026-03-08",
+                end: "2026-03-15",
+              },
+            },
+            metrics: [{ op: "sum", field: "amount", as: "total" }],
+            filters: [{ field: "scenario", op: "eq", value: "spring_week" }],
+          },
+        },
+      ],
+    }),
+  ]);
+  const dateSession = await cli([
+    "embed",
+    dateDashboard.id,
+    await input("date-policy", {
+      allowedOrigins: ["http://localhost:4173"],
+      rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+    }),
+  ]);
+  const dateEnv = {
+    FLASHBOARD_TOKEN: dateSession.token,
+    FLASHBOARD_ORIGIN: "http://localhost:4173",
+  };
+  assert.equal(
+    Number(
+      (await cli(["chart", "query", dateDashboard.id, "total"], dateEnv))
+        .rows[0].total,
+    ),
+    2,
+  );
+  const dateInput = await input("date-selection", {
+    dateFilters: {
+      period: { kind: "absolute", start: "2026-03-09", end: "2026-03-15" },
+    },
+  });
+  assert.equal(
+    Number(
+      (
+        await cli(
+          ["chart", "query", dateDashboard.id, "total", dateInput],
+          dateEnv,
+        )
+      ).rows[0].total,
+    ),
+    4,
+  );
+  const dateCsv = join(dir, "date-controls.csv");
+  await cli(
+    ["chart", "export", dateDashboard.id, "total", dateCsv, dateInput],
+    dateEnv,
+  );
+  assert.match(await readFile(dateCsv, "utf8"), /"4"/);
+  await cli(["dashboard", "delete", dateDashboard.id]);
   await cli(["datasets", "delete", timezoneDataset.id]);
   assert.ok(connected.catalog.tables.some((t) => t.name === "sales"));
   const invalidDelete = await run(

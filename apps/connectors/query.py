@@ -85,23 +85,27 @@ def expression(item, fields, depth=0):
     return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
 
 
-def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None):
+def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None):
     source, fields = relations(dataset)
-    range_condition = None
-    if "timeRange" in query:
+    range_conditions = []
+    ranges = ([query["timeRange"]] if "timeRange" in query else []) + query.get("timeRanges", [])
+    bounds_list = ([time_range_bounds] if "timeRange" in query else []) + (additional_time_range_bounds or [])
+    if len(ranges) != len(bounds_list):
+        raise ValueError("Missing range bounds")
+    for range_input, bounds in zip(ranges, bounds_list):
         if spec.engine not in ("postgresql", "duckdb"):
             from connector_errors import UnsupportedQuery
             raise UnsupportedQuery
-        if time_range_bounds is None:
+        if bounds is None:
             raise ValueError("Date ranges require resolved calendar bounds")
         from datetime import date, datetime
-        is_date = query["timeRange"]["type"] == "date"
+        is_date = range_input["type"] == "date"
         parse = date.fromisoformat if is_date else datetime.fromisoformat
-        start, end = (parse(time_range_bounds[key]) for key in ("start", "end"))
+        start, end = (parse(bounds[key]) for key in ("start", "end"))
         if start >= end or (not is_date and (start.tzinfo is None or end.tzinfo is None)):
             raise ValueError("Invalid calendar bounds")
-        target = cast(fields[query["timeRange"]["field"]], Date if is_date else DateTime(timezone=True))
-        range_condition = and_(target >= start, target < end)
+        target = cast(fields[range_input["field"]], Date if is_date else DateTime(timezone=True))
+        range_conditions.append(and_(target >= start, target < end))
     groups = [fields[name] for name in query.get("dimensions", [])]
     outputs = [fields[name].label(name) for name in query.get("dimensions", [])]
     for item in query.get("timeDimensions", []):
@@ -154,8 +158,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
     if len(output_names) != len(set(output_names)):
         raise ValueError("Duplicate output fields")
     restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
-    if range_condition is not None:
-        restrictions.append(range_condition)
+    restrictions.extend(range_conditions)
     if "where" in query:
         restrictions.append(expression(query["where"], fields))
     statement = select(*outputs).select_from(source)

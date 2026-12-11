@@ -372,3 +372,75 @@
   flex: 1 1 200px;
   margin: 0;
 }
+
+.fb-date-filters {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.fb-date-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  background: #f5f8fc;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+}
+.fb-date-control label {
+  flex: 1 1 120px;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+.fb-date-control .fb-date-period {
+  flex: 1 1 200px;
+}
+.fb-date-control input,
+.fb-date-control select {
+  box-sizing: border-box;
+  min-height: 40px;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: white;
+  color: #18202e;
+  font: inherit;
+  font-weight: 400;
+}
+.fb-date-control input:focus-visible,
+.fb-date-control select:focus-visible {
+  outline: 2px solid #0756b8;
+  outline-offset: 2px;
+}
+.fb-date-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fb-date-actions button {
+  min-height: 40px;
+}
+.fb-date-actions button[type="submit"] {
+  background: #0756b8;
+  border-color: #0756b8;
+  color: white;
+}
+.fb-date-control .fb-date-hint {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #667085;
+}
+.fb-date-control .fb-error {
+  flex: 1 0 100%;
+  margin: 0;
+}

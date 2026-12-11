@@ -178,6 +178,16 @@ export const timeRangeSchema = z
     ]),
   })
   .strict();
+export const dateRangeSpecSchema = timeRangeSchema.shape.range;
+export type DateRangeSpec = z.infer<typeof dateRangeSpecSchema>;
+export const dateFilterValuesSchema = z
+  .record(identifier, dateRangeSpecSchema.nullable())
+  .refine(
+    (v) => Object.keys(v).length <= 5,
+    "At most five date filter selections",
+  );
+export type DateFilterValues = z.infer<typeof dateFilterValuesSchema>;
+export { applyDateFilters } from "./date-filters.js";
 export type TimeRange = z.infer<typeof timeRangeSchema>;
 export { resolveTimeRange, type ResolvedTimeRange } from "./time-range.js";
 export const semanticReferenceSchema = z
@@ -358,6 +368,7 @@ export const querySchema = z
     dimensions: z.array(identifier).max(30).optional(),
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     timeRange: timeRangeSchema.optional(),
+    timeRanges: z.array(timeRangeSchema).max(10).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
     calculations: z.array(calculationSchema).max(40).optional(),
@@ -382,6 +393,12 @@ export const querySchema = z
   })
   .strict()
   .superRefine((query, context) => {
+    if ((query.timeRanges?.length ?? 0) + (query.timeRange ? 1 : 0) > 10)
+      context.addIssue({
+        code: "custom",
+        path: ["timeRanges"],
+        message: "At most ten date ranges per query",
+      });
     if (
       query.semantic &&
       (query.metrics !== undefined ||
@@ -496,6 +513,7 @@ export const queryExecutionInputSchema = querySchema.safeExtend({
 export type QueryExecutionInput = z.infer<typeof queryExecutionInputSchema>;
 export const chartQueryInputSchema = z
   .object({
+    dateFilters: dateFilterValuesSchema.optional(),
     filters: z.array(filterSchema).max(30).optional(),
     page: z.number().int().min(0).max(100000).optional(),
     parameters: sqlValuesSchema.optional(),
@@ -560,11 +578,38 @@ export const chartSchema = z
       seen.add(series.field);
     });
   });
+export const dateFilterSchema = z
+  .object({
+    id: identifier,
+    label: z.string().min(1).max(100),
+    targets: z
+      .array(
+        timeRangeSchema.omit({ range: true }).extend({ chartId: identifier }),
+      )
+      .min(1)
+      .max(20),
+    defaultRange: dateRangeSpecSchema.optional(),
+    presets: z
+      .array(
+        z
+          .object({
+            id: identifier,
+            label: z.string().min(1).max(80),
+            range: dateRangeSpecSchema,
+          })
+          .strict(),
+      )
+      .max(12)
+      .optional(),
+  })
+  .strict();
+export type DateFilter = z.infer<typeof dateFilterSchema>;
 export const dashboardInputSchema = z
   .object({
     title: z.string().min(1).max(200),
     description: z.string().max(2000).optional(),
     charts: z.array(chartSchema).min(1).max(20),
+    dateFilters: z.array(dateFilterSchema).max(5).optional(),
     filters: z
       .array(
         z
@@ -597,6 +642,22 @@ export const dashboardInputSchema = z
           path: ["charts", index, "id"],
         });
       seen.add(chart.id);
+    });
+    const controls = new Set<string>();
+    d.dateFilters?.forEach((f, i) => {
+      if (
+        controls.has(f.id) ||
+        new Set(f.targets.map((t) => t.chartId)).size !== f.targets.length ||
+        f.targets.some((t) => !seen.has(t.chartId)) ||
+        new Set(f.presets?.map((p) => p.id)).size !== (f.presets?.length ?? 0)
+      )
+        c.addIssue({
+          code: "custom",
+          path: ["dateFilters", i],
+          message:
+            "Date filter IDs, presets and chart targets must be unique and reference existing charts",
+        });
+      controls.add(f.id);
     });
   });
 export const embedInputSchema = z
@@ -636,6 +697,7 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  timeRanges?: import("./time-range.js").ResolvedTimeRange[];
   timeRange?: import("./time-range.js").ResolvedTimeRange;
   columns: string[];
   rows: Record<string, unknown>[];

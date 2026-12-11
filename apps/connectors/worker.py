@@ -44,10 +44,10 @@ def parse_request(raw):
         if any(schema is not None and (not isinstance(schema, str) or len(schema) > 512) for schema in schemas):
             raise InvalidRequest
     if operation == "execute":
-        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds"))
+        allowed.update(("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds"))
         from jsonschema import Draft202012Validator
         schema = json.loads(Path(__file__).with_name("execute.schema.json").read_text())
-        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds") if key in request}
+        payload = {key: request[key] for key in ("query", "dataset", "authorizationFilters", "timeRangeBounds", "additionalTimeRangeBounds") if key in request}
         if not Draft202012Validator(schema).is_valid(payload):
             raise InvalidRequest
         if payload["query"]["datasetId"] != payload["dataset"]["id"]:
@@ -59,6 +59,10 @@ def parse_request(raw):
         if any("weekStart" in item and item["grain"] != "week" for item in payload["query"].get("timeDimensions", [])):
             raise InvalidRequest
         if ("timeRange" in payload["query"]) != ("timeRangeBounds" in payload):
+            raise InvalidRequest
+        if len(payload["query"].get("timeRanges", [])) != len(payload.get("additionalTimeRangeBounds", [])):
+            raise InvalidRequest
+        if len(payload["query"].get("timeRanges", [])) + int("timeRange" in payload["query"]) > 10:
             raise InvalidRequest
     if request.keys() - allowed:
         raise InvalidRequest
@@ -79,7 +83,7 @@ def dispatch(request):
                 from query import compile_query
                 from runtime import execute_select
                 from values import normalize
-                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"))
+                statement = compile_query(request["query"], request["dataset"], request["authorizationFilters"], database.db_engine_spec, request.get("timeRangeBounds"), request.get("additionalTimeRangeBounds"))
                 result = execute_select(engine, statement, {}, request["query"].get("limit", 1000))
                 result["rowCount"] = len(result["rows"])
                 return normalize(result)

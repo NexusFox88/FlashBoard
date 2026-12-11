@@ -35,6 +35,7 @@ import type {
   EmbedSession,
   EmbedRevocation,
   Filter,
+  DateFilterValues,
   Query,
   QueryResult,
   ServiceCredentialInput,
@@ -344,7 +345,11 @@ export function createClient(options: ClientOptions) {
       id: string,
       chartId: string,
       filters?: Filter[],
-      options: { page?: number; parameters?: SqlValues } = {},
+      options: {
+        page?: number;
+        parameters?: SqlValues;
+        dateFilters?: DateFilterValues;
+      } = {},
     ): Promise<CsvExport> => {
       const result = await request<QueryResult>(
         "POST",
@@ -363,7 +368,11 @@ export function createClient(options: ClientOptions) {
       id: string,
       chartId: string,
       filters?: Filter[],
-      options: { page?: number; parameters?: SqlValues } = {},
+      options: {
+        page?: number;
+        parameters?: SqlValues;
+        dateFilters?: DateFilterValues;
+      } = {},
     ) =>
       request<QueryResult>(
         "POST",

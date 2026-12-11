@@ -23,23 +23,42 @@ export function createEmbedNotifier(
   dashboardId: string,
 ) {
   let sequence = 0;
-  return (event: EmbedStatus | ChartQueryStatus) => {
+  return (
+    event:
+      | EmbedStatus
+      | ChartQueryStatus
+      | { kind: "calendar"; dashboardId: string; activeCount: number },
+  ) => {
     if (
       !target ||
       window.parent === window ||
       event.dashboardId !== dashboardId
     )
       return;
+    if (
+      "kind" in event &&
+      (event.kind !== "calendar" ||
+        !Number.isInteger(event.activeCount) ||
+        event.activeCount < 0 ||
+        event.activeCount > 5)
+    )
+      return;
     // Explicit field selection: never forward errors, data, filters or credentials.
     const payload =
-      "chartId" in event
+      "kind" in event
         ? {
-            kind: "chart",
-            status: event.status,
-            chartId: event.chartId,
-            requestId: event.requestId,
+            kind: "calendar",
+            status: "changed",
+            activeCount: event.activeCount,
           }
-        : { kind: "dashboard", status: event.status };
+        : "chartId" in event
+          ? {
+              kind: "chart",
+              status: event.status,
+              chartId: event.chartId,
+              requestId: event.requestId,
+            }
+          : { kind: "dashboard", status: event.status };
     window.parent.postMessage(
       {
         protocol: "flashboard.embed",

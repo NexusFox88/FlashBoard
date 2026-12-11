@@ -77,17 +77,17 @@ const commands: readonly Command[] = [
   {
     path: ["chart", "query"],
     required: ["dashboard-id", "chart-id"],
-    optional: ["filters-file|-"],
+    optional: ["chart-input-file|-"],
   },
   {
     path: ["chart", "page"],
     required: ["dashboard-id", "chart-id", "zero-based-page"],
-    optional: ["filters-file|-"],
+    optional: ["chart-input-file|-"],
   },
   {
     path: ["chart", "export"],
     required: ["dashboard-id", "chart-id", "new-csv-file"],
-    optional: ["filters-file|-"],
+    optional: ["chart-input-file|-"],
   },
 ];
 function syntax(command: Command): string {
