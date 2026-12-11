@@ -136,6 +136,134 @@ for (const engine of ["sqlite", "duckdb"] as const)
               ["US", 15],
             ],
           );
+          const composed = await client.createSemanticView({
+            ...input,
+            name: "Calculated profit",
+            metrics: [
+              ...input.metrics,
+              {
+                id: "margin",
+                label: "Margin",
+                kind: "ratio",
+                numerator: "profit",
+                denominator: "revenue",
+              },
+              {
+                id: "profit",
+                label: "Profit",
+                kind: "calculation",
+                op: "subtract",
+                left: { metric: "revenue" },
+                right: { metric: "cost" },
+              },
+              {
+                id: "cost",
+                label: "Cost",
+                kind: "calculation",
+                op: "multiply",
+                left: { metric: "revenue" },
+                right: { value: 0.25 },
+              },
+              {
+                id: "unit_profit",
+                label: "Profit per order",
+                kind: "ratio",
+                numerator: "profit",
+                denominator: "orders",
+              },
+              {
+                id: "margin_per_order",
+                label: "Nested ratio",
+                kind: "ratio",
+                numerator: "margin",
+                denominator: "orders",
+              },
+              {
+                id: "zero",
+                label: "Zero denominator",
+                kind: "calculation",
+                op: "divide",
+                left: { metric: "profit" },
+                right: { value: 0 },
+              },
+              {
+                id: "adjusted",
+                label: "Adjusted profit",
+                kind: "calculation",
+                op: "add",
+                left: { metric: "profit" },
+                right: { value: -5 },
+              },
+            ],
+          });
+          const calculatedQuery = {
+            ...authorQuery,
+            semantic: {
+              viewId: composed.id,
+              metrics: [
+                "profit",
+                "margin",
+                "unit_profit",
+                "margin_per_order",
+                "zero",
+                "adjusted",
+              ],
+            },
+          };
+          const calculated = (await client.query(calculatedQuery)).rows[0];
+          assert.deepEqual(
+            Object.keys(calculated).sort(),
+            [...calculatedQuery.semantic.metrics].sort(),
+          );
+          assert.equal(Number(calculated.profit), 90);
+          assert.equal(Number(calculated.margin), 0.75);
+          assert.equal(Number(calculated.unit_profit), 30);
+          assert.equal(Number(calculated.margin_per_order), 0.25);
+          assert.equal(Number(calculated.adjusted), 85);
+          assert.equal(calculated.zero, null);
+          assert.equal(
+            (
+              await client.query({
+                ...calculatedQuery,
+                filters: [{ field: "country", op: "eq", value: "missing" }],
+              })
+            ).rows[0].profit,
+            null,
+          );
+          const sorted = await client.query({
+            ...calculatedQuery,
+            dimensions: ["country"],
+            aggregateFilters: [{ field: "profit", op: "gt", value: 25 }],
+            orderBy: [{ field: "profit", direction: "desc" }],
+            limit: 1,
+          });
+          assert.deepEqual(
+            sorted.rows.map((r) => [r.country, Number(r.profit)]),
+            [["CN", 67.5]],
+          );
+          await assert.rejects(
+            client.createSemanticView({
+              ...input,
+              metrics: [
+                {
+                  id: "a",
+                  label: "A",
+                  kind: "ratio",
+                  numerator: "b",
+                  denominator: "b",
+                },
+                {
+                  id: "b",
+                  label: "B",
+                  kind: "calculation",
+                  op: "add",
+                  left: { metric: "a" },
+                  right: { value: 1 },
+                },
+              ],
+            }),
+            denied("SEMANTIC_METRIC_CYCLE"),
+          );
           assert.equal(
             (
               await client.query({
@@ -319,7 +447,11 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 6);
+          assert.equal(snapshot.schemaVersion, 7);
+          assert.throws(
+            () => parseMetadata({ ...snapshot, schemaVersion: 6 }),
+            /Invalid or unsupported/,
+          );
           assert.throws(
             () => parseMetadata({ ...snapshot, schemaVersion: 5 }),
             /Invalid or unsupported/,
@@ -327,6 +459,10 @@ for (const engine of ["sqlite", "duckdb"] as const)
           server = await createServer(config);
           baseUrl = await start();
           client = createClient({ baseUrl, token: config.adminToken });
+          assert.equal(
+            Number((await client.query(calculatedQuery)).rows[0].profit),
+            90,
+          );
           assert.equal(
             Number((await client.query(authorQuery)).rows[0].aov),
             4000,

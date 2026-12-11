@@ -19,6 +19,13 @@ def invoke(value):
 
 
 class WorkerTests(unittest.TestCase):
+    def test_unresolved_model_context_is_rejected_before_connection(self):
+        request = {"version": 1, "operation": "execute", "credential": "must-not-open://source",
+                   "dataset": {"id": "d", "name": "D", "connectionId": "c", "schema": "main", "table": "t", "columns": ["amount"]},
+                   "authorizationFilters": []}
+        for extension in ({"semantic": {"viewId": "v", "metrics": ["m"]}}, {"parameters": {}}):
+            self.assertEqual(invoke({**request, "query": {"datasetId": "d", **extension}})["error"]["code"], "INVALID_REQUEST")
+
     def test_invalid_envelopes(self):
         for request in ([], {"version": 2, "operation": "inventory"},
                         {"version": 1, "operation": "sql", "sql": "DELETE FROM sales"},

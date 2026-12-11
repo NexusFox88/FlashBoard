@@ -138,12 +138,32 @@ export async function startBrowserRuntime(sessionTtl = 30) {
             { field: "market", type: "string", label: "Market" },
             { field: "month", type: "string", label: "Month" },
           ],
-          metrics: metrics.map(({ as, ...metric }) => ({
-            id: as,
-            label: as,
-            kind: "aggregate",
-            ...metric,
-          })),
+          metrics: [
+            {
+              id: "mean_value",
+              label: "Mean value",
+              kind: "aggregate",
+              op: "avg",
+              field: "revenue",
+            },
+            { id: "orders", label: "Orders", kind: "aggregate", op: "count" },
+            {
+              id: "total",
+              label: "Total revenue",
+              kind: "calculation",
+              op: "multiply",
+              left: { metric: "mean_value" },
+              right: { metric: "orders" },
+            },
+            ...metrics
+              .filter((m) => m.as !== "total")
+              .map(({ as, ...metric }) => ({
+                id: as,
+                label: as,
+                kind: "aggregate",
+                ...metric,
+              })),
+          ],
         })
       : undefined;
     const metricQuery = view
@@ -245,6 +265,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       });
     });
     return {
+      semantic,
       hostOrigin,
       filterLabel,
       apiOrigin,

@@ -333,7 +333,7 @@ try {
   );
   assert.equal(upgraded.upgradedCopyCreated, true);
   assert.equal(upgraded.credentialsVerified, true);
-  assert.equal(upgraded.targetVersion, 6);
+  assert.equal(upgraded.targetVersion, 7);
   await writeFile(
     join(dir, "upgraded.env"),
     envText + "DATA_DIR=/data/upgraded\n",

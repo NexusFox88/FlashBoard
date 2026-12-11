@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. They use metadata version 6; back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 7 (calculated metrics); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 
@@ -89,7 +89,45 @@ Save with `flashboard dashboard create dashboard.json` and follow [authenticated
 
 For two US orders of 10 and 20 and one CN order of 90, grouped AOV is 15 and 90. Total AOV is **120 / 3 = 40**, not the average of the group ratios, 52.5. The ratio is compiled from aggregate operands in the requested query scope. A zero denominator or missing numerator produces NULL, not a fabricated zero or infinity.
 
-The current composition supports ratios of aggregate metrics. Missing references and cycles are rejected. Ratios of ratios and general arithmetic expressions return an explicit unsupported-composition error; they are not silently expanded or averaged.
+Ratios may reference aggregate metrics, calculations or other ratios. Missing references and cycles are rejected. Definitions can appear in any order: FlashBoard resolves their dependencies before execution. Selected outputs and all their dependencies are limited to 20 base aggregates and 40 derived metrics per query; larger graphs return `SEMANTIC_QUERY_LIMIT`.
+
+## Compose profit and margin from existing metrics
+
+Add these entries to the example's `metrics` array:
+
+```json
+[
+  {
+    "id": "cost",
+    "label": "Estimated cost",
+    "kind": "calculation",
+    "op": "multiply",
+    "left": { "metric": "revenue" },
+    "right": { "value": 0.25 }
+  },
+  {
+    "id": "profit",
+    "label": "Estimated profit",
+    "kind": "calculation",
+    "op": "subtract",
+    "left": { "metric": "revenue" },
+    "right": { "metric": "cost" }
+  },
+  {
+    "id": "margin",
+    "label": "Estimated margin",
+    "kind": "ratio",
+    "numerator": "profit",
+    "denominator": "revenue"
+  }
+]
+```
+
+The cost rate is an illustrative business assumption. With the sample revenue of 120, cost is 30, profit is 90 and margin is 0.75. Select `profit` and `margin` in the chart's semantic reference; unrequested source metrics remain absent from its result and CSV. Filtering, ordering and pagination on calculated outputs happen after calculation, while tenant restrictions and row filters happen before aggregation.
+
+`calculation` supports `add`, `subtract`, `multiply` and `divide`. Each operand is either `{metric: "ID"}` or `{value: NUMBER}`; constants must be finite and within ±1e12. Optional `scale` multiplies the result and follows the ratio scale range, 0 through 1,000,000. These are bounded structured definitions, not arbitrary SQL, JavaScript or a new expression language. A selected calculation must ultimately depend on an aggregate metric.
+
+NULL propagates through arithmetic; division by zero returns NULL. Division uses the existing dialect's approximate numeric promotion, so calculated ratios do not promise exact financial-decimal arithmetic. Other arithmetic preserves the engine's numeric behavior and overflow rules. No automatic zero filling, currency conversion, rounding or compensation for wrong source grain is applied.
 
 ## Declare safe rollups
 

@@ -70,7 +70,10 @@ test("joined iframe filters, keyboard legend, complete CSV and table paging", as
     .click();
   const download = await pending;
   const csv = await readFile(await download.path(), "utf8");
-  expect(csv).toBe('"market","total","large"\r\n"US","3000.00","1800.00"\r\n');
+  // PostgreSQL AVG retains 16 decimal places; calculated totals preserve that
+  // native numeric representation instead of silently rounding exported data.
+  const total = runtime.semantic ? "3000.0000000000000000" : "3000.00";
+  expect(csv).toBe(`"market","total","large"\r\n"US","${total}","1800.00"\r\n`);
   await bar.getByRole("button", { name: "Show all series" }).click();
   await expect(bar.locator("[data-series]")).toHaveCount(2);
   await frame.getByRole("button", { name: /Clear filters/ }).click();

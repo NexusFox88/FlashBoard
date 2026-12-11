@@ -100,6 +100,8 @@ def compile_query(query, dataset, authorization_filters, spec):
         groups.append(bucket)
         outputs.append(bucket.label(item["as"]))
     metrics = query.get("metrics", [])
+    if query.get("calculations") and not metrics:
+        raise ValueError("Calculations require base aggregate metrics")
     for metric in metrics:
         op = metric["op"]
         if op not in ("count", "count_distinct", "sum", "avg", "min", "max"):
@@ -116,7 +118,7 @@ def compile_query(query, dataset, authorization_filters, spec):
         outputs.append(aggregate.label(metric["as"]))
     if not outputs:
         outputs = [fields[name].label(name) for name in dataset["columns"]]
-    output_names = [item.name for item in outputs] + [item["as"] for item in query.get("ratios", [])]
+    output_names = [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
     if len(output_names) != len(set(output_names)):
         raise ValueError("Duplicate output fields")
     restrictions = [predicate(item, fields) for item in [*query.get("filters", []), *authorization_filters]]
@@ -138,9 +140,31 @@ def compile_query(query, dataset, authorization_filters, spec):
                            func.nullif(cast(aggregated.c[ratio["denominator"]], Float), 0) *
                            ratio.get("scale", 1)).label(ratio["as"]))
         statement = select(*aggregated.c, *ratios)
+    aggregate_names = {item["as"] for item in [*metrics, *query.get("ratios", [])]}
+    for index, calculation in enumerate(query.get("calculations", [])):
+        previous = statement.subquery(f"calculation_{index}")
+        def operand(item):
+            if "metric" in item:
+                if item["metric"] not in aggregate_names:
+                    raise ValueError("Invalid calculation reference")
+                return previous.c[item["metric"]]
+            return literal(item["value"])
+        left, right = operand(calculation["left"]), operand(calculation["right"])
+        op = calculation["op"]
+        if op == "divide":
+            calculated = cast(left, Float) / func.nullif(cast(right, Float), 0)
+        elif op == "add":
+            calculated = left + right
+        elif op == "subtract":
+            calculated = left - right
+        elif op == "multiply":
+            calculated = left * right
+        else:
+            raise ValueError("Invalid calculation operator")
+        statement = select(*previous.c, (calculated * calculation.get("scale", 1)).label(calculation["as"]))
+        aggregate_names.add(calculation["as"])
     projected = statement.subquery("result")
     statement = select(*projected.c)
-    aggregate_names = {item["as"] for item in [*metrics, *query.get("ratios", [])]}
     aggregate_fields = {name: projected.c[name] for name in aggregate_names}
     conditions = [predicate(item, aggregate_fields) for item in query.get("aggregateFilters", [])]
     if "aggregateWhere" in query:

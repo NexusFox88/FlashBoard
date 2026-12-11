@@ -20,6 +20,48 @@ const query = {
 };
 const authorizationFilters = [{ field: "tenant_id", op: "eq", value: "alpha" }];
 const input = { dataset, query, authorizationFilters };
+test("real worker calculated metrics keep policy, dependency order, filtering and zero semantics", async () => {
+  const calculated = {
+    ...query,
+    metrics: [...query.metrics, { op: "count", as: "orders" }],
+    calculations: [
+      {
+        as: "adjusted",
+        op: "subtract",
+        left: { metric: "total" },
+        right: { value: 400 },
+      },
+      {
+        as: "per_order",
+        op: "divide",
+        left: { metric: "adjusted" },
+        right: { metric: "orders" },
+      },
+      {
+        as: "undefined",
+        op: "divide",
+        left: { metric: "total" },
+        right: { value: 0 },
+      },
+    ],
+  };
+  const result = await executeConnector(python, credential, {
+    ...input,
+    query: calculated,
+  });
+  assert.equal(Number(result.rows[0].adjusted), 5000);
+  assert.equal(Number(result.rows[0].per_order), 1250);
+  assert.equal(result.rows[0].undefined, null);
+  const us = await executeConnector(python, credential, {
+    ...input,
+    query: {
+      ...calculated,
+      filters: [{ field: "country", op: "eq", value: "US" }],
+      aggregateFilters: [{ field: "per_order", op: "gt", value: 1299 }],
+    },
+  });
+  assert.equal(Number(us.rows[0].per_order), 1300);
+});
 
 test("Node to real upstream PostgreSQL retains policy and decimal", async () => {
   const result = await executeConnector(python, credential, input);

@@ -46,6 +46,18 @@ class QueryTests(unittest.TestCase):
                             "ratios": [{"numerator": "us", "denominator": "total", "as": "share"}],
                             "aggregateFilters": [{"field": "share", "op": "gt", "value": 0.5}]}
                         self.assertAlmostEqual(float(run(ratio)["rows"][0]["share"]), 7/12)
+                        calculated = {**ratio, "calculations": [
+                            {"as": "remaining", "op": "subtract", "left": {"metric": "total"}, "right": {"metric": "us"}},
+                            {"as": "margin", "op": "divide", "left": {"metric": "remaining"}, "right": {"metric": "total"}},
+                            {"as": "scaled", "op": "multiply", "left": {"metric": "margin"}, "right": {"value": 12}},
+                            {"as": "adjusted", "op": "add", "left": {"metric": "scaled"}, "right": {"value": -1}},
+                            {"as": "undefined", "op": "divide", "left": {"metric": "total"}, "right": {"value": 0}}]}
+                        derived = run(calculated)["rows"][0]
+                        self.assertAlmostEqual(float(derived["remaining"]), 5)
+                        self.assertAlmostEqual(float(derived["margin"]), 5/12)
+                        self.assertAlmostEqual(float(derived["adjusted"]), 4)
+                        self.assertIsNone(derived["undefined"])
+                        self.assertEqual(run({**calculated, "aggregateFilters": [{"field": "adjusted", "op": "gt", "value": 5}]})["rows"], [])
                         aggregates = run({"metrics": [
                             {"op": "count", "as": "rows"},
                             {"op": "count_distinct", "field": "country", "as": "countries"},

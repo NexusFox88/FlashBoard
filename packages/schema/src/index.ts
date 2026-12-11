@@ -102,6 +102,27 @@ export const ratioMetricSchema = z
     scale: z.number().finite().min(0).max(1000000).optional(),
   })
   .strict();
+export const calculationOperandSchema = z.union([
+  z.object({ metric: identifier }).strict(),
+  z.object({ value: z.number().finite().min(-1e12).max(1e12) }).strict(),
+]);
+export const calculationSchema = z
+  .object({
+    as: identifier,
+    op: z.enum(["add", "subtract", "multiply", "divide"]),
+    left: calculationOperandSchema,
+    right: calculationOperandSchema,
+    scale: ratioMetricSchema.shape.scale,
+  })
+  .strict();
+export function calculationReferences(calculation: {
+  left: z.infer<typeof calculationOperandSchema>;
+  right: z.infer<typeof calculationOperandSchema>;
+}): string[] {
+  return [calculation.left, calculation.right].flatMap((operand) =>
+    "metric" in operand ? [operand.metric] : [],
+  );
+}
 export const timeDimensionSchema = z
   .object({
     field: identifier,
@@ -136,6 +157,9 @@ const semanticMetricCommon = {
   format: metricFormatSchema.optional(),
 };
 export const semanticMetricSchema = z.union([
+  calculationSchema
+    .omit({ as: true })
+    .extend({ ...semanticMetricCommon, kind: z.literal("calculation") }),
   z
     .object({
       ...semanticMetricCommon,
@@ -243,6 +267,7 @@ export const querySchema = z
     timeDimensions: z.array(timeDimensionSchema).max(5).optional(),
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
+    calculations: z.array(calculationSchema).max(40).optional(),
     filters: z.array(filterSchema).max(30).optional(),
     where: filterExpressionSchema.optional(),
     aggregateWhere: filterExpressionSchema.optional(),
@@ -266,7 +291,9 @@ export const querySchema = z
   .superRefine((query, context) => {
     if (
       query.semantic &&
-      (query.metrics !== undefined || query.ratios !== undefined)
+      (query.metrics !== undefined ||
+        query.ratios !== undefined ||
+        query.calculations !== undefined)
     )
       context.addIssue({
         code: "custom",
@@ -316,6 +343,28 @@ export const querySchema = z
       }
     }
     for (const ratio of query.ratios ?? []) aliases.add(ratio.as);
+    if (query.calculations?.length && !query.metrics?.length)
+      context.addIssue({
+        code: "custom",
+        path: ["calculations"],
+        message: "Calculations require base aggregate metrics",
+      });
+    for (const [index, calculation] of (query.calculations ?? []).entries()) {
+      if (calculationReferences(calculation).some((id) => !aliases.has(id)))
+        context.addIssue({
+          code: "custom",
+          path: ["calculations", index],
+          message:
+            "Calculation operands must reference base metrics, ratios or earlier calculations",
+        });
+      if (aliases.has(calculation.as))
+        context.addIssue({
+          code: "custom",
+          path: ["calculations", index, "as"],
+          message: "Calculation aliases must be unique",
+        });
+      aliases.add(calculation.as);
+    }
     const checkAggregateExpression = (
       expression: FilterExpression,
       path: (string | number)[],
@@ -528,6 +577,7 @@ export function queryOutputFields(
           ...dimensions,
           ...query.metrics.map((m) => m.as),
           ...(query.ratios ?? []).map((r) => r.as),
+          ...(query.calculations ?? []).map((c) => c.as),
         ]
       : dimensions.length
         ? dimensions
@@ -544,6 +594,7 @@ export const connectorCapabilitiesSchema = z
     conditionalAggregates: z.boolean().optional(),
     filterExpressions: z.boolean().optional(),
     ratioMetrics: z.boolean().optional(),
+    calculatedMetrics: z.boolean().optional(),
     pagination: z.boolean().optional(),
     nullOrdering: z.boolean().optional(),
     aggregateFiltering: z.boolean().optional(),
