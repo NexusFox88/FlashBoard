@@ -15,6 +15,8 @@ const commands: readonly Command[] = [
   { path: ["asset", "dataset"], required: ["id"] },
   { path: ["asset", "semanticView"], required: ["id"] },
   { path: ["views", "list"], required: [], optional: ["search"] },
+  { path: ["metrics", "list"], required: [], optional: ["options-file|-"] },
+  { path: ["metrics", "get"], required: ["view-id", "metric-id"] },
   { path: ["views", "get"], required: ["id"] },
   { path: ["views", "usage"], required: ["id"] },
   { path: ["views", "check"], required: ["id"], optional: ["context-file|-"] },
@@ -33,7 +35,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch",
     ],
   },
   { path: ["init"], required: ["new-directory"] },

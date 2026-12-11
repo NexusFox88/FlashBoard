@@ -252,6 +252,46 @@ export const semanticViewRecordSchema = semanticViewInputSchema.extend({
 export type SemanticViewInput = z.input<typeof semanticViewInputSchema>;
 export type SemanticView = z.infer<typeof semanticViewRecordSchema>;
 export type SemanticMetric = z.infer<typeof semanticMetricSchema>;
+export const metricSearchSchema = z
+  .object({
+    search: z.string().max(200).default(""),
+    viewId: identifier.optional(),
+    limit: z.number().int().min(1).max(100).default(50),
+    offset: z.number().int().min(0).max(1000000).default(0),
+  })
+  .strict();
+export type MetricSearch = z.input<typeof metricSearchSchema>;
+export type MetricSummary = Pick<
+  SemanticMetric,
+  "id" | "label" | "description" | "kind" | "format"
+> & {
+  viewId: string;
+  viewName: string;
+  datasetId: string;
+  viewVersion: number;
+};
+export type MetricSearchResult = {
+  items: MetricSummary[];
+  nextOffset: number | null;
+};
+export type MetricDetail = MetricSummary & {
+  definition: SemanticMetric;
+  datasetVersion: number;
+  grain: SemanticView["grain"];
+  dimensions: SemanticView["dimensions"];
+  time?: SemanticView["time"];
+  fixedWhere?: SemanticView["where"];
+  dependencies: { direct: string[]; transitive: string[] };
+  dependents: string[];
+  sourceFields: string[];
+  lineage: "declared-dataset-fields";
+  usages: {
+    dashboardId: string;
+    chartId: string;
+    selectedMetricIds: string[];
+    direct: boolean;
+  }[];
+};
 export {
   resolveSemanticQuery,
   validateSemanticView,
@@ -772,6 +812,7 @@ export const inputSchemaNameSchema = z.enum([
   "sqlPreview",
   "semanticView",
   "semanticCheck",
+  "metricSearch",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -796,6 +837,7 @@ export function describeInputSchema(
     sqlPreview: sqlPreviewInputSchema,
     semanticView: semanticViewInputSchema,
     semanticCheck: sqlDatasetValidationSchema,
+    metricSearch: metricSearchSchema,
   };
   return {
     name,

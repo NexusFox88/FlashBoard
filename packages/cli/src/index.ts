@@ -18,6 +18,7 @@ import {
 } from "@flash_board/client";
 import {
   semanticViewInputSchema,
+  metricSearchSchema,
   sqlValidateInputSchema,
   sqlPreviewInputSchema,
   validationIssues,
@@ -310,6 +311,17 @@ async function main() {
       break;
     case "catalog":
       return client.catalog(required(action, "connection ID"));
+    case "metrics":
+      if (action === "list")
+        return client.listMetrics(
+          metricSearchSchema.parse(arg ? await json(arg) : {}),
+        );
+      if (action === "get")
+        return client.getMetric(
+          required(arg, "view ID"),
+          required(extra, "metric ID"),
+        );
+      break;
     case "views":
       if (action === "check")
         return client.checkSemanticView(

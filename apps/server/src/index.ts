@@ -65,6 +65,7 @@ import {
 } from "./service-credentials.js";
 import type { StoredServiceCredential } from "./service-credentials.js";
 import { grainCheckQueries, checkedCount } from "./data/semantic-grain.js";
+import { metricGraph, metricSummary } from "./metric-catalog.js";
 import {
   sqlValidateInputSchema,
   sqlPreviewInputSchema,
@@ -76,6 +77,9 @@ import {
   type SqlDefinition,
   type SemanticView,
   semanticViewInputSchema,
+  metricSearchSchema,
+  type MetricSummary,
+  type MetricDetail,
   validateSemanticView,
   validateSemanticRelationships,
   resolveSemanticQuery,
@@ -1359,6 +1363,109 @@ export async function createServer(
                 .map((c) => c.id),
             })),
         });
+        return;
+      }
+      if (path === "/api/metrics" && method === "GET") {
+        const raw = Object.fromEntries(url.searchParams);
+        const options = metricSearchSchema.parse({
+          ...raw,
+          ...(raw.limit === undefined ? {} : { limit: Number(raw.limit) }),
+          ...(raw.offset === undefined ? {} : { offset: Number(raw.offset) }),
+        });
+        const search = options.search.toLowerCase();
+        const sources = new Map(store.state.datasets.map((d) => [d.id, d]));
+        const views = (store.state.semanticViews ?? [])
+          .filter((v) => {
+            const source = sources.get(v.datasetId);
+            return (
+              source &&
+              visibleConnection(service, source.connectionId) &&
+              (!options.viewId || v.id === options.viewId)
+            );
+          })
+          .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        const items: MetricSummary[] = [];
+        let skipped = 0;
+        outer: for (const view of views) {
+          const version = revisionOf(
+            store.state,
+            "semanticView",
+            view.id,
+          ).version;
+          for (const metric of [...view.metrics].sort((a, b) =>
+            a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+          )) {
+            if (
+              search &&
+              ![
+                metric.id,
+                metric.label,
+                metric.description ?? "",
+                view.name,
+              ].some((value) => value.toLowerCase().includes(search))
+            )
+              continue;
+            if (skipped++ < options.offset) continue;
+            items.push(metricSummary(view, metric, version));
+            if (items.length > options.limit) break outer;
+          }
+        }
+        const more = items.length > options.limit;
+        json(res, 200, {
+          items: items.slice(0, options.limit),
+          nextOffset: more ? options.offset + options.limit : null,
+        });
+        return;
+      }
+      const metricMatch = path.match(
+        /^\/api\/semantic-views\/([^/]+)\/metrics\/([^/]+)$/,
+      );
+      if (metricMatch && method === "GET") {
+        const view = semanticView(decodeURIComponent(metricMatch[1]!));
+        const metricId = decodeURIComponent(metricMatch[2]!);
+        const graph = metricGraph(view);
+        const metric = graph.definition(metricId);
+        const detail: MetricDetail = {
+          ...metricSummary(
+            view,
+            metric,
+            revisionOf(store.state, "semanticView", view.id).version,
+          ),
+          definition: metric,
+          datasetVersion: revisionOf(store.state, "dataset", view.datasetId)
+            .version,
+          grain: view.grain,
+          dimensions: view.dimensions,
+          ...(view.time ? { time: view.time } : {}),
+          ...(view.where ? { fixedWhere: view.where } : {}),
+          dependencies: graph.dependencies(metricId),
+          dependents: graph.dependents(metricId),
+          sourceFields: graph.sourceFields(metricId),
+          lineage: "declared-dataset-fields",
+          usages: store.state.dashboards
+            .filter((d) => visibleDashboard(service, store.state, d))
+            .flatMap((d) =>
+              d.charts.flatMap((chart) => {
+                const reference = chart.query.semantic;
+                if (reference?.viewId !== view.id) return [];
+                const selectedMetricIds = reference.metrics.filter(
+                  (id) =>
+                    id === metricId || graph.closure(id).includes(metricId),
+                );
+                return selectedMetricIds.length
+                  ? [
+                      {
+                        dashboardId: d.id,
+                        chartId: chart.id,
+                        selectedMetricIds,
+                        direct: selectedMetricIds.includes(metricId),
+                      },
+                    ]
+                  : [];
+              }),
+            ),
+        };
+        json(res, 200, detail);
         return;
       }
       if (path === "/api/semantic-views" && method === "GET") {

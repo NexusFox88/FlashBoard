@@ -66,7 +66,9 @@ export function requiredServiceScopes(
     return ["datasets:read", "queries:execute"];
   if (
     method === "GET" &&
-    (/^\/api\/semantic-views(?:\/[^/]+(?:\/usage)?)?$/.test(path) ||
+    (path === "/api/metrics" ||
+      /^\/api\/semantic-views\/[^/]+\/metrics\/[^/]+$/.test(path) ||
+      /^\/api\/semantic-views(?:\/[^/]+(?:\/usage)?)?$/.test(path) ||
       /^\/api\/assets\/semanticView\/[^/]+$/.test(path))
   )
     return ["datasets:read"];
