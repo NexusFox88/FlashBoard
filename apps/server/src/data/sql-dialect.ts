@@ -18,6 +18,12 @@ export interface SqlDialect {
     grain: TimeGrain,
     bind: BindValue,
   ) => string;
+  readonly zonedTimeBucket?: (
+    field: string,
+    grain: TimeGrain,
+    timezone: string,
+    bind: BindValue,
+  ) => string;
   readonly aggregate: (
     operation: AggregateOperation,
     argument: string,

@@ -123,11 +123,26 @@ export function calculationReferences(calculation: {
     "metric" in operand ? [operand.metric] : [],
   );
 }
+export const reportingTimezoneSchema = z
+  .string()
+  .min(1)
+  .max(100)
+  .refine((value) => {
+    if (value !== "UTC" && !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+$/.test(value))
+      return false;
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Use a supported IANA timezone or UTC");
 export const timeDimensionSchema = z
   .object({
     field: identifier,
     grain: z.enum(["hour", "day", "week", "month", "quarter", "year"]),
     as: identifier,
+    timezone: reportingTimezoneSchema.optional(),
   })
   .strict();
 export const semanticReferenceSchema = z
@@ -239,7 +254,7 @@ export const semanticViewInputSchema = z
     time: z
       .object({
         field: identifier,
-        timezone: z.literal("UTC"),
+        timezone: reportingTimezoneSchema,
         grains: z.array(timeDimensionSchema.shape.grain).min(1).max(6),
       })
       .strict()
@@ -590,6 +605,7 @@ export type QueryResult = {
   truncated: boolean;
   /** Display-only annotations for selected semantic outputs; rows retain raw values. */
   formats?: Record<string, MetricFormat>;
+  timezones?: Record<string, string>;
 };
 export type Connection = { id: string; name: string };
 export type Dataset = z.infer<typeof datasetRecordSchema>;
@@ -632,6 +648,7 @@ export const connectorCapabilitiesSchema = z
   .object({
     aggregates: z.array(metricSchema.shape.op),
     timeGrains: z.array(timeDimensionSchema.shape.grain),
+    reportingTimezones: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),

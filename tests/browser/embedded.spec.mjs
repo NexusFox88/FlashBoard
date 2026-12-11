@@ -35,6 +35,66 @@ async function openDashboard(page, runtime) {
 }
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
+
+test("reporting timezone labels distinguish repeated hours in iframe, details and raw CSV", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addTimezoneChart();
+  const { frame } = await openDashboard(page, runtime);
+  const chart = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "New York repeated hours",
+      exact: true,
+    }),
+  });
+  await expect(chart.locator(".fb-point").first()).toBeVisible();
+  const labels = await chart
+    .locator(".fb-point")
+    .evaluateAll((points) =>
+      points.map((p) => p.getAttribute("aria-label")).join("\n"),
+    );
+  expect(labels).toContain("GMT-4");
+  expect(labels).toContain("GMT-5");
+  expect(labels).not.toContain("99999");
+  await expect(
+    chart.locator(".fb-axis").filter({ hasText: "GMT-4" }),
+  ).toBeVisible();
+  await expect(
+    chart.locator(".fb-axis").filter({ hasText: "GMT-5" }).first(),
+  ).toBeVisible();
+  const separated = await chart
+    .locator(".fb-axis")
+    .filter({ hasText: "GMT-4" })
+    .evaluate(async (node) => {
+      await node.ownerDocument.fonts.ready;
+      const [date, time] = node.querySelectorAll("tspan");
+      return [
+        date.getBoundingClientRect().bottom,
+        time.getBoundingClientRect().top,
+      ];
+    });
+  expect(separated[0]).toBeLessThanOrEqual(separated[1]);
+  await chart.getByRole("button", { name: "View data" }).click();
+  await expect(chart.locator("table")).toContainText("GMT-4");
+  await expect(chart.locator("table")).toContainText("GMT-5");
+  const download = page.waitForEvent("download");
+  await chart
+    .getByRole("button", {
+      name: "Download CSV for New York repeated hours",
+      exact: true,
+    })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain("2026-11-01T05:00:00");
+  expect(csv).toContain("2026-11-01T06:00:00");
+  expect(csv).not.toContain("GMT-");
+  expect(csv).not.toContain("99999");
+  await chart.screenshot({
+    path: testInfo.outputPath("reporting-timezone.png"),
+  });
+});
 const money = (runtime, value) =>
   runtime.semantic
     ? {

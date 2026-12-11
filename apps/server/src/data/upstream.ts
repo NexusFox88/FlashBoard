@@ -27,6 +27,12 @@ async function connectorOperation<T>(operation: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof ConnectorTransportError) {
       if (error.code === "TIMEOUT") throw new DataSourceFailure("timeout");
+      if (error.code === "UNSUPPORTED_QUERY")
+        fail(
+          400,
+          "UNSUPPORTED_QUERY",
+          "The selected connector does not implement this query capability",
+        );
       if (error.code === "CANCELLED") throw new DataSourceFailure("cancelled");
       if (error.code === "RESULT_TOO_LARGE")
         throw new DataSourceFailure("resource_limit");

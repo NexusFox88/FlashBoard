@@ -232,7 +232,9 @@ export function resolveSemanticQuery(
     if (
       !view.time ||
       dimension.field !== view.time.field ||
-      !view.time.grains.includes(dimension.grain)
+      !view.time.grains.includes(dimension.grain) ||
+      (dimension.timezone !== undefined &&
+        dimension.timezone !== view.time.timezone)
     )
       invalid(
         "SEMANTIC_TIME_INVALID",
@@ -324,6 +326,14 @@ export function resolveSemanticQuery(
       : (view.where ?? query.where);
   return querySchema.parse({
     ...rest,
+    ...(query.timeDimensions
+      ? {
+          timeDimensions: query.timeDimensions.map((t) => ({
+            ...t,
+            timezone: view.time!.timezone,
+          })),
+        }
+      : {}),
     metrics,
     ...(calculations.length ? { calculations } : {}),
     ...(where ? { where } : {}),

@@ -541,6 +541,12 @@ export async function createServer(
         id: ds.id,
       }),
     );
+    const timezones = Object.fromEntries(
+      (query.timeDimensions ?? [])
+        .filter((t) => t.timezone && t.timezone !== "UTC")
+        .map((t) => [t.as, t.timezone!]),
+    );
+    const timeMetadata = Object.keys(timezones).length ? { timezones } : {};
     if (originalQuery.semantic) {
       const columns = queryOutputFields(originalQuery, ds.columns);
       const formats = Object.fromEntries(
@@ -557,6 +563,7 @@ export async function createServer(
         truncated: result.truncated,
         columns,
         ...(Object.keys(formats).length ? { formats } : {}),
+        ...timeMetadata,
         rows: result.rows.map((row) =>
           Object.fromEntries(columns.map((name) => [name, row[name]])),
         ),
@@ -564,6 +571,7 @@ export async function createServer(
     }
     // Author-only driver descriptors must not flow into ordinary or embedded query responses.
     return {
+      ...timeMetadata,
       columns: result.columns,
       rows: result.rows,
       rowCount: result.rowCount,

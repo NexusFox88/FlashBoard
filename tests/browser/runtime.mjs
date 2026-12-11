@@ -66,6 +66,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       staticDir: resolve("apps/playground/dist"),
       port: apiPort,
       publicAppUrl: apiOrigin,
+      sqlPython: process.env.SQL_PYTHON,
       adminToken,
       tokenSecret,
       connectionKey,
@@ -282,6 +283,50 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       dashboardId: dashboard.id,
       dispose,
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      addTimezoneChart: async () => {
+        const source = await admin.createDataset({
+          name: "Reporting timezone source",
+          connectionId: connection.id,
+          columns: ["occurred_at", "amount", "tenant_id", "market"],
+          sql: {
+            text: "SELECT occurred_at, amount, tenant AS tenant_id, 'US' AS market FROM public.reporting_times WHERE scenario = 'fall'",
+            parameters: [],
+          },
+        });
+        const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
+          dashboard.id,
+        );
+        return admin.updateDashboard(
+          id,
+          {
+            ...input,
+            charts: [
+              ...input.charts,
+              {
+                id: "zoned",
+                title: "New York repeated hours",
+                type: "line",
+                x: "period",
+                y: "total",
+                query: {
+                  datasetId: source.id,
+                  timeDimensions: [
+                    {
+                      field: "occurred_at",
+                      grain: "hour",
+                      as: "period",
+                      timezone: "America/New_York",
+                    },
+                  ],
+                  metrics: [{ op: "sum", field: "amount", as: "total" }],
+                  orderBy: [{ field: "period", direction: "asc" }],
+                },
+              },
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+      },
       addFormattingCharts: async () => {
         if (!view) throw new Error("Semantic browser fixture required");
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(

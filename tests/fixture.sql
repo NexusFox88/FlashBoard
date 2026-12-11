@@ -20,3 +20,18 @@ INSERT INTO public.time_events VALUES
  ('2026-03-01T00:00:00Z',40,'alpha'),
  (NULL,5,'alpha'),
  ('2026-02-01T00:00:00Z',99999,'beta');
+
+-- Reporting timezone fixtures
+-- Synthetic data for a dedicated, disposable test database only.
+CREATE TABLE reporting_times (occurred_at TIMESTAMPTZ, amount INTEGER, scenario VARCHAR, tenant VARCHAR);
+INSERT INTO reporting_times VALUES
+('2026-11-01T05:30:00Z',10,'fall','alpha'),
+('2026-11-01T06:30:00Z',20,'fall','alpha'),
+('2026-11-01T07:10:00Z',30,'fall','alpha'),
+('2026-03-08T06:30:00Z',40,'spring','alpha'),
+('2026-03-08T07:30:00Z',50,'spring','alpha'),
+('2024-02-29T05:01:00Z',60,'leap','alpha'),
+('2026-01-01T04:30:00Z',70,'year','alpha'),
+('2026-01-01T00:30:00Z',80,'fraction','alpha'),
+(NULL,90,'null','alpha'),
+('2026-11-01T05:30:00Z',99999,'fall','beta');

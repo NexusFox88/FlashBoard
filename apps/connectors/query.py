@@ -4,7 +4,7 @@ Private library: public schema validation must run before calling. All exposed
 fields are resolved against the registered dataset; policies are mandatory ANDs.
 No user SQL fragments or function names are accepted.
 """
-from sqlalchemy import (Float, and_, case, cast, column, false, func, literal,
+from sqlalchemy import (DateTime, Float, and_, case, cast, column, false, func, literal, literal_column,
                         or_, select, table, true)
 
 from literal_search import literal_contains
@@ -96,7 +96,19 @@ def compile_query(query, dataset, authorization_filters, spec):
             # Prefer upstream's explicit Monday semantics over engine defaults.
             if TimeGrain.WEEK_STARTING_MONDAY in spec.get_time_grain_expressions():
                 grain = TimeGrain.WEEK_STARTING_MONDAY
-        bucket = spec.get_timestamp_expr(fields[item["field"]], None, grain)
+        zone = item.get("timezone", "UTC")
+        if zone != "UTC":
+            if spec.engine not in ("postgresql", "duckdb"):
+                from connector_errors import UnsupportedQuery
+                raise UnsupportedQuery
+            from zoneinfo import ZoneInfo
+            ZoneInfo(zone)
+            instant = cast(fields[item["field"]], DateTime(timezone=True))
+            local = func.timezone(zone, instant)
+            truncated = func.date_trunc(item["grain"], local)
+            bucket = instant - (local - truncated) if item["grain"] == "hour" else func.timezone(zone, truncated)
+        else:
+            bucket = spec.get_timestamp_expr(fields[item["field"]], None, grain)
         groups.append(bucket)
         outputs.append(bucket.label(item["as"]))
     metrics = query.get("metrics", [])
@@ -128,7 +140,9 @@ def compile_query(query, dataset, authorization_filters, spec):
     if restrictions:
         statement = statement.where(and_(*restrictions))
     if metrics and groups:
-        statement = statement.group_by(*groups)
+        # DuckDB treats repeated anonymous parameters in GROUP BY as different
+        # expressions. Ordinals reference the already-bound projections exactly.
+        statement = statement.group_by(*([literal_column(str(i + 1)) for i in range(len(groups))] if spec.engine == "duckdb" else groups))
     if query.get("ratios"):
         aggregated = statement.subquery("aggregates")
         metric_names = {item["as"] for item in metrics}

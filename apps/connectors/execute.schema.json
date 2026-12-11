@@ -78,7 +78,8 @@
           "type": "string",
           "enum": ["hour", "day", "week", "month", "quarter", "year"]
         },
-        "as": { "$ref": "#/$defs/__schema1" }
+        "as": { "$ref": "#/$defs/__schema1" },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 100 }
       },
       "required": ["field", "grain", "as"],
       "additionalProperties": false
