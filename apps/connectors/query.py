@@ -85,7 +85,26 @@ def expression(item, fields, depth=0):
     return (and_ if key == "all" else or_)(*[expression(child, fields, depth + 1) for child in item[key]])
 
 
+def validate_window_metrics(query):
+    windows = query.get("windowMetrics", [])
+    if not windows: return
+    if not query.get("timeSeries"):
+        raise ValueError("Window metrics require calendar fill")
+    base = {m["as"]:m for m in query.get("metrics", [])}
+    inputs = set(base) | {m["as"] for m in [*query.get("ratios", []), *query.get("calculations", [])]}
+    outputs = set(inputs)
+    for metric in windows:
+        if metric["field"] not in inputs or metric["as"] in outputs:
+            raise ValueError("Invalid window metric reference")
+        if metric["op"] == "running_sum" and base.get(metric["field"], {}).get("op") not in ("sum", "count"):
+            raise ValueError("Running sums require additive aggregates")
+        if metric["op"] == "moving_average" and metric.get("minPeriods", 1) > metric["periods"]:
+            raise ValueError("Invalid minimum observations")
+        outputs.add(metric["as"])
+
+
 def compile_query(query, dataset, authorization_filters, spec, time_range_bounds=None, additional_time_range_bounds=None, comparison_bounds=None, calendar_buckets=None):
+    validate_window_metrics(query)
     source, fields = relations(dataset)
     # DuckDB FLOAT is binary32; request binary64 for analytic division.
     float_type = Float(53) if spec.engine == "duckdb" else Float
@@ -146,7 +165,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
             matches = [fields[name].is_not_distinct_from(domain.c[name]) for name in query.get("dimensions", [])]
             source = grid.outerjoin(source, and_(interval, *matches))
         else: source = source.join(bucket_table, interval)
-    comparison_names = [item["as"] for item in [*query.get("metrics", []), *query.get("ratios", []), *query.get("calculations", [])]] if comparison else []
+    comparison_names = [item["as"] for item in [*query.get("metrics", []), *query.get("ratios", []), *query.get("calculations", []), *query.get("windowMetrics", [])]] if comparison else []
     prior = lambda name: name + "__previous"
     dim_fields = domain.c if domain is not None else fields
     groups = [dim_fields[name] for name in query.get("dimensions", [])]
@@ -215,7 +234,7 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
             outputs.append((func.count(case((compare_predicates[side],literal(1)),else_=None)) == 0).label(name))
     if not outputs:
         outputs = [fields[name].label(name) for name in dataset["columns"]]
-    base_names = [*query.get("dimensions", []), *[name for item in query.get("timeDimensions", []) for name in ([item["as"],item["as"] + "__previous"] if series is not None and comparison else [item["as"]])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", [])]]]
+    base_names = [*query.get("dimensions", []), *[name for item in query.get("timeDimensions", []) for name in ([item["as"],item["as"] + "__previous"] if series is not None and comparison else [item["as"]])], *[item["as"] for item in [*metrics, *query.get("ratios", []), *query.get("calculations", []), *query.get("windowMetrics", [])]]]
     output_names = [*base_names, *[name + suffix for name in comparison_names for suffix in ("__previous", "__change", "__change_rate")]] if comparison else [item.name for item in outputs] + [item["as"] for item in [*query.get("ratios", []), *query.get("calculations", [])]]
     if filled:
         output_names = [*base_names,*[name + suffix for name in comparison_names for suffix in ("__previous","__change","__change_rate")],*missing_names]
@@ -266,6 +285,27 @@ def compile_query(query, dataset, authorization_filters, spec, time_range_bounds
             derived.append((calculated * calculation.get("scale", 1)).label(alias(calculation["as"])))
         statement = select(*previous.c, *derived)
         aggregate_names.add(calculation["as"])
+    if query.get("windowMetrics"):
+        windowed = statement.subquery("window_input")
+        windows = []
+        for metric in query["windowMetrics"]:
+            for is_previous in ([False, True] if comparison else [False]):
+                alias = prior if is_previous else lambda name: name
+                date = windowed.c[alias(query["timeDimensions"][0]["as"])]
+                value = windowed.c[alias(metric["field"])]
+                # Keep ORDER BY free of bound CASE constants: SQLAlchemy 1.4
+                # registers frame binds before order binds on DuckDB's qmark path.
+                # Both supported calendar engines implement NULLS LAST directly.
+                frame = {"partition_by": [windowed.c[name] for name in query.get("dimensions", [])],
+                         "order_by": [date.asc().nulls_last()],
+                         "rows": (None if metric["op"] == "running_sum" else -(metric["periods"] - 1), 0)}
+                condition = date.is_not(None)
+                if metric["op"] == "moving_average":
+                    condition = and_(condition, func.count(value).over(**frame) >= metric.get("minPeriods", 1))
+                result = (func.sum(value) if metric["op"] == "running_sum" else func.avg(value)).over(**frame)
+                windows.append(case((condition, result), else_=None).label(alias(metric["as"])))
+        statement = select(*windowed.c, *windows)
+        aggregate_names.update(metric["as"] for metric in query["windowMetrics"])
     if comparison:
         compared = statement.subquery("compared")
         changes = []

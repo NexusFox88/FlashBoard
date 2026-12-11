@@ -343,6 +343,10 @@ test("calendar fill rebuilds the private date grid and preserves source absence 
     query: {
       datasetId: "d",
       timeSeries: { fill: "calendar" },
+      windowMetrics: [
+        { op: "running_sum", field: "total", as: "cumulative" },
+        { op: "moving_average", field: "total", as: "average", periods: 2 },
+      ],
       timeRange: {
         field: "occurred_at",
         type: "timestamp",
@@ -356,6 +360,14 @@ test("calendar fill rebuilds the private date grid and preserves source absence 
     authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
   });
   assert.equal(result.rows.length, 5);
+  assert.deepEqual(
+    result.rows.map((r) => Number(r.cumulative)),
+    [10, 17, 17, 17, 17],
+  );
+  assert.deepEqual(
+    result.rows.map((r) => (r.average === null ? null : Number(r.average))),
+    [10, 8.5, 3.5, 0, null],
+  );
   assert.equal(result.rows[0].day, "2026-03-01T00:00:00Z");
   assert.deepEqual(
     result.rows.map((row) => [

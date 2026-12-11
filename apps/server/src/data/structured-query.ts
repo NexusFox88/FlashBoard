@@ -442,6 +442,32 @@ export function compileQuery(
     };
     projected = `SELECT *, ${[emit(false), ...(comparison ? [emit(true)] : [])].join(", ")} FROM (${projected}) AS ${quote(`flashboard_calculation_${index}`)}`;
   }
+  if (query.windowMetrics?.length) {
+    const windowColumns = query.windowMetrics.flatMap((metric) => {
+      const emit = (previous: boolean) => {
+        const date = quote(times[0].as + (previous ? "__previous" : ""));
+        const field = quote(
+          previous ? comparisonColumns[metric.field].previous : metric.field,
+        );
+        const frame =
+          metric.op === "running_sum"
+            ? "UNBOUNDED PRECEDING"
+            : `${metric.periods - 1} PRECEDING`;
+        const over = `OVER (${dims.length ? "PARTITION BY " + dims.map(quote).join(", ") + " " : ""}ORDER BY CASE WHEN ${date} IS NULL THEN 1 ELSE 0 END, ${date} ASC ROWS BETWEEN ${frame} AND CURRENT ROW)`;
+        const aggregate = `${syntax.aggregate(metric.op === "running_sum" ? "sum" : "avg", field)} ${over}`;
+        const minimum =
+          metric.op === "moving_average"
+            ? ` AND COUNT(${field}) ${over} >= ${metric.minPeriods ?? 1}`
+            : "";
+        const name = previous
+          ? comparisonColumns[metric.as].previous
+          : metric.as;
+        return `CASE WHEN ${date} IS NOT NULL${minimum} THEN ${aggregate} ELSE NULL END AS ${quote(name)}`;
+      };
+      return [emit(false), ...(comparison ? [emit(true)] : [])];
+    });
+    projected = `SELECT *, ${windowColumns.join(", ")} FROM (${projected}) AS ${quote("flashboard_window_input")}`;
+  }
   if (comparison) {
     const changes = Object.entries(comparisonColumns).flatMap(
       ([name, fields]) => {

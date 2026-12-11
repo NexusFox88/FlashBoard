@@ -188,6 +188,131 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             ],
           );
           assert.equal(result.timeSeries!.missingField, "day__missing");
+          const windowQuery: Query = {
+            ...query,
+            filters: [{ field: "tenant", op: "eq", value: "alpha" }],
+            windowMetrics: [
+              { op: "running_sum", field: "revenue", as: "cumulative" },
+              {
+                op: "moving_average",
+                field: "revenue",
+                as: "average",
+                periods: 2,
+              },
+              {
+                op: "moving_average",
+                field: "revenue",
+                as: "complete_average",
+                periods: 2,
+                minPeriods: 2,
+              },
+              { op: "running_sum", field: "orders", as: "cumulative_orders" },
+              {
+                op: "moving_average",
+                field: "aov",
+                as: "average_aov",
+                periods: 2,
+              },
+            ],
+          };
+          const windows = await admin.query(windowQuery);
+          assert.deepEqual(
+            windows.rows.map((r) => Number(r.cumulative)),
+            [10, 17, 17, 17, 17],
+          );
+          assert.deepEqual(
+            windows.rows.map((r) => Number(r.cumulative_orders)),
+            [1, 2, 3, 4, 4],
+          );
+          assert.deepEqual(
+            windows.rows.map((r) =>
+              r.average === null ? null : Number(r.average),
+            ),
+            [10, 8.5, 3.5, 0, null],
+          );
+          assert.deepEqual(
+            windows.rows.map((r) =>
+              r.complete_average === null ? null : Number(r.complete_average),
+            ),
+            [null, 8.5, 3.5, null, null],
+          );
+          assert.deepEqual(
+            windows.rows.map((r) =>
+              r.average_aov === null ? null : Number(r.average_aov),
+            ),
+            [10, 8.5, 3.5, 0, null],
+          );
+          const windowPage = await admin.query({
+            ...windowQuery,
+            offset: 2,
+            limit: 1,
+          });
+          assert.equal(Number(windowPage.rows[0].cumulative), 17);
+          assert.equal(Number(windowPage.rows[0].average), 3.5);
+          const filteredWindows = await admin.query({
+            ...windowQuery,
+            aggregateFilters: [{ field: "revenue", op: "eq", value: 0 }],
+          });
+          assert.equal(filteredWindows.rows.length, 1);
+          assert.equal(Number(filteredWindows.rows[0].average), 3.5);
+          const reversed = await admin.query({
+            ...windowQuery,
+            orderBy: [{ field: "day", direction: "desc" }],
+          });
+          assert.equal(Number(reversed.rows[0].cumulative), 17);
+          const groupedWindows = await admin.query({
+            ...windowQuery,
+            dimensions: ["segment"],
+          });
+          assert.ok(
+            groupedWindows.rows
+              .filter((r) => r.segment === "US")
+              .every((r) => Number(r.cumulative) === 10),
+          );
+          const nullGroup = groupedWindows.rows.filter(
+            (r) => r.segment === null,
+          );
+          assert.equal(nullGroup[0].cumulative, null);
+          assert.equal(Number(nullGroup[1].cumulative), 7);
+          const comparedWindows = await admin.query({
+            ...windowQuery,
+            timeRange: undefined,
+            comparison: {
+              range,
+              baseline: {
+                kind: "absolute",
+                start: "2026-02-01",
+                end: "2026-02-06",
+              },
+              timeAlignment: "position",
+            },
+          });
+          assert.deepEqual(
+            comparedWindows.rows.map((r) => Number(r.cumulative__previous)),
+            [2, 5, 5, 5, 5],
+          );
+          assert.deepEqual(
+            comparedWindows.rows.map((r) => Number(r.cumulative__change)),
+            [8, 12, 12, 12, 12],
+          );
+          assert.equal(comparedWindows.rows[4].average__previous, null);
+          const shorterBaseline = await admin.query({
+            ...windowQuery,
+            timeRange: undefined,
+            comparison: {
+              range,
+              baseline: {
+                kind: "absolute",
+                start: "2026-02-01",
+                end: "2026-02-03",
+              },
+              timeAlignment: "position",
+            },
+          });
+          assert.equal(Number(shorterBaseline.rows[1].cumulative__previous), 5);
+          assert.equal(shorterBaseline.rows[2].day__previous, null);
+          assert.equal(shorterBaseline.rows[2].cumulative__previous, null);
+          assert.equal(shorterBaseline.rows[2].cumulative__change, null);
           const groups = await viewer.queryChart(dashboard.id, "groups");
           assert.equal(groups.rows.length, 10);
           assert.deepEqual(
@@ -342,6 +467,79 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           assert.equal(named.rows[3].day__missing, false);
           assert.equal(named.rows[3].aov, null);
           assert.equal(named.formats!.aov.style, "currency");
+          const namedWindows = await admin.query({
+            ...query,
+            metrics: undefined,
+            ratios: undefined,
+            semantic: { viewId: view.id, metrics: ["aov"] },
+            windowMetrics: [
+              {
+                op: "moving_average",
+                field: "aov",
+                as: "average_aov",
+                periods: 2,
+              },
+            ],
+          });
+          assert.deepEqual(namedWindows.columns, [
+            "day",
+            "aov",
+            "average_aov",
+            "day__missing",
+          ]);
+          assert.equal(namedWindows.formats!.average_aov.style, "currency");
+          assert.equal(Number(namedWindows.rows[2].average_aov), 3.5);
+          await assert.rejects(() =>
+            admin.query({
+              ...query,
+              metrics: undefined,
+              ratios: undefined,
+              semantic: { viewId: view.id, metrics: ["aov"] },
+              windowMetrics: [
+                { op: "running_sum", field: "aov", as: "unsafe" },
+              ],
+            }),
+          );
+          const windowDashboard = await admin.createDashboard({
+            title: "Cumulative",
+            charts: [
+              {
+                id: "cumulative",
+                title: "Revenue",
+                type: "line",
+                x: "day",
+                y: "cumulative",
+                query: windowQuery,
+              },
+            ],
+          });
+          const windowSession = await admin.createEmbed(windowDashboard.id, {
+            allowedOrigins: ["https://host.example"],
+            rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+          });
+          const windowViewer = createClient({
+            baseUrl,
+            token: windowSession.token,
+            fetch: (url, options) =>
+              fetch(url, {
+                ...options,
+                headers: {
+                  ...options?.headers,
+                  Origin: "https://host.example",
+                },
+              }),
+          });
+          const windowCsv = await windowViewer.exportChart(
+            windowDashboard.id,
+            "cumulative",
+          );
+          assert.ok(windowCsv.content.includes('"cumulative"'));
+          assert.ok(!windowCsv.content.includes("99999"));
+          const latestWindow = await readMetadataSnapshot(dataDir);
+          assert.throws(
+            () => parseMetadata({ ...latestWindow, schemaVersion: 15 }),
+            /Invalid or unsupported metadata/,
+          );
           const paged = await admin.query({
             ...query,
             filters: [{ field: "tenant", op: "eq", value: "alpha" }],
@@ -352,7 +550,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           assert.equal(paged.rows[0].day, "2026-03-03T00:00:00Z");
           assert.equal(paged.truncated, true);
           const snapshot = await readMetadataSnapshot(dataDir);
-          assert.equal(snapshot.schemaVersion, 15);
+          assert.equal(snapshot.schemaVersion, 16);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 14 }),
           );
@@ -375,6 +573,13 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               identity: { tenant: "alpha" },
             });
             assert.deepEqual(sqlResult.rows, result.rows);
+            const sqlWindows = await admin.query({
+              ...windowQuery,
+              filters: undefined,
+              datasetId: sql.id,
+              identity: { tenant: "alpha" },
+            });
+            assert.deepEqual(sqlWindows.rows, windows.rows);
           }
         } finally {
           server.closeAllConnections();

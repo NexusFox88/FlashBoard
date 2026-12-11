@@ -565,6 +565,15 @@ try {
           query: {
             datasetId: calendarDataset.id,
             timeSeries: { fill: "calendar" },
+            windowMetrics: [
+              { op: "running_sum", field: "revenue", as: "cumulative" },
+              {
+                op: "moving_average",
+                field: "revenue",
+                as: "average_2",
+                periods: 2,
+              },
+            ],
             timeRange: {
               field: "occurred_at",
               type: "timestamp",
@@ -615,6 +624,16 @@ try {
       [null, 0, true],
     ],
   );
+  assert.deepEqual(
+    filled.rows.map((row) => Number(row.cumulative)),
+    [10, 17, 17, 17, 17],
+  );
+  assert.deepEqual(
+    filled.rows.map((row) =>
+      row.average_2 === null ? null : Number(row.average_2),
+    ),
+    [10, 8.5, 3.5, 0, null],
+  );
   const calendarCsv = join(dir, "calendar.csv");
   await cli(
     ["chart", "export", calendarDashboard.id, "daily", calendarCsv],
@@ -622,7 +641,17 @@ try {
   );
   const calendarText = await readFile(calendarCsv, "utf8");
   assert.ok(calendarText.includes('"day__missing"'));
-  assert.ok(calendarText.includes('"2026-03-05T00:00:00Z","","0","true"'));
+  assert.ok(calendarText.includes('"cumulative","average_2","day__missing"'));
+  const calendarCells = calendarText
+    .trim()
+    .split("\r\n")
+    .at(-1)
+    .slice(1, -1)
+    .split('","');
+  assert.equal(calendarCells[0], "2026-03-05T00:00:00Z");
+  assert.equal(Number(calendarCells[3]), 17);
+  assert.equal(calendarCells[4], "");
+  assert.equal(calendarCells[5], "true");
   assert.ok(!calendarText.includes("99999"));
   await cli(["dashboard", "delete", calendarDashboard.id]);
   await cli(["datasets", "delete", calendarDataset.id]);
@@ -1729,7 +1758,7 @@ try {
       checks: [
         ...connectorChecks,
         "installed CLI comparison authoring, positional time series with both dates, scoped current/prior/difference/rate and CSV",
-        "installed CLI calendar fill distinguishes missing rows, source NULL and real zero under signed scope",
+        "installed CLI calendar fill, running sums and moving averages preserve signed scope, NULL/zero semantics and CSV",
         "built frontend and API served together",
         "tarballs installed in clean directory",
         "installed React component exports, stylesheet and package guide",

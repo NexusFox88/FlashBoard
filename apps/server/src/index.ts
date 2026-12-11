@@ -673,6 +673,9 @@ export async function createServer(
     if (timeSeries && resolvedRange && !comparison)
       timezones[timeSeries.field] = resolvedRange.timezone;
     const timeMetadata = {
+      ...(originalQuery.windowMetrics
+        ? { windowMetrics: originalQuery.windowMetrics }
+        : {}),
       ...(timeSeries ? { timeSeries } : {}),
       ...(comparison ? { comparison, formats: comparisonFormats } : {}),
       ...(Object.keys(timezones).length ? { timezones } : {}),
@@ -690,6 +693,8 @@ export async function createServer(
           )
           .map((metric) => [metric.id, metric.format!]),
       );
+      for (const metric of originalQuery.windowMetrics ?? [])
+        if (formats[metric.field]) formats[metric.as] = formats[metric.field];
       return {
         rowCount: result.rowCount,
         truncated: result.truncated,

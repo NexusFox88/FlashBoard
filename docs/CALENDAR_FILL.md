@@ -1,6 +1,6 @@
 # Show dates with no records
 
-Development source only: public npm and container version **0.1.3 does not include calendar filling**. Upgrade the service, CLI and renderer together after backing up metadata. The saved format is now v15; versions 0–14 migrate through the shared loader.
+Development source only: public npm and container version **0.1.3 does not include calendar filling**. Upgrade the service, CLI and renderer together after backing up metadata. Calendar filling was introduced in metadata v15; the current v16 also supports window metrics. Versions 0–15 migrate through the shared loader.
 
 A daily revenue chart should show a gap when no orders were recorded, and a zero when orders really totalled zero. Add `timeSeries: {"fill":"calendar"}` to keep every date in a chosen reporting window. FlashBoard performs the aggregation and filling in one database statement, using the same signed tenant restrictions as the rest of the dashboard.
 
@@ -87,6 +87,6 @@ This is a replacement fragment for the query above. Remove its `timeRange` unles
 
 At most 1,000 buckets are planned per period. Grouping can produce more rows than buckets; normal query limits, truncation, paging, timeout and result-byte limits still apply. Use chronological ordering for a trend. Aggregate filters may reference missing flags and deliberately remove filled rows. Generated flag names must be unique and no longer than 128 characters.
 
-Real execution is verified on native PostgreSQL, DuckDB and SQLite, plus the extracted PostgreSQL and DuckDB connector routes. Native routes advertise `calendarFill`; unsupported routes reject the operation rather than silently dropping it. This evidence does not certify every connector in the inventory. Cumulative totals and moving averages remain unimplemented.
+Real execution is verified on native PostgreSQL, DuckDB and SQLite, plus the extracted PostgreSQL and DuckDB connector routes. Native routes advertise `calendarFill`; unsupported routes reject the operation rather than silently dropping it. This evidence does not certify every connector in the inventory. [Cumulative totals and moving averages](WINDOW_METRICS.md) are available as explicit window metrics in development source.
 
 Implementation reuses the existing Temporal calendar planner, bound SQL CTEs and SQLAlchemy Values. It adds no service or result-merging runtime. Tests in `tests/calendar-fill.test.ts` cover signed tenant scope, NULL groups, baseline-only groups, semantic metrics, SQL identity parameters, filtering, paging and CSV; the real Chromium suite covers iframe filters and session renewal at desktop and narrow widths.

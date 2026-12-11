@@ -48,6 +48,15 @@ class WorkerTests(unittest.TestCase):
         for extension in ({"query":query}, {"query":{**query,"timeDimensions":[]},"calendarBuckets":[]}, {"query":{**query,"timeDimensions":[{"field":"other","grain":"day","as":"day"}]},"calendarBuckets":[]}):
             self.assertEqual(invoke({**request,**extension})["error"]["code"],"INVALID_REQUEST")
 
+    def test_unsafe_window_metrics_are_rejected_before_connection(self):
+        period = {"field":"occurred","type":"timestamp","range":{"kind":"absolute","start":"2026-03-01","end":"2026-03-06"}}
+        request = {"version":1,"operation":"execute","credential":"must-not-open://source",
+                   "dataset":{"id":"d","name":"D","connectionId":"c","schema":"main","table":"t","columns":["occurred"]},"authorizationFilters":[],
+                   "timeRangeBounds":{"start":"2026-03-01T00:00:00Z","end":"2026-03-06T00:00:00Z"},"calendarBuckets":[]}
+        query = {"datasetId":"d","metrics":[{"op":"count_distinct","field":"occurred","as":"n"}],"timeSeries":{"fill":"calendar"},"timeRange":period,"timeDimensions":[{"field":"occurred","grain":"day","as":"day"}]}
+        for window in [{"op":"running_sum","field":"n","as":"unsafe"},{"op":"moving_average","field":"n","as":"avg","periods":2,"minPeriods":3},{"op":"moving_average","field":"missing","as":"avg","periods":2}]:
+            self.assertEqual(invoke({**request,"query":{**query,"windowMetrics":[window]}})["error"]["code"],"INVALID_REQUEST")
+
     def test_invalid_envelopes(self):
         for request in ([], {"version": 2, "operation": "inventory"},
                         {"version": 1, "operation": "sql", "sql": "DELETE FROM sales"},

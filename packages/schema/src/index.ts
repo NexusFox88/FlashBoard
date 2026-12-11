@@ -410,6 +410,21 @@ export {
   SemanticError,
 } from "./semantic.js";
 
+export const windowMetricSchema = z.discriminatedUnion("op", [
+  z
+    .object({ op: z.literal("running_sum"), field: identifier, as: identifier })
+    .strict(),
+  z
+    .object({
+      op: z.literal("moving_average"),
+      field: identifier,
+      as: identifier,
+      periods: z.number().int().min(1).max(1000),
+      minPeriods: z.number().int().min(1).max(1000).optional(),
+    })
+    .strict(),
+]);
+
 export const querySchema = z
   .object({
     datasetId: identifier,
@@ -427,6 +442,7 @@ export const querySchema = z
     metrics: z.array(metricSchema).max(20).optional(),
     ratios: z.array(ratioMetricSchema).max(20).optional(),
     calculations: z.array(calculationSchema).max(40).optional(),
+    windowMetrics: z.array(windowMetricSchema).min(1).max(10).optional(),
     filters: z.array(filterSchema).max(30).optional(),
     where: filterExpressionSchema.optional(),
     aggregateWhere: filterExpressionSchema.optional(),
@@ -555,6 +571,48 @@ export const querySchema = z
           message: "Calculation aliases must be unique",
         });
       aliases.add(calculation.as);
+    }
+    if (query.windowMetrics?.length) {
+      if (!query.timeSeries)
+        context.addIssue({
+          code: "custom",
+          path: ["windowMetrics"],
+          message:
+            "Window metrics require calendar fill and a bounded reporting window",
+        });
+      const inputs = new Set(aliases);
+      for (const [index, metric] of query.windowMetrics.entries()) {
+        if (!inputs.has(metric.field) || aliases.has(metric.as))
+          context.addIssue({
+            code: "custom",
+            path: ["windowMetrics", index],
+            message:
+              "Window metrics require an existing metric input and a unique output alias; nested windows are not supported",
+          });
+        if (
+          metric.op === "running_sum" &&
+          !query.semantic &&
+          !query.metrics?.some(
+            (m) => m.as === metric.field && ["sum", "count"].includes(m.op),
+          )
+        )
+          context.addIssue({
+            code: "custom",
+            path: ["windowMetrics", index, "field"],
+            message:
+              "Running sums require additive SUM or COUNT metrics; averages, ratios and distinct counts cannot be summed",
+          });
+        if (
+          metric.op === "moving_average" &&
+          (metric.minPeriods ?? 1) > metric.periods
+        )
+          context.addIssue({
+            code: "custom",
+            path: ["windowMetrics", index, "minPeriods"],
+            message: "Minimum observations cannot exceed the moving window",
+          });
+        aliases.add(metric.as);
+      }
     }
     if (query.timeSeries) {
       const time = query.timeDimensions?.[0],
@@ -869,6 +927,7 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  windowMetrics?: NonNullable<Query["windowMetrics"]>;
   timeSeries?: {
     fill: "calendar";
     grain: NonNullable<Query["timeDimensions"]>[number]["grain"];
@@ -933,6 +992,7 @@ export function queryOutputFields(
         : datasetColumns;
   return [
     ...columns,
+    ...(query.windowMetrics ?? []).map((m) => m.as),
     ...Object.values(comparisonFields(query)).flatMap((names) =>
       Object.values(names),
     ),
@@ -954,10 +1014,13 @@ export function comparisonFields(
   query: Query,
 ): Record<string, { previous: string; change: string; changeRate: string }> {
   if (!query.comparison) return {};
-  const names = query.semantic?.metrics ?? [
-    ...(query.metrics ?? []).map((m) => m.as),
-    ...(query.ratios ?? []).map((m) => m.as),
-    ...(query.calculations ?? []).map((m) => m.as),
+  const names = [
+    ...(query.semantic?.metrics ?? [
+      ...(query.metrics ?? []).map((m) => m.as),
+      ...(query.ratios ?? []).map((m) => m.as),
+      ...(query.calculations ?? []).map((m) => m.as),
+    ]),
+    ...(query.windowMetrics ?? []).map((m) => m.as),
   ];
   return Object.fromEntries(
     names.map((name) => [
@@ -982,6 +1045,7 @@ export const connectorCapabilitiesSchema = z
     periodComparisons: z.boolean().optional(),
     periodComparisonSeries: z.boolean().optional(),
     calendarFill: z.boolean().optional(),
+    windowMetrics: z.boolean().optional(),
     filterOperators: z.array(filterSchema.shape.op),
     maxRows: z.number().int().min(1).max(1000),
     conditionalAggregates: z.boolean().optional(),
