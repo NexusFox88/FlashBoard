@@ -399,6 +399,24 @@ try {
       [{ viewId: view.id, relationshipId: "sale" }],
     );
     assert.equal((await cli(["views", "get", view.id])).datasetId, dataset.id);
+    const catalog = await cli([
+      "metrics",
+      "list",
+      await input("metric-search", {
+        viewId: view.id,
+        search: "Revenue",
+        limit: 1,
+      }),
+    ]);
+    assert.deepEqual(
+      catalog.items.map((m) => m.id),
+      ["total"],
+    );
+    assert.equal(catalog.nextOffset, null);
+    const metric = await cli(["metrics", "get", view.id, "average"]);
+    assert.deepEqual(metric.dependencies.direct, ["orders", "total"]);
+    assert.equal(metric.viewVersion, 1);
+    assert.deepEqual(metric.sourceFields, ["revenue"]);
     const grain = await cli([
       "views",
       "check",
@@ -457,6 +475,15 @@ try {
       { field: "country", op: "eq", value: "US" },
     ]);
     const result = await cli(["chart", "query", dashboard.id, "total"], scoped);
+    const orderUsage = await cli(["metrics", "get", view.id, "orders"]);
+    assert.deepEqual(orderUsage.usages, [
+      {
+        dashboardId: dashboard.id,
+        chartId: "total",
+        selectedMetricIds: ["average"],
+        direct: false,
+      },
+    ]);
     assert.equal(Number(result.rows[0].average), 1350);
     assert.equal(Number(result.rows[0].profit), 4050);
     assert.deepEqual(result.formats, {
@@ -495,7 +522,7 @@ try {
     await cli(["views", "delete", relatedView.id]);
     await cli(["datasets", "delete", dataset.id]);
     connectorChecks.push(
-      "installed CLI SQL validate/preview/save/check, semantic view CRUD/version/usage, named ratio query/dashboard/signed identity/embed/filtered CSV",
+      "installed CLI SQL validate/preview/save/check, semantic view CRUD/version/usage/grain, metric discovery/dependencies/indirect usage, named ratio query/dashboard/signed identity/embed/filtered CSV",
     );
   }
   for (const [engine, uri, schema] of [

@@ -9,6 +9,9 @@ import type {
   SemanticViewInput,
   SemanticCheckInput,
   SemanticGrainCheck,
+  MetricSearch,
+  MetricSearchResult,
+  MetricDetail,
   SqlValidateInput,
   SqlPreviewInput,
   SqlValidation,
@@ -185,6 +188,20 @@ export function createClient(options: ClientOptions) {
   }
   const segment = encodeURIComponent;
   return {
+    listMetrics: (input: MetricSearch = {}) =>
+      request<MetricSearchResult>(
+        "GET",
+        `/metrics?${new URLSearchParams(
+          Object.entries(input)
+            .filter(([, value]) => value !== undefined)
+            .map(([key, value]) => [key, String(value)]),
+        )}`,
+      ),
+    getMetric: (viewId: string, metricId: string) =>
+      request<MetricDetail>(
+        "GET",
+        `/semantic-views/${segment(viewId)}/metrics/${segment(metricId)}`,
+      ),
     listSemanticViews: (search = "") =>
       request<SemanticView[]>(
         "GET",

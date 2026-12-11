@@ -30,6 +30,26 @@ The returned view has a stable generated `id`. Metric IDs such as `aov` are stab
 
 The fixed condition is part of the business definition. Customer authorization still belongs to the host's signed identity/row policy or the database's native isolation. An author with direct dataset query access can query outside a semantic view; a view is not a replacement for database grants or application authorization.
 
+## Find an existing metric before creating another one
+
+Search business labels, descriptions, metric IDs or view names. The result is a compact catalog rather than every view's complete definition:
+
+```sh
+flashboard schema metricSearch
+printf '%s\n' '{"search":"average order","limit":20}' | flashboard metrics list -
+flashboard metrics get VIEW_ID aov
+```
+
+`metrics list` accepts an optional JSON file or stdin with `search`, `viewId`, `limit` (1–100, default 50) and `offset` (default 0). Each item identifies the metric by **viewId + id**, includes its view version, label, description, kind and display format. IDs are unique within a view, not globally. To continue a page, pass its `nextOffset` with the same search options; `null` means the end. Pages are ordered by view ID then metric ID. This is live metadata pagination, not a snapshot: restart discovery after concurrent model edits.
+
+`metrics get` returns the definition, grain, dimensions, time declaration, fixed view condition and source-field references. `dependencies.direct` lists immediate operands; `dependencies.transitive` includes all operands reached through other metrics. `dependents` lists metrics that directly or indirectly rely on this one. For example, a chart selecting `aov` also appears in `revenue`'s usage list, with `direct: false` and `selectedMetricIds: ["aov"]`.
+
+Use `viewVersion` as the condition when editing the containing view. Metrics share that view's revision; they do not have independent historical versions. `datasetVersion` identifies the registered source definition used by discovery. Neither revision proves the source data is unchanged or fresh.
+
+Discovery requires `datasets:read` and the source connection's scope; it does not require database queries or a sample tenant identity. Results omit connections outside that scope and usages in dashboards containing any inaccessible connection. Embed viewers cannot access the catalog. `lineage: "declared-dataset-fields"` means fields referenced by the metric, its operands and fixed business conditions; it does **not** claim physical table/column lineage through arbitrary SQL, joins or runtime access policies. Raw SQL and connection credentials are not part of this response.
+
+SDK equivalents are `client.listMetrics(options)` and `client.getMetric(viewId, metricId)`. The HTTP routes are `GET /api/metrics` and `GET /api/semantic-views/:viewId/metrics/:metricId`.
+
 ## Check your row grain against real data
 
 ```sh
