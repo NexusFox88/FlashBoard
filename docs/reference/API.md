@@ -107,7 +107,7 @@ Scoped requests require the exact renderer `Origin`. Browser clients send it aut
 
 ## Updates and errors
 
-For concurrent edits, pass the observed dashboard `updatedAt` as `updateDashboard(id, definition, {expectedRevision})`. HTTP clients send it as a quoted `If-Match` value. A successful edit invalidates prior embed sessions.
+Updates require an observed version: `{expectedVersion}` for datasets, views and dashboards, or the observed dashboard `updatedAt` as `updateDashboard(id, definition, {expectedRevision})`. Missing conditions return 428; stale conditions return 412. HTTP clients send it as a quoted `If-Match` value. A successful edit invalidates prior embed sessions.
 
 Failures return `{error: {code, message, details?}}`. The SDK throws `ApiError` with `status`, `code` and optional `details`.
 
