@@ -134,14 +134,8 @@ function Studio() {
   }
   function load(d: Dashboard) {
     setDashboard(d);
-    setEditor(
-      format({
-        title: d.title,
-        description: d.description,
-        filters: d.filters,
-        charts: d.charts,
-      }),
-    );
+    const { id, createdAt, updatedAt, ...definition } = d;
+    setEditor(format(definition));
     setEmbed(undefined);
     setTab("Overview");
   }
@@ -671,7 +665,9 @@ function Studio() {
                           JSON.parse(editor),
                         );
                         const saved = dashboard
-                          ? await client.updateDashboard(dashboard.id, input)
+                          ? await client.updateDashboard(dashboard.id, input, {
+                              expectedRevision: dashboard.updatedAt,
+                            })
                           : await client.createDashboard(input);
                         await refresh();
                         load(saved);

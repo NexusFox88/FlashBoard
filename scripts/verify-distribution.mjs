@@ -1794,6 +1794,8 @@ try {
           ...datasetDefinition,
           name: "Updated sales",
         }),
+        "--if-version",
+        String((await cli(["asset", "dataset", datasetId])).version),
       ])
     ).id,
     datasetId,
@@ -1822,6 +1824,14 @@ try {
     ).databaseExecuted,
     false,
   );
+  const authorDiagnostic = await cli([
+    "query",
+    "diagnose",
+    await input("author-query", query),
+  ]);
+  assert.equal(authorDiagnostic.outcome, "completed");
+  assert.equal(authorDiagnostic.result.rows, undefined);
+  assert.ok(authorDiagnostic.requestId);
   const ratioQuery = {
     ...query,
     metrics: [...query.metrics, { op: "count", as: "rows" }],
@@ -2436,6 +2446,7 @@ try {
         "installed CLI literal text search preserves tenant restrictions and treats wildcards literally",
         "generated host starts with only its own .env",
         "host session query succeeds",
+        "installed CLI author diagnostics return SQL availability, timing and summary without result rows",
         "installed CLI correlates server request IDs with runs list/get and idempotent terminal cancellation",
         "installed CLI revokes one session idempotently and rejects its copied bearer token",
         "installed CLI revokes old embeds and reissues a working scoped session",

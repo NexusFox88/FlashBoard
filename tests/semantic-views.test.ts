@@ -378,17 +378,33 @@ for (const engine of ["sqlite", "duckdb"] as const)
             denied("RESOURCE_IN_USE"),
           );
           await assert.rejects(
-            client.updateSemanticView(view.id, {
-              ...input,
-              metrics: input.metrics.filter((m) => m.id !== "aov"),
-            }),
+            client.updateSemanticView(
+              view.id,
+              {
+                ...input,
+                metrics: input.metrics.filter((m) => m.id !== "aov"),
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("semanticView", view.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_VIEW_IN_USE"),
           );
           await assert.rejects(
-            client.updateDataset(dataset.id, {
-              ...definition,
-              columns: definition.columns.filter((c) => c !== "amount"),
-            }),
+            client.updateDataset(
+              dataset.id,
+              {
+                ...definition,
+                columns: definition.columns.filter((c) => c !== "amount"),
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("dataset", dataset.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_FIELD_MISSING"),
           );
           await client.updateSemanticView(
@@ -598,28 +614,52 @@ for (const engine of ["sqlite", "duckdb"] as const)
             denied("SEMANTIC_RELATIONSHIP_GRAIN"),
           );
           await assert.rejects(
-            client.updateSemanticView(target.id, {
-              ...relationalInput,
-              dimensions: relationalInput.dimensions.map((d) =>
-                d.field === "id" ? { ...d, type: "string" } : d,
-              ),
-            }),
+            client.updateSemanticView(
+              target.id,
+              {
+                ...relationalInput,
+                dimensions: relationalInput.dimensions.map((d) =>
+                  d.field === "id" ? { ...d, type: "string" } : d,
+                ),
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("semanticView", target.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_RELATIONSHIP_TYPE"),
           );
           await assert.rejects(
-            client.updateSemanticView(target.id, {
-              ...relationalInput,
-              dimensions: relationalInput.dimensions.filter(
-                (d) => d.field !== "id",
-              ),
-            }),
+            client.updateSemanticView(
+              target.id,
+              {
+                ...relationalInput,
+                dimensions: relationalInput.dimensions.filter(
+                  (d) => d.field !== "id",
+                ),
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("semanticView", target.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_RELATIONSHIP_FIELD"),
           );
           await assert.rejects(
-            client.updateSemanticView(target.id, {
-              ...relationalInput,
-              grain: { kind: "rows", keys: ["tenant", "id", "country"] },
-            }),
+            client.updateSemanticView(
+              target.id,
+              {
+                ...relationalInput,
+                grain: { kind: "rows", keys: ["tenant", "id", "country"] },
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("semanticView", target.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_RELATIONSHIP_GRAIN"),
           );
           assert.equal(
@@ -665,10 +705,18 @@ for (const engine of ["sqlite", "duckdb"] as const)
             datasetId: sourceDataset.id,
           });
           await assert.rejects(
-            client.updateDataset(sourceDataset.id, {
-              ...definition,
-              connectionId: other.id,
-            }),
+            client.updateDataset(
+              sourceDataset.id,
+              {
+                ...definition,
+                connectionId: other.id,
+              },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("dataset", sourceDataset.id)
+                ).version,
+              },
+            ),
             denied("SEMANTIC_RELATIONSHIP_SOURCE"),
           );
           assert.equal(

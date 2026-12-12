@@ -158,6 +158,8 @@ export function requiredServiceScopes(
     return ["datasets:write"];
   if (method === "POST" && path === "/api/query/validate")
     return ["datasets:read"];
+  if (method === "POST" && path === "/api/query/diagnose")
+    return ["datasets:read", "queries:execute"];
   if (method === "POST" && path === "/api/query") return ["queries:execute"];
   if (
     method === "POST" &&
@@ -322,7 +324,11 @@ export function authorizeServiceResources(
     (method === "PUT" && /^\/api\/datasets\/[^/]+$/.test(path))
   )
     connection(input.connectionId);
-  if (path === "/api/query" || path === "/api/query/validate")
+  if (
+    path === "/api/query" ||
+    path === "/api/query/validate" ||
+    path === "/api/query/diagnose"
+  )
     dataset(input.datasetId);
   if (
     path === "/api/dashboards" ||

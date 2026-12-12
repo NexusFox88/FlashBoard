@@ -205,7 +205,10 @@ INSERT INTO labels VALUES('alpha',1,'Retail'),('alpha',2,'Online'),('beta',1,'Pr
       code("INCOMPATIBLE_CONNECTION"),
     );
     await assert.rejects(
-      admin.updateDataset(dataset.id, input),
+      admin.updateDataset(dataset.id, input, {
+        expectedVersion: (await admin.getAssetRevision("dataset", dataset.id))
+          .version,
+      }),
       code("INVALID_DATASET"),
     );
     assert.equal(

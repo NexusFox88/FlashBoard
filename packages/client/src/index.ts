@@ -111,6 +111,12 @@ function revisionHeaders(options: {
   expectedVersion?: number;
   expectedRevision?: string;
 }): Record<string, string> {
+  if (!options || typeof options !== "object" || Array.isArray(options))
+    throw new ApiError(
+      0,
+      "INVALID_CLIENT_OPTIONS",
+      "Pass an options object containing expectedVersion or expectedRevision",
+    );
   if (options.expectedVersion !== undefined) {
     if (
       options.expectedRevision !== undefined ||
@@ -507,6 +513,12 @@ export function createClient(options: ClientOptions) {
         validation,
       ),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
+    diagnoseQuery: (input: QueryExecutionInput) =>
+      request<import("@flash_board/schema").AuthorDiagnostic>(
+        "POST",
+        "/query/diagnose",
+        input,
+      ),
     query: (
       input: QueryExecutionInput,
       options: { signal?: AbortSignal } = {},

@@ -1,3 +1,4 @@
+import { authorTrace, type AuthorTrace } from "./data/author-diagnostics.js";
 import {
   accessKeyHash,
   pruneEmbedSessions,
@@ -1500,6 +1501,7 @@ export async function createServer(
       if (
         method === "POST" &&
         (path === "/api/query" ||
+          path === "/api/query/diagnose" ||
           path === "/api/sql/preview" ||
           /\/(query|preview|check)$/.test(path))
       )
@@ -3041,6 +3043,88 @@ export async function createServer(
         });
         return;
       }
+      if (path === "/api/query/diagnose" && method === "POST") {
+        const { identity, ...query } = queryExecutionInputSchema.parse(
+          await body(req),
+        );
+        const ds = dataset(query.datasetId);
+        const sourceVersion = revisionOf(store.state, "dataset", ds.id).version;
+        const trace: AuthorTrace = { statements: [] };
+        const entry = beginRun();
+        let result: QueryResult | undefined;
+        let diagnosticError: import("@flash_board/schema").AuthorDiagnostic["error"];
+        await authorTrace.run(trace, async () => {
+          try {
+            result = await execute(query, [], identity);
+          } catch (error) {
+            if (
+              !(error instanceof ApiError) ||
+              [401, 403].includes(error.status)
+            )
+              throw error;
+            requestIdentity.getStore()!.execution.runError = error.code;
+            const reason = (error.details as { reason?: string } | undefined)
+              ?.reason;
+            const actions: Record<string, string> = {
+              source_changed:
+                "Refresh the catalog and dataset field contract; compare referenced columns and relations.",
+              invalid_query:
+                "Inspect the statement and parameter types; check casts, aggregation and arithmetic.",
+              permission:
+                "Verify the read-only database account can access the referenced relations.",
+              authentication:
+                "Check the connection credential on the backend; never place it in diagnostic output.",
+              timeout:
+                "Reduce the selected range or result complexity; inspect the query plan in your database.",
+              unavailable:
+                "Check database connectivity and availability before retrying.",
+            };
+            diagnosticError = {
+              code: error.code,
+              message: error.message,
+              ...(reason ? { reason } : {}),
+              nextAction:
+                actions[reason ?? ""] ??
+                "Inspect the input schema, registered asset versions and statement; correct the definition before retrying.",
+            };
+          }
+        });
+        checkExecutionIdentity();
+        runtime.finish(entry, diagnosticError?.code);
+        const report: import("@flash_board/schema").AuthorDiagnostic = {
+          requestId: entry.record.requestId,
+          outcome: diagnosticError ? "failed" : "completed",
+          phase:
+            trace.statements.length || result
+              ? "execution"
+              : entry.admitted
+                ? "unknown"
+                : "validation",
+          statementCapture: trace.statements.length
+            ? "available"
+            : "unavailable",
+          source: {
+            datasetId: ds.id,
+            connectionId: ds.connectionId,
+            version: sourceVersion,
+            kind: ds.sql ? "sql" : "table",
+          },
+          ...trace,
+          execution: runtime.snapshot(entry),
+          ...(result
+            ? {
+                result: {
+                  columns: result.columns,
+                  rowCount: result.rowCount,
+                  truncated: result.truncated,
+                },
+              }
+            : {}),
+          ...(diagnosticError ? { error: diagnosticError } : {}),
+        };
+        json(res, 200, report);
+        return;
+      }
       if (path === "/api/query" && method === "POST") {
         const { identity, ...query } = queryExecutionInputSchema.parse(
           await body(req),
@@ -3084,6 +3168,12 @@ export async function createServer(
         }
         if (method === "PUT" && !dashMatch[2]) {
           const condition = req.headers["if-match"];
+          if (condition === undefined)
+            fail(
+              428,
+              "PRECONDITION_REQUIRED",
+              "Supply the version or updatedAt revision you edited",
+            );
           let expectedRevision: string | undefined;
           const numericVersion =
             typeof condition === "string" && condition.startsWith('"v');

@@ -175,6 +175,10 @@ test(
         (await author.ok("run_cancel", { id: completed.requestId })).status,
         "completed",
       );
+      const diagnostic = await author.ok("query_diagnose", { input: query });
+      assert.equal(diagnostic.outcome, "completed");
+      assert.ok(diagnostic.statements.length);
+      assert.equal(diagnostic.result.rows, undefined);
       const definition = {
         title: "Customer revenue",
         charts: [

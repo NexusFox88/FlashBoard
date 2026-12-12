@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import {
   Connection,
@@ -205,6 +206,7 @@ export class MSSQLExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "mssql");
+    recordStatement(compiled);
     const result = await run(credential, compiled.text, compiled.values);
     const rows = result.slice(0, compiled.limit);
     return {

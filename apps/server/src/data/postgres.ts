@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import pg from "pg";
@@ -167,6 +168,7 @@ export class PostgresExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     return this.transaction(credential, async (client) => {
       const result = await this.collect(client, compiled.text, compiled.values);
       const rows = result.rows.slice(0, compiled.limit);

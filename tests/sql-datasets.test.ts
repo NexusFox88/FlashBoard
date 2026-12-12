@@ -324,20 +324,28 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           const bad = { ...definition, columns: ["id", "industry", "total"] };
           // Table charts with implicit all-fields remain valid; a chart explicitly using amount must block removal.
-          await admin.updateDashboard(dash.id, {
-            title: dash.title,
-            charts: [
-              {
-                id: "orders",
-                title: "Orders",
-                type: "table",
-                query: {
-                  ...query,
-                  dimensions: ["id", "industry", "amount", "total"],
+          await admin.updateDashboard(
+            dash.id,
+            {
+              title: dash.title,
+              charts: [
+                {
+                  id: "orders",
+                  title: "Orders",
+                  type: "table",
+                  query: {
+                    ...query,
+                    dimensions: ["id", "industry", "amount", "total"],
+                  },
                 },
-              },
-            ],
-          });
+              ],
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("dashboard", dash.id)
+              ).version,
+            },
+          );
           await assert.rejects(
             admin.updateDataset(saved.id, bad, {
               expectedVersion: revision.version,
@@ -348,16 +356,24 @@ for (const engine of ["sqlite", "duckdb"] as const)
             await admin.getAssetRevision("dataset", saved.id)
           ).version;
           await assert.rejects(
-            admin.updateDataset(saved.id, {
-              ...definition,
-              sql: {
-                ...definition.sql!,
-                parameters: [
-                  { name: "tenant", source: "identity", type: "string" },
-                  { name: "minimum", source: "identity", type: "number" },
-                ],
+            admin.updateDataset(
+              saved.id,
+              {
+                ...definition,
+                sql: {
+                  ...definition.sql!,
+                  parameters: [
+                    { name: "tenant", source: "identity", type: "string" },
+                    { name: "minimum", source: "identity", type: "number" },
+                  ],
+                },
               },
-            }),
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("dataset", saved.id)
+                ).version,
+              },
+            ),
             denied("SQL_PARAMETER_SOURCE"),
           );
           const newDefinition = {

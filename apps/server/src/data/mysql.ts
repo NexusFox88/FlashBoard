@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { ResultBudget } from "./result-budget.js";
@@ -278,6 +279,7 @@ export class MySQLExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     return this.transaction(credential, async (c) => {
       const {
         rows: all,

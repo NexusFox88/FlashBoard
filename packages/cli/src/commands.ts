@@ -106,6 +106,7 @@ const commands: readonly Command[] = [
   { path: ["dashboard", "revoke-embeds"], required: ["dashboard-id"] },
   { path: ["sql", "validate"], required: ["file|-"] },
   { path: ["sql", "preview"], required: ["file|-"] },
+  { path: ["query", "diagnose"], required: ["file|-"] },
   { path: ["query", "validate"], required: ["file|-"] },
   { path: ["query"], required: ["file|-"] },
   { path: ["embed"], required: ["dashboard-id", "file|-"] },
@@ -130,8 +131,11 @@ function syntax(command: Command): string {
     ...command.path,
     ...command.required.map((name) => `<${name}>`),
     ...(command.optional ?? []).map((name) => `[${name}]`),
-    ...(command.revision ? ["[--if-revision <updatedAt>]"] : []),
-    ...(command.version ? ["[--if-version <version>]"] : []),
+    ...(command.revision
+      ? ["(--if-revision <updatedAt> | --if-version <version>)"]
+      : command.version
+        ? ["--if-version <version>"]
+        : []),
   ].join(" ");
 }
 export const commandSyntax = commands.map(syntax);
@@ -167,6 +171,12 @@ export function parseInvocation(input: readonly string[]): string[] {
     values.length === minimum + 2 &&
     ((command.version && values[minimum] === "--if-version") ||
       (command.revision && values[minimum] === "--if-revision"));
+  if (command.version && ordinary)
+    throw new ApiError(
+      428,
+      "PRECONDITION_REQUIRED",
+      "Read the asset version and pass --if-version (or dashboard --if-revision); do not overwrite unseen changes.",
+    );
   if ((!ordinary && !revision) || values.some((value) => value.length === 0))
     throw new ApiError(
       0,

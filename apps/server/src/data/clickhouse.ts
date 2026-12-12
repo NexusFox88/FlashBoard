@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { databaseDeadline } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { createClient, ClickHouseLogLevel } from "@clickhouse/client";
@@ -119,6 +120,7 @@ export class ClickHouseExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     const result = await this.run(
       credential,
       compiled.text,

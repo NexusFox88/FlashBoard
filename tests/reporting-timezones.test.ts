@@ -393,15 +393,31 @@ for (const engine of ["duckdb", "postgres"] as const)
           assert.equal(snapshot.schemaVersion, 26);
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 7 }));
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 8 }));
-          await admin.updateSemanticView(view.id, {
-            ...definition,
-            time: { ...definition.time!, weekStart: 1 },
-          });
+          await admin.updateSemanticView(
+            view.id,
+            {
+              ...definition,
+              time: { ...definition.time!, weekStart: 1 },
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", view.id)
+              ).version,
+            },
+          );
           await assert.rejects(weeklyViewer.queryChart(weekly.id, "weeks"));
-          await admin.updateSemanticView(view.id, {
-            ...definition,
-            time: { ...definition.time!, timezone: "Asia/Shanghai" },
-          });
+          await admin.updateSemanticView(
+            view.id,
+            {
+              ...definition,
+              time: { ...definition.time!, timezone: "Asia/Shanghai" },
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", view.id)
+              ).version,
+            },
+          );
           await assert.rejects(viewer.queryChart(dashboard.id, "hours"));
         } finally {
           server.close();

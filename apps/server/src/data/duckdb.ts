@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure } from "./failure.js";
@@ -125,6 +126,7 @@ export class DuckDBExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     return this.run(credential, async (c) => {
       const reader = await c.runAndReadAll(
         compiled.text,

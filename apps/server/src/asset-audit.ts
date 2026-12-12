@@ -44,7 +44,12 @@ export function assertAssetVersion(
   id: string,
   header: string | string[] | undefined,
 ) {
-  if (header === undefined) return;
+  if (header === undefined)
+    fail(
+      428,
+      "PRECONDITION_REQUIRED",
+      "Read the asset version and supply If-Match before updating; never retry a conflict unconditionally",
+    );
   if (typeof header !== "string" || !/^"v[1-9][0-9]*"$/.test(header))
     fail(
       400,
