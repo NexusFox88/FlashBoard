@@ -418,12 +418,15 @@ for (const [env, dialect] of [
           result.fields[0].databaseType,
         );
         if (dialect === "mysql") {
+          // Fix precision so this exercises only nullability. MariaDB changes
+          // integer display width for CASE expressions; that is a separate
+          // wire-contract change and must not be normalized away in the driver.
           const definition = {
             name: "Nullability contract",
             connectionId: conn.id,
             columns: ["amount"],
             sql: {
-              text: "SELECT CAST(42 AS SIGNED) AS amount WHERE :flag>=0",
+              text: "SELECT CAST(42 AS DECIMAL(18,2)) AS amount WHERE :flag>=0",
               parameters: [
                 {
                   name: "flag",
@@ -456,7 +459,7 @@ for (const [env, dialect] of [
             ...definition,
             sql: {
               ...definition.sql,
-              text: "SELECT CASE WHEN :flag>0 THEN CAST(42 AS SIGNED) ELSE NULL END AS amount",
+              text: "SELECT CASE WHEN :flag>0 THEN CAST(42 AS DECIMAL(18,2)) ELSE NULL END AS amount",
             },
           };
           const preview = await client.previewSql({
