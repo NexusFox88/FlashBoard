@@ -1,6 +1,8 @@
 # Define a metric once and reuse it
 
-Development source only: semantic views are not included in public 0.1.3 packages/images. The current metadata version is 23 (semantic lookups; v22 introduced runtime grain enforcement); back up before upgrading. A semantic view gives your agent a reusable business definition above an existing table or SQL dataset. Dashboards save metric IDs instead of copying formulas.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+
+A semantic view gives your agent a reusable business definition above a table or SQL dataset. Charts reference metric IDs instead of copying formulas.
 
 ## Start with the right data grain
 
@@ -81,7 +83,7 @@ This is an author-time observation, **not automatic JOIN safety certification**.
 
 ## Reject incorrect grain during execution
 
-A successful check today cannot guarantee that tomorrow's import or JOIN still has one row per declared key. In the development version, enable `grain.enforce` on the saved semantic view to recheck its grain **inside the same database statement as each semantic query**:
+A successful check today cannot guarantee that tomorrow's import or JOIN still has one row per declared key. In 0.2.0, enable `grain.enforce` on the saved semantic view to recheck its grain **inside the same database statement as each semantic query**:
 
 ```json
 {
@@ -101,7 +103,7 @@ The check covers the view's fixed `where`, source SQL parameters and identity, a
 
 The database executes one statement through the existing read-only adapter and timeout/result budgets. PostgreSQL, SQLite and DuckDB statement behavior is tested, but a statement over remote or externally changing data is not a claim of global transactional isolation. The source can still change after the query completes. Checking adds grouping work and can scan the source more than once; measure its cost on your workload. A timeout is an error, never permission to skip enforcement.
 
-This is runtime validation of a declared grain, including fan-out that duplicates a key. It does not repair JOINs, detect every incorrect business formula, prove relationship coverage, or automatically choose a relation path. Automatic semantic JOIN planning remains a separate development item. Metadata version 22 stores the enforcement flag; take a backup before upgrading, and do not open the new metadata with older binaries. This feature is not in the public 0.1.3 packages/images.
+This is runtime validation of a declared grain, including fan-out that duplicates a key. It does not repair JOINs, detect every incorrect business formula, prove relationship coverage, or automatically choose a relation path. Explicit one-hop lookup planning is described below; arbitrary relationship inference is not supported. Metadata version 22 stores the enforcement flag; take a backup before upgrading, and do not open the new metadata with older binaries.
 
 ## Query a metric and use it in a dashboard
 
@@ -318,7 +320,7 @@ flashboard query industry-query.json
 
 Validation does not execute the database. Compare the query with a known source total before publishing: the total AOV must be total revenue divided by total order count, rather than the average of industry AOVs. An authorized author query is not a tenant-scoped preview unless you supply an explicit simulation filter. Verify the saved chart again with the host-issued session before embedding.
 
-Use this same query in a saved bar or table chart. Set the bar's `x` to `customer_industry` and `y` to `revenue`. A dashboard text filter may target `customer_industry`; declared category drill stages and source-detail columns may also use it. Query, iframe/React interactions and CSV share the same definition and runtime guard. CLI JSON input and the MCP `query_validate`, `query` and dashboard tools use the same schema; discover tools on your running version rather than assuming the public 0.1.3 package includes this feature.
+Use this same query in a saved bar or table chart. Set the bar's `x` to `customer_industry` and `y` to `revenue`. A dashboard text filter may target `customer_industry`; declared category drill stages and source-detail columns may also use it. Query, iframe/React interactions and CSV share the same definition and runtime guard. CLI JSON input and the MCP `query_validate`, `query` and dashboard tools use the same schema; discover tools on your running version rather than assuming the public 0.2.0 package includes this feature.
 
 The lookup is a LEFT JOIN. An order without a matching customer remains in the result under a NULL industry. Filtering that industry can remove unmatched rows, as ordinary SQL filtering does. The root view's fixed conditions, metric conditions and host row restrictions remain in force. Keep the tenant equality in the relationship: filtering the root tenant cannot correct an incomplete customer key.
 
@@ -336,7 +338,7 @@ A query supports up to three one-hop relationships with five equality keys each,
 
 `views usage CUSTOMERS_VIEW_ID` now includes charts selecting customer dimensions; their `metricIds` is empty because their metrics belong to the root view. Target changes are validated against dependent dashboards. Removing a selected dimension or adding an unsupported fixed target condition is rejected until dependent charts are migrated. Compatible view changes and changes to the target dataset definition invalidate existing embed sessions. The host must obtain a fresh session. Concurrent definition or credential changes also cause the in-flight query to be rejected.
 
-For charts that opt into explanations, the related-source list shows each selected relationship's dataset/model name and version plus exposed field aliases. It does not reveal physical table names, SQL, private conditions or identity values. This feature is in the development source; public 0.1.3 packages and images remain unchanged.
+For charts that opt into explanations, the related-source list shows each selected relationship's dataset/model name and version plus exposed field aliases. It does not reveal physical table names, SQL, private conditions or identity values.
 
 ## API, permissions and current limits
 

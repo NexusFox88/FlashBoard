@@ -26,14 +26,14 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
 With Node 22.20+ and Docker Compose running:
 
 ```sh
-npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+npx --yes @flash_board/cli@0.2.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.1.3 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.3).
+[Download the 0.2.0 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.0).
 
 ## Build with your agent
 
@@ -53,6 +53,10 @@ Then ask your agent:
 />
 
 The animation shows real renderer captures with sample data. The [interactive demo](https://nexusfox88.github.io/FlashBoard/) runs in the browser; it does not run an agent or connect your database.
+
+## New in 0.2.0
+
+Define reusable metrics over [SQL datasets](/sql), let customers [compare periods](/comparisons) and [drill into source rows](/drilldown), then [publish model and dashboard changes together](/releases). Connect your agent through [MCP](/mcp) or the CLI. [Upgrade an existing installation](/upgrade) before using the new interfaces.
 
 ## Where FlashBoard fits
 
@@ -88,8 +92,8 @@ The animation shows real renderer captures with sample data. The [interactive de
 </Note>
 
 <Warning>
-  Developer preview 0.1.3: administration uses a shared token and metadata has a
-  single writer. The fixed-policy demo has no login; `init-oidc` adds an
-  existing-provider login example. Read [preview limitations](/readiness) before
-  production deployment.
+  Developer preview 0.2.0: use scoped service credentials for agents. Metadata
+  still has a single writer. The fixed-policy demo has no login; `init-oidc`
+  adds an existing-provider login example. Read [preview
+  limitations](/readiness) before production deployment.
 </Warning>

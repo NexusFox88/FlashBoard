@@ -3,7 +3,7 @@
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.0
 npx --no-install flashboard help
 ```
 
@@ -102,44 +102,44 @@ flashboard init-oidc analytics-app
 
 Generates the complete login host and a provider setup guide. Configure your provider and private tenant grants, install dependencies, then start the application. This is separate from `init`, which creates a fixed-policy local preview without login.
 
-## Date selections in chart requests (development source)
+## Date selections in chart requests
 
-For a service whose live `chartQuery` schema contains `dateFilters`, the optional chart input file may contain `{ "dateFilters": { "reporting": { "kind": "absolute", "start": "2026-03-01", "end": "2026-04-01" } } }`. Use the same file with `chart query`, `chart page` or `chart export`. The full object also accepts `filters`, `parameters` and `page`; the explicit `chart page` argument takes precedence. Existing filter-array files remain valid. A null control value clears that optional selection; omitted keys use saved defaults. This extension is not in public 0.1.3. See [date controls](../DATE_CONTROLS.md) for a complete dashboard and scoped export example.
+For a service whose live `chartQuery` schema contains `dateFilters`, the optional chart input file may contain `{ "dateFilters": { "reporting": { "kind": "absolute", "start": "2026-03-01", "end": "2026-04-01" } } }`. Use the same file with `chart query`, `chart page` or `chart export`. The full object also accepts `filters`, `parameters` and `page`; the explicit `chart page` argument takes precedence. Existing filter-array files remain valid. A null control value clears that optional selection; omitted keys use saved defaults. See [date controls](../DATE_CONTROLS.md) for a complete dashboard and scoped export example.
 
-## Explore a saved chart (development source)
+## Explore a saved chart
 
-Pass an options file containing `{"drill":{"values":["US"],"details":true},"page":0}` to `flashboard chart query DASHBOARD_ID CHART_ID selection.json` or `flashboard chart export DASHBOARD_ID CHART_ID new-file.csv selection.json`. The chart must declare that path and its detail columns. See [drill tutorial](../DRILLDOWN.md); public 0.1.3 does not support it.
+Pass an options file containing `{"drill":{"values":["US"],"details":true},"page":0}` to `flashboard chart query DASHBOARD_ID CHART_ID selection.json` or `flashboard chart export DASHBOARD_ID CHART_ID new-file.csv selection.json`. The chart must declare that path and its detail columns.
 
-## Explain a chart result (development source)
+## Explain a chart result
 
-Add `"explain": true` to the chart-query options file. A chart whose author enabled `showExplanation` returns permitted definitions, sources, selection and execution metadata alongside its rows. Other charts omit it. See [explanation tutorial](../EXPLAINING_RESULTS.md); this extension is not in public 0.1.3.
+Add `"explain": true` to the chart-query options file. A chart whose author enabled `showExplanation` returns permitted definitions, sources, selection and execution metadata alongside its rows. Other charts omit it.
 
-## MCP transport (development)
+## MCP transport
 
-`flashboard mcp` exposes the existing service operations through stdio tools. It reserves stdin/stdout for MCP instead of the usual one-command JSON output. Set `FLASHBOARD_MCP_OUTPUT_DIR` to an existing private directory for session/CSV files and host templates. No new HTTP listener or model runtime is introduced. See [MCP setup and workflow](../MCP.md); this command is not in public 0.1.3.
+`flashboard mcp` exposes the existing service operations through stdio tools. It reserves stdin/stdout for MCP instead of the usual one-command JSON output. Set `FLASHBOARD_MCP_OUTPUT_DIR` to an existing private directory for session/CSV files and host templates. No new HTTP listener or model runtime is introduced.
 
-## Verify grain at execution time (development)
+## Verify grain at execution time
 
 `views check VIEW_ID [context.json]` is an observation of current data; inspect `status` and `consistency`. To enforce grain during subsequent semantic queries, set `grain.enforce: true` in the saved view definition and update it using its observed asset version. Native PostgreSQL/DuckDB/SQLite expose `semanticGrainGuard` in connector capabilities. `SEMANTIC_GRAIN_VIOLATION` means the model/source must be repaired, not that the CLI should retry without enforcement. See [grain enforcement](../SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution).
 
-Related semantic dimensions are part of the development query JSON: `semantic.relatedDimensions: [{relationshipId, field, as}]`. Use the existing `query validate`, `query`, `dashboard validate/create` and `chart query/export` commands. Inspect `connectors` for `semanticLookups` and read the [lookup tutorial](../SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension) before composing sources. Public 0.1.3 does not include this extension.
+Related semantic dimensions are part of the query JSON: `semantic.relatedDimensions: [{relationshipId, field, as}]`. Use the existing `query validate`, `query`, `dashboard validate/create` and `chart query/export` commands. Inspect `connectors` for `semanticLookups` and read the [lookup tutorial](../SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension) before composing sources.
 
-## Asset history (development source)
+## Asset history
 
-Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations. These operations are not in public 0.1.3.
+Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations.
 
-## Publish a coordinated change (development)
+## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
-## Inspect query runs (development source)
+## Inspect query runs
 
-`runs list`, `runs get REQUEST_ID` and `runs cancel REQUEST_ID` inspect/cancel runs owned by the configured service credential. The administrator can inspect all runs. Match `execution.requestId` in query results or `error.requestId` in failures. See [runtime diagnostics and quotas](../QUERY_RUNTIME.md) for status transitions, rate limits and cancellation boundaries. Public 0.1.3 does not include these commands.
+`runs list`, `runs get REQUEST_ID` and `runs cancel REQUEST_ID` inspect/cancel runs owned by the configured service credential. The administrator can inspect all runs. Match `execution.requestId` in query results or `error.requestId` in failures. See [runtime diagnostics and quotas](../QUERY_RUNTIME.md) for status transitions, rate limits and cancellation boundaries.
 
-### Revoke one embed login (development build)
+### Revoke one embed login
 
-`flashboard dashboard revoke-session <dashboard-id> <target-file|->` accepts exactly `{ "sessionId": "<uuid>" }` or `{ "accessKey": "<trusted-login-key>" }`. It revokes existing sessions, not future issuance, and returns the count revoked. Use backend credentials with `embeds:write`; never use a viewer token. [Lifecycle example](../EMBEDDING.md#end-access-immediately-development-build). Public 0.1.3 does not include this command.
+`flashboard dashboard revoke-session <dashboard-id> <target-file|->` accepts exactly `{ "sessionId": "<uuid>" }` or `{ "accessKey": "<trusted-login-key>" }`. It revokes existing sessions, not future issuance, and returns the count revoked. Use backend credentials with `embeds:write`; never use a viewer token. [Lifecycle example](../EMBEDDING.md#end-access-immediately).
 
-### Diagnose SQL and protect edits (development build)
+### Diagnose SQL and protect edits
 
 `flashboard query diagnose query.json` returns the author report; branch on `outcome`, then use `runs get REQUEST_ID` for lifecycle status. See [diagnosis](../QUERY_RUNTIME.md#diagnose-an-author-query). Dataset/view/dashboard update commands now require an observed version condition; `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` remains supported. Capture the baseline before editing, never immediately before submitting an old definition.

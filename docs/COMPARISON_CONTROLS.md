@@ -1,6 +1,6 @@
 # Let viewers choose comparison periods
 
-Development source only: public npm and container version **0.1.3 does not include comparison controls**. The saved metadata format is v17. Back up before upgrading the service, CLI and renderer together.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 A saved revenue chart can compare March with February. Add a comparison control when your users need to switch to last year, choose a different reporting month, or compare two custom periods inside your application. The control uses the existing iframe/React date-selection workflow; it does not expose SQL or an unrestricted query endpoint.
 

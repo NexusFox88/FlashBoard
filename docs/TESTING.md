@@ -1,5 +1,7 @@
 # Verification
 
+For current publication and anonymous-install evidence, use [release downloads](RELEASING.md#download-the-public-preview). Dated implementation records below retain their original versions and local/CI status; they are historical evidence, not the current availability statement.
+
 ## Coordinated draft, preview, publication and rollback — 2026-12-12
 
 `tests/releases.test.ts` verifies SQLite and DuckDB sources with JSON and SQLite metadata. It checks unpublished query isolation, versioned edits/rebase, separate draft/publisher permissions, captured/current connection boundaries, invalid dependency rejection, publication and rollback commit failures, persistent release manifests, newly introduced dependents, created-asset removal, redo via rollback of rollback, and later-edit conflicts. Real SQL validation checks temporary identity non-persistence and changed physical source contracts; a held catalog operation verifies concurrent graph edits and credential revocation cannot commit. The stdio MCP test calls the actual create/check/preview/publish/read/rollback tools.

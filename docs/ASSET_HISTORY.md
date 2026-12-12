@@ -1,6 +1,6 @@
 # Review and restore an earlier definition
 
-Development source only: public npm and container version 0.1.3 does not include asset history. Use matching current client/server builds until a new preview is published.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use history when an edit changed a metric or dashboard and you need to inspect or restore the earlier definition. It keeps the existing asset ID and applies the selected definition through the ordinary update checks. It does not restore source data or rewind related assets.
 

@@ -1,6 +1,6 @@
 # Let customers choose their reporting dates
 
-Development source only; this extension is not in the public 0.1.3 packages or images. Upgrade the service, CLI, schema and renderer together. Back up metadata before upgrading; the current format is v17, including comparison controls.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Add a date control when customers need to switch reporting periods without asking an agent to edit the dashboard. A control offers presets, custom dates, Apply and Reset. It affects only the charts named in its targets. Your saved query limits and the application's signed tenant restrictions continue to apply.
 

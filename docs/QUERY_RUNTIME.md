@@ -2,7 +2,7 @@
 
 A chart can be waiting for capacity, executing against the database, or already finished with an error. FlashBoard gives each request a server-generated ID so your application, agent and operator can refer to the same run.
 
-**Availability:** this guide describes the current development source. Public npm packages and images at `0.1.3` do not contain these runtime APIs. Use matching server/client builds; a new registry release is still required.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 ## Find the request
 
@@ -103,7 +103,7 @@ Restarting clears diagnostic records and quota windows. There is no cross-instan
 
 ## Diagnose an author query
 
-**Development build only; not in public 0.1.3.** Use `query diagnose` when a registered SQL dataset or structured/semantic query fails, or when you need to inspect how a query is executed. This runs the real, bounded, read-only query; it is not an EXPLAIN-only operation and has the same source cost and limits as a normal query.
+This runs the real, bounded, read-only query; it is not an EXPLAIN-only operation and has the same source cost and limits as a normal query.
 
 ```sh
 flashboard query diagnose query.json

@@ -18,6 +18,20 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
+  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.2.0"],
+  downloads: ["docs/RELEASING.md", "Downloads and releases"],
+  sql: ["docs/SQL_AUTHORING.md", "Build a SQL dataset"],
+  "semantic-views": ["docs/SEMANTIC_VIEWS.md", "Define reusable metrics"],
+  "date-controls": ["docs/DATE_CONTROLS.md", "Filter by date"],
+  comparisons: ["docs/COMPARISON_CONTROLS.md", "Compare periods"],
+  drilldown: ["docs/DRILLDOWN.md", "Explore source rows"],
+  explanations: ["docs/EXPLAINING_RESULTS.md", "Explain a number"],
+  "service-credentials": [
+    "docs/SERVICE_CREDENTIALS.md",
+    "Give your agent access",
+  ],
+  "asset-versions": ["docs/ASSET_AUDIT.md", "Update without overwriting"],
+  metadata: ["docs/METADATA_STORAGE.md", "Metadata and recovery"],
   quickstart: ["docs/QUICKSTART.md", "Quickstart"],
   "first-dashboard": ["docs/FIRST_DASHBOARD.md", "Your first dashboard"],
   embedding: ["docs/EMBEDDING.md", "Embed with iframe"],

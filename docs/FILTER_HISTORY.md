@@ -1,6 +1,6 @@
 # Explore, undo and return to a useful view
 
-Development source only: public npm and container **0.1.3 do not include selection history**. Update the renderer together with the development service and CLI. History uses the existing chart query endpoint; saved drill definitions require metadata format 19.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Suppose you select **US**, narrow the reporting period, then want to compare the result with the view you had a moment ago. Use the **Current selection** bar below the dashboard controls. You can undo one step, redo it, or return to an earlier selection without rebuilding the dashboard.
 

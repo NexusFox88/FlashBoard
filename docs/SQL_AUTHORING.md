@@ -1,6 +1,6 @@
 # Turn SQL into an embedded dashboard
 
-Development increment: these commands are implemented in the working source, but are not yet in the public 0.1.3 packages or images. The current source supports saving SQL datasets and querying them from embedded dashboards with backend-issued identity parameters. Existing table datasets remain supported.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 
@@ -20,7 +20,7 @@ npm run build
 npm run dev:server
 ```
 
-The updated Dockerfile includes this runtime separately from the optional connector dependencies. This source change is not a claim that a new image has been published. The parser needs no database credentials, API keys, network access or model service.
+The updated Dockerfile includes this runtime separately from the optional connector dependencies. The 0.2.0 native image includes the pinned SQL compiler. The parser needs no database credentials, API keys, network access or model service.
 
 ## 2. Write SQL with explicit parameters
 
@@ -211,7 +211,7 @@ flashboard datasets update DATASET_ID sales-dataset.json --if-version 1
 
 `validation.json` contains just `values` and `identity`, as above. The source check reports missing registered fields, current `fields`, `changedFields` with before/after descriptors, and dependent dashboards; it does not silently rewrite the dataset. A known native type changing (including becoming unknown), or a known non-null field becoming nullable/unknown, marks the dataset as drifted. Updating requires the complete new dataset input, including temporary validation values when the SQL has parameters. Removing a field used by a saved chart or changing a user parameter incompatibly returns `DATASET_IN_USE`. A changed type or weakened nullability used by a saved chart or dashboard filter returns `SQL_FIELD_CONTRACT_CHANGED`, with the field differences. References inside conditional aggregates and nested predicates count too; an implicit all-fields table chart depends on all selected fields. Move consumers to a reviewed replacement dataset or update their definitions before changing the contract. Unused selected fields may change. Stale numeric versions return `REVISION_CONFLICT`; reload and merge before retrying.
 
-When replacing connection credentials, include `sqlValidation: {"DATASET_ID": {"values": {...}, "identity": {...}}}` in `connections update CONNECTION_ID update.json` for each parameterized SQL dataset on that connection. The server tests the candidate connection and executes each saved SQL definition before committing it. Validation contexts are discarded. Concurrent dataset/connection changes abort the update; unknown dataset keys are rejected. A connection rename alone requires no SQL execution. Field names and known native types/nullability must remain compatible for connection replacement. Native types are compared exactly; even a possible widening is not automatically accepted. Definitions saved by earlier development code with unknown fields acquire a baseline on their next validated update; unknown information cannot establish earlier type safety. Parameter-dependent output types may require explicit casts to establish a stable contract. Named semantic-metric dependencies remain P2 work.
+When replacing connection credentials, include `sqlValidation: {"DATASET_ID": {"values": {...}, "identity": {...}}}` in `connections update CONNECTION_ID update.json` for each parameterized SQL dataset on that connection. The server tests the candidate connection and executes each saved SQL definition before committing it. Validation contexts are discarded. Concurrent dataset/connection changes abort the update; unknown dataset keys are rejected. A connection rename alone requires no SQL execution. Field names and known native types/nullability must remain compatible for connection replacement. Native types are compared exactly; even a possible widening is not automatically accepted. Definitions saved by earlier development code with unknown fields acquire a baseline on their next validated update; unknown information cannot establish earlier type safety. Parameter-dependent output types may require explicit casts to establish a stable contract. Use semantic view usage and release checks to review dependent metrics and charts.
 
 ## Agent and backend integration
 

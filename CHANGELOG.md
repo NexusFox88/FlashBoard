@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — Agent-authored analytics, ready to embed
+
+- SQL validation, preview and saved parameterized datasets on supported native routes; semantic views, named metrics, ratios, calculations, grain checks and explicit related dimensions.
+- Reporting calendars, date controls, period comparisons, calendar filling, running sums and moving averages, mapped filters, selection history, category/time drill and permitted source rows.
+- Optional viewer explanations; private author SQL diagnostics with request IDs, parameter types, safe driver codes and queue/execution timing.
+- Stdio MCP, scoped service credentials, bounded definition history, drafts, dependency checks, atomic publication and whole-component rollback.
+- Persistent individual/login-group embed revocation, issuer revocation propagation, OIDC logout, process-local identity quotas and cancellation.
+- Transactional SQLite metadata alongside JSON; both remain single-writer.
+- **Breaking change:** dataset, semantic-view and dashboard PUT updates require the observed version. Missing conditions return 428; stale conditions return 412. Preserve the version from before editing.
+- Service metadata format is 26. Upgrade matching packages/images with a backup; do not reopen upgraded state with an older binary. See [upgrade instructions](docs/UPGRADE.md), [downloads](docs/RELEASING.md#download-the-public-preview) and [preview limitations](docs/PRODUCT_READINESS.md).
+
 ## 0.1.3
 
 - Added `flashboard demo` to generate a complete local SQLite-backed embedded dashboard, private configuration and isolated Compose deployment without editing configuration.

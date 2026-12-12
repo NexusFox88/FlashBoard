@@ -1,6 +1,6 @@
 # Compare revenue across periods
 
-Development source only: public npm and container version **0.1.3 does not include period comparisons**. This implementation supports KPI totals, dimension-grouped comparisons and explicitly position-aligned time series through the query API, CLI, iframe/React and CSV.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use a comparison to ask “How much revenue did we earn last month, and how did that differ from the preceding month?” Both periods reuse the same metric definitions and authorization. You do not need to save two charts or calculate a percentage in your host application.
 
@@ -138,4 +138,4 @@ The implementation reuses the pinned Temporal dependency and the existing time-r
 
 Metadata v14 adds time-series alignment and accepts earlier supported versions. v13 introduced scalar/group comparisons. A timeAlignment field in a v13-or-earlier envelope is rejected; an ordinary comparison in v12 or earlier is also rejected. Comparison-only fields participate in dependency checks. See [real query integration tests](../tests/comparison-query.test.ts), [browser acceptance](../tests/browser/embedded.spec.mjs) and [installed CLI verification](../scripts/verify-distribution.mjs).
 
-Remaining work includes viewer-controlled comparison windows, automatic date filling and alternative alignment policies such as matching weekdays. These remain unchecked in the [development plan](ANALYTICS_DEVELOPMENT_PLAN.md).
+Use [comparison controls](COMPARISON_CONTROLS.md) for viewer-selected windows and [calendar filling](CALENDAR_FILL.md) for missing dates. Alternative alignment policies such as matching weekdays remain outside the supported positional alignment.

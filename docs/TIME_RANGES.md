@@ -1,6 +1,6 @@
 # Give every chart an explicit reporting period
 
-Development source only. Date ranges are not in the published 0.1.3 packages or images. Upgrade the service, schema, CLI and renderer together and back up metadata before using this extension. The metadata format is v12; historical 0–11 files migrate through the existing loader.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use a date range when a customer asks for “last month's revenue” or “orders from March 8 through March 14.” FlashBoard resolves the business calendar on the server, applies it before aggregation, and returns the exact boundaries with the result. The browser's local timezone does not choose which orders count.
 

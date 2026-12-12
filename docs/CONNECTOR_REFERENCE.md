@@ -143,7 +143,7 @@ Built-in adapters advertise `pagination: true`. Structured offset pagination is 
 
 Built-in adapters advertise ratioMetrics. Base aggregation and its tenant/row filters run before ratio calculation. Division promotes operands to an approximate numeric type per dialect and guards zero with NULLIF; scale is validated and bounded. Source/output alias collisions are resolved through an aggregate subquery, and ratio predicates run in a subsequent query layer. Original base metric values keep the driver's existing numeric transport semantics. Custom adapters with declared capabilities must opt in. See CONTRACT.md for the structured ratios input and precision limits.
 
-Development adapters also advertise `calculatedMetrics` for bounded add/subtract/multiply/divide operations on aggregate outputs. Derived dependencies run in ordered projections, followed by aggregate filters, ordering and paging. The extracted executor composes the same operations using SQLAlchemy. Declaring `ratioMetrics` alone does not opt a custom adapter into general calculations. Real execution evidence must still be checked per engine; shared compiler support is not equivalent to a real database integration test.
+Adapters also advertise `calculatedMetrics` for bounded add/subtract/multiply/divide operations on aggregate outputs. Derived dependencies run in ordered projections, followed by aggregate filters, ordering and paging. The extracted executor composes the same operations using SQLAlchemy. Declaring `ratioMetrics` alone does not opt a custom adapter into general calculations. Real execution evidence must still be checked per engine; shared compiler support is not equivalent to a real database integration test.
 
 ## SQL Server
 

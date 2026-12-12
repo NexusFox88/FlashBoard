@@ -5,7 +5,7 @@ Use the TypeScript client when integrating FlashBoard into your backend. Use HTT
 ## Create a client
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/client@0.1.3
+npm install --registry=https://registry.npmjs.org @flash_board/client@0.2.0
 ```
 
 ```ts
@@ -123,43 +123,43 @@ Failures return `{error: {code, message, details?}}`. The SDK throws `ApiError` 
 
 For implementation-level behavior, contributors can consult the repository's [implementation contract](../CONTRACT.md) and [client source](../../packages/client/src/index.ts).
 
-## Mapped dimension selections (development source)
+## Mapped dimension selections
 
-With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept ordinary Filter arrays, but field names are logical control keys. For example, `{field:"market",op:"eq",value:"US"}` may map to country in one chart and region in another. The backend resolves only declared targets; signed row filters remain actual dataset fields. Unknown control keys return INVALID_FILTER. A known control without a target contributes no restriction to that chart. See [the complete mapping example](../DIMENSION_FILTERS.md). Public 0.1.3 lacks explicit targets.
+With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept ordinary Filter arrays, but field names are logical control keys. For example, `{field:"market",op:"eq",value:"US"}` may map to country in one chart and region in another. The backend resolves only declared targets; signed row filters remain actual dataset fields. Unknown control keys return INVALID_FILTER. A known control without a target contributes no restriction to that chart. See [the complete mapping example](../DIMENSION_FILTERS.md).
 
-## Category drill (development source)
+## Category drill
 
-`queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](../DRILLDOWN.md) for a complete definition, semantic constraints and tenant-scoped verification. Public 0.1.3 does not include this extension.
+`queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](../DRILLDOWN.md) for a complete definition, semantic constraints and tenant-scoped verification.
 
-## Explain a result (development source)
+## Explain a result
 
 For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, filters, {explain: true})`. The optional response `explanation` includes permitted metric dependencies, source versions, caller selections and execution metadata. It never elevates access to SQL, models or audit logs. See [result explanations](../EXPLAINING_RESULTS.md) for disclosure and unknown freshness semantics.
 
-## Runtime grain checks (development)
+## Runtime grain checks
 
-Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](../SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution) for scope, failures and cost. Public 0.1.3 lacks this extension.
+Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](../SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution) for scope, failures and cost.
 
-## Related semantic dimensions (development)
+## Related semantic dimensions
 
-Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](../SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension). Public 0.1.3 does not include this field.
+Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](../SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension).
 
-## Asset history (development source)
+## Asset history
 
-Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations. These operations are not in public 0.1.3.
+Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations.
 
-## Publish a coordinated change (development)
+## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
-## Runtime diagnostics (development source)
+## Runtime diagnostics
 
-`GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](../QUERY_RUNTIME.md) for signed `quotaKey`, limits and operational boundaries. These additions require matching development builds, not public 0.1.3.
+`GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](../QUERY_RUNTIME.md) for signed `quotaKey`, limits and operational boundaries.
 
-### Revoke one login (development build)
+### Revoke one login
 
-`POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](../EMBEDDING.md#end-access-immediately-development-build). Public 0.1.3 lacks these fields and endpoint.
+`POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](../EMBEDDING.md#end-access-immediately).
 
-### Conditional updates and author diagnostics (development build)
+### Conditional updates and author diagnostics
 
 Dataset, semantic-view and dashboard PUT requests require the observed `If-Match` condition. Missing conditions return 428 `PRECONDITION_REQUIRED`; stale conditions return 412 `REVISION_CONFLICT`. SDK callers pass `expectedVersion`, or the dashboard definition’s `expectedRevision`. Never replace a stale version without merging. See [editing baselines](../ASSET_AUDIT.md#preserve-the-editing-baseline).
 
