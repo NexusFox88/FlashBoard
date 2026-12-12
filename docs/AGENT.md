@@ -2,7 +2,7 @@
 
 For the standard installation and generated host workflow, start with [GETTING_STARTED.md](GETTING_STARTED.md). The sales commands below are an optional worked example.
 
-Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering supported database tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or expose an MCP server. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
+Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering supported database tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or require an internal agent runtime. An optional stdio MCP adapter exposes the same service operations. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
 
 ## Start the local service
 
@@ -53,7 +53,7 @@ node --env-file=.env --import tsx packages/cli/src/index.ts dashboard get "$DASH
 node --env-file=.env --import tsx packages/cli/src/index.ts dashboard list
 ```
 
-Open `http://localhost:4170`, load the saved dashboard, and preview it. Changing country to `US` must update all three charts. Chart table drilldown shows the chart's returned result rows, rather than fetching unbounded source rows. Clear the filter to see the full allowed dataset again. `dashboard update <id> <file|->` replaces an existing spec. `dashboard validate` checks JSON structure locally; creating/updating checks its dataset references on the server.
+Open `http://localhost:4170`, load the saved dashboard, and preview it. Changing country to `US` must update all three charts. Chart table drilldown shows the chart's returned result rows, rather than fetching unbounded source rows. Clear the filter to see the full allowed dataset again. `dashboard update <id> <file|-> --if-version OBSERVED_VERSION` replaces an existing spec. `dashboard validate` checks JSON structure locally; creating/updating checks its dataset references on the server.
 
 Every CLI command returns one JSON value on stdout. Failures return `{ "error": { "code": "…", "message": "…", "details": … } }` on stderr with exit code 1. Optional details depend on the failure. Inspect codes and correct inputs rather than scraping prose. `help` returns machine-readable usage. `init <new-directory>` writes a generic host starter and agent instructions, refuses existing directories, and does not generate secrets or provision a database.
 
@@ -118,7 +118,7 @@ For custom rendering, `createClient({baseUrl, token})` also accepts a token gett
 
 Queries use registered datasets, structured dimensions/metrics/filters, a maximum of 1,000 rows, connector-specific timeouts and read-only execution. No arbitrary SQL or generated code is accepted. Database grants are still essential: run a dedicated read-only database account with access limited to the intended reporting tables.
 
-This preview uses single-writer local metadata and one shared administrator credential. Verified snapshots/restore, copy-based metadata upgrades, offline connection-key rotation, dashboard-wide embed revocation and bounded signing-key overlap are implemented; use the [deployment procedures](DEPLOYMENT.md) rather than recreating keys or editing metadata by hand. User management, tenant membership, individual-token revocation, audit infrastructure, HA and online encryption-key rotation remain outside the current implementation.
+This preview uses single-writer metadata with JSON or SQLite storage. Scoped service credentials, asset history/audit, individual/login-group session revocation, backup/restore and offline key rotation are implemented. Customer membership remains in the host app; HA, external audit export and online encryption-key rotation remain outside the implementation. See [preview limitations](PRODUCT_READINESS.md).
 
 Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.2.0; see [published installation](REGISTRY_INSTALL.md).
 
@@ -130,7 +130,7 @@ An independent local Codex CLI session authored a dashboard through the public c
 
 Connection maintenance: use `flashboard connections update ID private-update.json` with a name and/or connectionString. Credential replacement validates existing dataset relations/columns and revokes affected embed sessions. Reissue sessions afterward. See CONTRACT.md for error codes and concurrency behavior.
 
-Discover installed backends with `flashboard connectors` before connecting. Set FLASHBOARD_CONNECTION_STRING for the selected adapter, rather than assuming PostgreSQL. See CONNECTORS.md for actual support. Use `datasets update ID file|-` with a complete DatasetInput to maintain an existing dataset; inspect DATASET_IN_USE dependencies and reissue sessions after source/field changes.
+Discover installed backends with `flashboard connectors` before connecting. Set FLASHBOARD_CONNECTION_STRING for the selected adapter, rather than assuming PostgreSQL. See CONNECTORS.md for actual support. Use `datasets update ID file|- --if-version OBSERVED_VERSION` with a complete DatasetInput to maintain an existing dataset; inspect DATASET_IN_USE dependencies and reissue sessions after source/field changes.
 
 Before authoring against an existing connection, run `flashboard connections connector ID` and inspect its capabilities, then read its catalog. Choose only supported aggregates, time grains and filter operators; respect maxRows explicitly when lower than 1000. A null capability declaration means unknown, not unlimited support. UNSUPPORTED_QUERY details explain which operations need revision; never remove tenant restrictions to work around an unsupported filter.
 
