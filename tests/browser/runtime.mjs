@@ -366,6 +366,8 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
       hostOrigin,
       filterLabel,
       apiOrigin,
+      authorToken: adminToken,
+      getDefinition: () => admin.getDashboard(dashboard.id),
       dashboardId: dashboard.id,
       getRun: (id) => admin.getRun(id),
       listRuns: () => admin.listRuns(),
@@ -550,10 +552,18 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         return {
           async renameTarget() {
             const { id, ...view } = await sdk.getSemanticView(lookup.id);
-            await sdk.updateSemanticView(id, {
-              ...view,
-              name: "Revised order markets",
-            });
+            await sdk.updateSemanticView(
+              id,
+              {
+                ...view,
+                name: "Revised order markets",
+              },
+              {
+                expectedVersion: (
+                  await sdk.getAssetRevision("semanticView", id)
+                ).version,
+              },
+            );
           },
           async restoreTarget() {
             const current = await sdk.getAssetRevision(
@@ -569,14 +579,21 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
       async setInvalidGrain(invalid) {
         if (!view) throw new Error("Semantic browser mode is required");
         const { id, ...definition } = await sdk.getSemanticView(view.id);
-        return sdk.updateSemanticView(id, {
-          ...definition,
-          grain: {
-            ...definition.grain,
-            enforce: true,
-            keys: invalid ? ["tenant_id"] : ["tenant_id", "id"],
+        return sdk.updateSemanticView(
+          id,
+          {
+            ...definition,
+            grain: {
+              ...definition.grain,
+              enforce: true,
+              keys: invalid ? ["tenant_id"] : ["tenant_id", "id"],
+            },
           },
-        });
+          {
+            expectedVersion: (await sdk.getAssetRevision("semanticView", id))
+              .version,
+          },
+        );
       },
       enableExplanations: async () => {
         const { id, createdAt, updatedAt, ...input } = await admin.getDashboard(
@@ -726,36 +743,44 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           table: "sales",
           columns: ["country", "revenue", "tenant_id"],
         });
-        return admin.updateDashboard(dashboard.id, {
-          title: dashboard.title,
-          filters: [
-            {
-              field: "territory",
-              label: "Market selection",
-              type: "text",
-              targets: [
-                { chartId: "markets", field: "market" },
-                { chartId: "countries", field: "country" },
-              ],
-            },
-          ],
-          charts: [
-            ...dashboard.charts,
-            {
-              id: "countries",
-              title: "Country totals",
-              type: "bar",
-              x: "country",
-              y: "total",
-              query: {
-                datasetId: source.id,
-                dimensions: ["country"],
-                metrics: [{ op: "sum", field: "revenue", as: "total" }],
-                orderBy: [{ field: "country", direction: "asc" }],
+        return admin.updateDashboard(
+          dashboard.id,
+          {
+            title: dashboard.title,
+            filters: [
+              {
+                field: "territory",
+                label: "Market selection",
+                type: "text",
+                targets: [
+                  { chartId: "markets", field: "market" },
+                  { chartId: "countries", field: "country" },
+                ],
               },
-            },
-          ],
-        });
+            ],
+            charts: [
+              ...dashboard.charts,
+              {
+                id: "countries",
+                title: "Country totals",
+                type: "bar",
+                x: "country",
+                y: "total",
+                query: {
+                  datasetId: source.id,
+                  dimensions: ["country"],
+                  metrics: [{ op: "sum", field: "revenue", as: "total" }],
+                  orderBy: [{ field: "country", direction: "asc" }],
+                },
+              },
+            ],
+          },
+          {
+            expectedVersion: (
+              await admin.getAssetRevision("dashboard", dashboard.id)
+            ).version,
+          },
+        );
       },
       addCalendarChart: async () => {
         const source = await admin.createDataset({
@@ -841,7 +866,7 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
               },
             ],
           },
-          updatedAt,
+          { expectedRevision: updatedAt },
         );
       },
       addComparisonCharts: async () => {
@@ -1013,7 +1038,7 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
               },
             ],
           },
-          updatedAt,
+          { expectedRevision: updatedAt },
         );
       },
       revoke: () => admin.revokeEmbeds(dashboard.id),

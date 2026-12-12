@@ -158,3 +158,9 @@ Use drafts to edit a dependency component without changing live definitions. Che
 ### Revoke one login (development build)
 
 `POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](../EMBEDDING.md#end-access-immediately-development-build). Public 0.1.3 lacks these fields and endpoint.
+
+### Conditional updates and author diagnostics (development build)
+
+Dataset, semantic-view and dashboard PUT requests require the observed `If-Match` condition. Missing conditions return 428 `PRECONDITION_REQUIRED`; stale conditions return 412 `REVISION_CONFLICT`. SDK callers pass `expectedVersion`, or the dashboard definition’s `expectedRevision`. Never replace a stale version without merging. See [editing baselines](../ASSET_AUDIT.md#preserve-the-editing-baseline).
+
+`POST /query/diagnose` / `diagnoseQuery(queryExecution)` executes an author query and returns an `AuthorDiagnostic` report with outcome, captured SQL/parameter types, request timings and safe driver diagnostics. Requires `datasets:read` + `queries:execute` and source access. It returns no bound values or result rows and is inaccessible to embeds. [Report fields and examples](../QUERY_RUNTIME.md#diagnose-an-author-query).

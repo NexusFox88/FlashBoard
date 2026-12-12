@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { databaseDeadline } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure, classifyFailure } from "./failure.js";
@@ -270,6 +271,7 @@ export class TrinoExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     const statement = compiled.values.length
       ? `EXECUTE IMMEDIATE ${literal(compiled.text)} USING ${compiled.values.map(literal).join(", ")}`
       : compiled.text;

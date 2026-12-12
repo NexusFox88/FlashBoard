@@ -587,6 +587,14 @@ export function createMcpServer(client: FlashboardClient, version: string) {
       client.restoreAssetVersion(kind, id, version, options),
   );
   tool(
+    "query_diagnose",
+    "Execute a bounded author query and return SQL with parameter types, request timing and actionable errors, without bound values or result rows. Author-only; do not share private SQL with viewers.",
+    z.object({ input: document }).strict(),
+    true,
+    ({ input }) =>
+      client.diagnoseQuery(parse(queryExecutionInputSchema, input)),
+  );
+  tool(
     "embed_create",
     "Create a scoped session and save its bearer URL/token to a new private file; never return them to the model. Policy schema: embed. Derive policy from the host's trusted identity.",
     z.object({ dashboardId: id, policy: document, file: filename }).strict(),

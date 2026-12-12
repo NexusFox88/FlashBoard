@@ -136,7 +136,11 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const) {
         };
         const before = await client.getAssetRevision("dataset", dataset.id);
         await assert.rejects(
-          client.updateDataset(dataset.id, changed),
+          client.updateDataset(dataset.id, changed, {
+            expectedVersion: (
+              await client.getAssetRevision("dataset", dataset.id)
+            ).version,
+          }),
           (error: unknown) => {
             assert.ok(denied("SQL_FIELD_CONTRACT_CHANGED")(error));
             assert.deepEqual(
@@ -157,37 +161,61 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const) {
           null,
         );
         // A field referenced only inside an authored predicate is still a dependency.
-        await client.updateDashboard(dashboard.id, {
-          title: "Predicate",
-          charts: [
-            {
-              ...chart,
-              query: {
-                datasetId: dataset.id,
-                metrics: [{ op: "count", as: "total" }],
-                where: { any: [{ field: "amount", op: "gt", value: 0 }] },
+        await client.updateDashboard(
+          dashboard.id,
+          {
+            title: "Predicate",
+            charts: [
+              {
+                ...chart,
+                query: {
+                  datasetId: dataset.id,
+                  metrics: [{ op: "count", as: "total" }],
+                  where: { any: [{ field: "amount", op: "gt", value: 0 }] },
+                },
               },
-            },
-          ],
-        });
+            ],
+          },
+          {
+            expectedVersion: (
+              await client.getAssetRevision("dashboard", dashboard.id)
+            ).version,
+          },
+        );
         await assert.rejects(
-          client.updateDataset(dataset.id, changed),
+          client.updateDataset(dataset.id, changed, {
+            expectedVersion: (
+              await client.getAssetRevision("dataset", dataset.id)
+            ).version,
+          }),
           denied("SQL_FIELD_CONTRACT_CHANGED"),
         );
         // Changing an unused selected field is allowed once consumers no longer rely on it.
-        await client.updateDashboard(dashboard.id, {
-          title: "Count",
-          charts: [
-            {
-              ...chart,
-              query: {
-                datasetId: dataset.id,
-                metrics: [{ op: "count", as: "total" }],
+        await client.updateDashboard(
+          dashboard.id,
+          {
+            title: "Count",
+            charts: [
+              {
+                ...chart,
+                query: {
+                  datasetId: dataset.id,
+                  metrics: [{ op: "count", as: "total" }],
+                },
               },
-            },
-          ],
+            ],
+          },
+          {
+            expectedVersion: (
+              await client.getAssetRevision("dashboard", dashboard.id)
+            ).version,
+          },
+        );
+        await client.updateDataset(dataset.id, changed, {
+          expectedVersion: (
+            await client.getAssetRevision("dataset", dataset.id)
+          ).version,
         });
-        await client.updateDataset(dataset.id, changed);
         const stored = (await client.listDatasets()).find(
           (d) => d.id === dataset.id,
         )!;
@@ -200,7 +228,11 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const) {
               : "VARCHAR",
         );
         await client.deleteDashboard(dashboard.id);
-        await client.updateDataset(dataset.id, input);
+        await client.updateDataset(dataset.id, input, {
+          expectedVersion: (
+            await client.getAssetRevision("dataset", dataset.id)
+          ).version,
+        });
         if (engine !== "postgres") {
           const replacement = join(dir, `replacement.${engine}`);
           await writeSource(

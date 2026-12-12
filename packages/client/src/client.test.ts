@@ -179,3 +179,26 @@ test("runtime API preserves server request ID in errors, routes own embed runs a
     `https://api.test/api/dashboards/dash/runs/${id}/cancel`,
   );
 });
+
+test("revision options reject legacy positional strings before making a request", () => {
+  let requests = 0;
+  const client = createClient({
+    baseUrl: "http://example.test",
+    token: "fixture",
+    fetch: async () => {
+      requests++;
+      return Response.json({});
+    },
+  });
+  assert.throws(
+    () =>
+      client.updateDashboard(
+        "id",
+        { title: "Title", charts: [] },
+        "old-timestamp" as never,
+      ),
+    (e: unknown) =>
+      e instanceof ApiError && e.code === "INVALID_CLIENT_OPTIONS",
+  );
+  assert.equal(requests, 0);
+});

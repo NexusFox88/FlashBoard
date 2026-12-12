@@ -87,7 +87,7 @@ npx --no-install flashboard dashboard update DASHBOARD_ID edited-dashboard.json 
 
 Retain the observed updatedAt exactly, including its timestamp precision. The update input is the authored definition: omit server fields id, createdAt and updatedAt. On conflict, fetch the current version, reconcile your intended edit and preflight again; do not silently overwrite another editor. Updates invalidate old embed sessions. The authenticated host must obtain a new session.
 
-For source schema changes, run `datasets check DATASET_ID`, inspect missing relations/columns and repair definitions with `datasets update DATASET_ID file.json`. Recheck dependent queries and dashboards. A successful catalog check does not prove join uniqueness or correct business totals.
+For source schema changes, run `datasets check DATASET_ID`, inspect missing relations/columns and repair definitions with `datasets update DATASET_ID file.json --if-version OBSERVED_VERSION`. Recheck dependent queries and dashboards. A successful catalog check does not prove join uniqueness or correct business totals.
 
 ## Export, revoke and remove
 

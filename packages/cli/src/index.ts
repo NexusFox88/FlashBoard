@@ -466,6 +466,10 @@ async function main() {
         return client.previewSql(sqlPreviewInputSchema.parse(await json(arg)));
       break;
     case "query":
+      if (action === "diagnose")
+        return client.diagnoseQuery(
+          queryExecutionInputSchema.parse(await json(arg)),
+        );
       if (action === "validate")
         return client.validateQuery(querySchema.parse(await json(arg)));
       return client.query(queryExecutionInputSchema.parse(await json(action)));

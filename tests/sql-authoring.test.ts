@@ -473,7 +473,11 @@ for (const [env, dialect] of [
           );
           assert.equal(preview.fields[0].nullable, true);
           await assert.rejects(
-            client.updateDataset(dataset.id, nullable),
+            client.updateDataset(dataset.id, nullable, {
+              expectedVersion: (
+                await client.getAssetRevision("dataset", dataset.id)
+              ).version,
+            }),
             (error: unknown) =>
               error instanceof ApiError &&
               error.code === "SQL_FIELD_CONTRACT_CHANGED",

@@ -16,13 +16,16 @@ test("CLI grammar preserves positional stdin, aliases and paired revision checks
     ["help"],
     ["query", "-"],
     ["query", "validate", "-"],
-    ["dashboard", "update", "id", "-"],
     ["dashboard", "update", "id", "-", "--if-revision", "revision"],
     ["chart", "query", "id", "chart", "-"],
     ["chart", "page", "id", "chart", "0"],
     ["chart", "export", "id", "chart", "new.csv", "-"],
   ])
     assert.deepEqual(parseInvocation(args), args);
+  assert.throws(
+    () => parseInvocation(["dashboard", "update", "id", "-"]),
+    (e: unknown) => e instanceof ApiError && e.code === "PRECONDITION_REQUIRED",
+  );
   assert.deepEqual(parseInvocation(["dataset", "list"]), ["datasets", "list"]);
   assert.deepEqual(parseInvocation(["dashboards", "validate", "-"]), [
     "dashboard",

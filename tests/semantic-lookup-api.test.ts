@@ -228,42 +228,74 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           ),
         );
         await assert.rejects(
-          admin.updateSemanticView(customer.id, {
-            ...withoutId(customer),
-            dimensions: customer.dimensions.filter(
-              (d) => d.field !== "industry",
-            ),
-          }),
+          admin.updateSemanticView(
+            customer.id,
+            {
+              ...withoutId(customer),
+              dimensions: customer.dimensions.filter(
+                (d) => d.field !== "industry",
+              ),
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", customer.id)
+              ).version,
+            },
+          ),
           denied("SEMANTIC_VIEW_IN_USE"),
         );
         await assert.rejects(
-          admin.updateSemanticView(customer.id, {
-            ...withoutId(customer),
-            where: { field: "industry", op: "eq", value: "Retail" },
-          }),
+          admin.updateSemanticView(
+            customer.id,
+            {
+              ...withoutId(customer),
+              where: { field: "industry", op: "eq", value: "Retail" },
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", customer.id)
+              ).version,
+            },
+          ),
           denied("SEMANTIC_VIEW_IN_USE"),
         );
         await assert.rejects(
-          admin.updateSemanticView(orders.id, {
-            ...withoutId(orders),
-            relationships: [],
-          }),
+          admin.updateSemanticView(
+            orders.id,
+            {
+              ...withoutId(orders),
+              relationships: [],
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", orders.id)
+              ).version,
+            },
+          ),
           denied("SEMANTIC_VIEW_IN_USE"),
         );
         await assert.rejects(
-          admin.updateDataset(target.id, {
-            ...tableInput(target),
-            joins: [
-              {
-                type: "left" as const,
-                schema: defs.target.schema!,
-                table: defs.target.table!,
-                on: [{ base: "id", joined: "id" }],
-                columns: [{ field: "id", as: "extra" }],
-              },
-            ],
-            columns: [...target.columns, "extra"],
-          }),
+          admin.updateDataset(
+            target.id,
+            {
+              ...tableInput(target),
+              joins: [
+                {
+                  type: "left" as const,
+                  schema: defs.target.schema!,
+                  table: defs.target.table!,
+                  on: [{ base: "id", joined: "id" }],
+                  columns: [{ field: "id", as: "extra" }],
+                },
+              ],
+              columns: [...target.columns, "extra"],
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("dataset", target.id)
+              ).version,
+            },
+          ),
           denied("DATASET_IN_USE"),
         );
         await assert.rejects(
@@ -275,10 +307,18 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           denied("RESOURCE_IN_USE"),
         );
         // Compatible target changes revoke sessions and advance explanation provenance.
-        customer = await admin.updateSemanticView(customer.id, {
-          ...withoutId(customer),
-          name: "Updated customer segments",
-        });
+        customer = await admin.updateSemanticView(
+          customer.id,
+          {
+            ...withoutId(customer),
+            name: "Updated customer segments",
+          },
+          {
+            expectedVersion: (
+              await admin.getAssetRevision("semanticView", customer.id)
+            ).version,
+          },
+        );
         await assert.rejects(
           client.queryChart(dash.id, "revenue"),
           denied("FORBIDDEN"),
@@ -290,10 +330,18 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             .explanation?.source.related?.[0].semanticView.version,
           2,
         );
-        await admin.updateDataset(target.id, {
-          ...tableInput(target),
-          table: "lookup_duplicate_customers",
-        });
+        await admin.updateDataset(
+          target.id,
+          {
+            ...tableInput(target),
+            table: "lookup_duplicate_customers",
+          },
+          {
+            expectedVersion: (
+              await admin.getAssetRevision("dataset", target.id)
+            ).version,
+          },
+        );
         await assert.rejects(
           client.queryChart(dash.id, "revenue"),
           denied("FORBIDDEN"),
@@ -307,7 +355,10 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           client.exportChart(dash.id, "revenue"),
           denied("SEMANTIC_GRAIN_VIOLATION"),
         );
-        await admin.updateDataset(target.id, tableInput(target));
+        await admin.updateDataset(target.id, tableInput(target), {
+          expectedVersion: (await admin.getAssetRevision("dataset", target.id))
+            .version,
+        });
         client = viewer((await admin.createEmbed(dash.id, policy)).token);
         assert.equal(
           (await client.queryChart(dash.id, "revenue")).rows.length,
@@ -335,20 +386,36 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
         );
         if (executor) {
           executor.after = async () => {
-            customer = await admin.updateSemanticView(customer.id, {
-              ...withoutId(customer),
-              name: "Concurrent target revision",
-            });
+            customer = await admin.updateSemanticView(
+              customer.id,
+              {
+                ...withoutId(customer),
+                name: "Concurrent target revision",
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("semanticView", customer.id)
+                ).version,
+              },
+            );
           };
           await assert.rejects(
             agent.query(query),
             denied("SEMANTIC_VIEW_CHANGED"),
           );
           executor.after = async () => {
-            await admin.updateDataset(target.id, {
-              ...tableInput(target),
-              name: "Concurrent source revision",
-            });
+            await admin.updateDataset(
+              target.id,
+              {
+                ...tableInput(target),
+                name: "Concurrent source revision",
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("dataset", target.id)
+                ).version,
+              },
+            );
           };
           await assert.rejects(agent.query(query), denied("DATASET_CHANGED"));
           executor.after = async () => {

@@ -300,13 +300,21 @@ for (const engine of ["sqlite", "duckdb"] as const)
           0,
         );
         await assert.rejects(
-          admin.updateSemanticView(view.id, {
-            name: view.name,
-            datasetId: view.datasetId,
-            grain: view.grain,
-            dimensions: [{ ...view.dimensions[0], filterable: false }],
-            metrics: view.metrics,
-          }),
+          admin.updateSemanticView(
+            view.id,
+            {
+              name: view.name,
+              datasetId: view.datasetId,
+              grain: view.grain,
+              dimensions: [{ ...view.dimensions[0], filterable: false }],
+              metrics: view.metrics,
+            },
+            {
+              expectedVersion: (
+                await admin.getAssetRevision("semanticView", view.id)
+              ).version,
+            },
+          ),
         );
         // A logical control named tenant must never rewrite the signed tenant field.
         const collision = await admin.createDashboard({

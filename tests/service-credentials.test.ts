@@ -107,7 +107,14 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         denied("RESOURCE_FORBIDDEN"),
       );
       await assert.rejects(
-        agent.updateDataset(ds.id, { ...dsInput, connectionId: b.id }),
+        agent.updateDataset(
+          ds.id,
+          { ...dsInput, connectionId: b.id },
+          {
+            expectedVersion: (await agent.getAssetRevision("dataset", ds.id))
+              .version,
+          },
+        ),
         denied("RESOURCE_FORBIDDEN"),
       );
       assert.deepEqual(
@@ -175,7 +182,10 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         denied("INSUFFICIENT_SCOPE"),
       );
       await assert.rejects(
-        viewer.updateDashboard(dash.id, definition),
+        viewer.updateDashboard(dash.id, definition, {
+          expectedVersion: (await viewer.getAssetRevision("dashboard", dash.id))
+            .version,
+        }),
         denied("INSUFFICIENT_SCOPE"),
       );
       const embed = await agent.createEmbed(dash.id, {

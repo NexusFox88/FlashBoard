@@ -78,10 +78,17 @@ for (const metadataBackend of ["json", "sqlite"] as const)
           },
         });
         await assert.rejects(
-          viewer.updateDataset(ds.id, input),
+          viewer.updateDataset(ds.id, input, { expectedVersion: 1 }),
           code("FORBIDDEN"),
         );
-        await client.updateDataset(ds.id, { ...input, name: "Renamed sales" });
+        await client.updateDataset(
+          ds.id,
+          { ...input, name: "Renamed sales" },
+          {
+            expectedVersion: (await client.getAssetRevision("dataset", ds.id))
+              .version,
+          },
+        );
         assert.equal(
           Number((await viewer.queryChart(saved.id, "total")).rows[0].total),
           5400,
@@ -91,7 +98,15 @@ for (const metadataBackend of ["json", "sqlite"] as const)
           ["revenue", "tenant_id"],
         ]) {
           await assert.rejects(
-            client.updateDataset(ds.id, { ...input, columns }),
+            client.updateDataset(
+              ds.id,
+              { ...input, columns },
+              {
+                expectedVersion: (
+                  await client.getAssetRevision("dataset", ds.id)
+                ).version,
+              },
+            ),
             (e: unknown) =>
               e instanceof ApiError &&
               e.code === "DATASET_IN_USE" &&
@@ -101,14 +116,28 @@ for (const metadataBackend of ["json", "sqlite"] as const)
           );
         }
         await assert.rejects(
-          client.updateDataset(ds.id, { ...input, columns: ["missing"] }),
+          client.updateDataset(
+            ds.id,
+            { ...input, columns: ["missing"] },
+            {
+              expectedVersion: (await client.getAssetRevision("dataset", ds.id))
+                .version,
+            },
+          ),
           code("INVALID_DATASET"),
         );
         await assert.rejects(
-          client.updateDataset(ds.id, {
-            ...input,
-            columns: ["country", "country"],
-          }),
+          client.updateDataset(
+            ds.id,
+            {
+              ...input,
+              columns: ["country", "country"],
+            },
+            {
+              expectedVersion: (await client.getAssetRevision("dataset", ds.id))
+                .version,
+            },
+          ),
           code("INVALID_DATASET"),
         );
         assert.equal((await client.listDatasets())[0].name, "Renamed sales");
@@ -118,10 +147,17 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         );
         // tenant_id is used only in signed policies, not stored chart definitions.
         // Removing it is allowed, but old sessions must fail before executing a query.
-        const updated = await client.updateDataset(ds.id, {
-          ...input,
-          columns: ["country", "revenue"],
-        });
+        const updated = await client.updateDataset(
+          ds.id,
+          {
+            ...input,
+            columns: ["country", "revenue"],
+          },
+          {
+            expectedVersion: (await client.getAssetRevision("dataset", ds.id))
+              .version,
+          },
+        );
         assert.equal(updated.id, ds.id);
         await assert.rejects(
           viewer.queryChart(saved.id, "total"),
@@ -137,7 +173,14 @@ for (const metadataBackend of ["json", "sqlite"] as const)
           name: "Replacement source",
           connectionString: uri!,
         });
-        await client.updateDataset(ds.id, { ...input, connectionId: other.id });
+        await client.updateDataset(
+          ds.id,
+          { ...input, connectionId: other.id },
+          {
+            expectedVersion: (await client.getAssetRevision("dataset", ds.id))
+              .version,
+          },
+        );
         await client.deleteConnection(conn.id);
         await close();
         server = await createServer(config);

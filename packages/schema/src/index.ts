@@ -1784,3 +1784,32 @@ export interface DraftPreview {
   published: false;
   result: QueryResult;
 }
+
+/** Author-only response. SQL can contain model literals; never send this to viewers. */
+export type AuthorDiagnostic = {
+  requestId: string;
+  outcome: "completed" | "failed";
+  phase: "validation" | "execution" | "unknown";
+  statementCapture: "available" | "unavailable";
+  source: {
+    datasetId: string;
+    connectionId: string;
+    version: number;
+    kind: "sql" | "table";
+  };
+  statements: {
+    sql: string;
+    truncated: boolean;
+    parameters: string[];
+    parameterCount: number;
+  }[];
+  driver?: { engine: string; code: string; position?: number };
+  execution: import("./runtime.js").QueryRun;
+  result?: { columns: string[]; rowCount: number; truncated: boolean };
+  error?: {
+    code: string;
+    message: string;
+    reason?: string;
+    nextAction: string;
+  };
+};

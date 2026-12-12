@@ -508,21 +508,28 @@ test("single-statement checks observe one source state and runtime queries reche
       1,
       "check and actual result must use exactly one source statement",
     );
-    await admin.updateSemanticView(view.id, {
-      name: "Legacy compatibility",
-      datasetId: dataset.id,
-      grain: { kind: "rows", keys: ["id"] },
-      dimensions: [],
-      metrics: [
-        {
-          id: "total",
-          label: "Revenue",
-          kind: "aggregate",
-          op: "sum",
-          field: "amount",
-        },
-      ],
-    });
+    await admin.updateSemanticView(
+      view.id,
+      {
+        name: "Legacy compatibility",
+        datasetId: dataset.id,
+        grain: { kind: "rows", keys: ["id"] },
+        dimensions: [],
+        metrics: [
+          {
+            id: "total",
+            label: "Revenue",
+            kind: "aggregate",
+            op: "sum",
+            field: "amount",
+          },
+        ],
+      },
+      {
+        expectedVersion: (await admin.getAssetRevision("semanticView", view.id))
+          .version,
+      },
+    );
     assert.equal(
       (
         await admin.query({

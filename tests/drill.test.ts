@@ -348,16 +348,24 @@ for (const engine of ["sqlite", "duckdb"] as const)
             denied("VALIDATION_ERROR"),
           );
           await assert.rejects(
-            admin.updateSemanticView(view.id, {
-              name: view.name,
-              datasetId: view.datasetId,
-              grain: view.grain,
-              where: view.where,
-              metrics: view.metrics,
-              dimensions: view.dimensions.map((d) =>
-                d.field === "product" ? { ...d, filterable: false } : d,
-              ),
-            }),
+            admin.updateSemanticView(
+              view.id,
+              {
+                name: view.name,
+                datasetId: view.datasetId,
+                grain: view.grain,
+                where: view.where,
+                metrics: view.metrics,
+                dimensions: view.dimensions.map((d) =>
+                  d.field === "product" ? { ...d, filterable: false } : d,
+                ),
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("semanticView", view.id)
+                ).version,
+              },
+            ),
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);

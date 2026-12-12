@@ -143,7 +143,14 @@ test("dataset checks diagnose catalog drift without mutation and reject stale di
       code("DATASET_CHANGED"),
     );
     await updating.entered;
-    await client.updateDataset(dataset.id, { ...input, name: "Renamed" });
+    await client.updateDataset(
+      dataset.id,
+      { ...input, name: "Renamed" },
+      {
+        expectedVersion: (await client.getAssetRevision("dataset", dataset.id))
+          .version,
+      },
+    );
     updating.release();
     await conflict;
     const replacing = hold();

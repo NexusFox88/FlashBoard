@@ -407,7 +407,14 @@ test("real grain queries reject a concurrent definition update and credential re
     const pending = admin.checkSemanticView(view.id);
     const rejected = assert.rejects(pending, denied("SEMANTIC_VIEW_CHANGED"));
     await started;
-    await admin.updateSemanticView(view.id, { ...input, name: "Changed" });
+    await admin.updateSemanticView(
+      view.id,
+      { ...input, name: "Changed" },
+      {
+        expectedVersion: (await admin.getAssetRevision("semanticView", view.id))
+          .version,
+      },
+    );
     release!();
     await rejected;
     const credential = await admin.createServiceCredential({

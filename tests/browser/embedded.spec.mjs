@@ -1669,3 +1669,52 @@ test("runtime grain failure hides incorrect chart data and export, then repaired
     }),
   ).toBeVisible();
 });
+
+test("author editor rejects a stale concurrent save and preserves the unsaved specification", async ({
+  page,
+  context,
+  runtime,
+}) => {
+  test.skip(
+    page.viewportSize().width < 1100,
+    "The author workspace uses its desktop navigation; embedded viewing remains covered at both widths.",
+  );
+  if (process.env.SQL_PYTHON) await runtime.addComparisonCharts();
+  const baseline = await runtime.getDefinition();
+  const second = await context.newPage();
+  for (const editor of [page, second]) {
+    await editor.goto(runtime.apiOrigin);
+    await editor
+      .getByLabel("Admin token", { exact: true })
+      .fill(runtime.authorToken);
+    await editor.getByRole("button", { name: "Connect", exact: true }).click();
+    await editor
+      .getByRole("button", { name: "Browser verified analytics" })
+      .click();
+    await editor.getByRole("button", { name: "Edit specification" }).click();
+  }
+  const draft = JSON.parse(
+    await page.getByLabel("Dashboard JSON", { exact: true }).inputValue(),
+  );
+  await page
+    .getByLabel("Dashboard JSON", { exact: true })
+    .fill(JSON.stringify({ ...draft, title: "First author saved" }));
+  await second
+    .getByLabel("Dashboard JSON", { exact: true })
+    .fill(JSON.stringify({ ...draft, title: "Second author unsaved" }));
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Dashboard saved" }),
+  ).toBeVisible();
+  await second.getByRole("button", { name: "Save changes" }).click();
+  await expect(second.getByRole("alert")).toContainText("Dashboard changed");
+  const saved = await runtime.getDefinition();
+  expect(saved.title).toBe("First author saved");
+  expect(saved.dateFilters).toEqual(baseline.dateFilters);
+  expect(
+    JSON.parse(
+      await second.getByLabel("Dashboard JSON", { exact: true }).inputValue(),
+    ).title,
+  ).toBe("Second author unsaved");
+  await second.close();
+});

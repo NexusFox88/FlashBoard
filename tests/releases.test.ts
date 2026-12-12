@@ -225,11 +225,18 @@ for (const engine of ["sqlite", "duckdb"] as const)
         const draft = await editor.createDraft(input);
         assert.equal(draft.status, "draft");
         await assert.rejects(
-          editor.updateDataset(ds.id, proposedDs),
+          editor.updateDataset(ds.id, proposedDs, {
+            expectedVersion: (await editor.getAssetRevision("dataset", ds.id))
+              .version,
+          }),
           denied("INSUFFICIENT_SCOPE"),
         );
         await assert.rejects(
-          editor.updateDashboard(dash.id, dashboard),
+          editor.updateDashboard(dash.id, dashboard, {
+            expectedVersion: (
+              await editor.getAssetRevision("dashboard", dash.id)
+            ).version,
+          }),
           denied("INSUFFICIENT_SCOPE"),
         );
         const editing = await editor.createDraft(input);
@@ -460,10 +467,18 @@ for (const engine of ["sqlite", "duckdb"] as const)
           "New dashboard",
         );
         // Any later edit inside the captured component prevents an old release from overwriting it.
-        await admin.updateSemanticView(view.id, {
-          ...proposedModel,
-          name: "Later edit",
-        });
+        await admin.updateSemanticView(
+          view.id,
+          {
+            ...proposedModel,
+            name: "Later edit",
+          },
+          {
+            expectedVersion: (
+              await admin.getAssetRevision("semanticView", view.id)
+            ).version,
+          },
+        );
         await assert.rejects(
           admin.rollbackRelease(redo.id, { expectedVersion: 1 }),
           denied("REVISION_CONFLICT"),

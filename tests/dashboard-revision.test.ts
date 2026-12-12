@@ -173,13 +173,21 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         );
       }
       await assert.rejects(
-        client.updateDashboard(winner.id, {
-          ...definition,
-          charts: definition.charts.map((chart) => ({
-            ...chart,
-            layout: { span: 13 },
-          })),
-        }),
+        client.updateDashboard(
+          winner.id,
+          {
+            ...definition,
+            charts: definition.charts.map((chart) => ({
+              ...chart,
+              layout: { span: 13 },
+            })),
+          },
+          {
+            expectedVersion: (
+              await client.getAssetRevision("dashboard", winner.id)
+            ).version,
+          },
+        ),
         (e: unknown) => e instanceof ApiError && e.code === "VALIDATION_ERROR",
       );
       assert.equal((await readMetadataBytes(dataDir)).toString("utf8"), before);
@@ -221,9 +229,15 @@ for (const metadataBackend of ["json", "sqlite"] as const)
         }),
         (e: unknown) => e instanceof ApiError && e.code === "REVISION_CONFLICT",
       );
-      // Existing integrations retain their explicitly unconditional update behavior.
+      // Migrated integrations supply the version they inspected; no unconditional fallback.
       assert.equal(
-        (await client.updateDashboard(winner.id, definition)).title,
+        (
+          await client.updateDashboard(winner.id, definition, {
+            expectedVersion: (
+              await client.getAssetRevision("dashboard", winner.id)
+            ).version,
+          })
+        ).title,
         "Original",
       );
     } finally {

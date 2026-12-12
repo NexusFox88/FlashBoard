@@ -468,13 +468,21 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             "fixed restrictions apply equally to both periods",
           );
           await assert.rejects(
-            admin.updateDataset(dataset.id, {
-              name: "Missing comparison field",
-              connectionId: connection.id,
-              schema,
-              table: "comparison_sales",
-              columns: ["amount", "segment", "tenant"],
-            }),
+            admin.updateDataset(
+              dataset.id,
+              {
+                name: "Missing comparison field",
+                connectionId: connection.id,
+                schema,
+                table: "comparison_sales",
+                columns: ["amount", "segment", "tenant"],
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("dataset", dataset.id)
+                ).version,
+              },
+            ),
             (error: unknown) =>
               error instanceof ApiError && error.code === "DATASET_IN_USE",
           );
@@ -684,13 +692,21 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             parseMetadata({ ...controlSnapshot, schemaVersion: 16 }),
           );
           await assert.rejects(
-            admin.updateDataset(dataset.id, {
-              name: "Broken",
-              connectionId: connection.id,
-              schema,
-              table: "comparison_sales",
-              columns: ["amount", "segment", "tenant"],
-            }),
+            admin.updateDataset(
+              dataset.id,
+              {
+                name: "Broken",
+                connectionId: connection.id,
+                schema,
+                table: "comparison_sales",
+                columns: ["amount", "segment", "tenant"],
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("dataset", dataset.id)
+                ).version,
+              },
+            ),
             (error: unknown) =>
               error instanceof ApiError &&
               error.code === "SEMANTIC_FIELD_MISSING",

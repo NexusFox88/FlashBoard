@@ -255,10 +255,18 @@ test(
         "dashboard update revokes old embed capability",
         async () => {
           await new Promise((r) => setTimeout(r, 2));
-          await client.updateDashboard(dashboard.id, {
-            ...definition,
-            title: "Updated",
-          });
+          await client.updateDashboard(
+            dashboard.id,
+            {
+              ...definition,
+              title: "Updated",
+            },
+            {
+              expectedVersion: (
+                await client.getAssetRevision("dashboard", dashboard.id)
+              ).version,
+            },
+          );
           await assert.rejects(viewer.getDashboard(dashboard.id), ApiError);
         },
       );

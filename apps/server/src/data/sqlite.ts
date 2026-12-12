@@ -1,3 +1,4 @@
+import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { fork } from "node:child_process";
@@ -125,6 +126,7 @@ export class SQLiteExecutor implements DataExecutor {
     credential: string,
     compiled: BoundStatement,
   ): Promise<StatementResult> {
+    recordStatement(compiled);
     const result = (await runSQLite({
       path: this.path(credential),
       kind: "query",

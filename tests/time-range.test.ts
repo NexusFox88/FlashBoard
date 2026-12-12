@@ -683,13 +683,21 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             2,
           );
           await assert.rejects(
-            admin.updateDataset(dates.id, {
-              name: "Dates",
-              connectionId: connection.id,
-              schema,
-              table: "reporting_dates",
-              columns: ["amount", "tenant"],
-            }),
+            admin.updateDataset(
+              dates.id,
+              {
+                name: "Dates",
+                connectionId: connection.id,
+                schema,
+                table: "reporting_dates",
+                columns: ["amount", "tenant"],
+              },
+              {
+                expectedVersion: (
+                  await admin.getAssetRevision("dataset", dates.id)
+                ).version,
+              },
+            ),
             (e: unknown) =>
               e instanceof ApiError && e.code === "DATASET_IN_USE",
           );
