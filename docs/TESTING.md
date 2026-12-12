@@ -10,6 +10,8 @@ The work reuses existing metadata transactions and query execution. Author previ
 
 The final local tarballs passed 38 independent installation/distribution check groups, including installed CLI draft creation, fresh SQL-context preview, dependency publication and complete rollback against the real PostgreSQL fixture. Build/types, formatting, documentation links/site synchronization and Skill validation passed. These archives are local build evidence; remote CI and public registry versions remain separate evidence.
 
+The first remote run exposed a stale generated connector input schema and a MariaDB fixture assumption: CASE/NULL changes integer wire display width as well as nullability. The generated contract was synchronized, and the nullability-only test now uses explicit DECIMAL precision on both definitions. Production field/width checks remain strict. The corrected case passed locally on real MySQL 8.4; the regenerated connector contract and extracted PostgreSQL HTTP/query checks also passed. Subsequent GitHub Actions runs verify the correction across the configured real engines.
+
 ## Run the tests
 
 Run `npm ci` and `npm run build` before tests: workspace imports resolve to compiled packages.
