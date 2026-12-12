@@ -32,6 +32,7 @@
           "deployment",
           "asset-history",
           "releases",
+          "query-runtime",
           "troubleshooting",
           "readiness"
         ]

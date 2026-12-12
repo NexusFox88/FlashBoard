@@ -194,6 +194,27 @@ export function createMcpServer(client: FlashboardClient, version: string) {
       );
     return value;
   };
+  tool(
+    "runs_list",
+    "List recent query runs owned by this credential, including queued work and timings. Process-local; no SQL or results.",
+    empty,
+    true,
+    () => client.listRuns(),
+  );
+  tool(
+    "run_get",
+    "Inspect a query run by the server request ID; includes failure code, execution and queue timings.",
+    resource,
+    true,
+    ({ id }) => client.getRun(id),
+  );
+  tool(
+    "run_cancel",
+    "Request cancellation of your queued or running query. Inspect until cancelled; adapter cleanup may still be in progress.",
+    resource,
+    false,
+    ({ id }) => client.cancelRun(id),
+  );
   tool("drafts_list", "List authorized release drafts.", empty, true, () =>
     client.listDrafts(),
   );

@@ -102,6 +102,7 @@ export type ChartQueryStatus = {
   dashboardId: string;
   chartId: string;
   requestId: string;
+  serverRequestId?: string;
   status: "loading" | "success" | "error";
 };
 function ChartPanel({
@@ -252,6 +253,7 @@ function ChartPanel({
   }
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     const event = {
       dashboardId,
       chartId: chart.id,
@@ -262,6 +264,7 @@ function ChartPanel({
     setExportStatus("");
     client
       .queryChart(dashboardId, chart.id, activeFilters, {
+        signal: controller.signal,
         page,
         ...(definition.showExplanation ? { explain: true } : {}),
         ...(activeDrill ? { drill: activeDrill } : {}),
@@ -272,21 +275,37 @@ function ChartPanel({
       .then((data) => {
         if (active) {
           setResult({ request, loading: false, data });
-          setQueryEvent({ ...event, status: "success" });
+          setQueryEvent({
+            ...event,
+            status: "success",
+            ...(data.execution
+              ? { serverRequestId: data.execution.requestId }
+              : {}),
+          });
         }
       })
       .catch((e) => {
         if (active) {
-          setQueryEvent({ ...event, status: "error" });
+          setQueryEvent({
+            ...event,
+            status: "error",
+            ...(e && typeof e.requestId === "string"
+              ? { serverRequestId: e.requestId }
+              : {}),
+          });
           setResult({
             request,
             loading: false,
-            error: e instanceof Error ? e.message : String(e),
+            error:
+              e instanceof Error
+                ? `${e.message}${"requestId" in e && typeof e.requestId === "string" ? ` (Request ${e.requestId})` : ""}`
+                : String(e),
           });
         }
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [
     client,
@@ -349,6 +368,19 @@ function ChartPanel({
             <ChartExplanation data={state.data} title={chart.title} />
           )}
         </div>
+      )}
+      {!state.loading && !state.error && state.data?.execution && (
+        <details className="fb-note" aria-label="Query diagnostics">
+          <summary>Query details</summary>
+          <p>
+            Queued {state.data.execution.queueMs} ms · Executed{" "}
+            {state.data.execution.executionMs} ms · Total{" "}
+            {state.data.execution.totalMs} ms
+          </p>
+          <p>
+            Request <code>{state.data.execution.requestId}</code>
+          </p>
+        </details>
       )}
       {!state.loading && !state.error && state.data?.timeRange && (
         <p className="fb-note" aria-label="Query date range">

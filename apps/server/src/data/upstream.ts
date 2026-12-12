@@ -1,3 +1,4 @@
+import { databaseSignal } from "./execution-context.js";
 import { z } from "zod";
 import {
   querySchema,
@@ -94,7 +95,7 @@ export class UpstreamExecutor implements DataExecutor {
       const result = await requestConnector(
         this.python,
         { version: 1, operation: "inventory" },
-        { timeoutMs: this.timeoutMs },
+        { timeoutMs: this.timeoutMs, signal: databaseSignal() },
       );
       const inventory = z
         .object({
@@ -292,7 +293,7 @@ export class UpstreamExecutor implements DataExecutor {
       requestConnector(
         this.python,
         { version: 1, operation: "test", credential },
-        { timeoutMs: this.timeoutMs },
+        { timeoutMs: this.timeoutMs, signal: databaseSignal() },
       ),
     );
   }
@@ -308,7 +309,7 @@ export class UpstreamExecutor implements DataExecutor {
             credential,
             schemas: this.schemas,
           },
-          { timeoutMs: this.timeoutMs },
+          { timeoutMs: this.timeoutMs, signal: databaseSignal() },
         ),
       ),
     );
@@ -347,7 +348,7 @@ export class UpstreamExecutor implements DataExecutor {
         this.python,
         credential,
         { query, dataset, authorizationFilters },
-        { timeoutMs: this.timeoutMs },
+        { timeoutMs: this.timeoutMs, signal: databaseSignal() },
       ),
     );
   }

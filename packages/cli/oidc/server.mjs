@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { createLogin } from "./auth.mjs";
@@ -31,6 +32,11 @@ const session = createAuthenticatedSessionHandler({
       return null;
     return {
       dashboardId: dashboard,
+      quotaKey: createHash("sha256")
+        .update(
+          JSON.stringify([hostOrigin.origin, principal.issuer, grant.tenantId]),
+        )
+        .digest("hex"),
       rowFilters: grant.rowFilters ?? [
         { field: "tenant_id", op: "eq", value: grant.tenantId },
       ],
@@ -53,6 +59,7 @@ const session = createAuthenticatedSessionHandler({
           expiresIn: sessionTtl,
           allowedOrigins: [iframeOrigin],
           rowFilters: grant.rowFilters,
+          quotaKey: grant.quotaKey,
           ...(grant.identity === undefined ? {} : { identity: grant.identity }),
         }),
         signal: AbortSignal.timeout(10000),

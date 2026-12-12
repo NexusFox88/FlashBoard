@@ -33,7 +33,7 @@ async function stopChild(child) {
   });
 }
 /** Isolated metadata/host; the caller supplies an already initialized, read-only test database. */
-export async function startBrowserRuntime(sessionTtl = 30) {
+export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
   let queryTime;
   const filterOperator = process.env.BROWSER_FILTER_OPERATOR ?? "contains";
   if (!["contains", "eq"].includes(filterOperator))
@@ -93,6 +93,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
         tokenSecret,
         connectionKey,
         embedParentOrigins: [hostOrigin],
+        ...runtimeConfig,
       },
       { queryClock: () => queryTime ?? Date.now() },
     );
@@ -366,6 +367,8 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       filterLabel,
       apiOrigin,
       dashboardId: dashboard.id,
+      getRun: (id) => admin.getRun(id),
+      listRuns: () => admin.listRuns(),
       dispose,
       async stageRelease() {
         if (!view) throw new Error("Semantic browser mode is required");

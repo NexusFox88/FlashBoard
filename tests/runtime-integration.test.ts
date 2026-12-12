@@ -1,0 +1,303 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, access } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import Database from "better-sqlite3";
+import { createClient, ApiError } from "@flash_board/client";
+import { createServer } from "../apps/server/src/index.js";
+import { SQLiteExecutor } from "../apps/server/src/data/sqlite.js";
+import { databaseSignal } from "../apps/server/src/data/execution-context.js";
+import type { DataExecutor } from "../apps/server/src/data/executor.js";
+
+async function until<T>(read: () => Promise<T>, done: (x: T) => boolean) {
+  for (let i = 0; i < 300; i++) {
+    const x = await read();
+    if (done(x)) return x;
+    await delay(10);
+  }
+  throw new Error("Expected runtime state was not observed");
+}
+async function fixture(t: import("node:test").TestContext, extra = {}) {
+  const dir = await mkdtemp(join(tmpdir(), "fb-runtime-"));
+  const file = join(dir, "source.db");
+  const db = new Database(file);
+  db.exec(
+    "CREATE TABLE sales(amount INT, tenant TEXT); INSERT INTO sales VALUES(7,'a'),(99,'b')",
+  );
+  db.close();
+  const sqlite = new SQLiteExecutor();
+  let blocked = false,
+    fail = false,
+    entered = 0;
+  const gates: (() => void)[] = [];
+  const executor: DataExecutor = {
+    validateConnection: (...args) => sqlite.validateConnection(...args),
+    validateQuery: (...args) => sqlite.validateQuery(...args),
+    test: (...args) => sqlite.test(...args),
+    catalog: (...args) => sqlite.catalog(...args),
+    execute: async (...args) => {
+      entered++;
+      if (blocked)
+        await new Promise<void>((resolve) => {
+          const signal = databaseSignal();
+          const finish = () => {
+            signal?.removeEventListener("abort", finish);
+            resolve();
+          };
+          gates.push(finish);
+          signal?.addEventListener("abort", finish, { once: true });
+          if (signal?.aborted) finish();
+        });
+      databaseSignal()?.throwIfAborted();
+      if (fail) throw new Error("private-driver-secret");
+      return sqlite.execute(...args);
+    },
+  };
+  const secret = "runtime-integration-admin-private-token";
+  const server = await createServer(
+    {
+      dataDir: join(dir, "state"),
+      adminToken: secret,
+      tokenSecret: secret,
+      connectionKey: Buffer.alloc(32, 5).toString("base64"),
+      port: 0,
+      queryConcurrency: 2,
+      queryIdentityConcurrency: 1,
+      queryQueueTimeoutMs: 2000,
+      ...extra,
+    },
+    { executor },
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const admin = createClient({ baseUrl, token: secret });
+  t.after(async () => {
+    gates.forEach((g) => g());
+    server.closeAllConnections();
+    await new Promise<void>((r) => server.close(() => r()));
+    await until(
+      async () =>
+        access(join(dir, "state", ".writer-lock")).then(
+          () => false,
+          () => true,
+        ),
+      Boolean,
+    );
+    await rm(dir, { recursive: true, force: true });
+  });
+  const conn = await admin.createConnection({
+    name: "runtime",
+    connectionString: `sqlite://${file}`,
+  });
+  const ds = await admin.createDataset({
+    name: "sales",
+    connectionId: conn.id,
+    schema: "main",
+    table: "sales",
+    columns: ["amount", "tenant"],
+  });
+  const query = {
+    datasetId: ds.id,
+    metrics: [{ field: "amount", op: "sum" as const, as: "total" }],
+  };
+  const dashboard = await admin.createDashboard({
+    title: "Runtime",
+    charts: [{ id: "revenue", title: "Revenue", type: "metric", query }],
+  });
+  const service = async () => {
+    const grant = await admin.createServiceCredential({
+      name: "runtime",
+      scopes: ["queries:execute"],
+      connectionIds: [conn.id],
+      expiresIn: 60,
+    });
+    return { grant, client: createClient({ baseUrl, token: grant.token }) };
+  };
+  return {
+    admin,
+    baseUrl,
+    query,
+    dashboard,
+    service,
+    block: () => {
+      blocked = true;
+    },
+    fail: () => {
+      fail = true;
+    },
+    release: () => {
+      blocked = false;
+      gates.splice(0).forEach((g) => g());
+    },
+    entered: () => entered,
+  };
+}
+const error = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+    assert.fail("expected failure");
+  } catch (e) {
+    assert.ok(e instanceof ApiError);
+    return e;
+  }
+};
+
+test("runtime API connects queue, cancellation, failure and audit IDs while isolating service identities", async (t) => {
+  const f = await fixture(t),
+    a = await f.service(),
+    b = await f.service();
+  f.block();
+  const first = error(a.client.query(f.query));
+  const running = (
+    await until(
+      () => a.client.listRuns(),
+      (x) => x.runs.some((r) => r.status === "running"),
+    )
+  ).runs[0]!;
+  const second = a.client.query(f.query);
+  const queued = (
+    await until(
+      () => a.client.listRuns(),
+      (x) => x.runs.some((r) => r.status === "queued"),
+    )
+  ).runs.find((r) => r.status === "queued")!;
+  assert.equal((await b.client.listRuns()).runs.length, 0);
+  assert.equal(
+    (await error(b.client.cancelRun(running.requestId))).code,
+    "NOT_FOUND",
+  );
+  await a.client.cancelRun(running.requestId);
+  const cancelled = await first;
+  assert.equal(cancelled.code, "QUERY_CANCELLED");
+  assert.equal(cancelled.requestId, running.requestId);
+  await until(
+    () => a.client.getRun(queued.requestId),
+    (x) => x.status === "running",
+  );
+  f.release();
+  const result = await second;
+  assert.equal(result.execution?.requestId, queued.requestId);
+  assert.ok(result.execution!.queueMs > 0);
+  assert.equal((await a.client.getRun(running.requestId)).status, "cancelled");
+  const audit = await f.admin.listAudit();
+  assert.ok(JSON.stringify(audit).includes(running.requestId));
+  f.fail();
+  const failure = await error(b.client.query(f.query));
+  assert.equal(failure.code, "DATABASE_ERROR");
+  assert.ok(failure.requestId);
+  const run = await b.client.getRun(failure.requestId!);
+  assert.equal(run.status, "failed");
+  assert.equal(run.errorCode, "DATABASE_ERROR");
+  assert.doesNotMatch(
+    JSON.stringify(await f.admin.listRuns()),
+    /private-driver|amount|tenant|sqlite|secret/,
+  );
+});
+
+test("queued cancellation never invokes executor and revoked queued credential is rechecked before dispatch", async (t) => {
+  const f = await fixture(t),
+    a = await f.service();
+  f.block();
+  const first = a.client.query(f.query);
+  await until(
+    () => a.client.listRuns(),
+    (x) => x.runs.some((r) => r.status === "running"),
+  );
+  const next = error(a.client.query(f.query));
+  const queued = (
+    await until(
+      () => a.client.listRuns(),
+      (x) => x.runs.some((r) => r.status === "queued"),
+    )
+  ).runs[0]!;
+  await a.client.cancelRun(queued.requestId);
+  assert.equal((await next).code, "QUERY_CANCELLED");
+  assert.equal(f.entered(), 1);
+  const revoked = error(a.client.query(f.query));
+  await until(
+    () => a.client.listRuns(),
+    (x) => x.runs.some((r) => r.status === "queued"),
+  );
+  await f.admin.revokeServiceCredential(a.grant.credential.id);
+  const firstError = error(first);
+  f.release();
+  assert.equal((await revoked).status, 401);
+  await firstError;
+  assert.equal(f.entered(), 1);
+});
+
+test("signed embed quota survives session renewal, keeps diagnostics private and rejects excess requests with request ID", async (t) => {
+  const f = await fixture(t, { queryRequestsPerMinute: 3 });
+  const embed = async (key: string, expiresIn = 60) => {
+    const session = await f.admin.createEmbed(f.dashboard.id, {
+      allowedOrigins: ["https://app.test"],
+      rowFilters: [{ field: "tenant", op: "eq", value: "a" }],
+      quotaKey: key,
+      expiresIn,
+    });
+    return createClient({
+      baseUrl: f.baseUrl,
+      token: session.token,
+      fetch: (url, init) =>
+        fetch(url, {
+          ...init,
+          headers: { ...init?.headers, Origin: "https://app.test" },
+        }),
+    });
+  };
+  const a = await embed("trusted-tenant-a"),
+    renewal = await embed("trusted-tenant-a", 61),
+    b = await embed("trusted-tenant-b");
+  const result = await a.queryChart(f.dashboard.id, "revenue");
+  assert.equal(Number(result.rows[0]!.total), 7);
+  assert.equal((await renewal.listRuns(f.dashboard.id)).runs.length, 0);
+  assert.equal(
+    (await error(renewal.getRun(result.execution!.requestId, f.dashboard.id)))
+      .code,
+    "NOT_FOUND",
+  );
+  await renewal.queryChart(f.dashboard.id, "revenue");
+  await a.queryChart(f.dashboard.id, "revenue");
+  const limited = await error(renewal.queryChart(f.dashboard.id, "revenue"));
+  assert.equal(limited.code, "IDENTITY_QUOTA_EXCEEDED");
+  assert.ok(limited.requestId);
+  assert.equal(
+    (await renewal.getRun(limited.requestId!, f.dashboard.id)).status,
+    "rejected",
+  );
+  assert.equal(
+    Number((await b.queryChart(f.dashboard.id, "revenue")).rows[0]!.total),
+    7,
+  );
+  assert.equal((await error(a.listRuns())).status, 403);
+  assert.doesNotMatch(
+    JSON.stringify(await f.admin.listRuns()),
+    /trusted-tenant|rowFilters|identity|token/,
+  );
+});
+
+test("SDK AbortSignal disconnect cancels server execution; subsequent work recovers", async (t) => {
+  const f = await fixture(t),
+    a = await f.service();
+  f.block();
+  const controller = new AbortController();
+  const pending = error(a.client.query(f.query, { signal: controller.signal }));
+  const run = (
+    await until(
+      () => a.client.listRuns(),
+      (x) => x.runs.some((r) => r.status === "running"),
+    )
+  ).runs[0]!;
+  controller.abort();
+  assert.equal((await pending).code, "REQUEST_CANCELLED");
+  await until(
+    () => a.client.getRun(run.requestId),
+    (x) => x.status === "cancelled",
+  );
+  f.release();
+  assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
+});

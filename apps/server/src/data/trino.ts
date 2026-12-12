@@ -1,3 +1,4 @@
+import { databaseDeadline } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure, classifyFailure } from "./failure.js";
 import { parse } from "lossless-json";
@@ -79,7 +80,7 @@ export async function runTrinoStatement(
 ) {
   const { origin, headers } = config(credential);
   const request = options.fetch ?? fetch;
-  const signal = AbortSignal.timeout(options.timeoutMs ?? 15000);
+  const signal = databaseDeadline(options.timeoutMs ?? 15000);
   let next: string | undefined;
   let columns: Page["columns"];
   const rows: unknown[][] = [];

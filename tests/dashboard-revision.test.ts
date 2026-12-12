@@ -90,7 +90,7 @@ for (const metadataBackend of ["json", "sqlite"] as const)
       );
       assert.equal(
         read.headers.get("access-control-expose-headers"),
-        "ETag, X-Request-Id",
+        "ETag, X-Request-Id, Retry-After",
       );
       await read.arrayBuffer();
       const preflight = await fetch(

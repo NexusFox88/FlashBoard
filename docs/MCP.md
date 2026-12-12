@@ -102,3 +102,7 @@ The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset
 ## Publish a coordinated change (development)
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+
+## Diagnose execution (development source)
+
+Use `flashboard_runs_list`, `flashboard_run_get` and `flashboard_run_cancel` with the server request ID from query results or errors. Reads/cancellation are restricted to the configured credential, except the bootstrap administrator. A cancelled tool transport is not a confirmed database cancellation: inspect the run. See [query diagnostics](QUERY_RUNTIME.md).

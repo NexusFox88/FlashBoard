@@ -1,3 +1,4 @@
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import {
   Connection,
   Request,
@@ -78,6 +79,7 @@ async function run(
   let failure: DataSourceFailure | undefined;
   let request: Request | undefined;
   let stop!: (error: unknown) => void;
+  let detachAbort = () => {};
   const closed = new Promise<void>((resolve) =>
     connection.once("end", resolve),
   );
@@ -92,6 +94,13 @@ async function run(
   try {
     await new Promise<void>((resolve, reject) => {
       stop = reject;
+      detachAbort = onDatabaseAbort(() => {
+        failure = new DataSourceFailure("cancelled");
+        connection.cancel();
+        connection.close();
+        reject(failure);
+      });
+      databaseSignal()?.throwIfAborted();
       connection.on("error", reject);
       connection.connect((error) => {
         if (error) return reject(error);
@@ -148,6 +157,7 @@ async function run(
   } catch (error) {
     throw failure ?? classifyFailure("mssql", error);
   } finally {
+    detachAbort();
     clearTimeout(timer);
     connection.close();
     await closed;

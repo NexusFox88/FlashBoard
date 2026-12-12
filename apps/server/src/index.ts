@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { QueryRuntime, type RunEntry } from "./query-runtime.js";
+import { databaseExecution } from "./data/execution-context.js";
 import { parseMetadata, type State } from "./metadata.js";
 import {
   draftInputSchema,
@@ -165,6 +168,7 @@ import {
 } from "@flash_board/schema";
 
 interface Claims {
+  quotaKey?: string;
   v: 1;
   dashboardId: string;
   exp: number;
@@ -190,7 +194,10 @@ function json(res: ServerResponse, status: number, value: unknown) {
 
 function jsonDashboard(res: ServerResponse, status: number, value: Dashboard) {
   res.setHeader("ETag", JSON.stringify(value.updatedAt));
-  res.setHeader("Access-Control-Expose-Headers", "ETag, X-Request-Id");
+  res.setHeader(
+    "Access-Control-Expose-Headers",
+    "ETag, X-Request-Id, Retry-After",
+  );
   json(res, status, value);
 }
 
@@ -242,6 +249,11 @@ export async function createServer(
     audit: AuditContext;
     preview?: { state: State; check: () => void };
     releasePreparation?: boolean;
+    execution: {
+      controller: AbortController;
+      run?: RunEntry;
+      runError?: string;
+    };
   }>();
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
@@ -276,7 +288,52 @@ export async function createServer(
       fail(403, "RESOURCE_FORBIDDEN", "Dashboard access denied");
     return saved;
   };
-  let activeDatabaseOperations = 0;
+  const runtime = new QueryRuntime(config);
+  const digest = (value: string) =>
+    createHash("sha256").update(value).digest("hex");
+  function runtimeOwner() {
+    const ctx = requestIdentity.getStore()!;
+    return ctx.service
+      ? "service:" + ctx.service.id
+      : ctx.embed
+        ? "embed:" + digest(ctx.token!)
+        : "administrator";
+  }
+  function beginRun() {
+    const ctx = requestIdentity.getStore()!;
+    const owner = runtimeOwner();
+    const quota = ctx.embed
+      ? "embed:" +
+        digest(ctx.embed.quotaKey ?? "dashboard:" + ctx.embed.dashboardId)
+      : owner;
+    return (ctx.execution.run ??= runtime.begin(
+      ctx.audit.requestId,
+      owner,
+      quota,
+      ctx.service ? "service" : ctx.embed ? "embed" : "administrator",
+      ctx.execution.controller,
+    ));
+  }
+  function checkExecutionIdentity() {
+    const ctx = requestIdentity.getStore()!;
+    if (ctx.execution.controller.signal.aborted)
+      fail(
+        409,
+        "QUERY_CANCELLED",
+        "Query was cancelled; no result was delivered",
+      );
+    if (ctx.service) authenticateService(ctx.token!, store.state);
+    if (
+      ctx.embed &&
+      (ctx.embed.exp <= Date.now() / 1000 ||
+        dashboard(ctx.embed.dashboardId).updatedAt !== ctx.embed.revision)
+    )
+      fail(
+        403,
+        "FORBIDDEN",
+        "Embed session expired or changed; obtain a new session",
+      );
+  }
   async function database<T>(
     cid: string,
     run: (credential: string) => Promise<T>,
@@ -287,12 +344,22 @@ export async function createServer(
     credential: string,
     run: (credential: string) => Promise<T>,
   ): Promise<T> {
-    if (activeDatabaseOperations >= 8)
-      fail(429, "BUSY", "Database capacity is busy; retry shortly");
-    activeDatabaseOperations++;
+    const entry = beginRun();
+    const release = await runtime.acquire(entry);
     try {
-      return await run(credential);
+      checkExecutionIdentity();
+      const result = await databaseExecution.run(entry.controller.signal, () =>
+        run(credential),
+      );
+      checkExecutionIdentity();
+      return result;
     } catch (error) {
+      if (entry.controller.signal.aborted)
+        fail(
+          409,
+          "QUERY_CANCELLED",
+          "Query was cancelled; no result was delivered",
+        );
       if (error instanceof ApiError) throw error;
       throw new ApiError(
         422,
@@ -301,7 +368,7 @@ export async function createServer(
         failureDetails(error),
       );
     } finally {
-      activeDatabaseOperations--;
+      release();
     }
   }
   const catalog = (cid: string): Promise<Catalog> =>
@@ -906,7 +973,14 @@ export async function createServer(
           },
         }
       : undefined;
+    const timing = runtime.snapshot(beginRun());
     const timeMetadata = {
+      execution: {
+        requestId: timing.requestId,
+        queueMs: timing.queueMs,
+        executionMs: timing.executionMs,
+        totalMs: timing.totalMs,
+      },
       ...(explanation ? { explanation } : {}),
       ...(originalQuery.windowMetrics
         ? { windowMetrics: originalQuery.windowMetrics }
@@ -1139,6 +1213,7 @@ export async function createServer(
         : {}),
     };
     requestIdentity.getStore()!.embed = claims!;
+    requestIdentity.getStore()!.token = token;
     return claims!;
   }
   let activeRequests = 0;
@@ -1274,9 +1349,10 @@ export async function createServer(
       );
   }
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
-    const auditContext = requestIdentity.getStore()!.audit;
+    const requestContext = requestIdentity.getStore()!;
+    const auditContext = requestContext.audit;
     res.setHeader("X-Request-Id", auditContext.requestId);
-    res.setHeader("Access-Control-Expose-Headers", "X-Request-Id");
+    res.setHeader("Access-Control-Expose-Headers", "X-Request-Id, Retry-After");
     const closeAfterResponse = () => {
       res.setHeader("Connection", "close");
       res.once("finish", () => req.destroy());
@@ -1307,7 +1383,14 @@ export async function createServer(
       release();
     };
     res.once("finish", responseEnded);
-    res.once("close", responseEnded);
+    res.once("close", () => {
+      if (!res.writableFinished) {
+        const ctx = requestContext;
+        if (ctx.execution.run) runtime.cancel(ctx.execution.run);
+        else ctx.execution.controller.abort();
+      }
+      responseEnded();
+    });
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname;
@@ -1343,13 +1426,18 @@ export async function createServer(
         dashMatch &&
         ((method === "GET" && !dashMatch[2]) ||
           (method === "POST" && !!dashMatch[2]));
+      const runRoute = path.match(
+        /^\/api\/(?:dashboards\/([^/]+)\/)?runs(?:\/([^/]+))?(?:\/(cancel))?$/,
+      );
       const claims = auth(
         req,
-        readMatch
-          ? decodeURIComponent(readMatch[1]!)
-          : readDashboard
-            ? decodeURIComponent(dashMatch![1]!)
-            : undefined,
+        runRoute?.[1]
+          ? decodeURIComponent(runRoute[1])
+          : readMatch
+            ? decodeURIComponent(readMatch[1]!)
+            : readDashboard
+              ? decodeURIComponent(dashMatch![1]!)
+              : undefined,
       );
       if (
         req.headers.origin &&
@@ -1371,6 +1459,36 @@ export async function createServer(
           serviceBody,
         );
       }
+      if (runRoute) {
+        const owner = runtimeOwner();
+        const scope = owner === "administrator" ? undefined : owner;
+        const id = runRoute[2]
+          ? z.string().uuid().parse(decodeURIComponent(runRoute[2]))
+          : undefined;
+        if (method === "GET" && !runRoute[3]) {
+          json(
+            res,
+            200,
+            id ? runtime.snapshot(runtime.get(id, scope)) : runtime.list(scope),
+          );
+          return;
+        }
+        if (method === "POST" && id && runRoute[3] === "cancel") {
+          z.object({})
+            .strict()
+            .parse(await body(req));
+          json(res, 200, runtime.cancel(runtime.get(id, scope)));
+          return;
+        }
+        fail(404, "NOT_FOUND", "Query run operation not found");
+      }
+      if (
+        method === "POST" &&
+        (path === "/api/query" ||
+          path === "/api/sql/preview" ||
+          /\/(query|preview|check)$/.test(path))
+      )
+        beginRun();
       const mutate: typeof store.mutate = (update) =>
         store.mutate((next) => {
           if (service) {
@@ -1745,7 +1863,10 @@ export async function createServer(
         }
         const revision = revisionOf(store.state, kind, id);
         res.setHeader("ETag", `"v${revision.version}"`);
-        res.setHeader("Access-Control-Expose-Headers", "ETag, X-Request-Id");
+        res.setHeader(
+          "Access-Control-Expose-Headers",
+          "ETag, X-Request-Id, Retry-After",
+        );
         json(res, 200, revision);
         return;
       }
@@ -3142,6 +3263,7 @@ export async function createServer(
           dashboardId: saved.id,
           exp,
           allowedOrigins: input.allowedOrigins,
+          ...(input.quotaKey ? { quotaKey: input.quotaKey } : {}),
           rowFilters: input.rowFilters ?? [],
           ...(input.identity ? { identity: input.identity } : {}),
           revision: saved.updatedAt,
@@ -3168,6 +3290,14 @@ export async function createServer(
       }
       fail(404, "NOT_FOUND", "Route not found");
     } catch (error) {
+      requestIdentity.getStore()!.execution.runError =
+        error instanceof ApiError
+          ? error.code
+          : error instanceof ZodError
+            ? "VALIDATION_ERROR"
+            : "INTERNAL_ERROR";
+      if (error instanceof ApiError && error.status === 429)
+        res.setHeader("Retry-After", "60");
       if (res.headersSent) {
         res.end();
         return;
@@ -3226,14 +3356,25 @@ export async function createServer(
         });
       }
     } finally {
+      const ctx = requestIdentity.getStore()!;
+      if (ctx.execution.run)
+        runtime.finish(
+          ctx.execution.run,
+          ctx.execution.runError ??
+            (res.statusCode >= 400 ? "REQUEST_FAILED" : undefined),
+        );
       handlerDone = true;
       responseDone ||= res.writableFinished || res.destroyed;
       release();
     }
   };
   const server = http.createServer((req, res) =>
-    requestIdentity.run({ audit: newAuditContext() }, () =>
-      handleRequest(req, res),
+    requestIdentity.run(
+      {
+        audit: newAuditContext(),
+        execution: { controller: new AbortController() },
+      },
+      () => handleRequest(req, res),
     ),
   );
   server.once("close", () => {

@@ -25,8 +25,10 @@ test("chart notifications correlate requests and ignore superseded and unmounted
   const events = [],
     requests = [];
   const client = {
-    queryChart: () =>
-      new Promise((resolve, reject) => requests.push({ resolve, reject })),
+    queryChart: (dashboard, chart, filters, options) =>
+      new Promise((resolve, reject) =>
+        requests.push({ resolve, reject, signal: options.signal }),
+      ),
   };
   const dashboard = {
     id: "d",
@@ -71,6 +73,7 @@ test("chart notifications correlate requests and ignore superseded and unmounted
     await render((e) => events.push(e));
     const old = events[0].requestId;
     await change("US");
+    assert.equal(requests[0].signal.aborted, true);
     await React.act(async () => requests[0].resolve(result));
     assert.equal(events.filter((e) => e.requestId === old).length, 1);
     await React.act(async () => requests[1].resolve(result));

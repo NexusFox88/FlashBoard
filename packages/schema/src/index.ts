@@ -1,3 +1,4 @@
+export * from "./runtime.js";
 export {
   validationIssues,
   validationIssueSchema,
@@ -1105,6 +1106,7 @@ export const dashboardInputSchema = z
   });
 export const embedInputSchema = z
   .object({
+    quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
     allowedOrigins: z
       .array(
@@ -1140,6 +1142,7 @@ export type Dashboard = DashboardInput & {
   updatedAt: string;
 };
 export type QueryResult = {
+  execution?: import("./runtime.js").QueryExecution;
   explanation?: import("./explanation.js").ChartExplanation;
   windowMetrics?: NonNullable<Query["windowMetrics"]>;
   timeSeries?: {

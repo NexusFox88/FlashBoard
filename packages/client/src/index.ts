@@ -1,4 +1,6 @@
 import type {
+  QueryRun,
+  QueryRunPage,
   DraftInput,
   ReleaseOptions,
   ReleaseDraft,
@@ -69,6 +71,7 @@ export class ApiError extends Error {
     public readonly code: string,
     message: string,
     public readonly details?: unknown,
+    public readonly requestId?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -90,6 +93,7 @@ export class ApiError extends Error {
         message: this.message,
         ...(this.details === undefined ? {} : { details: this.details }),
         status: this.status,
+        ...(this.requestId ? { requestId: this.requestId } : {}),
       },
     };
   }
@@ -142,16 +146,26 @@ export function createClient(options: ClientOptions) {
     path: string,
     body?: unknown,
     headers: Record<string, string> = {},
+    externalSignal?: AbortSignal,
   ): Promise<T> {
     const token =
       typeof options.token === "function" ? options.token() : options.token;
-    const signal =
+    const deadline =
       timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs);
+    const signal =
+      externalSignal && deadline
+        ? AbortSignal.any([externalSignal, deadline])
+        : (externalSignal ?? deadline);
+    let requestId: string | undefined;
     const timeoutError = () =>
       new ApiError(
         0,
-        "REQUEST_TIMEOUT",
-        "The API request exceeded its deadline. A write may already have completed; inspect saved state before retrying.",
+        externalSignal?.aborted ? "REQUEST_CANCELLED" : "REQUEST_TIMEOUT",
+        externalSignal?.aborted
+          ? "The request was cancelled."
+          : "The API request exceeded its deadline. A write may already have completed; inspect saved state before retrying.",
+        undefined,
+        requestId,
       );
     let response: Response;
     try {
@@ -174,6 +188,9 @@ export function createClient(options: ClientOptions) {
         "Unable to reach the Flashboard API. Check BASE_URL and server availability.",
       );
     }
+    const receivedId = response.headers.get("x-request-id");
+    if (receivedId && /^[0-9a-f-]{36}$/i.test(receivedId))
+      requestId = receivedId;
     let data: unknown;
     try {
       data = await response.json();
@@ -183,6 +200,8 @@ export function createClient(options: ClientOptions) {
         response.status,
         "INVALID_RESPONSE",
         "The API returned a non-JSON response.",
+        undefined,
+        requestId,
       );
     }
     if (!response.ok) {
@@ -198,12 +217,25 @@ export function createClient(options: ClientOptions) {
           ? error.message
           : "The API request failed.",
         error?.details,
+        requestId,
       );
     }
     return data as T;
   }
   const segment = encodeURIComponent;
+  const runPath = (dashboardId?: string) =>
+    dashboardId ? `/dashboards/${segment(dashboardId)}/runs` : "/runs";
   return {
+    listRuns: (dashboardId?: string) =>
+      request<QueryRunPage>("GET", runPath(dashboardId)),
+    getRun: (id: string, dashboardId?: string) =>
+      request<QueryRun>("GET", `${runPath(dashboardId)}/${segment(id)}`),
+    cancelRun: (id: string, dashboardId?: string) =>
+      request<QueryRun>(
+        "POST",
+        `${runPath(dashboardId)}/${segment(id)}/cancel`,
+        {},
+      ),
     listMetrics: (input: MetricSearch = {}) =>
       request<MetricSearchResult>(
         "GET",
@@ -475,8 +507,10 @@ export function createClient(options: ClientOptions) {
         validation,
       ),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
-    query: (input: QueryExecutionInput) =>
-      request<QueryResult>("POST", "/query", input),
+    query: (
+      input: QueryExecutionInput,
+      options: { signal?: AbortSignal } = {},
+    ) => request<QueryResult>("POST", "/query", input, {}, options.signal),
     createDashboard: (input: DashboardInput) =>
       request<Dashboard>("POST", "/dashboards", input),
     listDashboards: () => request<Dashboard[]>("GET", "/dashboards"),
@@ -523,18 +557,23 @@ export function createClient(options: ClientOptions) {
       chartId: string,
       filters?: Filter[],
       options: {
+        signal?: AbortSignal;
         page?: number;
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;
         drill?: ChartDrill;
         explain?: boolean;
       } = {},
-    ) =>
-      request<QueryResult>(
+    ) => {
+      const { signal, ...queryOptions } = options;
+      return request<QueryResult>(
         "POST",
         `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
-        { filters: filters ?? [], ...options },
-      ),
+        { filters: filters ?? [], ...queryOptions },
+        {},
+        signal,
+      );
+    },
     revokeEmbeds: (id: string) =>
       request<EmbedRevocation>(
         "POST",

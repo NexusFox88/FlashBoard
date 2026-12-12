@@ -19,6 +19,12 @@ export interface ServerConfig {
   metadataBackend: "auto" | "json" | "sqlite";
   publicAppUrl: string;
   port: number;
+  queryConcurrency: number;
+  queryIdentityConcurrency: number;
+  queryQueueLimit: number;
+  queryIdentityQueueLimit: number;
+  queryQueueTimeoutMs: number;
+  queryRequestsPerMinute: number;
   maxHttpRequests: number;
   maxHttpConnections: number;
   bodyTimeoutMs: number;
@@ -30,6 +36,18 @@ export function loadConfig(
 ): ServerConfig {
   const config = {
     sqlPython: process.env.SQL_PYTHON || undefined,
+    queryConcurrency: Number(process.env.QUERY_CONCURRENCY ?? 8),
+    queryIdentityConcurrency: Number(
+      process.env.QUERY_IDENTITY_CONCURRENCY ?? 4,
+    ),
+    queryQueueLimit: Number(process.env.QUERY_QUEUE_LIMIT ?? 32),
+    queryIdentityQueueLimit: Number(
+      process.env.QUERY_IDENTITY_QUEUE_LIMIT ?? 16,
+    ),
+    queryQueueTimeoutMs: Number(process.env.QUERY_QUEUE_TIMEOUT_MS ?? 10000),
+    queryRequestsPerMinute: Number(
+      process.env.QUERY_REQUESTS_PER_MINUTE ?? 600,
+    ),
     maxHttpRequests: Number(process.env.MAX_HTTP_REQUESTS ?? 64),
     maxHttpConnections: Number(process.env.MAX_HTTP_CONNECTIONS ?? 256),
     bodyTimeoutMs: Number(process.env.BODY_TIMEOUT_MS ?? 5000),
@@ -76,6 +94,12 @@ export function loadConfig(
   )
     throw new Error("PORT must be an integer between 0 and 65535");
   for (const [name, key, min, max] of [
+    ["QUERY_CONCURRENCY", "queryConcurrency", 1, 64],
+    ["QUERY_IDENTITY_CONCURRENCY", "queryIdentityConcurrency", 1, 64],
+    ["QUERY_QUEUE_LIMIT", "queryQueueLimit", 0, 128],
+    ["QUERY_IDENTITY_QUEUE_LIMIT", "queryIdentityQueueLimit", 0, 128],
+    ["QUERY_QUEUE_TIMEOUT_MS", "queryQueueTimeoutMs", 50, 30000],
+    ["QUERY_REQUESTS_PER_MINUTE", "queryRequestsPerMinute", 1, 100000],
     ["MAX_HTTP_REQUESTS", "maxHttpRequests", 1, 1000],
     ["MAX_HTTP_CONNECTIONS", "maxHttpConnections", 1, 10000],
     ["BODY_TIMEOUT_MS", "bodyTimeoutMs", 50, 15000],

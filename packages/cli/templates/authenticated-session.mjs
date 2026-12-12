@@ -54,9 +54,17 @@ export function createAuthenticatedSessionHandler({
           Array.isArray(grant.identity))
       )
         return fail(500, "INVALID_SESSION_POLICY");
+      if (
+        grant.quotaKey !== undefined &&
+        (typeof grant.quotaKey !== "string" ||
+          !grant.quotaKey.length ||
+          grant.quotaKey.length > 128)
+      )
+        return fail(500, "INVALID_SESSION_POLICY");
       const session = await issue({
         dashboardId: grant.dashboardId,
         rowFilters: grant.rowFilters,
+        ...(grant.quotaKey === undefined ? {} : { quotaKey: grant.quotaKey }),
         ...(grant.identity === undefined ? {} : { identity: grant.identity }),
       });
       // Do not return the separate token, upstream diagnostics or application identity.

@@ -1,3 +1,4 @@
+import { databaseSignal } from "./execution-context.js";
 import { bindStatementSymbols } from "./statement-bindings.js";
 import { randomUUID } from "node:crypto";
 import { compileQuery } from "./structured-query.js";
@@ -91,6 +92,7 @@ export async function compileSqlDefinition(
         },
         {
           timeoutMs: 5000,
+          signal: databaseSignal(),
           workerPath: compilerPath,
           errorCodes: Object.keys(errorMessages),
         },

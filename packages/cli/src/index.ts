@@ -183,6 +183,10 @@ async function main() {
     return;
   }
   switch (command) {
+    case "runs":
+      if (action === "list") return client.listRuns();
+      if (action === "get") return client.getRun(arg!);
+      return client.cancelRun(arg!);
     case "drafts": {
       if (action === "list") return client.listDrafts();
       if (action === "get") return client.getDraft(arg!);

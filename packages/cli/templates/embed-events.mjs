@@ -46,6 +46,10 @@ export function observeEmbed({ frame, onEvent, target = window }) {
         dashboardId: current.dashboardId,
         chartId: data.chartId,
         requestId: data.requestId,
+        ...(typeof data.serverRequestId === "string" &&
+        /^[0-9a-f-]{36}$/i.test(data.serverRequestId)
+          ? { serverRequestId: data.serverRequestId }
+          : {}),
       };
     } else if (
       data.kind === "calendar" &&

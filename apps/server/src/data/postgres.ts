@@ -1,3 +1,4 @@
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import pg from "pg";
 import { ResultBudget } from "./result-budget.js";
@@ -40,8 +41,12 @@ export class PostgresExecutor implements DataExecutor {
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     client.on("error", () => {});
+    const detachAbort = onDatabaseAbort(() => {
+      void client.end().catch(() => {});
+    });
     try {
       await client.connect();
+      databaseSignal()?.throwIfAborted();
       const work = async () => {
         await client.query("BEGIN READ ONLY");
         await client.query("SET LOCAL TIME ZONE 'UTC'");
@@ -60,6 +65,7 @@ export class PostgresExecutor implements DataExecutor {
         }),
       ]);
     } finally {
+      detachAbort();
       clearTimeout(timer);
       await client.end().catch(() => {});
     }
