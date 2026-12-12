@@ -1,12 +1,12 @@
 # Explain a number without leaving the dashboard
 
-Development source only: public npm and container **0.1.3 do not include chart explanations**. Use matching development service and renderer packages. Saving the opt-in setting requires metadata format 21.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 An embedded dashboard should answer more than “what is the number?” A viewer may need to know which metric definition it uses, which selection produced it, and whether the displayed timestamp means the source data has refreshed.
 
 ## Enable explanations on a chart
 
-Add `"showExplanation": true` to a saved chart. The development renderer then requests explanation metadata through its ordinary chart query and offers **Explain this result**. No extra service or privileged browser credential is needed.
+Add `"showExplanation": true` to a saved chart. The renderer then requests explanation metadata through its ordinary chart query and offers **Explain this result**. No extra service or privileged browser credential is needed.
 
 Enabling this setting publishes the registered dataset name/version, semantic view name/version, and the selected metric definitions and their supporting dependencies to authorized viewers. Definitions include labels, descriptions, aggregation field aliases and formulas. Review these as viewer-facing content before enabling the setting. An unrelated metric in the same model is excluded.
 

@@ -23,21 +23,21 @@ npm start
 
 API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the selected source; localhost and file paths refer to the backend machine.
 
-Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the development renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
+Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
 
 ## 2. Install CLI in the user's project
 
 Install the published packages from npm inside your application's Node project:
 
 ```sh
-npm install @flash_board/schema@0.1.3 @flash_board/client@0.1.3 @flash_board/cli@0.1.3
+npm install @flash_board/schema@0.2.0 @flash_board/client@0.2.0 @flash_board/cli@0.2.0
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
 For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-the-public-preview). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
 
-The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.1.3 alongside the matching schema/client packages.
+The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.2.0 alongside the matching schema/client packages.
 
 ## 3. Give your coding agent the interface and credentials
 

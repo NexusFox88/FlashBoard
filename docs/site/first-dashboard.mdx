@@ -14,7 +14,7 @@ The example uses synthetic orders for two tenants. Acme has **4,000** in revenue
 You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image.
 
 ```sh
-npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+npx --yes @flash_board/cli@0.2.0 demo analytics-demo
 ```
 
 The command chooses available local ports, creates private credentials, mounts the sample database read-only and saves a four-chart dashboard. It prints the application URL and a start command. Existing directories are never overwritten.
@@ -41,7 +41,7 @@ Select **Refresh session**. Your filter should remain selected. The host also re
 From the `analytics-demo` directory, install the CLI for your agent and the FlashBoard Skill:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.0
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 

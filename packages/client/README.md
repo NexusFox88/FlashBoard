@@ -1,6 +1,6 @@
 # @flash_board/client
 
-Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; public npm publication is not assumed.
+Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.2.0`.
 
 ## Trusted backend: issue an embed session
 

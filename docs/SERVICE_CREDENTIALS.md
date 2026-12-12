@@ -1,6 +1,6 @@
 # Give an agent limited access
 
-Development status: implemented after the published 0.1.3 release; not available in that public package yet. Use a built checkout until the next preview is verified and published.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Keep the bootstrap `ADMIN_TOKEN` with the operator. Issue a service credential to an agent or CI job with the operations and connection IDs it needs. A service credential is an administrative integration identity, not an embedded viewer identity: query access can read all registered data on its allowed connections, and `embeds:write` can choose viewer policies there. Continue using the host application's authenticated, tenant-scoped embed sessions for customers.
 
@@ -82,6 +82,6 @@ Already-running database reads are not forcibly cancelled when a credential is r
 
 `tests/service-credentials.test.ts` runs JSON and SQLite stores against a real SQLite datasource. It checks allowed-source authoring/querying, forbidden-source catalogs/queries/mixed dashboards, independent action scopes, embedded row filters, private CLI output/no overwrite, persisted hashes, restart, expiry, revocation and revocation during an in-flight dataset mutation. This is not a claim of completed audit infrastructure, user membership, identity quotas or service HA.
 
-## Publish a coordinated change (development)
+## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.

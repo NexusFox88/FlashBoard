@@ -1,6 +1,6 @@
 # Add cumulative totals and moving averages
 
-Development source only: these query extensions are not included in public npm or container version **0.1.3**. Upgrade the service, CLI and renderer together after backing up metadata. Window metrics are persisted in metadata v16.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use a cumulative total to track revenue earned since the start of a reporting period. Use a moving average to smooth daily values while preserving the underlying daily series. Both calculations run in the database over the authorized calendar, before result filtering, sorting and pagination.
 

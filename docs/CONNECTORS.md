@@ -13,7 +13,7 @@ Open your database’s setup guide for the connection string, permissions and se
 | Distributed SQL       | [TiDB](DATA_SOURCES.md#tidb) · [Trino](DATA_SOURCES.md#trino)                                                                                             |
 | A local database file | [DuckDB](DATA_SOURCES.md#duckdb) · [SQLite](DATA_SOURCES.md#sqlite)                                                                                       |
 
-These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.1.3-native` image before starting it.
+These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.2.0-native` image before starting it.
 
 **Using Snowflake, BigQuery, Databricks or another database?** There is no verified setup guide for those engines yet. Tell us your database and authentication method in a [GitHub issue](https://github.com/NexusFox88/FlashBoard/issues). Do not include credentials. See [version and feature coverage](reference/CONNECTORS.md) if you need to assess a specific deployment.
 
@@ -71,4 +71,4 @@ The agent may read catalog information and query results while verifying the das
 
 For driver behavior, tested versions, query limits or custom adapters, open the [connector reference](reference/CONNECTORS.md).
 
-Development native PostgreSQL/DuckDB/SQLite advertise `semanticLookups` for explicit one-hop semantic dimensions with mandatory runtime grain enforcement. The capability does not include composed SQL sources, target fixed predicates or arbitrary relationship traversal. Other adapters do not inherit this capability from ordinary JOIN support. See [related dimensions](SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension).
+Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups` for explicit one-hop semantic dimensions with mandatory runtime grain enforcement. The capability does not include composed SQL sources, target fixed predicates or arbitrary relationship traversal. Other adapters do not inherit this capability from ordinary JOIN support. See [related dimensions](SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension).

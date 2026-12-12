@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -299,6 +300,77 @@ try {
     baseUrl: origin,
     token: admin,
   });
+  // Verify new contracts in the installed packages and pulled image, not workspace builds.
+  await assert.rejects(
+    adminClient.updateDashboard(dashboard.id, definition),
+    (error) => error.status === 428 && error.code === "PRECONDITION_REQUIRED",
+  );
+  const observed = await adminClient.getAssetRevision(
+    "dashboard",
+    dashboard.id,
+  );
+  await adminClient.updateDashboard(
+    dashboard.id,
+    { ...definition, description: "Published 0.2.0 acceptance" },
+    { expectedVersion: observed.version },
+  );
+  await assert.rejects(
+    adminClient.updateDashboard(dashboard.id, definition, {
+      expectedVersion: observed.version,
+    }),
+    (error) => error.status === 412 && error.code === "REVISION_CONFLICT",
+  );
+  const diagnosed = await cli(
+    [
+      "query",
+      "diagnose",
+      await file("diagnose.json", definition.charts[0].query),
+    ],
+    env,
+  );
+  assert.equal(diagnosed.outcome, "completed");
+  assert.ok(diagnosed.requestId);
+  assert.equal(diagnosed.result.rowCount, 1);
+  assert.equal("rows" in diagnosed.result, false);
+  assert.equal(
+    (await adminClient.getRun(diagnosed.requestId)).status,
+    "completed",
+  );
+  if (tutorial) {
+    const sql = await adminClient.createDataset({
+      name: "Published SQL dataset",
+      connectionId: connected.connection.id,
+      columns: ["id", "tenant_id", "revenue"],
+      sql: {
+        text: "SELECT id, tenant_id, revenue FROM orders",
+        parameters: [],
+      },
+    });
+    const view = await adminClient.createSemanticView({
+      name: "Published revenue",
+      datasetId: sql.id,
+      grain: { kind: "rows", keys: ["id"] },
+      dimensions: [{ field: "tenant_id", type: "string", label: "Tenant" }],
+      metrics: [
+        {
+          id: "revenue",
+          label: "Revenue",
+          kind: "aggregate",
+          op: "sum",
+          field: "revenue",
+        },
+      ],
+    });
+    const semantic = await adminClient.diagnoseQuery({
+      datasetId: sql.id,
+      semantic: { viewId: view.id, metrics: ["revenue"] },
+    });
+    assert.equal(semantic.outcome, "completed");
+    assert.equal(semantic.statementCapture, "available");
+    assert.ok(
+      semantic.statements.some((statement) => statement.sql.includes("SELECT")),
+    );
+  }
   const session = await adminClient.createEmbed(dashboard.id, {
     allowedOrigins: [origin],
     rowFilters: [
@@ -563,6 +635,9 @@ try {
         localService ? "local built service" : "image pull",
         "doctor",
         "catalog",
+        "required versions and stale write rejection",
+        "private author diagnostics and correlated run",
+        ...(tutorial ? ["published SQL dataset and semantic query"] : []),
         "dataset",
         "dashboard",
         "scoped query",

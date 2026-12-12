@@ -3,7 +3,7 @@ title: "Restore an earlier definition"
 ---
 
 
-Development source only: public npm and container version 0.1.3 does not include asset history. Use matching current client/server builds until a new preview is published.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use history when an edit changed a metric or dashboard and you need to inspect or restore the earlier definition. It keeps the existing asset ID and applies the selected definition through the ordinary update checks. It does not restore source data or rewind related assets.
 
@@ -72,7 +72,7 @@ Dataset/view history requires `datasets:read`. Full dashboard history requires b
 
 A service credential must permit **the current asset's connections and the selected historical version's connections**. After a dataset moves to a new connection, a credential for only the old connection loses access. A new-connection-only credential can inspect the current definition but cannot read earlier definitions on the old connection. Current dependent views follow the dataset's current connection even when their own definition version did not change. Lists omit inaccessible historical versions. Retained deletion records require their retained connection scope; if that record has been evicted, scoped history access is denied.
 
-Historical definitions can contain authored SQL and private fixed conditions. Keep them within the authoring boundary. Connection credentials, token hashes, query results and temporary validation values are not captured. Audit events remain value-free as described in [asset audit](https://github.com/NexusFox88/FlashBoard/blob/main/docs/ASSET_AUDIT.md).
+Historical definitions can contain authored SQL and private fixed conditions. Keep them within the authoring boundary. Connection credentials, token hashes, query results and temporary validation values are not captured. Audit events remain value-free as described in [asset audit](/asset-versions).
 
 ## Retention and recovery limits
 

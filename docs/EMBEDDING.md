@@ -5,7 +5,7 @@
 If you want a runnable application instead of assembling callbacks, generate the OIDC host:
 
 ```sh
-npx --yes @flash_board/cli@0.1.3 init-oidc analytics-app
+npx --yes @flash_board/cli@0.2.0 init-oidc analytics-app
 ```
 
 The generated `README.md` walks through your identity provider, callback URL, private credentials and tenant grants. The host implements authorization-code login with PKCE, verified ID tokens, HttpOnly application sessions, permission checks on every renewal, and sign-out. It uses the same iframe integration described below.
@@ -14,7 +14,7 @@ Start with [Your first dashboard](FIRST_DASHBOARD.md) to obtain a working servic
 
 The application maps verified **issuer + subject** to `tenant_id` in its private `permissions.json`. An authenticated user without a grant gets no dashboard session. A browser-supplied tenant, dashboard ID or empty row filter never replaces server policy.
 
-The host uses a bounded in-memory login store. For a replicated deployment, replace it with a shared expiring session store. In public 0.1.3, copied embed capabilities remain usable until their TTL or dashboard-wide revocation. The current source adds per-login revocation; see [End access immediately](#end-access-immediately-development-build). Use matching service, CLI and client builds for that extension.
+The host uses a bounded in-memory login store. For a replicated deployment, replace it with a shared expiring session store. The OIDC host revokes sessions for a login on logout or permission removal; see [End access immediately](#end-access-immediately). Use matching service, CLI and client builds for that extension.
 
 Add a saved dashboard to your product using an iframe. Your backend authenticates the viewer and requests a short-lived session; the browser displays the authorized result.
 
@@ -29,7 +29,7 @@ Use an iframe when you want a separate analytics view that works in any web fram
 In your application project:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.1.3
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.0
 npx --no-install flashboard init analytics-host
 ```
 
@@ -59,7 +59,7 @@ The parent is your app; the renderer is the page inside the iframe. The backend'
 
 ## 3. Add an authenticated session endpoint
 
-Install `@flash_board/client@0.1.3` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
+Install `@flash_board/client@0.2.0` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
 
 ```js
 import { createClient } from "@flash_board/client";
@@ -184,9 +184,9 @@ A country filter is a viewer control, not authorization. Signed tenant restricti
 
 For field definitions and response formats, use [API and SDK](reference/API.md). For HTTPS and service operations, see [deployment](DEPLOYMENT.md).
 
-## End access immediately (development build)
+## End access immediately
 
-**Availability:** current source; not included in public 0.1.3. Deploy a matching service and SDK/CLI build. This extends the existing session endpoint; it adds no login provider or separate service.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Deleting your application's cookie does not invalidate an iframe bearer token. Give each application login a stable, opaque `accessKey` when issuing its embed sessions. Derive it in your backend from the verified login session ID, not a user ID, tenant ID, browser parameter or cookie value forwarded without verification. Renewals of that login reuse the key. A second login receives a different key, even for the same user.
 

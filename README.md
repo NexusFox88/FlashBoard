@@ -11,14 +11,14 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.1.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.3)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.2.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.0)
 
 </div>
 
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.1.3 demo analytics-demo
+npx --yes @flash_board/cli@0.2.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -56,7 +56,16 @@ _Actual before/after browser captures with sample data: all markets → US. [Try
 
 Your coding agent does the authoring. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
 
-The Skill is the entry point; the CLI and typed API are the execution interface. It is a BI product for customer-facing analytics, not a task board. The public 0.1.3 release does not ship an MCP server. The development tree adds an optional [stdio MCP adapter](docs/MCP.md) over the same service and permissions.
+Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MCP.md). They share the same query engine and permissions. FlashBoard does not run its own model.
+
+## Model once. Explore inside your app.
+
+- **Define the numbers.** Turn a read-only [SQL query](docs/SQL_AUTHORING.md) into a dataset, then define reusable [semantic metrics](docs/SEMANTIC_VIEWS.md), ratios and calculations. Discover existing metrics before creating another definition.
+- **Let customers explore.** Share filters across charts, compare periods, drill into categories and permitted source rows, and undo selections. The same tenant policy applies to the iframe, React renderer and CSV.
+- **Publish deliberately.** Preview related model and dashboard edits in a draft, check dependencies, publish together and roll back the component. Required version conditions prevent an agent from silently overwriting another author's work.
+- **Explain and diagnose.** Give viewers opt-in metric explanations. Give authors private SQL diagnostics with request IDs, queue/execution timings and actionable failures.
+
+[SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
 ## Where FlashBoard fits
 
@@ -70,7 +79,7 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
-**Developer preview · 0.1.3.** Administration currently uses a shared token and metadata has a single writer. The generated local host has no application login; production embedding requires your authenticated backend. Read the [readiness assessment](docs/PRODUCT_READINESS.md) before production deployment.
+**Developer preview · 0.2.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 
@@ -103,13 +112,3 @@ Run npm test and npm run docs:check for local checks. The [testing guide](docs/T
 </details>
 
 FlashBoard's implementation is independently authored. The connector package contains locally extracted Apache-2.0 engine code with its notices preserved; it does not install or start the originating BI application. See [reuse boundaries](docs/CONNECTOR_REUSE.md). Report vulnerabilities using the [security policy](SECURITY.md).
-
-Development source also includes [period comparisons](docs/COMPARISON_WINDOWS.md): named metrics can report current/previous values, differences and change rates in KPI, category charts or explicitly position-aligned trends, with both period dates and the same signed scope in iframe and CSV. This work is not in public 0.1.3; opt-in [calendar filling](docs/CALENDAR_FILL.md) distinguishes absent records, NULL and zero. [Cumulative totals and moving averages](docs/WINDOW_METRICS.md) use the same authorized calendar. [Comparison controls](docs/COMPARISON_CONTROLS.md) let viewers change the two periods while retaining fixed restrictions. [Shared dimension controls](docs/DIMENSION_FILTERS.md) connect differently named dataset fields and chart clicks. [Selection history](docs/FILTER_HISTORY.md) lets viewers undo, redo and restore applied filters.
-
-Development source supports [category drill and scoped source rows](docs/DRILLDOWN.md): declare the exploration path and allowed columns, then navigate, undo, renew and export inside the same embed. Time paths can continue into categories and source rows using the saved calendar; public 0.1.3 is unchanged.
-
-Development charts can opt into [result explanations](docs/EXPLAINING_RESULTS.md): metric formulas and dependencies, selected filters, resolved periods, source versions and a query reference. Unknown source freshness stays unknown; SQL and signed policies stay private. Public 0.1.3 does not yet include this feature.
-
-Development authors can [compare and restore earlier definitions](docs/ASSET_HISTORY.md) through CLI, SDK or MCP. Restoration uses the observed current version, normal permissions and dependency checks. History is bounded. For coordinated changes, the [release workflow](docs/RELEASE_WORKFLOW.md) adds unpublished drafts, bounded preview, atomic dependency publication and whole-component rollback. Neither restores source data. Public 0.1.3 is unchanged.
-
-For the development source, [query diagnostics and identity quotas](docs/QUERY_RUNTIME.md) connect chart request IDs to queue/execution timings, safe failures, cancellation, CLI/MCP inspection and signed tenant quotas. Public 0.1.3 has not yet been updated with these APIs.

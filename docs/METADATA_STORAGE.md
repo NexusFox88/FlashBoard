@@ -1,6 +1,6 @@
 # Transactional metadata storage
 
-Development status: implemented in the working tree as the first P0 storage increment. Not yet a published release. This changes metadata persistence, not the available analytics database connectors.
+Available in 0.2.0. This changes metadata persistence, not the available analytics database connectors.
 
 ## Reuse and scope
 

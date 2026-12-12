@@ -1,6 +1,6 @@
 # Build an embedded dashboard through MCP
 
-Development feature: this adapter is in the source tree after public release 0.1.3. The published 0.1.3 CLI does **not** include `mcp`. Use a built checkout or matching local release archives until a newer preview is published. The service and CLI must support the same development contracts.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Your coding agent can discover a database, reuse semantic metrics, verify a query, save a dashboard and generate its host integration through MCP tools. FlashBoard still runs the database/query service; the MCP process is a small stdio adapter over the same SDK used by the CLI. It does not run an LLM, open an additional HTTP port or create a separate permission system.
 
@@ -8,11 +8,10 @@ Your coding agent can discover a database, reuse semantic metrics, verify a quer
 
 Start a matching FlashBoard service and obtain a private service credential with the required [operation and connection scopes](SERVICE_CREDENTIALS.md). A scoped agent can use an existing connection without receiving its database password. Creating a new connection additionally requires `connections:write` with all-connection authority; provide its read-only database URI privately as `FLASHBOARD_CONNECTION_STRING`. Issuing sessions requires `embeds:write`. Avoid using the bootstrap administration token for routine authoring.
 
-For a source checkout, install dependencies and build before connecting:
+Install the published CLI in your application directory:
 
 ```sh
-npm ci
-npm run build
+npm install @flash_board/cli@0.2.0
 ```
 
 Prepare a private environment file outside version control. Its values are configuration for the subprocess, not text to paste into the agent conversation:
@@ -25,7 +24,7 @@ FLASHBOARD_MCP_OUTPUT_DIR=/absolute/path/to/private-artifacts
 
 Create the output directory first and restrict access to it and the environment file. For a new source, add `FLASHBOARD_CONNECTION_STRING` using the [database's URI recipe](DATA_SOURCES.md). The source path in a SQLite/DuckDB URI must be accessible to the **service**, which may be in a container; the output directory belongs to the local **MCP process**.
 
-Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Replace the absolute paths with your actual private environment file and built CLI entry:
+Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Replace the absolute paths with your actual private environment file and installed CLI entry:
 
 ```json
 {
@@ -34,7 +33,7 @@ Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Rep
       "command": "node",
       "args": [
         "--env-file=/absolute/path/to/private/flashboard.env",
-        "/absolute/path/to/flashboard/packages/cli/dist/index.js",
+        "/absolute/path/to/your-app/node_modules/@flash_board/cli/dist/index.js",
         "mcp"
       ]
     }
@@ -42,7 +41,7 @@ Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Rep
 }
 ```
 
-This is the common JSON launcher shape; individual agent hosts may use a different settings file or configuration format. The executable and argument list are the integration contract. For an installed development archive, the entry is `/absolute/path/to/project/node_modules/@flash_board/cli/dist/index.js`. Node loads the private environment file; the CLI itself does not automatically load dotenv files. Existing process environment takes precedence, so remove stale `FLASHBOARD_TOKEN` or `FLASHBOARD_ORIGIN` overrides before connecting an authoring credential.
+This is the common JSON launcher shape; individual agent hosts may use a different settings file or configuration format. The executable and argument list are the integration contract. The installed entry is `/absolute/path/to/project/node_modules/@flash_board/cli/dist/index.js`. Node loads the private environment file; the CLI itself does not automatically load dotenv files. Existing process environment takes precedence, so remove stale `FLASHBOARD_TOKEN` or `FLASHBOARD_ORIGIN` overrides before connecting an authoring credential.
 
 When the connection succeeds, the agent should discover `flashboard_health`, `flashboard_schema`, `flashboard_connections_list` and the other tools. `mcp` keeps stdin/stdout exclusively for MCP; do not run it with a wrapper that prints banners to stdout. It remains attached until the MCP client disconnects.
 
@@ -99,12 +98,12 @@ The adapter reuses the [official TypeScript MCP SDK](https://github.com/modelcon
 
 The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset_restore` share the CLI/SDK [history workflow](ASSET_HISTORY.md). Pass `{kind,id,version,options:{expectedVersion,validation?}}` to restore. Review differences and dependencies first, then query and renew host sessions after a successful change. History can contain private SQL/model conditions; embed credentials cannot read it. A stale expectedVersion returns REVISION_CONFLICT. Missing history, deleted assets and source data cannot be reconstructed by this operation.
 
-## Publish a coordinated change (development)
+## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
-## Diagnose execution (development source)
+## Diagnose execution
 
 Use `flashboard_runs_list`, `flashboard_run_get` and `flashboard_run_cancel` with the server request ID from query results or errors. Reads/cancellation are restricted to the configured credential, except the bootstrap administrator. A cancelled tool transport is not a confirmed database cancellation: inspect the run. See [query diagnostics](QUERY_RUNTIME.md).
 
-Development source adds `flashboard_query_diagnose({input})`: runs an authorized query and returns private author SQL, parameter types, safe driver codes, next actions and correlated execution status without bound values or result rows. Check `outcome`; never forward this report to a viewer. Both `datasets:read` and `queries:execute` are required. Asset update tools require the version observed before editing; the service now rejects unconditional updates. [Diagnostic guide](QUERY_RUNTIME.md#diagnose-an-author-query).
+FlashBoard exposes `flashboard_query_diagnose({input})`: runs an authorized query and returns private author SQL, parameter types, safe driver codes, next actions and correlated execution status without bound values or result rows. Check `outcome`; never forward this report to a viewer. Both `datasets:read` and `queries:execute` are required. Asset update tools require the version observed before editing; the service now rejects unconditional updates. [Diagnostic guide](QUERY_RUNTIME.md#diagnose-an-author-query).

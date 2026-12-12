@@ -4,7 +4,7 @@ JSON command-line interface for agent-authored embedded analytics. Requires Node
 
 ## Installation and discovery
 
-Install this archive together with the matching @flash_board/schema and @flash_board/client archives from a verified preview bundle. Do not assume a public npm registry release exists. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.2.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version

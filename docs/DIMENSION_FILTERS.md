@@ -1,6 +1,6 @@
 # Connect charts with a shared market filter
 
-Development source only: public npm and container **0.1.3 does not include explicit dimension mappings**. Upgrade the service, CLI and renderer together and back up metadata before moving to format v18.
+Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Your revenue dataset might call a market `country`, while your sales target dataset calls it `region`. A viewer should be able to select **US** once and see both charts update. Declare that relationship on the dashboard; neither the viewer nor the renderer needs to know how to rewrite a query.
 

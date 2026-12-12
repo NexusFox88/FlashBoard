@@ -24,14 +24,13 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
-[Developer preview 0.1.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.3) adds the no-config `demo` command and complete OIDC embedded application example. Start with [the first dashboard tutorial](FIRST_DASHBOARD.md), or use the [existing-login guide](EMBEDDING.md).
+[Developer preview 0.2.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.0) includes SQL datasets, semantic metrics, interactive exploration, MCP, draft publication/rollback, session revocation and author diagnostics. See [what changed and how to upgrade](UPGRADE.md).
 
-- [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.3/flashboard-preview-0.1.3-ed238a5fd275.tar.gz)
-- [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.1.3/flashboard-preview-0.1.3-ed238a5fd275.tar.gz.sha256)
+- [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.0/flashboard-preview-0.2.0.tar.gz)
+- [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.0/flashboard-preview-0.2.0.tar.gz.sha256)
+- [Install from npm and GHCR](REGISTRY_INSTALL.md)
 
-The source commit is `ed238a5fd2754e98c9c8a7cf1d68e43d930ee11f`. The bundle SHA-256 is `1d591677c106fd88e6553034f343cc7fdce4743589248cbd563aea8bb8e743a2`. Verify the outer checksum before extracting, then run `node verify-release.mjs .` in the extracted directory. The bundle contains integration packages, not the server or database.
-
-All four `@flash_board` npm packages are available at `0.1.3`. The base, native and Trino container profiles support linux/amd64 and linux/arm64. [Publication](https://github.com/NexusFox88/FlashBoard/actions/runs/48681095520), [public PostgreSQL installation](https://github.com/NexusFox88/FlashBoard/actions/runs/48682004039), and [public SQLite/OIDC onboarding](https://github.com/NexusFox88/FlashBoard/actions/runs/48681997830) passed. Public checks install registry packages and pull images anonymously without building product source. OIDC is verified against an isolated HTTPS test identity provider, not a claim of live account testing at every commercial provider.
+All four packages and all image profiles use 0.2.0. Publication and anonymous installation evidence is attached to the release after acceptance; a local build is not registry acceptance. The bundle manifest records the exact source commit. OIDC acceptance uses an isolated HTTPS provider.
 
 ## Previous preview: 0.1.2
 

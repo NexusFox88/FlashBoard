@@ -15,9 +15,9 @@ The first command lists installed routes. The second identifies the connector us
 
 | Image tag      | Included drivers                        | Configuration                                                |
 | -------------- | --------------------------------------- | ------------------------------------------------------------ |
-| `0.1.3-native` | All 11 named engines below              | Uses the URI recipes in the database setup guide.            |
-| `0.1.3`        | Extracted PostgreSQL, SQLite and DuckDB | Generated deployment default; uses extracted driver options. |
-| `0.1.3-trino`  | Extracted base drivers plus Trino       | Uses extracted driver options and instance schema selection. |
+| `0.2.0-native` | All 11 named engines below              | Uses the URI recipes in the database setup guide.            |
+| `0.2.0`        | Extracted PostgreSQL, SQLite and DuckDB | Generated deployment default; uses extracted driver options. |
+| `0.2.0-trino`  | Extracted base drivers plus Trino       | Uses extracted driver options and instance schema selection. |
 
 Changing the image does not migrate saved connection strings or datasets. Check compatibility and back up metadata first. See [installation](../REGISTRY_INSTALL.md) for a new instance.
 
@@ -63,6 +63,6 @@ Retry the failing stage after correcting the cause. Do not change databases, rem
 
 For exact test versions and coverage, see [testing](../TESTING.md). Contributors extending the runtime can consult [adapter implementation notes](../CONNECTOR_REFERENCE.md); these are not required for connecting a database.
 
-## Runtime grain capability (development)
+## Runtime grain capability
 
-`capabilities.semanticGrainGuard` is true for the native PostgreSQL, DuckDB and SQLite routes. It enables `grain.enforce: true` on semantic views, rejecting duplicate/NULL grain keys in the same statement as each semantic query. It does not infer relationship cardinality or fix an incorrect JOIN. Other routes currently reject enforced queries; author-only checks retain their explicitly reported fallback consistency. See [runtime grain checks](../SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution). This development capability is not in public 0.1.3.
+`capabilities.semanticGrainGuard` is true for the native PostgreSQL, DuckDB and SQLite routes. It enables `grain.enforce: true` on semantic views, rejecting duplicate/NULL grain keys in the same statement as each semantic query. It does not infer relationship cardinality or fix an incorrect JOIN. Other routes currently reject enforced queries; author-only checks retain their explicitly reported fallback consistency. See [runtime grain checks](../SEMANTIC_VIEWS.md#reject-incorrect-grain-during-execution).

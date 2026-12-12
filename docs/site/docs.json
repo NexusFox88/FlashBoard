@@ -23,13 +23,29 @@
         "pages": ["installation", "data-sources", "connectors", "dashboards"]
       },
       {
+        "group": "Model and explore",
+        "pages": [
+          "sql",
+          "semantic-views",
+          "date-controls",
+          "comparisons",
+          "drilldown",
+          "explanations"
+        ]
+      },
+      {
         "group": "Embed in your app",
         "pages": ["embedding", "react-embedding"]
       },
       {
         "group": "Deploy and operate",
         "pages": [
+          "upgrade",
+          "downloads",
           "deployment",
+          "service-credentials",
+          "metadata",
+          "asset-versions",
           "asset-history",
           "releases",
           "query-runtime",

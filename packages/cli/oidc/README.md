@@ -1,7 +1,5 @@
 # Embed analytics behind your existing login
 
-This development template requires a matching service build with per-login embed revocation (not public 0.1.3).
-
 This runnable Node host uses OpenID Connect authorization code + PKCE. Your identity provider authenticates the user; this application's private permissions file maps the verified issuer and subject to a tenant. FlashBoard signs a short-lived dashboard session with that row restriction.
 
 ## Start with a working dashboard
@@ -61,8 +59,6 @@ Open `HOST_ORIGIN`, select **Sign in**, complete your provider's normal login an
 
 ### SQL datasets
 
-With a matching server that supports SQL datasets (after public 0.1.3), a private grant may include `identity` keyed by dataset ID and an explicit `rowFilters` array:
-
 ```json
 {
   "issuer": "https://your-provider.example/your-issuer",
@@ -92,4 +88,4 @@ This example intentionally uses bounded in-memory sessions (1,000 active logins 
 
 See https://flashboard.mintlify.site/embedding for the integration contract and https://flashboard.mintlify.site/react-embedding for direct React embedding.
 
-With matching development builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization. Public 0.1.3 does not implement these quotas.
+With matching 0.2.0 builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization.
