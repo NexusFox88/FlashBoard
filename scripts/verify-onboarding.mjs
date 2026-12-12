@@ -168,11 +168,12 @@ try {
       )
         throw new Error("logout did not invalidate session");
     } else {
-      if (
-        (await page.evaluate(
-          async () => (await fetch("/api/session", { method: "POST" })).status,
-        )) !== 403
-      )
+      const deniedStatus = await page.evaluate(
+        async () => (await fetch("/api/session", { method: "POST" })).status,
+      );
+      // The automatic first issuance can already end an unassigned login.
+      // Subsequent attempts must remain denied, whether login is absent or access is denied.
+      if (![401, 403].includes(deniedStatus))
         throw new Error("unassigned user authorized");
     }
     await context.close();
