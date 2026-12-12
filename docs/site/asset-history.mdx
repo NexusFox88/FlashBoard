@@ -80,7 +80,7 @@ The history journal retains at most **20 snapshots per asset, 1,000 snapshots pe
 
 `capturedAt` is capture time, not a reconstructed creation time. An imported asset's prior definition is first captured when it changes; edits made before history existed cannot be reconstructed. Use metadata backups and version-controlled model files for long-term recovery.
 
-Definitions, revisions and mutation audit events commit together on JSON and SQLite storage. Metadata format 24 introduces history; earlier formats cannot contain a history field. History is included in metadata backups and copy migration. Restore records an ordinary update audit event with the resulting version. Separate published releases, draft approval and dependency-wide rollback remain under development.
+Definitions, revisions and mutation audit events commit together on JSON and SQLite storage. Metadata format 24 introduces history; earlier formats cannot contain a history field. History is included in metadata backups and copy migration. Restore records an ordinary update audit event with the resulting version. For coordinated publication and rollback across a dependency component, use the separate [release workflow](/releases).
 
 Implementation reuses [fast-json-patch](https://github.com/Starcounter-Jack/JSON-Patch) 3.1.2 for read-only comparison and the existing metadata transaction/update paths for restoration. Its MIT notice ships with the server; no patch interpreter or new persistence service is introduced.
 

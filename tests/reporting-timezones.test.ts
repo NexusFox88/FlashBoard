@@ -390,7 +390,7 @@ for (const engine of ["duckdb", "postgres"] as const)
           const snapshot = await readMetadataSnapshot(config.dataDir);
           // Test this feature’s legacy envelope/graph independently of v24 history.
           delete snapshot.assetHistory;
-          assert.equal(snapshot.schemaVersion, 24);
+          assert.equal(snapshot.schemaVersion, 25);
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 7 }));
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 8 }));
           await admin.updateSemanticView(view.id, {
@@ -435,6 +435,6 @@ test("timezone input rejects expressions, arbitrary offsets and missing zones; v
       datasets: [],
       dashboards: [],
     }).schemaVersion,
-    24,
+    25,
   );
 });

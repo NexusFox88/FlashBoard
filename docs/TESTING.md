@@ -1,6 +1,18 @@
 # Verification
 
-Run `npm install` and `npm run build` before tests: workspace imports resolve to compiled packages.
+## Coordinated draft, preview, publication and rollback — 2026-12-12
+
+`tests/releases.test.ts` verifies SQLite and DuckDB sources with JSON and SQLite metadata. It checks unpublished query isolation, versioned edits/rebase, separate draft/publisher permissions, captured/current connection boundaries, invalid dependency rejection, publication and rollback commit failures, persistent release manifests, newly introduced dependents, created-asset removal, redo via rollback of rollback, and later-edit conflicts. Real SQL validation checks temporary identity non-persistence and changed physical source contracts; a held catalog operation verifies concurrent graph edits and credential revocation cannot commit. The stdio MCP test calls the actual create/check/preview/publish/read/rollback tools.
+
+Final local full regression: 318 tests, 295 passed, 23 skipped because their external service environments were not configured, zero failures. The dedicated PostgreSQL fixture uses a SELECT-only role. Browser regression uses actual Chromium with MCP authoring and SQL semantic datasets: all 46 desktop/narrow cases passed. Its new release case checks that author preview leaves the original iframe title intact, publication changes it after host session renewal, rollback restores it, and the US filter plus scoped 3000 result survive both. Screenshots were inspected at both widths.
+
+The work reuses existing metadata transactions and query execution. Author preview returns bounded query results; no public draft iframe or production deployment rollback is claimed. Public 0.1.3 artifacts do not include these additions.
+
+The final local tarballs passed 38 independent installation/distribution check groups, including installed CLI draft creation, fresh SQL-context preview, dependency publication and complete rollback against the real PostgreSQL fixture. Build/types, formatting, documentation links/site synchronization and Skill validation passed. These archives are local build evidence; remote CI and public registry versions remain separate evidence.
+
+## Run the tests
+
+Run `npm ci` and `npm run build` before tests: workspace imports resolve to compiled packages.
 
 ## Real PostgreSQL integration
 
@@ -10,7 +22,7 @@ Create an empty dedicated test database. As its owner apply `tests/fixture.sql`:
 psql "$FIXTURE_OWNER_URL" -v ON_ERROR_STOP=1 -f tests/fixture.sql
 ```
 
-Provision a separate read-only login, grant CONNECT on that database, USAGE on public, and SELECT on public.sales and public.time_events. Set TEST_DATABASE_URL to that login's URI using your local environment or secret manager. Do not point this fixture at an existing application database. The test only reads sales; API metadata is stored in a newly created temporary directory and removed afterwards.
+Provision a separate read-only login, grant CONNECT on that database, USAGE on public, and SELECT on all tables in the dedicated public test schema (the fixture includes sales, calendar, lookup and other synthetic tables). Set TEST_DATABASE_URL to that login's URI using your local environment or secret manager. Do not point this fixture at an existing application database. Tests read only synthetic fixture tables; API metadata is stored in a newly created temporary directory and removed afterwards.
 
 ```sh
 npm run build
@@ -25,7 +37,9 @@ Build passed: package JavaScript and declarations, TypeScript checks, Vite front
 
 Browser checks used the running studio on localhost:4173 and a separate host application on localhost:4174. Verified real chart results, country filtering across charts, View data expansion, iframe rendering without admin UI, and a signed CN restriction that remained enforced when the user selected US or cleared the filter. See embedded-dashboard.png and live-dashboard.png for recorded views. Browser checks were manual automation, not a committed end-to-end test runner. They do not demonstrate an independently running Claude/Codex session.
 
-## Current limits
+## Historical limits at the initial baseline
+
+The paragraph below records the initial baseline, not current development capabilities. Consult the dated increments and PRODUCT_READINESS.md for subsequent changes.
 
 Registered PostgreSQL, MySQL, MariaDB, TiDB, DuckDB, ClickHouse, Trino, SQLite and SQL Server adapters (per-engine evidence below and in STATUS.json); single server process and a local JSON metadata store. Shared admin credential; no user-management or HA control plane. Structured queries over registered root tables with bounded same-connection LEFT/INNER joins; no arbitrary SQL. A maximum of 8 concurrent database operations, backend-specific read-only execution, database grants and timeouts bound queries. Embed tokens expire and dashboard updates invalidate them; no individual revocation endpoint. Origin validation constrains the requesting document origin, not the parent framing site. Packages are locally buildable but not published to npm.
 

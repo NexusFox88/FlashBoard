@@ -1,0 +1,174 @@
+---
+title: "Publish and roll back"
+---
+
+
+Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
+
+This workflow is in the development source and matching local packages. Public npm/container 0.1.3 does not include it. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+
+## 1. Build a draft from the versions you inspected
+
+Read the current definitions and numeric versions first:
+
+```sh
+flashboard datasets list
+flashboard views get VIEW_ID
+flashboard dashboard get DASHBOARD_ID
+flashboard asset dataset DATASET_ID
+flashboard asset semanticView VIEW_ID
+flashboard asset dashboard DASHBOARD_ID
+flashboard schema releaseDraft
+```
+
+Save a JSON document with `name` and an `assets` array. Each entry has `kind` (`dataset`, `semanticView`, or `dashboard`), `id`, `expectedVersion`, and `definition`. Definitions use the existing dataset/view/dashboard input schemas, without generated IDs, timestamps or driver field descriptors inside `definition`.
+
+For example, a dashboard-title change from observed version 3:
+
+```json
+{
+  "name": "Rename customer analytics",
+  "assets": [
+    {
+      "kind": "dashboard",
+      "id": "DASHBOARD_ID",
+      "expectedVersion": 3,
+      "definition": {
+        "title": "Customer analytics",
+        "charts": [
+          {
+            "id": "revenue",
+            "title": "Revenue",
+            "type": "metric",
+            "query": {
+              "datasetId": "DATASET_ID",
+              "semantic": { "viewId": "VIEW_ID", "metrics": ["revenue"] }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+Use the real IDs, version and complete existing dashboard definition, preserving its filters, charts and embedding behavior. This example shows the document shape, not a command to replace an unrelated dashboard. For a coordinated field migration, include the updated dataset, every affected view, and changed dashboards in the same `assets` array. Their references use the same stable IDs. SQL output type changes require affected models/dashboards to be explicitly included, so acceptance is visible in the submitted change set.
+
+For a new asset, generate its ID once (for example with `crypto.randomUUID()`), use `expectedVersion: 0`, and reference that ID elsewhere in the same draft. The service reserves no live asset until publication. Previously deleted IDs cannot be reused to create an unrelated asset.
+
+```sh
+flashboard drafts create release.json
+flashboard drafts get DRAFT_ID
+```
+
+Draft creation captures baseline versions for the connected dependency component: referenced datasets/models, relationships and affected dashboards. It also pins source connection credentials internally. It does not execute SQL or change live assets. A draft has its own numeric `version`, initially 1.
+
+## 2. Check dependencies and inspect the difference
+
+Save `release-options.json` with the draft version you just read:
+
+```json
+{ "expectedVersion": 1 }
+```
+
+```sh
+flashboard drafts check DRAFT_ID release-options.json
+```
+
+The service checks source catalogs, describes SQL outputs, validates the entire candidate graph, and checks affected charts against their adapters. The response includes `valid`, `draftVersion`, and per-asset RFC 6902 differences, with `published: false`. A successful check does not certify business correctness, source immutability or a production deployment; run bounded preview queries against known values next.
+
+SQL datasets in the component require fresh validation context when they declare parameters. Keep it in a private options file, keyed by dataset ID:
+
+```json
+{
+  "expectedVersion": 1,
+  "validation": {
+    "SQL_DATASET_ID": {
+      "identity": { "tenant": "your-author-test-tenant" },
+      "values": { "minimum": 0 }
+    }
+  }
+}
+```
+
+Supply context for unchanged SQL dependencies too: publication verifies the complete component. Do not put validation values in `release.json`; the draft schema rejects them. Temporary validation context is not stored in drafts, release manifests or audit values.
+
+## 3. Preview unpublished query results
+
+Create `preview.json` by adding a structured `query` to the same options. Queries must use a dataset in the draft component. Named metrics resolve against the draft's candidate definitions:
+
+```json
+{
+  "expectedVersion": 1,
+  "query": {
+    "datasetId": "DATASET_ID",
+    "semantic": { "viewId": "VIEW_ID", "metrics": ["revenue"] },
+    "limit": 10
+  }
+}
+```
+
+```sh
+flashboard drafts preview DRAFT_ID preview.json
+```
+
+Inspect `result.rows` and compare with an independent source calculation. The response is marked `mode: "author-preview"` and `published: false`. SQL query `identity` and user `parameters` belong inside `query`; source-describe `validation` belongs alongside it. Both are author simulation, never viewer authorization.
+
+Preview reuses the live read-only query executor, binding, result/time budgets, grain enforcement and query audit. It operates on a detached candidate graph; a live embed still sees the current graph. This endpoint returns query results to an authorized author, not a public draft iframe or a bearer link for customers.
+
+## 4. Publish, then renew the embed
+
+```sh
+flashboard drafts publish DRAFT_ID release-options.json
+flashboard releases get RELEASE_ID
+```
+
+Publishing repeats validation rather than trusting a previous check. It verifies asset/dependency versions and connection pins, then atomically saves the component, monotonic asset revisions, definition history, an immutable before/after manifest, and the publication audit event. The draft becomes `published` and cannot be edited. Its own version also advances.
+
+Existing sessions for every dashboard in the component become invalid. Have the application's authenticated backend issue a fresh session using its current tenant policy, then verify the iframe/React charts, filters and export. Never reuse an author simulation identity as the customer's authorization. Your database tables and the application's identity system are not changed by publication.
+
+A request timeout can occur after a commit. Read the draft's `releaseId` and the release record before retrying; a published draft cannot be published twice.
+
+## 5. Roll back the whole release
+
+Inspect the release and its current numeric version (initially 1). Save that version and any fresh SQL validation context in a private rollback options file:
+
+```sh
+flashboard releases get RELEASE_ID
+flashboard releases rollback RELEASE_ID rollback-options.json
+```
+
+Rollback verifies that captured assets still match the published definitions and versions, rejects newly added dependents, rechecks sources and the candidate dependency graph, and restores the entire captured component in one transaction. Assets created by that release are removed; existing assets recover their earlier definitions. Asset versions continue forward. Old sessions are invalidated again; refresh them through the host and verify the recovered result.
+
+The operation returns a new release with `operation: "rollback"` and `rollbackOf`. The original record becomes `rolledBack`, records `rollbackId`, and advances its record version. A rollback can itself be rolled back to reapply its captured component, provided no intervening edit or dependency change conflicts. No source rows, database DDL, connection credentials, external files or application deployment are restored.
+
+Later edits are never silently overwritten. `REVISION_CONFLICT` requires reviewing and reconciling those edits; `RELEASE_DEPENDENCY_CHANGED` means new dependents must be migrated before rollback. Do not bypass either check by manually rewriting metadata.
+
+## Draft editing and concurrent changes
+
+`drafts update DRAFT_ID release.json EXPECTED_DRAFT_VERSION` explicitly edits/rebases an unpublished draft. Refresh the changed assets' `expectedVersion` values only after inspecting their newer definitions; the service captures a new dependency baseline. `drafts delete DRAFT_ID EXPECTED_DRAFT_VERSION` removes the draft record without deleting live assets or release records, including a published draft's retained release.
+
+`RELEASE_GRAPH_CHANGED` means the asset/connection graph changed while asynchronous source validation or preview was running. Retry only after inspecting current state. The in-flight check conservatively detects unrelated live graph changes as well; it ignores audit traffic and other unchanged draft records. Persisted dependency pins are limited to the connected release component.
+
+## Author and publisher permissions
+
+| Operation                 | Required service scopes                                                   |
+| ------------------------- | ------------------------------------------------------------------------- |
+| Read drafts/releases      | `releases:read`, `datasets:read`, `dashboards:read`                       |
+| Create/edit/delete drafts | `releases:write`, `datasets:read`, `dashboards:read`                      |
+| Check/preview drafts      | `releases:read`, `datasets:read`, `dashboards:read`, `queries:execute`    |
+| Publish/rollback          | `releases:publish`, `datasets:read`, `dashboards:read`, `queries:execute` |
+
+Every operation also enforces current and captured source connection scope across the component. Revocation during validation prevents commit. Embedded viewer credentials cannot use these routes. To give an agent draft-only editing, omit `datasets:write`, `dashboards:write` and `releases:publish`; legacy direct update APIs remain available only when their existing write scopes are separately granted. SQL execution permissions here apply to persisted release candidates, not unrestricted access to the separate SQL authoring endpoints.
+
+Release records contain author definitions, including SQL and private model conditions. Keep them within backend/author tooling. They contain no connection secret or temporary validation identity. Audit events include the acting credential, request ID, changed asset versions and release target without definition values.
+
+## Interfaces and bounds
+
+HTTP uses `/api/drafts` and `/api/releases`. Draft create/list are POST/GET; individual drafts support GET, PUT with quoted numeric `If-Match`, and DELETE with `{expectedVersion}`. Draft `check`, `preview`, and `publish`, and release `rollback`, are POST subroutes. SDK equivalents are `createDraft`, `getDraft`, `listDrafts`, `updateDraft`, `deleteDraft`, `checkDraft`, `previewDraft`, `publishDraft`, `getRelease`, `listReleases`, and `rollbackRelease`. Live schemas are `releaseDraft`, `releaseOptions` and `draftPreview`.
+
+MCP exposes `flashboard_draft_create`, `_get`, `_update`, `_delete`, `_check`, `_preview`, `_publish`, plus `flashboard_drafts_list`, `flashboard_releases_list`, `flashboard_release_get` and `flashboard_release_rollback`. Check/preview/publish/rollback take `{id,input}`; edit takes `{id,input,expectedVersion}`. They call the same SDK and never implement an independent publisher.
+
+A draft contains at most 50 explicit changes, with at most 100 assets in its complete component. The installation retains at most 100 draft records, 100 release records and 16 MiB of their serialized content. No release is silently evicted: storage exhaustion rejects the write. Remove unused draft records or plan a verified backup/archive migration before the release journal fills. Large check diffs are rejected; inspecting a full record can also exceed MCP's response budget. Use smaller components or direct authenticated SDK access for large author records.
+
+This implementation reuses Zod schemas, the existing graph/query validators, metadata transactions, numeric revision/history/audit machinery, and fast-json-patch. It introduces no daemon, queue, SQL parser or independent storage system. Metadata format 25 stores the release records; earlier formats cannot carry them or the new release scopes/audit actions.

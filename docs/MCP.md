@@ -98,3 +98,7 @@ The adapter reuses the [official TypeScript MCP SDK](https://github.com/modelcon
 ## Restore a retained definition
 
 The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset_restore` share the CLI/SDK [history workflow](ASSET_HISTORY.md). Pass `{kind,id,version,options:{expectedVersion,validation?}}` to restore. Review differences and dependencies first, then query and renew host sessions after a successful change. History can contain private SQL/model conditions; embed credentials cannot read it. A stale expectedVersion returns REVISION_CONFLICT. Missing history, deleted assets and source data cannot be reconstructed by this operation.
+
+## Publish a coordinated change (development)
+
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.

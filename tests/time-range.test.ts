@@ -577,10 +577,10 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           const snapshot = await readMetadataSnapshot(config.dataDir);
           // Test this feature’s legacy envelope/graph independently of v24 history.
           delete snapshot.assetHistory;
-          assert.equal(snapshot.schemaVersion, 24);
+          assert.equal(snapshot.schemaVersion, 25);
           assert.equal(
             parseMetadata({ ...snapshot, schemaVersion: 11 }).schemaVersion,
-            24,
+            25,
           );
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 9 }));
           assert.throws(() =>
@@ -788,7 +788,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           // Test this feature’s legacy envelope/graph independently of v24 history.
           delete latest.assetHistory;
           assert.throws(() => parseMetadata({ ...latest, schemaVersion: 11 }));
-          assert.equal(parseMetadata(latest).schemaVersion, 24);
+          assert.equal(parseMetadata(latest).schemaVersion, 25);
           await admin.deleteDashboard(savedCurrent.id);
           queryTime = undefined;
           const currentYear = new Date().getUTCFullYear();

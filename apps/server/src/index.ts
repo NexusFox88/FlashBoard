@@ -1,3 +1,27 @@
+import { parseMetadata, type State } from "./metadata.js";
+import {
+  draftInputSchema,
+  releaseOptionsSchema,
+  draftPreviewSchema,
+  type ReleaseDraft,
+  type ReleaseOptions,
+} from "@flash_board/schema";
+import {
+  asset,
+  snapshot,
+  put,
+  component,
+  draftOverlay,
+  connectionsFor,
+  requireConnections,
+  makeDraft,
+  assertDraft,
+  graphFingerprint,
+  releaseDiff,
+  makeRelease,
+  rollbackOverlay,
+  datasetDefinition,
+} from "./releases.js";
 import {
   sqlResultFields,
   changedSqlFields,
@@ -216,6 +240,8 @@ export async function createServer(
     token?: string;
     embed?: Claims;
     audit: AuditContext;
+    preview?: { state: State; check: () => void };
+    releasePreparation?: boolean;
   }>();
   const serveFrontend = config.staticDir
     ? await frontend(config.staticDir, config.embedParentOrigins)
@@ -224,6 +250,8 @@ export async function createServer(
     config.dataDir,
     config.metadataBackend,
   );
+  const readState = () =>
+    requestIdentity.getStore()?.preview?.state ?? store.state;
   const connection = (cid: string) => {
     if (!visibleConnection(requestIdentity.getStore()?.service, cid))
       fail(403, "RESOURCE_FORBIDDEN", "Connection access denied");
@@ -234,7 +262,7 @@ export async function createServer(
   };
   const dataset = (did: string) => {
     const ds =
-      store.state.datasets.find((d) => d.id === did) ??
+      readState().datasets.find((d) => d.id === did) ??
       fail(404, "NOT_FOUND", "Dataset not found");
     connection(ds.connectionId);
     return ds;
@@ -295,9 +323,12 @@ export async function createServer(
     if (!context.service) return;
     const current = authenticateService(context.token!, store.state);
     if (
-      !["datasets:write", "queries:execute"].every((scope) =>
-        current.scopes.includes(scope as "datasets:write" | "queries:execute"),
-      )
+      !current.scopes.includes("queries:execute") ||
+      (context.releasePreparation
+        ? !current.scopes.some(
+            (s) => s === "releases:read" || s === "releases:publish",
+          )
+        : !current.scopes.includes("datasets:write"))
     )
       fail(
         403,
@@ -307,7 +338,7 @@ export async function createServer(
   }
   function semanticView(id: string): SemanticView {
     const view =
-      store.state.semanticViews?.find((v) => v.id === id) ??
+      readState().semanticViews?.find((v) => v.id === id) ??
       fail(404, "NOT_FOUND", "Semantic view not found");
     dataset(view.datasetId);
     return view;
@@ -324,7 +355,7 @@ export async function createServer(
   function resolveQuery(
     query: Query,
     ds: Dataset,
-    views = store.state.semanticViews ?? [],
+    views = readState().semanticViews ?? [],
     resolveDataset: (id: string) => Dataset = dataset,
   ): Query {
     if (!query.semantic) return query;
@@ -337,7 +368,7 @@ export async function createServer(
     query: Query,
     ds: Dataset,
     filters: Filter[] = [],
-    views = store.state.semanticViews ?? [],
+    views = readState().semanticViews ?? [],
     resolveDataset: (id: string) => Dataset = dataset,
   ) {
     const planned = semanticOperation(() =>
@@ -372,6 +403,7 @@ export async function createServer(
   }
   function checkCurrentQuery(ds: Dataset, secret: string) {
     const context = requestIdentity.getStore()!;
+    context.preview?.check();
     if (context.service) authenticateService(context.token!, store.state);
     if (
       connection(ds.connectionId).secret !== secret ||
@@ -545,7 +577,7 @@ export async function createServer(
       semanticQueryContext(
         query,
         originalDataset,
-        store.state.semanticViews ?? [],
+        readState().semanticViews ?? [],
         dataset,
       ),
     );
@@ -557,10 +589,10 @@ export async function createServer(
     const source = explain
       ? explainSource(
           ds,
-          revisionOf(store.state, "dataset", ds.id).version,
+          revisionOf(readState(), "dataset", ds.id).version,
           originalView,
           originalView
-            ? revisionOf(store.state, "semanticView", originalView.id).version
+            ? revisionOf(readState(), "semanticView", originalView.id).version
             : undefined,
         )
       : undefined;
@@ -570,13 +602,13 @@ export async function createServer(
         dataset: {
           id: related.dataset.id,
           name: related.dataset.name,
-          version: revisionOf(store.state, "dataset", related.dataset.id)
+          version: revisionOf(readState(), "dataset", related.dataset.id)
             .version,
         },
         semanticView: {
           id: related.view.id,
           name: related.view.name,
-          version: revisionOf(store.state, "semanticView", related.view.id)
+          version: revisionOf(readState(), "semanticView", related.view.id)
             .version,
         },
         columns: related.columns,
@@ -939,7 +971,7 @@ export async function createServer(
   function validateDashboard(
     input: ReturnType<typeof dashboardInputSchema.parse>,
     resolveDataset: (id: string) => Dataset = dataset,
-    views = store.state.semanticViews ?? [],
+    views = readState().semanticViews ?? [],
   ) {
     for (const chart of input.charts) {
       const originalDataset = resolveDataset(chart.query.datasetId);
@@ -1114,6 +1146,133 @@ export async function createServer(
   const releaseWhenDrained = () => {
     if (closed && activeRequests === 0) store.close();
   };
+  async function prepareReleaseGraph(
+    before: State,
+    next: State,
+    refs: { kind: import("@flash_board/schema").AssetKind; id: string }[],
+    options: ReleaseOptions,
+    edited: { kind: import("@flash_board/schema").AssetKind; id: string }[],
+  ) {
+    const datasetIds = new Set(
+      refs.filter((r) => r.kind === "dataset").map((r) => r.id),
+    );
+    if (
+      Object.keys(options.validation ?? {}).some(
+        (id) =>
+          !datasetIds.has(id) || !next.datasets.find((d) => d.id === id)?.sql,
+      )
+    )
+      fail(
+        400,
+        "INVALID_VALIDATION_CONTEXT",
+        "Validation context must refer to SQL datasets in the candidate graph",
+      );
+    for (const ref of refs)
+      if (ref.kind === "dataset") {
+        const ds = next.datasets.find((d) => d.id === ref.id);
+        if (!ds) continue;
+        const definition = datasetDefinition(ds);
+        const prepared = await prepareDataset(
+          ds.id,
+          datasetInput.parse({
+            ...definition,
+            ...(options.validation?.[ds.id]
+              ? { validation: options.validation[ds.id] }
+              : {}),
+          }),
+        );
+        put(next, { ...ref, definition: prepared });
+        const prior = before.datasets.find((d) => d.id === ref.id);
+        if (
+          prior?.sql &&
+          changedSqlFields(
+            prior.fields,
+            prepared.fields ??
+              prepared.columns.map((name) => ({
+                name,
+                databaseType: null,
+                nullable: null,
+              })),
+          ).length
+        ) {
+          const dependentViews = (before.semanticViews ?? []).filter(
+            (v) => v.datasetId === ds.id,
+          );
+          const dependentDashboards = before.dashboards.filter((d) =>
+            d.charts.some((c) =>
+              semanticQueryDatasetIds(
+                c.query,
+                before.semanticViews ?? [],
+              ).includes(ds.id),
+            ),
+          );
+          if (
+            dependentViews.some(
+              (v) =>
+                !edited.some((a) => a.kind === "semanticView" && a.id === v.id),
+            ) ||
+            dependentDashboards.some(
+              (d) =>
+                !edited.some((a) => a.kind === "dashboard" && a.id === d.id),
+            )
+          )
+            fail(
+              409,
+              "SQL_FIELD_CONTRACT_CHANGED",
+              "Include affected views and dashboards explicitly when changing SQL field contracts",
+            );
+        }
+      }
+    validateReleaseGraph(next, refs);
+  }
+  function validateReleaseGraph(
+    next: State,
+    refs: { kind: import("@flash_board/schema").AssetKind; id: string }[],
+  ) {
+    // Reuse the full persisted-graph validator without comparing it to old journals.
+    try {
+      parseMetadata({
+        ...next,
+        assetHistory: undefined,
+        assetRevisions: undefined,
+        drafts: undefined,
+        releases: undefined,
+      });
+    } catch {
+      fail(
+        409,
+        "RELEASE_DEPENDENCY_INVALID",
+        "Candidate graph has missing or incompatible dependencies; update the related definitions together",
+      );
+    }
+    for (const ref of refs)
+      if (ref.kind === "dashboard") {
+        const d = next.dashboards.find((d) => d.id === ref.id);
+        if (d)
+          validateDashboard(
+            d,
+            (id) =>
+              next.datasets.find((d) => d.id === id) ??
+              fail(404, "NOT_FOUND", "Candidate dataset not found"),
+            next.semanticViews ?? [],
+          );
+      }
+  }
+  function releaseCapacity(next: State) {
+    if (
+      (next.drafts?.length ?? 0) > 100 ||
+      (next.releases?.length ?? 0) > 100 ||
+      Buffer.byteLength(
+        JSON.stringify([next.drafts ?? [], next.releases ?? []]),
+      ) >
+        16 * 1024 * 1024
+    )
+      fail(
+        409,
+        "RELEASE_STORAGE_LIMIT",
+        "Release storage is bounded to 100 drafts, 100 releases and 16 MiB; remove unused drafts or archive the installation before further publication",
+      );
+  }
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const auditContext = requestIdentity.getStore()!.audit;
     res.setHeader("X-Request-Id", auditContext.requestId);
@@ -1237,6 +1396,273 @@ export async function createServer(
           );
           return result;
         });
+      const releaseRoute = path.match(
+        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|publish|rollback))?$/,
+      );
+      if (releaseRoute) {
+        const [, kind, encodedId, action] = releaseRoute;
+        const id = encodedId ? decodeURIComponent(encodedId) : undefined;
+        const visible = (ids: string[]) =>
+          ids.every((id) => visibleConnection(service, id));
+        if (method === "GET" && !action) {
+          if (kind === "drafts") {
+            const entries = (store.state.drafts ?? []).filter((d) =>
+              visible([
+                ...d.connectionPins.map((p) => p.id),
+                ...connectionsFor(store.state, d.base),
+              ]),
+            );
+            json(
+              res,
+              200,
+              id
+                ? (entries.find((d) => d.id === id) ??
+                    fail(404, "NOT_FOUND", "Draft not found"))
+                : entries,
+            );
+          } else {
+            const entries = (store.state.releases ?? []).filter((r) =>
+              visible([
+                ...r.connectionIds,
+                ...connectionsFor(store.state, r.after),
+              ]),
+            );
+            json(
+              res,
+              200,
+              id
+                ? (entries.find((r) => r.id === id) ??
+                    fail(404, "NOT_FOUND", "Release not found"))
+                : entries,
+            );
+          }
+          return;
+        }
+        if (
+          kind === "drafts" &&
+          !action &&
+          ((method === "POST" && !id) || (method === "PUT" && id))
+        ) {
+          const input = draftInputSchema.parse(await body(req));
+          const expected = z
+            .string()
+            .regex(/^"v[1-9][0-9]*"$/)
+            .transform((v) => Number(v.slice(2, -1)))
+            .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
+            .safeParse(req.headers["if-match"]);
+          if (id && !expected.success)
+            fail(
+              400,
+              "INVALID_REVISION",
+              "Updating a draft requires its quoted numeric If-Match version",
+            );
+          const result = await mutate((next) => {
+            const prior = id
+              ? (next.drafts?.find((d) => d.id === id) ??
+                fail(404, "NOT_FOUND", "Draft not found"))
+              : undefined;
+            if (prior) {
+              requireConnections(service, [
+                ...prior.connectionPins.map((p) => p.id),
+                ...connectionsFor(next, prior.base),
+              ]);
+              if (prior.version !== expected.data)
+                fail(
+                  412,
+                  "REVISION_CONFLICT",
+                  "Draft changed; reload before updating",
+                );
+              if (prior.status !== "draft")
+                fail(409, "DRAFT_PUBLISHED", "Published drafts are immutable");
+            }
+            const draft = makeDraft(next, input, service, prior);
+            next.drafts = [
+              ...(next.drafts ?? []).filter((d) => d.id !== draft.id),
+              draft,
+            ];
+            releaseCapacity(next);
+            return draft;
+          });
+          json(res, id ? 200 : 201, result);
+          return;
+        }
+        if (kind === "drafts" && id && !action && method === "DELETE") {
+          const options = releaseOptionsSchema.parse(await body(req));
+          await mutate((next) => {
+            const d =
+              next.drafts?.find((d) => d.id === id) ??
+              fail(404, "NOT_FOUND", "Draft not found");
+            requireConnections(service, [
+              ...d.connectionPins.map((p) => p.id),
+              ...connectionsFor(next, d.base),
+            ]);
+            if (d.version !== options.expectedVersion)
+              fail(412, "REVISION_CONFLICT", "Draft changed");
+            next.drafts = next.drafts!.filter((d) => d.id !== id);
+          });
+          json(res, 200, { id, deleted: true });
+          return;
+        }
+        if (
+          method === "POST" &&
+          id &&
+          ((kind === "drafts" &&
+            ["check", "preview", "publish"].includes(action ?? "")) ||
+            (kind === "releases" && action === "rollback"))
+        ) {
+          const options =
+            action === "preview"
+              ? draftPreviewSchema.parse(await body(req))
+              : releaseOptionsSchema.parse(await body(req));
+          const before = structuredClone(store.state),
+            fingerprint = graphFingerprint(before);
+          const draft =
+            kind === "drafts"
+              ? (before.drafts?.find((d) => d.id === id) ??
+                fail(404, "NOT_FOUND", "Draft not found"))
+              : undefined;
+          const release =
+            kind === "releases"
+              ? (before.releases?.find((r) => r.id === id) ??
+                fail(404, "NOT_FOUND", "Release not found"))
+              : undefined;
+          if (draft)
+            assertDraft(before, draft, options.expectedVersion, service);
+          const candidate = draft
+            ? draftOverlay(before, draft.input)
+            : rollbackOverlay(
+                before,
+                release!,
+                options.expectedVersion,
+                service,
+              );
+          const refs = component(
+            before,
+            candidate,
+            draft?.input.assets ?? release!.before,
+          );
+          requireConnections(service, [
+            ...connectionsFor(before, refs),
+            ...connectionsFor(candidate, refs),
+          ]);
+          const unchanged = () => {
+            if (service)
+              authenticateService(
+                req.headers.authorization!.slice(7),
+                store.state,
+              );
+            if (graphFingerprint(store.state) !== fingerprint)
+              fail(
+                409,
+                "RELEASE_GRAPH_CHANGED",
+                "Assets or connections changed during validation; inspect and retry",
+              );
+            if (
+              draft &&
+              store.state.drafts?.find((d) => d.id === id)?.version !==
+                draft.version
+            )
+              fail(412, "REVISION_CONFLICT", "Draft changed during validation");
+            if (
+              release &&
+              store.state.releases?.find((r) => r.id === id)?.version !==
+                release.version
+            )
+              fail(
+                412,
+                "REVISION_CONFLICT",
+                "Release changed during validation",
+              );
+          };
+          await requestIdentity.run(
+            { ...requestIdentity.getStore()!, releasePreparation: true },
+            () =>
+              prepareReleaseGraph(
+                before,
+                candidate,
+                refs,
+                options,
+                draft?.input.assets ?? release!.before,
+              ),
+          );
+          unchanged();
+          if (action === "check") {
+            json(res, 200, {
+              valid: true,
+              draftId: id,
+              draftVersion: draft!.version,
+              assets: releaseDiff(before, candidate, refs),
+              databaseExecuted: true,
+              published: false,
+            });
+            return;
+          }
+          if (action === "preview") {
+            const { identity, ...query } =
+              draftPreviewSchema.parse(options).query;
+            if (
+              !refs.some(
+                (r) => r.kind === "dataset" && r.id === query.datasetId,
+              )
+            )
+              fail(
+                400,
+                "PREVIEW_OUTSIDE_DRAFT",
+                "Preview query must use a dataset in this draft graph",
+              );
+            const context = requestIdentity.getStore()!;
+            const result = await requestIdentity.run(
+              { ...context, preview: { state: candidate, check: unchanged } },
+              () => execute(query, [], identity),
+            );
+            unchanged();
+            json(res, 200, {
+              mode: "author-preview",
+              draftId: id,
+              draftVersion: draft!.version,
+              published: false,
+              result,
+            });
+            return;
+          }
+          const published = await mutate((next) => {
+            unchanged();
+            // Copy only this validated component, preserving audit/grants and other drafts.
+            for (const ref of refs)
+              put(next, {
+                ...ref,
+                definition: asset(candidate, ref.kind, ref.id) ?? null,
+              });
+            validateReleaseGraph(next, refs);
+            const record = makeRelease(
+              before,
+              next,
+              refs,
+              draft?.input.name ?? release!.name,
+              draft ? { draftId: draft.id } : { rollbackOf: release!.id },
+            );
+            (next.releases ??= []).push(record);
+            if (draft) {
+              const d = next.drafts!.find((d) => d.id === id)!;
+              d.status = "published";
+              d.releaseId = record.id;
+              d.version++;
+              d.updatedAt = record.createdAt;
+            }
+            if (release) {
+              const r = next.releases!.find((r) => r.id === id)!;
+              r.status = "rolledBack";
+              r.rollbackId = record.id;
+              r.version++;
+            }
+            releaseCapacity(next);
+            return record;
+          });
+          json(res, 201, published);
+          return;
+        }
+        fail(404, "NOT_FOUND", "Release operation not found");
+      }
       if (path === "/api/audit" && method === "GET") {
         const input = z
           .object({

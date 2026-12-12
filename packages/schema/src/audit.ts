@@ -34,6 +34,11 @@ export const auditActionSchema = z.enum([
   "embed.revoke",
   "query.execute",
   "access.denied",
+  "draft.create",
+  "draft.update",
+  "draft.delete",
+  "release.publish",
+  "release.rollback",
 ]);
 export const auditEventSchema = z
   .object({
@@ -51,6 +56,8 @@ export const auditEventSchema = z
           "dataset",
           "dashboard",
           "serviceCredential",
+          "draft",
+          "release",
         ]),
         id: z.string().uuid(),
       })

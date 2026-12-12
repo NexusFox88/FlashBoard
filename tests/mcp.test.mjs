@@ -232,6 +232,50 @@ test(
         options: { expectedVersion: 2 },
       });
       assert.equal(staleRestore.body.error.code, "REVISION_CONFLICT");
+      const candidate = await author.ok("draft_create", {
+        input: {
+          name: "MCP release",
+          assets: [
+            {
+              kind: "dashboard",
+              id: dashboard.id,
+              expectedVersion: 3,
+              definition: { ...definition, title: "Published through MCP" },
+            },
+          ],
+        },
+      });
+      const checked = await author.ok("draft_check", {
+        id: candidate.id,
+        input: { expectedVersion: 1 },
+      });
+      assert.equal(checked.valid, true);
+      const preview = await author.ok("draft_preview", {
+        id: candidate.id,
+        input: { expectedVersion: 1, query },
+      });
+      assert.equal(preview.published, false);
+      assert.equal(preview.result.rows[0].revenue, 100029);
+      assert.equal(
+        (await author.ok("dashboard_get", { id: dashboard.id })).title,
+        definition.title,
+      );
+      const published = await author.ok("draft_publish", {
+        id: candidate.id,
+        input: { expectedVersion: 1 },
+      });
+      assert.equal(
+        (await author.ok("release_get", { id: published.id })).status,
+        "applied",
+      );
+      await author.ok("release_rollback", {
+        id: published.id,
+        input: { expectedVersion: 1 },
+      });
+      assert.equal(
+        (await author.ok("dashboard_get", { id: dashboard.id })).title,
+        definition.title,
+      );
       const artifact = await author.ok("embed_create", {
         dashboardId: dashboard.id,
         policy: {

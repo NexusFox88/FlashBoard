@@ -123,6 +123,12 @@ export async function startBrowserRuntime(sessionTtl = 30) {
           createConnection: async ({ name }) =>
             (await mcpCall("connect", { name })).connection,
           createDataset: (input) => mcpCall("dataset_create", { input }),
+          createDraft: (input) => mcpCall("draft_create", { input }),
+          checkDraft: (id, input) => mcpCall("draft_check", { id, input }),
+          previewDraft: (id, input) => mcpCall("draft_preview", { id, input }),
+          publishDraft: (id, input) => mcpCall("draft_publish", { id, input }),
+          rollbackRelease: (id, input) =>
+            mcpCall("release_rollback", { id, input }),
           createSemanticView: (input) => mcpCall("view_create", { input }),
           createDashboard: async (input) => {
             await mcpCall("dashboard_validate", { input });
@@ -342,6 +348,59 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       apiOrigin,
       dashboardId: dashboard.id,
       dispose,
+      async stageRelease() {
+        if (!view) throw new Error("Semantic browser mode is required");
+        const current = await sdk.getDashboard(dashboard.id);
+        const { id, createdAt, updatedAt, ...definition } = current;
+        const { id: viewId, ...model } = await sdk.getSemanticView(view.id);
+        const draft = await admin.createDraft({
+          name: "Browser publication",
+          assets: [
+            {
+              kind: "dashboard",
+              id,
+              expectedVersion: (await sdk.getAssetRevision("dashboard", id))
+                .version,
+              definition: { ...definition, title: "Released analytics" },
+            },
+            {
+              kind: "semanticView",
+              id: viewId,
+              expectedVersion: (
+                await sdk.getAssetRevision("semanticView", viewId)
+              ).version,
+              definition: { ...model, name: "Released sales model" },
+            },
+          ],
+        });
+        const options = {
+          expectedVersion: 1,
+          ...(sqlDataset
+            ? {
+                validation: { [dataset.id]: { identity: { tenant: "alpha" } } },
+              }
+            : {}),
+        };
+        await admin.checkDraft(draft.id, options);
+        const preview = await admin.previewDraft(draft.id, {
+          ...options,
+          query: {
+            datasetId: dataset.id,
+            semantic: { viewId, metrics: ["total"] },
+            ...(sqlDataset ? { identity: { tenant: "alpha" } } : {}),
+            filters: [{ field: "market", op: "eq", value: "US" }],
+          },
+        });
+        return {
+          preview,
+          async publish() {
+            return admin.publishDraft(draft.id, options);
+          },
+          async rollback(id) {
+            return admin.rollbackRelease(id, options);
+          },
+        };
+      },
       async addLookupChart() {
         await writeFile(
           join(hostDir, ".env"),
