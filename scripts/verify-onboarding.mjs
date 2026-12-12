@@ -108,6 +108,28 @@ try {
         return r.status;
       });
       if (spoof !== 200) throw new Error("session unexpectedly rejected");
+      const issued = await page.evaluate(async () =>
+        (await fetch("/api/session", { method: "POST" })).json(),
+      );
+      const embedUrl = new URL(issued.url);
+      const embedToken = new URLSearchParams(embedUrl.hash.slice(1)).get(
+        "token",
+      );
+      const embedRead = () =>
+        fetch(
+          new URL(
+            `/api/dashboards/${embedUrl.pathname.split("/").pop()}`,
+            embedUrl.origin,
+          ),
+          {
+            headers: {
+              Authorization: `Bearer ${embedToken}`,
+              Origin: embedUrl.origin,
+            },
+          },
+        );
+      if ((await embedRead()).status !== 200)
+        throw new Error("Issued iframe session cannot read dashboard");
       if (user === "alice") {
         await frame.getByLabel("Country", { exact: true }).fill("US");
         await frame
@@ -130,9 +152,15 @@ try {
           async () => (await fetch("/api/session", { method: "POST" })).status,
         );
         if (denied !== 403) throw new Error("removed grant still authorized");
+        if ((await embedRead()).status !== 403)
+          throw new Error(
+            "Permission removal left prior iframe session active",
+          );
       }
       await page.getByRole("button", { name: "Sign out" }).click();
       await page.getByRole("link", { name: "Sign in" }).waitFor();
+      if ((await embedRead()).status !== 403)
+        throw new Error("Logout left prior iframe session active");
       if (
         (await page.evaluate(
           async () => (await fetch("/api/session", { method: "POST" })).status,
@@ -164,6 +192,8 @@ try {
         "renewal-preserves-filter",
         "grant-removal",
         "logout",
+        "issued-iframe-session-revocation",
+        "permission-removal-revokes-existing-session",
       ],
       image: process.env.FLASHBOARD_DEMO_IMAGE || "published-default",
     }),

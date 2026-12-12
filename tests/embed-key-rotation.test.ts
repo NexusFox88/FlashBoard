@@ -108,9 +108,23 @@ test(
       const afterState = JSON.parse(
         await readFile(join(dir, "metadata.json"), "utf8"),
       );
-      const { audit: beforeAudit, ...beforeAssets } = JSON.parse(before);
-      const { audit: afterAudit, ...afterAssets } = afterState;
+      const {
+        audit: beforeAudit,
+        embedSessions: beforeSessions,
+        ...beforeAssets
+      } = JSON.parse(before);
+      const {
+        audit: afterAudit,
+        embedSessions: afterSessions,
+        ...afterAssets
+      } = afterState;
       assert.deepEqual(afterAssets, beforeAssets);
+      assert.ok(afterSessions.length > beforeSessions.length);
+      assert.ok(
+        beforeSessions.every((s: { id: string }) =>
+          afterSessions.some((a: { id: string }) => a.id === s.id),
+        ),
+      );
       assert.ok(
         afterAudit.events
           .filter(

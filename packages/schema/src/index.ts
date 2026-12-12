@@ -1106,6 +1106,7 @@ export const dashboardInputSchema = z
   });
 export const embedInputSchema = z
   .object({
+    accessKey: z.string().min(1).max(128).optional(),
     quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
     allowedOrigins: z
@@ -1182,7 +1183,17 @@ export type Catalog = {
   }[];
 };
 export type EmbedInput = z.infer<typeof embedInputSchema>;
-export type EmbedSession = { token: string; expiresAt: string; url: string };
+export const embedSessionRevokeSchema = z.union([
+  z.object({ sessionId: z.string().uuid() }).strict(),
+  z.object({ accessKey: z.string().min(1).max(128) }).strict(),
+]);
+export type EmbedSessionRevoke = z.infer<typeof embedSessionRevokeSchema>;
+export type EmbedSession = {
+  sessionId?: string;
+  token: string;
+  expiresAt: string;
+  url: string;
+};
 
 /** Public output names shared by API validation and execution adapters. */
 export function queryOutputFields(

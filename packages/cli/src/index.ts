@@ -31,6 +31,7 @@ import {
   dashboardInputSchema,
   inputSchemaNameSchema,
   embedInputSchema,
+  embedSessionRevokeSchema,
   querySchema,
   queryExecutionInputSchema,
   serviceCredentialInputSchema,
@@ -470,6 +471,11 @@ async function main() {
       return client.query(queryExecutionInputSchema.parse(await json(action)));
     case "dashboard":
     case "dashboards":
+      if (action === "revoke-session")
+        return client.revokeEmbedSessions(
+          required(arg, "dashboard ID"),
+          embedSessionRevokeSchema.parse(await json(extra)),
+        );
       if (action === "revoke-embeds") {
         return client.revokeEmbeds(required(arg, "dashboard ID"));
       }

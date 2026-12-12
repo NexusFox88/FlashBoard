@@ -19,6 +19,7 @@ test("authenticated adapter rechecks trusted identity and policy and ignores bro
     authorize: async (principal) => ({
       dashboardId: "report",
       quotaKey: `tenant:${principal.tenantId}`,
+      accessKey: `login:${principal.tenantId}`,
       rowFilters: [{ field: "tenant_id", op: "eq", value: principal.tenantId }],
     }),
     issue: async (grant) => {
@@ -42,6 +43,7 @@ test("authenticated adapter rechecks trusted identity and policy and ignores bro
     assert.deepEqual(grants.at(-1), {
       dashboardId: "report",
       quotaKey: `tenant:${tenant}`,
+      accessKey: `login:${tenant}`,
       rowFilters: [{ field: "tenant_id", op: "eq", value: tenant }],
     });
   }

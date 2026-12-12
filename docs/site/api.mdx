@@ -157,3 +157,7 @@ Use drafts to edit a dependency component without changing live definitions. Che
 ## Runtime diagnostics (development source)
 
 `GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](/query-runtime) for signed `quotaKey`, limits and operational boundaries. These additions require matching development builds, not public 0.1.3.
+
+### Revoke one login (development build)
+
+`POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](/embedding#end-access-immediately-development-build). Public 0.1.3 lacks these fields and endpoint.

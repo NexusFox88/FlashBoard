@@ -1017,6 +1017,8 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
       },
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      revokeSession: (sessionId) =>
+        admin.revokeEmbedSessions(dashboard.id, { sessionId }),
       setQueryTime: (iso) => {
         queryTime = Date.parse(iso);
       },

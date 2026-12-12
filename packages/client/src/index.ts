@@ -574,6 +574,15 @@ export function createClient(options: ClientOptions) {
         signal,
       );
     },
+    revokeEmbedSessions: (
+      id: string,
+      input: import("@flash_board/schema").EmbedSessionRevoke,
+    ) =>
+      request<{ dashboardId: string; revoked: number }>(
+        "POST",
+        `/dashboards/${segment(id)}/embed/sessions/revoke`,
+        input,
+      ),
     revokeEmbeds: (id: string) =>
       request<EmbedRevocation>(
         "POST",
