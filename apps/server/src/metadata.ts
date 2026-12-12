@@ -20,7 +20,8 @@ import {
   releaseRecordSchema,
 } from "@flash_board/schema";
 import { semanticQueryContext } from "./data/semantic-lookups.js";
-export const CURRENT_METADATA_VERSION = 25 as const;
+import { embedSessionRecordSchema } from "./embed-sessions.js";
+export const CURRENT_METADATA_VERSION = 26 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -50,6 +51,7 @@ export function metadataVersion(
   | 22
   | 23
   | 24
+  | 25
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -80,6 +82,7 @@ export function metadataVersion(
     version !== 22 &&
     version !== 23 &&
     version !== 24 &&
+    version !== 25 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -167,6 +170,7 @@ const snapshotSchema = z
 const stateSchema = z
   .object({
     schemaVersion: z.literal(CURRENT_METADATA_VERSION),
+    embedSessions: z.array(embedSessionRecordSchema).max(10000).optional(),
     connections: z.array(connection),
     datasets: z.array(dataset),
     semanticViews: z.array(semanticViewRecordSchema).max(10000).optional(),
@@ -204,6 +208,8 @@ export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
 export function parseMetadata(value: unknown): State {
   try {
     const version = metadataVersion(value);
+    if (version < 26 && Object.hasOwn(value as object, "embedSessions"))
+      throw new Error("Revocable embed sessions require metadata version 26");
     if (
       version < 25 &&
       (Object.hasOwn(value as object, "drafts") ||
@@ -548,6 +554,7 @@ export function parseMetadata(value: unknown): State {
       state.semanticViews ?? [],
       state.dashboards,
       state.serviceCredentials ?? [],
+      state.embedSessions ?? [],
     ])
       if (new Set(items.map((x) => x.id)).size !== items.length)
         throw new Error();

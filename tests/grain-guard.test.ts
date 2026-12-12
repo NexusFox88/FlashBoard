@@ -272,7 +272,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           const state = await readMetadataSnapshot(config.dataDir);
           // Test this feature’s legacy envelope/graph independently of v24 history.
           delete state.assetHistory;
-          assert.equal(state.schemaVersion, 25);
+          assert.equal(state.schemaVersion, 26);
           assert.throws(() => parseMetadata({ ...state, schemaVersion: 21 }));
           // A plain one-to-many self-join or duplicate-producing SQL breaks the declared row grain.
           const bad = await admin.createDataset({

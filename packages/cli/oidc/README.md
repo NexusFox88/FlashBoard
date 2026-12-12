@@ -1,5 +1,7 @@
 # Embed analytics behind your existing login
 
+This development template requires a matching service build with per-login embed revocation (not public 0.1.3).
+
 This runnable Node host uses OpenID Connect authorization code + PKCE. Your identity provider authenticates the user; this application's private permissions file maps the verified issuer and subject to a tenant. FlashBoard signs a short-lived dashboard session with that row restriction.
 
 ## Start with a working dashboard
@@ -79,7 +81,8 @@ This assumes the dataset declares `tenant` as an identity parameter and its revi
 - Authorization state, nonce and PKCE verifier expire after five minutes and are consumed once. Validated identity gets a new session ID; provider tokens never reach browser storage.
 - Application sessions expire after one hour. Permissions are reloaded on **every** embed issuance and renewal.
 - The embedded view uses the standard session scheduler and cross-window chart notifications. Filters survive successful renewal.
-- Sign out removes the application session and navigates away from the iframe. It does not sign the user out of their identity provider. A previously issued embed capability remains valid until its short TTL expires (or dashboard embeds are revoked). Choose TTL accordingly.
+- Sign out blocks further issuance for this login and revokes its issued iframe sessions, including renewals, before navigating away. Other logins remain active. A failed revocation returns 503 and allows retry; it does not report successful sign-out. It does not sign the user out of their identity provider. Concurrent issuance rechecks login state before delivery; embed expiry never exceeds login expiry.
+- Removing a permissions grant revokes this login on its next renewal/issuance, not through background polling. Use your backend revocation endpoint for an immediate administrative removal. Restarting this example loses its in-memory login mapping; previously issued capabilities then retain their bounded TTL unless separately revoked.
 
 ## Deploy this example
 

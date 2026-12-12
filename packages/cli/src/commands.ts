@@ -99,6 +99,10 @@ const commands: readonly Command[] = [
   { path: ["dashboard", "get"], required: ["id"] },
   { path: ["dashboard", "validate"], required: ["file|-"] },
   { path: ["dashboard", "check"], required: ["file|-"] },
+  {
+    path: ["dashboard", "revoke-session"],
+    required: ["dashboard-id", "target-file|-"],
+  },
   { path: ["dashboard", "revoke-embeds"], required: ["dashboard-id"] },
   { path: ["sql", "validate"], required: ["file|-"] },
   { path: ["sql", "preview"], required: ["file|-"] },

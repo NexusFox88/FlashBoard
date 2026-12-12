@@ -55,6 +55,13 @@ export function createAuthenticatedSessionHandler({
       )
         return fail(500, "INVALID_SESSION_POLICY");
       if (
+        grant.accessKey !== undefined &&
+        (typeof grant.accessKey !== "string" ||
+          !grant.accessKey.length ||
+          grant.accessKey.length > 128)
+      )
+        return fail(500, "INVALID_SESSION_POLICY");
+      if (
         grant.quotaKey !== undefined &&
         (typeof grant.quotaKey !== "string" ||
           !grant.quotaKey.length ||
@@ -63,6 +70,9 @@ export function createAuthenticatedSessionHandler({
         return fail(500, "INVALID_SESSION_POLICY");
       const session = await issue({
         dashboardId: grant.dashboardId,
+        ...(grant.accessKey === undefined
+          ? {}
+          : { accessKey: grant.accessKey }),
         rowFilters: grant.rowFilters,
         ...(grant.quotaKey === undefined ? {} : { quotaKey: grant.quotaKey }),
         ...(grant.identity === undefined ? {} : { identity: grant.identity }),

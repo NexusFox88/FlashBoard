@@ -135,3 +135,7 @@ Use drafts to edit a dependency component without changing live definitions. Che
 ## Inspect query runs (development source)
 
 `runs list`, `runs get REQUEST_ID` and `runs cancel REQUEST_ID` inspect/cancel runs owned by the configured service credential. The administrator can inspect all runs. Match `execution.requestId` in query results or `error.requestId` in failures. See [runtime diagnostics and quotas](../QUERY_RUNTIME.md) for status transitions, rate limits and cancellation boundaries. Public 0.1.3 does not include these commands.
+
+### Revoke one embed login (development build)
+
+`flashboard dashboard revoke-session <dashboard-id> <target-file|->` accepts exactly `{ "sessionId": "<uuid>" }` or `{ "accessKey": "<trusted-login-key>" }`. It revokes existing sessions, not future issuance, and returns the count revoked. Use backend credentials with `embeds:write`; never use a viewer token. [Lifecycle example](../EMBEDDING.md#end-access-immediately-development-build). Public 0.1.3 does not include this command.

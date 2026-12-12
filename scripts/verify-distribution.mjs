@@ -2332,6 +2332,37 @@ try {
     ).status,
     403,
   );
+  const sessionTarget = join(dir, "revoke-session.json");
+  const signedClaims = JSON.parse(
+    Buffer.from(token.split(".")[0], "base64url").toString(),
+  );
+  await writeFile(
+    sessionTarget,
+    JSON.stringify({ sessionId: signedClaims.sessionId }),
+  );
+  const targeted = await cli([
+    "dashboard",
+    "revoke-session",
+    dashboard.id,
+    sessionTarget,
+  ]);
+  assert.equal(targeted.revoked, 1);
+  assert.equal(
+    (
+      await fetch(`${base}/api/dashboards/${dashboard.id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Origin: "http://localhost:4173",
+        },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await cli(["dashboard", "revoke-session", dashboard.id, sessionTarget]))
+      .revoked,
+    0,
+  );
   const revoked = await cli(["dashboard", "revoke-embeds", dashboard.id]);
   assert.equal(revoked.revoked, true);
   const rejectedSession = await run(
@@ -2406,6 +2437,7 @@ try {
         "generated host starts with only its own .env",
         "host session query succeeds",
         "installed CLI correlates server request IDs with runs list/get and idempotent terminal cancellation",
+        "installed CLI revokes one session idempotently and rejects its copied bearer token",
         "installed CLI revokes old embeds and reissues a working scoped session",
         "foreign origin denied",
         "no admin secret in HTML or session",

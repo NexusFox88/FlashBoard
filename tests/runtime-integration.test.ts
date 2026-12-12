@@ -302,6 +302,46 @@ test("SDK AbortSignal disconnect cancels server execution; subsequent work recov
   assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
 });
 
+test("revoking a login rejects queued queries before dispatch and discards an in-flight result", async (t) => {
+  const f = await fixture(t);
+  const session = await f.admin.createEmbed(f.dashboard.id, {
+    allowedOrigins: ["https://app.test"],
+    accessKey: "opaque-login",
+    quotaKey: "tenant-a",
+  });
+  const viewer = createClient({
+    baseUrl: f.baseUrl,
+    token: session.token,
+    fetch: (url, init) =>
+      fetch(url, {
+        ...init,
+        headers: { ...init?.headers, Origin: "https://app.test" },
+      }),
+  });
+  f.block();
+  const first = error(viewer.queryChart(f.dashboard.id, "revenue"));
+  await until(
+    () => f.admin.listRuns(),
+    (x) => x.runs.some((r) => r.status === "running"),
+  );
+  const queued = error(viewer.queryChart(f.dashboard.id, "revenue"));
+  await until(
+    () => f.admin.listRuns(),
+    (x) => x.runs.some((r) => r.status === "queued"),
+  );
+  await f.admin.revokeEmbedSessions(f.dashboard.id, {
+    accessKey: "opaque-login",
+  });
+  f.release();
+  assert.equal((await first).status, 403);
+  assert.equal((await queued).status, 403);
+  assert.equal(
+    f.entered(),
+    1,
+    "revoked queued session must not reach the driver",
+  );
+});
+
 test("failed chart controls retain the same actionable code in the response and run diagnostics", async (t) => {
   const f = await fixture(t);
   const cases = [

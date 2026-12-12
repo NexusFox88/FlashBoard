@@ -6,7 +6,37 @@ import { createAuthenticatedSessionHandler } from "./authenticated-session.mjs";
 import { readHostConfig } from "./config.mjs";
 const { api, iframeOrigin, admin, sessionTtl, hostOrigin, port, dashboard } =
   readHostConfig(process.env);
+const accessKey = (principal) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        hostOrigin.origin,
+        principal.issuer,
+        principal.loginSessionId,
+      ]),
+    )
+    .digest("hex");
+async function revokeLogin(principal) {
+  const response = await fetch(
+    new URL(
+      `/api/dashboards/${encodeURIComponent(dashboard)}/embed/sessions/revoke`,
+      api,
+    ),
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${admin}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ accessKey: accessKey(principal) }),
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+    },
+  );
+  if (!response.ok) throw new Error("Session revocation unavailable");
+}
 const login = await createLogin({
+  onSessionEnd: revokeLogin,
   issuer: process.env.OIDC_ISSUER,
   clientId: process.env.OIDC_CLIENT_ID,
   clientSecret: process.env.OIDC_CLIENT_SECRET,
@@ -17,62 +47,85 @@ const login = await createLogin({
   );
   process.exit(1);
 });
-const session = createAuthenticatedSessionHandler({
-  hostOrigin: hostOrigin.origin,
-  authenticate: (request) => login.authenticate(request),
-  authorize: async (principal) => {
-    // Reload on every issuance, including renewal: removal takes effect without restarting.
-    const grants = JSON.parse(
-      await readFile(new URL("./permissions.json", import.meta.url), "utf8"),
-    );
-    const grant = grants.find(
-      (g) => g.issuer === principal.issuer && g.subject === principal.subject,
-    );
-    if (!grant || typeof grant.tenantId !== "string" || !grant.tenantId)
-      return null;
-    return {
-      dashboardId: dashboard,
-      quotaKey: createHash("sha256")
-        .update(
-          JSON.stringify([hostOrigin.origin, principal.issuer, grant.tenantId]),
-        )
-        .digest("hex"),
-      rowFilters: grant.rowFilters ?? [
-        { field: "tenant_id", op: "eq", value: grant.tenantId },
-      ],
-      ...(grant.identity === undefined ? {} : { identity: grant.identity }),
-    };
-  },
-  issue: async (grant) => {
-    const response = await fetch(
-      new URL(
-        `/api/dashboards/${encodeURIComponent(grant.dashboardId)}/embed`,
-        api,
-      ),
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${admin}`,
-          "Content-Type": "application/json",
+const session = (request) => {
+  let issuingPrincipal;
+  return createAuthenticatedSessionHandler({
+    hostOrigin: hostOrigin.origin,
+    authenticate: (request) => (issuingPrincipal = login.authenticate(request)),
+    authorize: async (principal) => {
+      // Reload on every issuance, including renewal: removal takes effect without restarting.
+      const grants = JSON.parse(
+        await readFile(new URL("./permissions.json", import.meta.url), "utf8"),
+      );
+      const grant = grants.find(
+        (g) => g.issuer === principal.issuer && g.subject === principal.subject,
+      );
+      if (!grant || typeof grant.tenantId !== "string" || !grant.tenantId) {
+        await login.endSession(principal);
+        return null;
+      }
+      return {
+        dashboardId: dashboard,
+        accessKey: accessKey(principal),
+        quotaKey: createHash("sha256")
+          .update(
+            JSON.stringify([
+              hostOrigin.origin,
+              principal.issuer,
+              grant.tenantId,
+            ]),
+          )
+          .digest("hex"),
+        rowFilters: grant.rowFilters ?? [
+          { field: "tenant_id", op: "eq", value: grant.tenantId },
+        ],
+        ...(grant.identity === undefined ? {} : { identity: grant.identity }),
+      };
+    },
+    issue: async (grant) => {
+      const expiresIn = Math.min(
+        sessionTtl,
+        Math.floor((issuingPrincipal.loginExpiresAt - Date.now()) / 1000),
+      );
+      if (expiresIn < 1 || !login.isActive(issuingPrincipal))
+        throw new Error("Login expired");
+      const response = await fetch(
+        new URL(
+          `/api/dashboards/${encodeURIComponent(grant.dashboardId)}/embed`,
+          api,
+        ),
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${admin}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            expiresIn,
+            allowedOrigins: [iframeOrigin],
+            rowFilters: grant.rowFilters,
+            quotaKey: grant.quotaKey,
+            accessKey: grant.accessKey,
+            ...(grant.identity === undefined
+              ? {}
+              : { identity: grant.identity }),
+          }),
+          signal: AbortSignal.timeout(10000),
+          redirect: "error",
         },
-        body: JSON.stringify({
-          expiresIn: sessionTtl,
-          allowedOrigins: [iframeOrigin],
-          rowFilters: grant.rowFilters,
-          quotaKey: grant.quotaKey,
-          ...(grant.identity === undefined ? {} : { identity: grant.identity }),
-        }),
-        signal: AbortSignal.timeout(10000),
-        redirect: "error",
-      },
-    );
-    if (!response.ok) throw new Error("Session unavailable");
-    const result = await response.json();
-    if (new URL(result.url).origin !== iframeOrigin)
-      throw new Error("Origin mismatch");
-    return result;
-  },
-});
+      );
+      if (!response.ok) throw new Error("Session unavailable");
+      const result = await response.json();
+      if (!login.isActive(issuingPrincipal)) {
+        await revokeLogin(issuingPrincipal);
+        throw new Error("Login ended during session issuance");
+      }
+      if (new URL(result.url).origin !== iframeOrigin)
+        throw new Error("Origin mismatch");
+      return result;
+    },
+  })(request);
+};
 const html = await readFile(new URL("./index.html", import.meta.url), "utf8");
 const server = http.createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -102,7 +155,7 @@ const server = http.createServer(async (req, res) => {
         signedIn
           ? html.replace(
               "<body>",
-              '<body><button id="sign-out" type="button">Sign out</button><script>document.querySelector("#sign-out").addEventListener("click", async () => { const response = await fetch("/logout", {method:"POST"}); if (response.ok) location.replace("/"); });</script>',
+              '<body><button id="sign-out" type="button">Sign out</button><script>document.querySelector("#sign-out").addEventListener("click", async () => { const response = await fetch("/logout", {method:"POST"}); if (response.ok) location.replace("/"); else document.querySelector("#sign-out").textContent = "Retry sign out"; });</script>',
             )
           : '<!doctype html><html lang="en"><title>Sign in · FlashBoard</title><body><h1>Your analytics</h1><p>Sign in with your existing account to see your workspace data.</p><a href="/login">Sign in</a></body></html>',
         {

@@ -178,7 +178,9 @@ export function requiredServiceScopes(
     return ["dashboards:write"];
   if (
     method === "POST" &&
-    /^\/api\/dashboards\/[^/]+\/embed(?:\/revoke)?$/.test(path)
+    /^\/api\/dashboards\/[^/]+\/embed(?:\/revoke|\/sessions\/revoke)?$/.test(
+      path,
+    )
   )
     return ["embeds:write"];
   return undefined;

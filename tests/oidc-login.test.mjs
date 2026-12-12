@@ -129,7 +129,13 @@ test("OIDC: real TLS discovery, PKCE code exchange, signed identity, replay reje
     });
   try {
     const host = "http://127.0.0.1:4175";
+    const ended = [];
+    let failEnd = true;
     const login = await createLogin({
+      onSessionEnd: async (principal) => {
+        ended.push(principal);
+        if (failEnd) throw new Error("Synthetic revocation outage");
+      },
       issuer,
       clientId: "test-client",
       clientSecret: "fixture-secret",
@@ -161,10 +167,11 @@ test("OIDC: real TLS discovery, PKCE code exchange, signed identity, replay reje
     const cookie = result.headers.get("set-cookie").split(";")[0];
     assert.match(result.headers.get("set-cookie"), /HttpOnly; SameSite=Lax/);
     const request = new Request(host, { headers: { cookie } });
-    assert.deepEqual(login.authenticate(request), {
-      issuer,
-      subject: "alice-subject",
-    });
+    const principal = login.authenticate(request);
+    assert.equal(principal.issuer, issuer);
+    assert.equal(principal.subject, "alice-subject");
+    assert.match(principal.loginSessionId, /^[a-f0-9]{64}$/);
+    assert.ok(login.isActive(principal));
     assert.equal((await login.handle(callback)).status, 401);
     assert.equal(
       (
@@ -178,6 +185,17 @@ test("OIDC: real TLS discovery, PKCE code exchange, signed identity, replay reje
       403,
     );
     assert.ok(login.authenticate(request));
+    const logout = () =>
+      login.handle(
+        new Request(host + "/logout", {
+          method: "POST",
+          headers: { cookie, origin: host },
+        }),
+      );
+    assert.equal((await logout()).status, 503);
+    assert.equal(login.isActive(principal), false);
+    assert.equal(login.authenticate(request), null);
+    failEnd = false;
     assert.equal(
       (
         await login.handle(
@@ -190,6 +208,8 @@ test("OIDC: real TLS discovery, PKCE code exchange, signed identity, replay reje
       303,
     );
     assert.equal(login.authenticate(request), null);
+    assert.equal(ended.length, 2);
+    assert.deepEqual(ended[0], principal);
     for (mode of ["bad-nonce", "bad-audience", "bad-signature"])
       assert.equal((await attempt()).result.status, 401);
   } finally {

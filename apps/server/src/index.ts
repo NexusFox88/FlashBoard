@@ -1,3 +1,8 @@
+import {
+  accessKeyHash,
+  pruneEmbedSessions,
+  validEmbedSession,
+} from "./embed-sessions.js";
 import { createHash } from "node:crypto";
 import { QueryRuntime, type RunEntry } from "./query-runtime.js";
 import { databaseExecution } from "./data/execution-context.js";
@@ -157,6 +162,7 @@ import {
   queryOutputFields,
   dashboardInputSchema,
   embedInputSchema,
+  embedSessionRevokeSchema,
   filterSchema,
   type Query,
   type Filter,
@@ -168,6 +174,7 @@ import {
 } from "@flash_board/schema";
 
 interface Claims {
+  sessionId?: string;
   quotaKey?: string;
   v: 1;
   dashboardId: string;
@@ -325,7 +332,8 @@ export async function createServer(
     if (ctx.service) authenticateService(ctx.token!, store.state);
     if (
       ctx.embed &&
-      (ctx.embed.exp <= Date.now() / 1000 ||
+      (!validEmbedSession(store.state, ctx.embed) ||
+        ctx.embed.exp <= Date.now() / 1000 ||
         dashboard(ctx.embed.dashboardId).updatedAt !== ctx.embed.revision)
     )
       fail(
@@ -1204,8 +1212,15 @@ export async function createServer(
       !claims!.allowedOrigins.includes(req.headers.origin)
     )
       fail(403, "ORIGIN_DENIED", "Origin is not allowed by this embed token");
-    if (claims!.revision !== dashboard(dashboardId!).updatedAt)
-      fail(403, "FORBIDDEN", "Dashboard changed; mint a new embed token");
+    if (
+      claims!.revision !== dashboard(dashboardId!).updatedAt ||
+      !validEmbedSession(store.state, claims!)
+    )
+      fail(
+        403,
+        "FORBIDDEN",
+        "Embed session revoked or dashboard changed; obtain a new session",
+      );
     requestIdentity.getStore()!.audit.actor = {
       kind: "embed",
       ...(z.string().uuid().safeParse(dashboardId).success
@@ -3206,6 +3221,52 @@ export async function createServer(
           return;
         }
       }
+      const sessionRevokeMatch = path.match(
+        /^\/api\/dashboards\/([^/]+)\/embed\/sessions\/revoke$/,
+      );
+      if (sessionRevokeMatch && method === "POST") {
+        const input = embedSessionRevokeSchema.parse(await body(req));
+        const id = decodeURIComponent(sessionRevokeMatch[1]!);
+        dashboard(id);
+        const revoked = await store.mutate((next) => {
+          if (service) {
+            const current = authenticateService(
+              req.headers.authorization!.slice(7),
+              next,
+            );
+            checkServiceScopes(current, method, path);
+            if (
+              !visibleDashboard(
+                current,
+                next,
+                next.dashboards.find((d) => d.id === id) ??
+                  fail(404, "NOT_FOUND", "Dashboard not found"),
+              )
+            )
+              fail(404, "NOT_FOUND", "Dashboard not found");
+          }
+          pruneEmbedSessions(next);
+          const before = next.embedSessions!.length;
+          next.embedSessions = next.embedSessions!.filter(
+            (record) =>
+              record.dashboardId !== id ||
+              ("sessionId" in input
+                ? record.id !== input.sessionId
+                : record.accessKeyHash !== accessKeyHash(id, input.accessKey)),
+          );
+          appendAudit(
+            next,
+            auditContext,
+            "embed.revoke",
+            "success",
+            undefined,
+            { kind: "dashboard", id },
+          );
+          return before - next.embedSessions.length;
+        });
+        json(res, 200, { dashboardId: id, revoked });
+        return;
+      }
       const revokeMatch = path.match(
         /^\/api\/dashboards\/([^/]+)\/embed\/revoke$/,
       );
@@ -3257,8 +3318,13 @@ export async function createServer(
               input.identity?.[ds.id] ?? {},
             );
         }
-        const exp = Math.floor(Date.now() / 1000) + (input.expiresIn ?? 900);
+        const exp = Math.min(
+          Math.floor(Date.now() / 1000) + (input.expiresIn ?? 900),
+          service ? Math.floor(Date.parse(service.expiresAt) / 1000) : Infinity,
+        );
+        const sessionId = randomUUID();
         const token = sign({
+          sessionId,
           v: 1,
           dashboardId: saved.id,
           exp,
@@ -3271,12 +3337,35 @@ export async function createServer(
         await store.mutate((next) => {
           if (service)
             authenticateService(req.headers.authorization!.slice(7), next);
+          if (
+            next.dashboards.find((d) => d.id === saved.id)?.updatedAt !==
+            saved.updatedAt
+          )
+            fail(409, "CONFLICT", "Dashboard changed; retry session issuance");
+          pruneEmbedSessions(next);
+          if (next.embedSessions!.length >= 10000)
+            fail(
+              429,
+              "EMBED_SESSION_LIMIT",
+              "Active session capacity reached; revoke unused sessions or wait for expiry",
+            );
+          next.embedSessions!.push({
+            id: sessionId,
+            dashboardId: saved.id,
+            revision: saved.updatedAt,
+            expiresAt: exp,
+            ...(service ? { issuerServiceId: service.id } : {}),
+            ...(input.accessKey
+              ? { accessKeyHash: accessKeyHash(saved.id, input.accessKey) }
+              : {}),
+          });
           appendAudit(next, auditContext, "embed.issue", "success", undefined, {
             kind: "dashboard",
             id: saved.id,
           });
         });
         json(res, 200, {
+          sessionId,
           token,
           expiresAt: new Date(exp * 1000).toISOString(),
           url:

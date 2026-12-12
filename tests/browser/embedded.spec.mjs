@@ -1000,36 +1000,53 @@ test("real automatic and manual renewal keep the iframe document, filters, detai
   ).toBe(marker);
 });
 
-test("revoked access clears chart data and exports, then authorized host renewal recovers", async ({
-  page,
-  runtime,
-}) => {
-  const { frame, bar } = await openDashboard(page, runtime);
-  await bar.getByRole("button", { name: "View data" }).click();
-  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
-  // Inject host-signing unavailability only; dashboard data/authorization use the real API and database.
-  await page.route(`${runtime.hostOrigin}/api/session`, (route) =>
-    route.fulfill({
-      status: 502,
-      contentType: "application/json",
-      body: '{"error":{"code":"SESSION_UNAVAILABLE"}}',
-    }),
-  );
-  await runtime.revoke();
-  await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
-  await expect(bar.getByRole("alert")).toContainText("Dashboard changed");
-  await expect(bar.getByRole("table")).toHaveCount(0);
-  await expect(
-    bar.getByRole("button", { name: "Download CSV for Revenue by market" }),
-  ).toHaveCount(0);
-  await page.unroute(`${runtime.hostOrigin}/api/session`);
-  await page.getByRole("button", { name: "Refresh session" }).click();
-  await expect(bar.getByRole("table")).toContainText(money(runtime, "3000.00"));
-  await expect(bar.getByRole("table")).not.toContainText("99000");
-  await expect(
-    frame.getByRole("textbox", { name: runtime.filterLabel }),
-  ).toHaveValue("US");
-});
+for (const revocation of ["dashboard", "session"])
+  test(`${revocation}: revoked access clears chart data and exports, then authorized host renewal recovers`, async ({
+    page,
+    runtime,
+  }) => {
+    const { frame, bar } = await openDashboard(page, runtime);
+    await bar.getByRole("button", { name: "View data" }).click();
+    await expect(bar.getByRole("table")).toContainText(
+      money(runtime, "3000.00"),
+    );
+    // Inject host-signing unavailability only; dashboard data/authorization use the real API and database.
+    await page.route(`${runtime.hostOrigin}/api/session`, (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: '{"error":{"code":"SESSION_UNAVAILABLE"}}',
+      }),
+    );
+    if (revocation === "dashboard") await runtime.revoke();
+    else {
+      const src = await page.locator("#dashboard").getAttribute("src");
+      const token = new URLSearchParams(new URL(src).hash.slice(1)).get(
+        "token",
+      );
+      const claims = JSON.parse(
+        Buffer.from(token.split(".")[0], "base64url").toString(),
+      );
+      expect((await runtime.revokeSession(claims.sessionId)).revoked).toBe(1);
+    }
+    await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("US");
+    await expect(bar.getByRole("alert")).toContainText(
+      "Embed session revoked or dashboard changed",
+    );
+    await expect(bar.getByRole("table")).toHaveCount(0);
+    await expect(
+      bar.getByRole("button", { name: "Download CSV for Revenue by market" }),
+    ).toHaveCount(0);
+    await page.unroute(`${runtime.hostOrigin}/api/session`);
+    await page.getByRole("button", { name: "Refresh session" }).click();
+    await expect(bar.getByRole("table")).toContainText(
+      money(runtime, "3000.00"),
+    );
+    await expect(bar.getByRole("table")).not.toContainText("99000");
+    await expect(
+      frame.getByRole("textbox", { name: runtime.filterLabel }),
+    ).toHaveValue("US");
+  });
 
 test("saved layout respects proportions, row starts, reading order and component width", async ({
   page,

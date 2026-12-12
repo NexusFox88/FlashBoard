@@ -303,6 +303,7 @@ test(
         "dashboardId",
         "expiresAt",
         "path",
+        "sessionId",
       ]);
       const viewer = await peer(session.token, {
         FLASHBOARD_ORIGIN: "https://customer.example",
@@ -431,6 +432,11 @@ test(
           .isError,
         true,
       );
+      const revokeResult = await author.ok("embed_session_revoke", {
+        dashboardId: dashboard.id,
+        target: { accessKey: "unknown-login" },
+      });
+      assert.equal(revokeResult.revoked, 0);
       await author.ok("embed_revoke", { id: dashboard.id });
       assert.equal(
         (

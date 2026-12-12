@@ -8,6 +8,7 @@ export async function createLogin({
   clientSecret,
   hostOrigin,
   transport,
+  onSessionEnd = async () => {},
 }) {
   const origin = new URL(hostOrigin);
   if (
@@ -59,10 +60,26 @@ export async function createLogin({
       { error: { code: "LOGIN_FAILED" } },
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
+  const end = async (id) => {
+    const session = sessions.get(id);
+    if (session) {
+      session.ending = true;
+      await onSessionEnd(session.principal);
+      sessions.delete(id);
+    }
+  };
   return {
+    endSession(principal) {
+      return end(principal.loginSessionId);
+    },
+    isActive(principal) {
+      const session = sessions.get(principal.loginSessionId);
+      return !!session && !session.ending && session.expires > Date.now();
+    },
     authenticate(request) {
       clean(sessions);
-      return sessions.get(idFrom(request))?.principal ?? null;
+      const session = sessions.get(idFrom(request));
+      return session && !session.ending ? session.principal : null;
     },
     async handle(request) {
       clean(sessions);
@@ -72,7 +89,11 @@ export async function createLogin({
         if (pending.size >= 1000)
           return new Response("Try again later", { status: 429 });
         const old = idFrom(request);
-        sessions.delete(old);
+        try {
+          await end(old);
+        } catch {
+          return new Response("Sign out unavailable; retry", { status: 503 });
+        }
         pending.delete(old);
         const id = randomBytes(32).toString("hex");
         const verifier = oidc.randomPKCECodeVerifier();
@@ -111,7 +132,12 @@ export async function createLogin({
           const sessionId = randomBytes(32).toString("hex");
           // The authorization file is keyed by issuer + subject, never email or browser tenant selection.
           sessions.set(sessionId, {
-            principal: { issuer: claims.iss, subject: claims.sub },
+            principal: {
+              issuer: claims.iss,
+              subject: claims.sub,
+              loginSessionId: sessionId,
+              loginExpiresAt: Date.now() + 3600000,
+            },
             expires: Date.now() + 3600000,
           });
           return redirect("/", cookie(sessionId, 3600));
@@ -123,7 +149,11 @@ export async function createLogin({
         if (request.headers.get("origin") !== hostOrigin)
           return new Response(null, { status: 403 });
         const id = idFrom(request);
-        sessions.delete(id);
+        try {
+          await end(id);
+        } catch {
+          return new Response("Sign out unavailable; retry", { status: 503 });
+        }
         pending.delete(id);
         return redirect("/", cookie("", 0));
       }

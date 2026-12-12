@@ -25,6 +25,7 @@ import {
   metricSearchSchema,
   inputSchemaNameSchema,
   embedInputSchema,
+  embedSessionRevokeSchema,
   validationIssues,
   assetRestoreOptionsSchema,
 } from "@flash_board/schema";
@@ -601,8 +602,17 @@ export function createMcpServer(client: FlashboardClient, version: string) {
         path: saved.path,
         dashboardId,
         expiresAt: saved.result.expiresAt,
+        sessionId: saved.result.sessionId,
       };
     },
+  );
+  tool(
+    "embed_session_revoke",
+    "Revoke one embed session ID or all renewed sessions for a trusted host accessKey. Other logins remain active. Idempotent; does not prevent future issuance.",
+    z.object({ dashboardId: id, target: embedSessionRevokeSchema }).strict(),
+    false,
+    ({ dashboardId, target }) =>
+      client.revokeEmbedSessions(dashboardId, target),
   );
   tool(
     "embed_revoke",
