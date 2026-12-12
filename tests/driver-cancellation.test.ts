@@ -1,4 +1,5 @@
 import test from "node:test";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -91,3 +92,56 @@ for (const [engine, variable] of [
     },
   );
 }
+
+test("PostgreSQL cancellation during the authentication handshake settles instead of retaining admission forever", async () => {
+  const { createServer } = await import("node:net");
+  let entered!: () => void;
+  const startup = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const sockets = new Set<import("node:net").Socket>();
+  // Accept the real driver's startup packet, but never complete authentication.
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+    socket.once("data", entered);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const port = (server.address() as { port: number }).port;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const query = databaseExecution.run(controller.signal, () =>
+      new PostgresExecutor().test(
+        `postgresql://fixture:fixture@127.0.0.1:${port}/fixture`,
+      ),
+    );
+    await startup;
+    controller.abort();
+    await assert.rejects(
+      Promise.race([
+        query,
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error("Cancelled handshake never settled")),
+            1000,
+          );
+        }),
+      ]),
+      (error: unknown) =>
+        error instanceof Error &&
+        "reason" in error &&
+        error.reason === "cancelled",
+    );
+    assert.equal(
+      sockets.size,
+      0,
+      "adapter waits for connection cleanup before releasing its slot",
+    );
+  } finally {
+    clearTimeout(timer);
+    for (const socket of sockets) socket.destroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
