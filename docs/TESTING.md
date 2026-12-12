@@ -12,6 +12,10 @@ The final local tarballs passed 38 independent installation/distribution check g
 
 The first remote run exposed a stale generated connector input schema and a MariaDB fixture assumption: CASE/NULL changes integer wire display width as well as nullability. The generated contract was synchronized, and the nullability-only test now uses explicit DECIMAL precision on both definitions. Production field/width checks remain strict. The corrected case passed locally on real MySQL 8.4; the regenerated connector contract and extracted PostgreSQL HTTP/query checks also passed. Subsequent GitHub Actions runs verify the correction across the configured real engines.
 
+The corrected SQL case subsequently passed locally on MariaDB 11.4 too. The extracted-connector browser run exposed a missing capability distinction in the new lookup test. That test now reads the connection descriptor: native supported routes verify full lookup interaction; unsupported routes must reject with SEMANTIC_GUARD_UNSUPPORTED while the original iframe continues returning scoped US revenue of 3000 and excludes 99000. Both unsupported-route viewport checks passed on real extracted PostgreSQL. This is a tested refusal, not newly implemented grain protection for extracted connectors.
+
+Linux browser cleanup also exposed a socket-close/last-audit-write race. The fixture now waits for the existing writer lease to be released before deleting its private directory, with a bounded timeout that still fails if draining stalls. The two affected SQL browser scenarios passed three repetitions in both viewports (12 checks); native MCP lookup and draft publication/rollback passed four additional viewport checks. No server authorization or shutdown durability was weakened.
+
 ## Run the tests
 
 Run `npm ci` and `npm run build` before tests: workspace imports resolve to compiled packages.
