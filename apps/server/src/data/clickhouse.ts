@@ -1,3 +1,4 @@
+import { databaseDeadline } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { createClient, ClickHouseLogLevel } from "@clickhouse/client";
 import type {
@@ -77,7 +78,7 @@ export class ClickHouseExecutor implements DataExecutor {
         query,
         query_params,
         format: "JSON",
-        abort_signal: AbortSignal.timeout(6000),
+        abort_signal: databaseDeadline(6000),
       });
       return await result.json<Record<string, unknown>>();
     } finally {

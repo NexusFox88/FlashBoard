@@ -1,3 +1,4 @@
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { ResultBudget } from "./result-budget.js";
 import { DataSourceFailure } from "./failure.js";
@@ -110,9 +111,19 @@ export class MySQLExecutor implements DataExecutor {
   ): Promise<T> {
     const connection = mysql.createConnection(this.options(credential));
     connection.on("error", () => {});
+    let rejectAbort!: (error: DataSourceFailure) => void;
+    const aborted = new Promise<never>((_, reject) => {
+      rejectAbort = reject;
+    });
+    void aborted.catch(() => {});
+    const detachAbort = onDatabaseAbort(() => {
+      connection.destroy();
+      rejectAbort(new DataSourceFailure("cancelled"));
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await connection.promise().connect();
+      await Promise.race([connection.promise().connect(), aborted]);
+      databaseSignal()?.throwIfAborted();
       // Client timeout bounds the caller; the server limit bounds SELECT execution.
       const work = async () => {
         await connection
@@ -150,6 +161,7 @@ export class MySQLExecutor implements DataExecutor {
         return result;
       };
       return await Promise.race([
+        aborted,
         work(),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
@@ -159,6 +171,7 @@ export class MySQLExecutor implements DataExecutor {
         }),
       ]);
     } finally {
+      detachAbort();
       clearTimeout(timer);
       connection.destroy();
     }

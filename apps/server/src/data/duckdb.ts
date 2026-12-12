@@ -1,3 +1,4 @@
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure } from "./failure.js";
 import type { DuckDBConnection, DuckDBValue } from "@duckdb/node-api";
@@ -63,8 +64,11 @@ export class DuckDBExecutor implements DataExecutor {
     let connection: DuckDBConnection | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let interrupted = false;
+    let detachAbort = () => {};
     try {
       connection = await instance.connect();
+      detachAbort = onDatabaseAbort(() => connection?.interrupt());
+      databaseSignal()?.throwIfAborted();
       timer = setTimeout(() => {
         interrupted = true;
         connection?.interrupt();
@@ -75,6 +79,7 @@ export class DuckDBExecutor implements DataExecutor {
       if (interrupted) throw new DataSourceFailure("timeout");
       throw error;
     } finally {
+      detachAbort();
       clearTimeout(timer);
       connection?.closeSync();
       instance.closeSync();

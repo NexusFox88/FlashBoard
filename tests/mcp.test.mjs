@@ -164,6 +164,17 @@ test(
         (await author.ok("query", { input: query })).rows[0].revenue,
         100029,
       );
+      const runs = await author.ok("runs_list");
+      const completed = runs.runs.find((r) => r.status === "completed");
+      assert.ok(completed);
+      assert.equal(
+        (await author.ok("run_get", { id: completed.requestId })).requestId,
+        completed.requestId,
+      );
+      assert.equal(
+        (await author.ok("run_cancel", { id: completed.requestId })).status,
+        "completed",
+      );
       const definition = {
         title: "Customer revenue",
         charts: [

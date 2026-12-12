@@ -51,6 +51,7 @@ test("renderer notifications require an exact HTTP parent and never send tokens 
       dashboardId: "d",
       chartId: "c",
       requestId: "query-1",
+      serverRequestId: channel,
       status: "success",
     });
     assert.deepEqual(
@@ -67,6 +68,10 @@ test("renderer notifications require an exact HTTP parent and never send tokens 
       status: "error",
     });
     assert.equal((sent[1][0] as { sequence: number }).sequence, 2);
+    assert.equal(
+      (sent[1][0] as { serverRequestId: string }).serverRequestId,
+      channel,
+    );
     notify({ kind: "calendar", dashboardId: "d", activeCount: 1 });
     assert.deepEqual(sent[2][0], {
       protocol: "flashboard.embed",

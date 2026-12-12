@@ -150,3 +150,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 ## Publish a coordinated change (development)
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.
+
+## Runtime diagnostics (development source)
+
+`GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](../QUERY_RUNTIME.md) for signed `quotaKey`, limits and operational boundaries. These additions require matching development builds, not public 0.1.3.

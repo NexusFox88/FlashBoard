@@ -253,3 +253,7 @@ For Docker without Compose, build with `docker build --target upstream --build-a
 6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
 
 This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](CLI_WORKFLOW.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
+
+## Bound query load (development source)
+
+The service now bounds global and per-identity database concurrency, queue size, queue wait and requests per minute. Supply `QUERY_*` environment variables to the service container/process and restart to apply them. Configure a stable trusted embed `quotaKey` for tenant fairness; otherwise viewers of one dashboard share a quota. See [query runtime limits](QUERY_RUNTIME.md) for defaults and operating boundaries. These are per-process controls, not a distributed scheduler.

@@ -1,6 +1,8 @@
 export interface AuthenticatedGrant<Filter = unknown> {
   dashboardId: string;
   rowFilters: Filter[];
+  /** Stable opaque tenant/user quota identity from trusted host policy, not the browser. */
+  quotaKey?: string;
   /** Derived by the host backend, keyed by SQL dataset ID. Never read from a browser request. */
   identity?: Record<string, Record<string, string | number | boolean | null>>;
 }

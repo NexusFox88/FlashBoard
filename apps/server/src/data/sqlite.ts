@@ -1,3 +1,4 @@
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
 import { fork } from "node:child_process";
 import { stat } from "node:fs/promises";
@@ -36,6 +37,9 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
         stdio: ["ignore", "ignore", "ignore", "ipc"],
       },
     );
+    const detachAbort = onDatabaseAbort(() => {
+      child.kill("SIGKILL");
+    });
     let reply: SQLiteReply | undefined,
       timedOut = false;
     const timer = setTimeout(() => {
@@ -46,11 +50,15 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
       reply = message as SQLiteReply;
     });
     child.once("error", () => {
+      detachAbort();
       clearTimeout(timer);
       reject(new DataSourceFailure("unknown"));
     });
     child.once("exit", (code) => {
+      detachAbort();
       clearTimeout(timer);
+      if (databaseSignal()?.aborted)
+        return reject(new DataSourceFailure("cancelled"));
       if (timedOut) return reject(new DataSourceFailure("timeout"));
       if (code !== 0 || !reply) return reject(new DataSourceFailure("unknown"));
       if (!reply.ok) return reject(new DataSourceFailure(reply.reason));

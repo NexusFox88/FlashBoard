@@ -36,6 +36,50 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("chart diagnostics correlate real responses, iframe notices and server runs", async ({
+  page,
+  runtime,
+}) => {
+  await page.addInitScript(() => {
+    window.runtimeNotices = [];
+    window.addEventListener("message", (e) => {
+      if (e.data?.protocol === "flashboard.embed" && e.data.kind === "chart")
+        window.runtimeNotices.push(e.data);
+    });
+  });
+  const responses = [];
+  page.on("response", (response) => {
+    if (/\/charts\/[^/]+\/query$/.test(response.url()) && response.ok())
+      responses.push(response);
+  });
+  const { frame, bar } = await openDashboard(page, runtime);
+  await expect(page.locator("#query-status")).toContainText(
+    "0 running · 0 failed",
+  );
+  await bar.getByText("Query details", { exact: true }).click();
+  await expect(bar.getByLabel("Query diagnostics")).toContainText(
+    /Queued \d+ ms/,
+  );
+  const notices = await page.evaluate(() =>
+    window.runtimeNotices.filter((n) => n.status === "success"),
+  );
+  expect(notices.length).toBeGreaterThan(0);
+  for (const notice of notices) {
+    expect(notice.serverRequestId).toMatch(/^[0-9a-f-]{36}$/);
+    const run = await runtime.getRun(notice.serverRequestId);
+    expect(run.status).toBe("completed");
+    expect(run.executionMs).toBeGreaterThanOrEqual(0);
+  }
+  const response = responses[0];
+  const result = await response.json();
+  expect(response.headers()["x-request-id"]).toBe(result.execution.requestId);
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(page.locator("#query-status")).toContainText(
+    "0 running · 0 failed",
+  );
+  await expect(bar.getByLabel("Query diagnostics")).toBeVisible();
+});
+
 test("draft preview stays unpublished and atomic publication/rollback renew the embedded graph", async ({
   page,
   runtime,
@@ -1190,6 +1234,10 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
     fail
       ? route.fulfill({
           status: 503,
+          headers: {
+            "X-Request-Id": "01234567-89ab-cdef-0123-456789abcdef",
+            "Access-Control-Expose-Headers": "X-Request-Id",
+          },
           contentType: "application/json",
           body: JSON.stringify({
             error: {
@@ -1202,6 +1250,18 @@ test("generated host receives scoped iframe lifecycle and chart completion acros
   );
   await frame.getByRole("textbox", { name: runtime.filterLabel }).fill("CN");
   await expect(page.locator("#query-status")).not.toContainText("0 failed");
+  await expect(
+    frame.getByText(/Request 01234567-89ab-cdef-0123-456789abcdef/).first(),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      window.embedNotices.some(
+        (e) =>
+          e.status === "error" &&
+          e.serverRequestId === "01234567-89ab-cdef-0123-456789abcdef",
+      ),
+    ),
+  ).toBe(true);
   fail = false;
   await page.getByRole("button", { name: "Refresh session" }).click();
   await expect(page.locator("#query-status")).toContainText(

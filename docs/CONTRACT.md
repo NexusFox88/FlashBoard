@@ -467,3 +467,7 @@ Author-only history endpoints return bounded definition snapshots, list metadata
 ## Drafts and coordinated releases
 
 [Publication workflow](RELEASE_WORKFLOW.md) defines draft/version CAS, author-only detached previews, source and dependency validation, atomic publication and full-component rollback. All interfaces share the server implementation. Release scopes do not implicitly grant direct resource writes; draft-only authors can be restricted from live editing. SQL validation contexts are request-only. Both metadata backends commit definitions, revisions, history, release records and audit together.
+
+## Query runtime and identity quotas
+
+[Runtime diagnostics](QUERY_RUNTIME.md) defines process-local records, request IDs, phase timings, own-run read/cancel endpoints and a signed embed quotaKey. Metadata version is unchanged: these records/quotas are bounded memory state, not persisted definitions. The server rechecks identity after queue admission and before returning database results. Cancellation cannot release admission before adapter settlement. Errors expose a safe code and request ID, never original driver messages. `execution` on query results and `serverRequestId` on chart notifications are additive; the existing renderer notification requestId retains its pairing semantics.

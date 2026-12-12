@@ -108,6 +108,7 @@ test("iframe observer pins source, origin, version, channel and sequence and cle
     status: "success",
     chartId: "c",
     requestId: crypto.randomUUID(),
+    serverRequestId: crypto.randomUUID(),
     rows: [{ private: true }],
   };
   send(chart);
@@ -117,6 +118,7 @@ test("iframe observer pins source, origin, version, channel and sequence and cle
     dashboardId: "dashboard",
     chartId: "c",
     requestId: chart.requestId,
+    serverRequestId: chart.serverRequestId,
   });
   observer.navigate(
     "https://renderer.test/embed/dashboard#token=renewed-secret",

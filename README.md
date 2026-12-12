@@ -111,3 +111,5 @@ Development source supports [category drill and scoped source rows](docs/DRILLDO
 Development charts can opt into [result explanations](docs/EXPLAINING_RESULTS.md): metric formulas and dependencies, selected filters, resolved periods, source versions and a query reference. Unknown source freshness stays unknown; SQL and signed policies stay private. Public 0.1.3 does not yet include this feature.
 
 Development authors can [compare and restore earlier definitions](docs/ASSET_HISTORY.md) through CLI, SDK or MCP. Restoration uses the observed current version, normal permissions and dependency checks. History is bounded. For coordinated changes, the [release workflow](docs/RELEASE_WORKFLOW.md) adds unpublished drafts, bounded preview, atomic dependency publication and whole-component rollback. Neither restores source data. Public 0.1.3 is unchanged.
+
+For the development source, [query diagnostics and identity quotas](docs/QUERY_RUNTIME.md) connect chart request IDs to queue/execution timings, safe failures, cancellation, CLI/MCP inspection and signed tenant quotas. Public 0.1.3 has not yet been updated with these APIs.

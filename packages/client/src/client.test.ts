@@ -146,3 +146,36 @@ test("client rejects invalid deadlines without echoing values", () => {
     );
   }
 });
+
+test("runtime API preserves server request ID in errors, routes own embed runs and never serializes AbortSignal", async () => {
+  const id = "01234567-89ab-cdef-0123-456789abcdef";
+  const requests: { url: string; init?: RequestInit }[] = [];
+  const client = createClient({
+    baseUrl: "https://api.test",
+    token: "opaque",
+    fetch: async (url, init) => {
+      requests.push({ url: String(url), init });
+      return Response.json(
+        { error: { code: "QUERY_QUEUE_FULL", message: "Queue full" } },
+        { status: 429, headers: { "X-Request-Id": id } },
+      );
+    },
+  });
+  const controller = new AbortController();
+  await assert.rejects(
+    client.queryChart("dash", "chart", [], { signal: controller.signal }),
+    (e: unknown) =>
+      e instanceof ApiError &&
+      e.requestId === id &&
+      e.toJSON().error.requestId === id,
+  );
+  assert.equal(requests[0]!.init?.signal, controller.signal);
+  assert.deepEqual(JSON.parse(requests[0]!.init!.body as string), {
+    filters: [],
+  });
+  await assert.rejects(client.cancelRun(id, "dash"));
+  assert.equal(
+    requests[1]!.url,
+    `https://api.test/api/dashboards/dash/runs/${id}/cancel`,
+  );
+});

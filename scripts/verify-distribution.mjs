@@ -2312,7 +2312,17 @@ try {
       body: "{}",
     },
   );
-  assert.equal(Number((await q.json()).rows[0].revenue), 5400);
+  const queryResult = await q.json();
+  assert.equal(Number(queryResult.rows[0].revenue), 5400);
+  const requestId = queryResult.execution.requestId;
+  assert.equal(q.headers.get("x-request-id"), requestId);
+  assert.equal((await cli(["runs", "get", requestId])).status, "completed");
+  assert.ok(
+    (await cli(["runs", "list"])).runs.some(
+      (run) => run.requestId === requestId,
+    ),
+  );
+  assert.equal((await cli(["runs", "cancel", requestId])).status, "completed");
   assert.equal(
     (
       await fetch(origin + "/api/session", {
@@ -2395,6 +2405,7 @@ try {
         "installed CLI literal text search preserves tenant restrictions and treats wildcards literally",
         "generated host starts with only its own .env",
         "host session query succeeds",
+        "installed CLI correlates server request IDs with runs list/get and idempotent terminal cancellation",
         "installed CLI revokes old embeds and reissues a working scoped session",
         "foreign origin denied",
         "no admin secret in HTML or session",

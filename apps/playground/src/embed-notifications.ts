@@ -57,6 +57,10 @@ export function createEmbedNotifier(
               status: event.status,
               chartId: event.chartId,
               requestId: event.requestId,
+              ...(event.serverRequestId &&
+              /^[0-9a-f-]{36}$/i.test(event.serverRequestId)
+                ? { serverRequestId: event.serverRequestId }
+                : {}),
             }
           : { kind: "dashboard", status: event.status };
     window.parent.postMessage(
