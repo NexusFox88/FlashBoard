@@ -2,7 +2,8 @@ import { Client as McpClient } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createServer as createPortProbe } from "node:net";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { access, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn, execFile } from "node:child_process";
@@ -55,6 +56,22 @@ export async function startBrowserRuntime(sessionTtl = 30) {
     if (api) {
       api.closeAllConnections();
       await new Promise((done) => api.close(() => done()));
+      // HTTP close can precede an aborted query's final audit write. The service
+      // retains this lease until every handler and metadata write has drained.
+      const deadline = Date.now() + 35000;
+      for (;;) {
+        try {
+          await access(join(dir, "metadata", ".writer-lock"));
+        } catch (error) {
+          if (error.code === "ENOENT") break;
+          throw error;
+        }
+        if (Date.now() >= deadline)
+          throw new Error(
+            "Browser runtime metadata did not drain before cleanup",
+          );
+        await delay(25);
+      }
     }
     await rm(dir, { recursive: true, force: true });
   };
@@ -140,6 +157,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
       name: "Isolated browser fixture",
       connectionString: uri,
     });
+    const { capabilities } = await sdk.getConnectionConnector(connection.id);
     const sqlDataset = process.env.BROWSER_SQL_DATASET === "1";
     const dataset = await admin.createDataset(
       sqlDataset
@@ -343,6 +361,7 @@ export async function startBrowserRuntime(sessionTtl = 30) {
     await startHost();
     return {
       semantic,
+      capabilities,
       hostOrigin,
       filterLabel,
       apiOrigin,

@@ -85,6 +85,22 @@ test("semantic lookup dimensions retain scoped filtering, lineage, drill, CSV an
   page,
   runtime,
 }, testInfo) => {
+  if (!runtime.capabilities?.semanticLookups) {
+    // Extracted connectors deliberately do not advertise the native grain guard.
+    // Verify rejection and unchanged live rendering instead of bypassing it.
+    await expect(runtime.addLookupChart()).rejects.toMatchObject({
+      code: "SEMANTIC_GUARD_UNSUPPORTED",
+    });
+    const { frame, bar } = await openDashboard(page, runtime);
+    await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+    await bar.getByRole("button", { name: "View data", exact: true }).click();
+    await expect(bar.getByRole("table")).toContainText("3000");
+    await expect(bar.getByRole("table")).not.toContainText("99000");
+    await expect(
+      frame.getByRole("heading", { name: "Revenue by related market" }),
+    ).toHaveCount(0);
+    return;
+  }
   const lookup = await runtime.addLookupChart();
   const { frame } = await openDashboard(page, runtime);
   const chart = frame.locator("article").filter({
