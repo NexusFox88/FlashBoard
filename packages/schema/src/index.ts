@@ -1451,6 +1451,9 @@ export const inputSchemaNameSchema = z.enum([
   "semanticCheck",
   "metricSearch",
   "assetRestore",
+  "releaseDraft",
+  "releaseOptions",
+  "draftPreview",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -1477,6 +1480,9 @@ export function describeInputSchema(
     semanticCheck: sqlDatasetValidationSchema,
     metricSearch: metricSearchSchema,
     assetRestore: assetRestoreOptionsSchema,
+    releaseDraft: draftInputSchema,
+    releaseOptions: releaseOptionsSchema,
+    draftPreview: draftPreviewSchema,
   };
   return {
     name,
@@ -1554,3 +1560,213 @@ export {
   type ComparisonBucket,
   type ComparisonSeries,
 } from "./comparison-series.js";
+
+// Author change sets reuse existing definitions; validation identities are request-only.
+const releaseIdentity = z.string().min(1).max(128);
+const releaseVersion = z
+  .number()
+  .int()
+  .nonnegative()
+  .max(Number.MAX_SAFE_INTEGER);
+export const releaseAssetSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("dataset"),
+      id: releaseIdentity,
+      expectedVersion: releaseVersion,
+      definition: datasetInputSchema.refine(
+        (value) => !("validation" in value),
+        "Supply validation context only to check, preview or publish",
+      ),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("semanticView"),
+      id: releaseIdentity,
+      expectedVersion: releaseVersion,
+      definition: semanticViewInputSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("dashboard"),
+      id: releaseIdentity,
+      expectedVersion: releaseVersion,
+      definition: dashboardInputSchema,
+    })
+    .strict(),
+]);
+export const draftInputSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    assets: z.array(releaseAssetSchema).min(1).max(50),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      new Set(value.assets.map((a) => a.kind + ":" + a.id)).size ===
+      value.assets.length,
+    "Asset identities must be unique",
+  );
+export type DraftInput = z.input<typeof draftInputSchema>;
+export const releaseOptionsSchema = z
+  .object({
+    expectedVersion: releaseVersion.refine((v) => v > 0),
+    validation: z
+      .record(releaseIdentity, sqlDatasetValidationSchema)
+      .optional(),
+  })
+  .strict();
+export type ReleaseOptions = z.input<typeof releaseOptionsSchema>;
+export const draftPreviewSchema = releaseOptionsSchema.extend({
+  query: queryExecutionInputSchema,
+});
+export type DraftPreviewInput = z.input<typeof draftPreviewSchema>;
+export const releasePinSchema = z
+  .object({
+    kind: z.enum(["dataset", "semanticView", "dashboard"]),
+    id: releaseIdentity,
+    version: releaseVersion,
+  })
+  .strict();
+export const draftRecordSchema = z
+  .object({
+    id: z.string().uuid(),
+    version: releaseVersion.refine((v) => v > 0),
+    input: draftInputSchema,
+    base: z.array(releasePinSchema).min(1).max(100),
+    connectionPins: z
+      .array(
+        z
+          .object({
+            id: releaseIdentity,
+            digest: z.string().regex(/^[a-f0-9]{64}$/),
+          })
+          .strict(),
+      )
+      .max(100),
+    status: z.enum(["draft", "published"]),
+    releaseId: z.string().uuid().optional(),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .strict()
+  .superRefine((d, ctx) => {
+    const keys = d.base.map((a) => a.kind + ":" + a.id);
+    if (
+      new Set(keys).size !== keys.length ||
+      new Set(d.connectionPins.map((p) => p.id)).size !==
+        d.connectionPins.length ||
+      (d.status === "published") !== !!d.releaseId ||
+      d.input.assets.some(
+        (a) =>
+          !d.base.some(
+            (p) =>
+              p.kind === a.kind &&
+              p.id === a.id &&
+              p.version === a.expectedVersion,
+          ),
+      )
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid draft baseline" });
+  });
+export type ReleaseDraft = z.infer<typeof draftRecordSchema>;
+const releaseDashboardRecord = dashboardInputSchema.safeExtend({
+  id: releaseIdentity,
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export const releaseSnapshotSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("dataset"),
+      id: releaseIdentity,
+      version: releaseVersion,
+      definition: datasetRecordSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("semanticView"),
+      id: releaseIdentity,
+      version: releaseVersion,
+      definition: semanticViewRecordSchema.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("dashboard"),
+      id: releaseIdentity,
+      version: releaseVersion,
+      definition: releaseDashboardRecord.nullable(),
+    })
+    .strict(),
+]);
+export type ReleaseSnapshot = z.infer<typeof releaseSnapshotSchema>;
+export const releaseRecordSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().min(1).max(200),
+    version: releaseVersion.refine((v) => v > 0),
+    status: z.enum(["applied", "rolledBack"]),
+    operation: z.enum(["publish", "rollback"]),
+    draftId: z.string().uuid().optional(),
+    rollbackOf: z.string().uuid().optional(),
+    before: z.array(releaseSnapshotSchema).min(1).max(100),
+    after: z.array(releaseSnapshotSchema).min(1).max(100),
+    connectionIds: z.array(releaseIdentity).min(1).max(100),
+    createdAt: z.string().datetime(),
+    rollbackId: z.string().uuid().optional(),
+  })
+  .strict()
+  .superRefine((r, ctx) => {
+    const keys = (items: ReleaseSnapshot[]) =>
+      items.map((a) => a.kind + ":" + a.id).sort();
+    const sources = [
+      ...new Set(
+        [...r.before, ...r.after].flatMap((a) =>
+          a.kind === "dataset" && a.definition
+            ? [a.definition.connectionId]
+            : [],
+        ),
+      ),
+    ].sort();
+    if (
+      JSON.stringify([...r.connectionIds].sort()) !== JSON.stringify(sources) ||
+      (r.status === "rolledBack") !== !!r.rollbackId ||
+      (r.operation === "publish"
+        ? !r.draftId || !!r.rollbackOf
+        : !r.rollbackOf || !!r.draftId) ||
+      [...r.before, ...r.after].some((a) => !!a.definition && a.version === 0)
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid release provenance" });
+    if (
+      JSON.stringify(keys(r.before)) !== JSON.stringify(keys(r.after)) ||
+      new Set(keys(r.before)).size !== r.before.length ||
+      [...r.before, ...r.after].some(
+        (a) => a.definition && a.definition.id !== a.id,
+      )
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid release manifest" });
+  });
+export type AssetRelease = z.infer<typeof releaseRecordSchema>;
+export interface DraftCheck {
+  valid: true;
+  draftId: string;
+  draftVersion: number;
+  assets: {
+    kind: "dataset" | "semanticView" | "dashboard";
+    id: string;
+    operations: { op: string; path: string; value?: unknown }[];
+  }[];
+  databaseExecuted: true;
+  published: false;
+}
+export interface DraftPreview {
+  mode: "author-preview";
+  draftId: string;
+  draftVersion: number;
+  published: false;
+  result: QueryResult;
+}

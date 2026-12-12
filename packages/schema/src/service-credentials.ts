@@ -9,6 +9,9 @@ export const serviceScopeSchema = z.enum([
   "dashboards:write",
   "queries:execute",
   "embeds:write",
+  "releases:read",
+  "releases:write",
+  "releases:publish",
 ]);
 export const serviceCredentialInputSchema = z
   .object({
@@ -16,7 +19,7 @@ export const serviceCredentialInputSchema = z
     scopes: z
       .array(serviceScopeSchema)
       .min(1)
-      .max(8)
+      .max(11)
       .refine((v) => new Set(v).size === v.length),
     connectionIds: z.union([
       z.literal("*"),

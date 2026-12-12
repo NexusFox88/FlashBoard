@@ -93,7 +93,7 @@ jobs:
           CREATE ROLE fixture_reader LOGIN PASSWORD 'fixture-reader-ci-only';
           GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
           GRANT USAGE ON SCHEMA public TO fixture_reader;
-          GRANT SELECT ON public.sales, public.time_events, public.wide_single, public.wide_many TO fixture_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - name: Prepare isolated MySQL fixture
@@ -168,7 +168,7 @@ jobs:
           BROWSER_MCP_AUTHORING: "1"
           BROWSER_SQL_DATASET: "1"
           BROWSER_SEMANTIC_VIEW: "1"
-        run: npm run test:browser -- --grep 'semantic lookup dimensions|joined iframe|real automatic and manual renewal|generated host receives'
+        run: npm run test:browser -- --grep 'draft preview|semantic lookup dimensions|joined iframe|real automatic and manual renewal|generated host receives'
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

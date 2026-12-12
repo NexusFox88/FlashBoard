@@ -28,7 +28,13 @@
       },
       {
         "group": "Deploy and operate",
-        "pages": ["deployment", "asset-history", "troubleshooting", "readiness"]
+        "pages": [
+          "deployment",
+          "asset-history",
+          "releases",
+          "troubleshooting",
+          "readiness"
+        ]
       },
       {
         "group": "Reference",

@@ -301,7 +301,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             charts: [{ ...chart, showExplanation: false }],
           });
           assert.ok(plain.id);
-          assert.equal(snapshot.schemaVersion, 24);
+          assert.equal(snapshot.schemaVersion, 25);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 20 }),
           );

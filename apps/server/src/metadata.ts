@@ -16,9 +16,11 @@ import {
   serviceScopeSchema,
   assetRevisionSchema,
   auditJournalSchema,
+  draftRecordSchema,
+  releaseRecordSchema,
 } from "@flash_board/schema";
 import { semanticQueryContext } from "./data/semantic-lookups.js";
-export const CURRENT_METADATA_VERSION = 24 as const;
+export const CURRENT_METADATA_VERSION = 25 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -47,6 +49,7 @@ export function metadataVersion(
   | 21
   | 22
   | 23
+  | 24
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -76,6 +79,7 @@ export function metadataVersion(
     version !== 21 &&
     version !== 22 &&
     version !== 23 &&
+    version !== 24 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -169,6 +173,8 @@ const stateSchema = z
     dashboards: z.array(storedDashboard),
     assetRevisions: z.array(assetRevisionSchema).optional(),
     assetHistory: z.array(snapshotSchema).max(1000).optional(),
+    drafts: z.array(draftRecordSchema).max(100).optional(),
+    releases: z.array(releaseRecordSchema).max(100).optional(),
     audit: auditJournalSchema.optional(),
     serviceCredentials: z
       .array(
@@ -176,7 +182,7 @@ const stateSchema = z
           .object({
             id: z.string().uuid(),
             name: z.string().min(1).max(200),
-            scopes: z.array(serviceScopeSchema).min(1).max(8),
+            scopes: z.array(serviceScopeSchema).min(1).max(11),
             connectionIds: z.union([
               z.literal("*"),
               z.array(id).min(1).max(100),
@@ -198,6 +204,19 @@ export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
 export function parseMetadata(value: unknown): State {
   try {
     const version = metadataVersion(value);
+    if (
+      version < 25 &&
+      (Object.hasOwn(value as object, "drafts") ||
+        Object.hasOwn(value as object, "releases") ||
+        (value as State).serviceCredentials?.some((c) =>
+          c.scopes.some((s) => s.startsWith("releases:")),
+        ) ||
+        (value as State).audit?.events.some(
+          (e) =>
+            e.action.startsWith("draft.") || e.action.startsWith("release."),
+        ))
+    )
+      throw new Error("Releases require metadata version 25");
     if (version < 24 && Object.hasOwn(value as object, "assetHistory"))
       throw new Error("Asset definition history requires metadata version 24");
     if (
@@ -449,6 +468,16 @@ export function parseMetadata(value: unknown): State {
         ? value
         : { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION };
     const state = stateSchema.parse(normalized);
+    if (
+      Buffer.byteLength(
+        JSON.stringify([state.drafts ?? [], state.releases ?? []]),
+      ) >
+      16 * 1024 * 1024
+    )
+      throw new Error("Release storage limit");
+    for (const items of [state.drafts ?? [], state.releases ?? []])
+      if (new Set(items.map((x) => x.id)).size !== items.length)
+        throw new Error("Duplicate release record");
     const revisions = state.assetRevisions ?? [];
     const historyKeys = new Set<string>();
     const historyCounts = new Map<string, number>();

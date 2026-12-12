@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  draftInputSchema,
+  releaseOptionsSchema,
+  draftPreviewSchema,
+} from "@flash_board/schema";
 import { chartQueryInputSchema } from "@flash_board/schema";
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
@@ -178,6 +183,36 @@ async function main() {
     return;
   }
   switch (command) {
+    case "drafts": {
+      if (action === "list") return client.listDrafts();
+      if (action === "get") return client.getDraft(arg!);
+      if (action === "create")
+        return client.createDraft(draftInputSchema.parse(await json(arg)));
+      if (action === "update")
+        return client.updateDraft(
+          arg!,
+          draftInputSchema.parse(await json(extra)),
+          Number(args[4]),
+        );
+      if (action === "delete") return client.deleteDraft(arg!, Number(extra));
+      if (action === "preview")
+        return client.previewDraft(
+          arg!,
+          draftPreviewSchema.parse(await json(extra)),
+        );
+      const options = releaseOptionsSchema.parse(await json(extra));
+      return action === "check"
+        ? client.checkDraft(arg!, options)
+        : client.publishDraft(arg!, options);
+    }
+    case "releases": {
+      if (action === "list") return client.listReleases();
+      if (action === "get") return client.getRelease(arg!);
+      return client.rollbackRelease(
+        arg!,
+        releaseOptionsSchema.parse(await json(extra)),
+      );
+    }
     case "history": {
       const kind = assetKindSchema.parse(arg),
         id = required(extra, "asset ID");

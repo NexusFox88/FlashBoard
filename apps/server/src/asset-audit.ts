@@ -144,6 +144,20 @@ export function mutationTarget(
   action: AuditAction,
 ): AuditEvent["target"] {
   const kind = action.split(".")[0];
+  if (kind === "draft" || kind === "release") {
+    const previous =
+      kind === "draft" ? (before.drafts ?? []) : (before.releases ?? []);
+    const current =
+      kind === "draft" ? (next.drafts ?? []) : (next.releases ?? []);
+    const changed =
+      current.find(
+        (x) =>
+          !previous.some(
+            (y) => y.id === x.id && JSON.stringify(y) === JSON.stringify(x),
+          ),
+      ) ?? previous.find((x) => !current.some((y) => y.id === x.id));
+    return changed ? { kind, id: changed.id } : undefined;
+  }
   const field =
     kind === "semanticView"
       ? "semanticViews"
@@ -195,6 +209,16 @@ export function auditPage(
   };
 }
 export function mutationAction(method: string, path: string): AuditAction {
+  if (method === "POST" && /^\/api\/drafts\/[^/]+\/publish$/.test(path))
+    return "release.publish";
+  if (method === "POST" && /^\/api\/releases\/[^/]+\/rollback$/.test(path))
+    return "release.rollback";
+  if (/^\/api\/drafts(?:\/[^/]+)?$/.test(path))
+    return method === "POST"
+      ? "draft.create"
+      : method === "PUT"
+        ? "draft.update"
+        : "draft.delete";
   if (/^\/api\/service-credentials(?:\/[^/]+)?$/.test(path))
     return method === "POST" ? "credential.create" : "credential.revoke";
   if (/^\/api\/dashboards\/[^/]+\/embed\/revoke$/.test(path))

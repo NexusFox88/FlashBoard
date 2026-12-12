@@ -1360,6 +1360,63 @@ try {
     connectorChecks.push(
       "installed CLI author history, RFC 6902 diff and conditional semantic definition restore",
     );
+    const draft = await cli([
+      "drafts",
+      "create",
+      await input("release-draft", {
+        name: "Installed release",
+        assets: [
+          {
+            kind: "semanticView",
+            id: view.id,
+            expectedVersion: 3,
+            definition: { ...viewDefinition, name: "Published metrics" },
+          },
+        ],
+      }),
+    ]);
+    const releaseOptions = await input("release-options", {
+      expectedVersion: 1,
+      validation: { [dataset.id]: validation },
+    });
+    assert.equal(
+      (await cli(["drafts", "check", draft.id, releaseOptions])).valid,
+      true,
+    );
+    const preview = await cli([
+      "drafts",
+      "preview",
+      draft.id,
+      await input("release-preview", {
+        expectedVersion: 1,
+        validation: { [dataset.id]: validation },
+        query: {
+          datasetId: dataset.id,
+          semantic: { viewId: view.id, metrics: ["orders"] },
+          parameters: { minimum: 0 },
+          identity: { tenant: "alpha" },
+        },
+      }),
+    ]);
+    assert.equal(preview.published, false);
+    const published = await cli([
+      "drafts",
+      "publish",
+      draft.id,
+      releaseOptions,
+    ]);
+    assert.equal(
+      (await cli(["views", "get", view.id])).name,
+      "Published metrics",
+    );
+    await cli(["releases", "rollback", published.id, releaseOptions]);
+    assert.equal(
+      (await cli(["views", "get", view.id])).name,
+      viewDefinition.name,
+    );
+    connectorChecks.push(
+      "installed CLI draft, SQL-context preview, dependency publication and complete release rollback",
+    );
     await cli(["views", "delete", view.id]);
     await cli(["views", "delete", relatedView.id]);
     await cli(["datasets", "delete", dataset.id]);

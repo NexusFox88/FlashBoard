@@ -1,3 +1,8 @@
+import {
+  draftInputSchema,
+  releaseOptionsSchema,
+  draftPreviewSchema,
+} from "@flash_board/schema";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
   serveStdio,
@@ -189,6 +194,77 @@ export function createMcpServer(client: FlashboardClient, version: string) {
       );
     return value;
   };
+  tool("drafts_list", "List authorized release drafts.", empty, true, () =>
+    client.listDrafts(),
+  );
+  tool(
+    "draft_get",
+    "Read a draft and its pinned dependency versions; author definitions can contain private SQL.",
+    resource,
+    true,
+    ({ id }) => client.getDraft(id),
+  );
+  tool(
+    "draft_create",
+    "Create an unpublished change set. Schema: releaseDraft. New asset IDs use expectedVersion 0; do not include validation identities.",
+    authored,
+    false,
+    ({ input }) => client.createDraft(parse(draftInputSchema, input)),
+  );
+  tool(
+    "draft_update",
+    "Explicitly edit/rebase an unpublished draft against observed asset versions. Schema: releaseDraft.",
+    update,
+    false,
+    ({ id, input, expectedVersion }) =>
+      client.updateDraft(id, parse(draftInputSchema, input), expectedVersion),
+  );
+  tool(
+    "draft_delete",
+    "Remove a draft record without changing live assets or release records.",
+    resource.extend({ expectedVersion: revision }),
+    false,
+    ({ id, expectedVersion }) => client.deleteDraft(id, expectedVersion),
+  );
+  for (const operation of ["check", "preview", "publish"] as const)
+    tool(
+      "draft_" + operation,
+      operation === "preview"
+        ? "Execute an author-only bounded query on the unpublished graph. Schema: draftPreview. This does not authorize viewers."
+        : operation === "check"
+          ? "Revalidate sources and the complete dependency graph, return definition diffs. Schema: releaseOptions."
+          : "Atomically publish a checked draft graph, revalidating live sources and dependencies. Schema: releaseOptions. Invalidates affected embed sessions; never blindly retry.",
+      resource.extend({ input: document }),
+      operation !== "publish",
+      ({ id, input }) =>
+        operation === "preview"
+          ? client.previewDraft(id, parse(draftPreviewSchema, input))
+          : operation === "check"
+            ? client.checkDraft(id, parse(releaseOptionsSchema, input))
+            : client.publishDraft(id, parse(releaseOptionsSchema, input)),
+    );
+  tool(
+    "releases_list",
+    "List retained authorized publication and rollback records.",
+    empty,
+    true,
+    () => client.listReleases(),
+  );
+  tool(
+    "release_get",
+    "Read a retained release manifest and before/after definitions.",
+    resource,
+    true,
+    ({ id }) => client.getRelease(id),
+  );
+  tool(
+    "release_rollback",
+    "Atomically restore the full release dependency component. Schema: releaseOptions. Rejects intervening edits/new dependents; revalidates SQL and revokes affected sessions.",
+    resource.extend({ input: document }),
+    false,
+    ({ id, input }) =>
+      client.rollbackRelease(id, parse(releaseOptionsSchema, input)),
+  );
   tool("health", "Check service reachability.", empty, true, () =>
     client.health(),
   );

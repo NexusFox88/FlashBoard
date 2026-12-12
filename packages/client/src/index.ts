@@ -1,3 +1,12 @@
+import type {
+  DraftInput,
+  ReleaseOptions,
+  ReleaseDraft,
+  AssetRelease,
+  DraftCheck,
+  DraftPreviewInput,
+  DraftPreview,
+} from "@flash_board/schema";
 import {
   databaseFailureSchema,
   validationIssuesSchema,
@@ -249,6 +258,39 @@ export function createClient(options: ClientOptions) {
       }>("GET", `/semantic-views/${segment(id)}/usage`),
     getAssetRevision: (kind: AssetKind, id: string) =>
       request<AssetRevision>("GET", `/assets/${segment(kind)}/${segment(id)}`),
+    createDraft: (input: DraftInput) =>
+      request<ReleaseDraft>("POST", "/drafts", input),
+    listDrafts: () => request<ReleaseDraft[]>("GET", "/drafts"),
+    getDraft: (id: string) =>
+      request<ReleaseDraft>("GET", `/drafts/${segment(id)}`),
+    updateDraft: (id: string, input: DraftInput, expectedVersion: number) =>
+      request<ReleaseDraft>(
+        "PUT",
+        `/drafts/${segment(id)}`,
+        input,
+        revisionHeaders({ expectedVersion }),
+      ),
+    deleteDraft: (id: string, expectedVersion: number) =>
+      request<{ id: string; deleted: true }>(
+        "DELETE",
+        `/drafts/${segment(id)}`,
+        { expectedVersion },
+      ),
+    checkDraft: (id: string, options: ReleaseOptions) =>
+      request<DraftCheck>("POST", `/drafts/${segment(id)}/check`, options),
+    previewDraft: (id: string, input: DraftPreviewInput) =>
+      request<DraftPreview>("POST", `/drafts/${segment(id)}/preview`, input),
+    publishDraft: (id: string, options: ReleaseOptions) =>
+      request<AssetRelease>("POST", `/drafts/${segment(id)}/publish`, options),
+    listReleases: () => request<AssetRelease[]>("GET", "/releases"),
+    getRelease: (id: string) =>
+      request<AssetRelease>("GET", `/releases/${segment(id)}`),
+    rollbackRelease: (id: string, options: ReleaseOptions) =>
+      request<AssetRelease>(
+        "POST",
+        `/releases/${segment(id)}/rollback`,
+        options,
+      ),
     listAssetHistory: (kind: AssetKind, id: string) =>
       request<AssetHistory>(
         "GET",

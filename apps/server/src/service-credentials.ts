@@ -62,6 +62,31 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (method === "GET" && /^\/api\/(drafts|releases)(?:\/[^/]+)?$/.test(path))
+    return ["releases:read", "datasets:read", "dashboards:read"];
+  if (method === "POST" && /^\/api\/drafts\/[^/]+\/(check|preview)$/.test(path))
+    return [
+      "releases:read",
+      "datasets:read",
+      "dashboards:read",
+      "queries:execute",
+    ];
+  if (
+    method === "POST" &&
+    (/^\/api\/drafts\/[^/]+\/publish$/.test(path) ||
+      /^\/api\/releases\/[^/]+\/rollback$/.test(path))
+  )
+    return [
+      "releases:publish",
+      "datasets:read",
+      "dashboards:read",
+      "queries:execute",
+    ];
+  if (
+    (method === "POST" && path === "/api/drafts") ||
+    (["PUT", "DELETE"].includes(method) && /^\/api\/drafts\/[^/]+$/.test(path))
+  )
+    return ["releases:write", "datasets:read", "dashboards:read"];
   if (
     method === "GET" &&
     /^\/api\/assets\/(dataset|semanticView|dashboard)\/[^/]+\/(?:history(?:\/[1-9][0-9]*)?|diff)$/.test(

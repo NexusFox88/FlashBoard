@@ -46,6 +46,11 @@ The create command reserves a **new** private file (0600) before requesting a to
 | `dashboards:write`  | Validate/create/update/delete accessible dashboards                                                                 |
 | `queries:execute`   | Query accessible datasets; chart queries also require `dashboards:read`; SQL preview also requires `datasets:write` |
 | `embeds:write`      | Issue and revoke dashboard embed sessions on accessible sources                                                     |
+| `releases:read`     | Read drafts/releases; check or preview candidates with the additional scopes below                                  |
+| `releases:write`    | Create, edit and delete drafts without permission to modify live assets                                             |
+| `releases:publish`  | Publish or roll back a validated dependency component                                                               |
+
+Draft and release operations additionally require `datasets:read` and `dashboards:read`; check, preview, publish and rollback require `queries:execute`. No direct live-write scope is implied. See [the release permission matrix](RELEASE_WORKFLOW.md#author-and-publisher-permissions).
 
 SQL dataset creation, updates and source checks execute validation queries: they additionally require `datasets:write` and `queries:execute`. Replacing credentials for a connection with SQL datasets requires those two scopes alongside `connections:write`; renaming a connection does not. SQL checking also retains `datasets:read`. See [SQL dataset workflow](SQL_AUTHORING.md).
 
@@ -67,7 +72,7 @@ Clients authenticate with `Authorization: Bearer <token>`. Invalid, expired or r
 
 ## Persistence, recovery and limits
 
-Service credential hashes, grant definitions and revocation timestamps were introduced in metadata envelope version 3; version 4 added asset revisions and audit, and version 5 added SQL datasets, version 6 added semantic views, and current version 7 adds calculated metrics. Legacy/version-1/version-2/version-3/version-4/version-5/version-6 envelopes migrate through the shared parser, preserving existing resources. A historical envelope containing fields introduced after its version is rejected. Take a backup before accepting writes; old binaries do not read version 7.
+Service credential hashes, grant definitions and revocation timestamps were introduced in metadata version 3. Current development format 25 adds release scopes and draft/release records. Historical formats migrate through the shared parser; older envelopes cannot carry newer scopes or records. Take a backup before accepting writes because older binaries cannot read the upgraded metadata. See [the current format and migrations](ARCHITECTURE.md) for the version history.
 
 The implementation reuses Node's `crypto.randomBytes`, SHA-256 and constant-time comparison for high-entropy opaque credentials, Zod for schemas, and existing metadata transactions for persistence. It introduces no custom JWT scheme or copied authentication framework. Each request checks expiry/revocation; mutations recheck authorization against current state inside the write transaction. Resource resolution retains the request identity through Node's `AsyncLocalStorage` across asynchronous work.
 
@@ -76,3 +81,7 @@ Already-running database reads are not forcibly cancelled when a credential is r
 ## Verification
 
 `tests/service-credentials.test.ts` runs JSON and SQLite stores against a real SQLite datasource. It checks allowed-source authoring/querying, forbidden-source catalogs/queries/mixed dashboards, independent action scopes, embedded row filters, private CLI output/no overwrite, persisted hashes, restart, expiry, revocation and revocation during an in-flight dataset mutation. This is not a claim of completed audit infrastructure, user membership, identity quotas or service HA.
+
+## Publish a coordinated change (development)
+
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention. These APIs are not in public 0.1.3.

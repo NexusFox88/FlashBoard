@@ -9,6 +9,21 @@ interface Command {
 }
 const commands: readonly Command[] = [
   { path: ["version"], required: [] },
+  { path: ["drafts", "list"], required: [] },
+  { path: ["drafts", "get"], required: ["id"] },
+  { path: ["drafts", "create"], required: ["file|-"] },
+  {
+    path: ["drafts", "update"],
+    required: ["id", "file|-", "expected-version"],
+  },
+  { path: ["drafts", "delete"], required: ["id", "expected-version"] },
+  ...["check", "preview", "publish"].map((action) => ({
+    path: ["drafts", action],
+    required: ["id", "options-file|-"],
+  })),
+  { path: ["releases", "list"], required: [] },
+  { path: ["releases", "get"], required: ["id"] },
+  { path: ["releases", "rollback"], required: ["id", "options-file|-"] },
   { path: ["mcp"], required: [] },
   { path: ["health"], required: [] },
   { path: ["doctor"], required: [] },
@@ -48,7 +63,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch|assetRestore",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch|assetRestore|releaseDraft|releaseOptions|draftPreview",
     ],
   },
   { path: ["init"], required: ["new-directory"] },
@@ -186,6 +201,15 @@ export function parseInvocation(input: readonly string[]): string[] {
           "USAGE_ERROR",
           "History versions must be positive safe integers",
         );
+  }
+  if (args[0] === "drafts" && ["update", "delete"].includes(args[1] ?? "")) {
+    const v = args[args.length - 1];
+    if (!v || !/^[1-9][0-9]*$/.test(v) || !Number.isSafeInteger(Number(v)))
+      throw new ApiError(
+        0,
+        "USAGE_ERROR",
+        "Draft versions must be positive safe integers",
+      );
   }
   return args;
 }

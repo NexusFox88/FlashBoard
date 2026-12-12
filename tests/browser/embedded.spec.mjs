@@ -36,6 +36,51 @@ async function openDashboard(page, runtime) {
 const legend = (article, label) =>
   article.locator(".fb-legend-button").filter({ hasText: label });
 
+test("draft preview stays unpublished and atomic publication/rollback renew the embedded graph", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!runtime.semantic, "Requires semantic authoring mode");
+  const { frame, bar } = await openDashboard(page, runtime);
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await bar.getByRole("button", { name: "View data" }).click();
+  await expect(bar.locator("tbody")).toContainText("3,000");
+  const staged = await runtime.stageRelease();
+  expect(Number(staged.preview.result.rows[0].total)).toBe(3000);
+  expect(staged.preview.published).toBe(false);
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const release = await staged.publish();
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(
+    frame.getByRole("heading", { name: "Released analytics", exact: true }),
+  ).toBeVisible();
+  await expect(
+    frame.getByLabel(runtime.filterLabel, { exact: true }),
+  ).toHaveValue("US");
+  await expect(bar.locator("tbody")).toContainText("3,000");
+  await staged.rollback(release.id);
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    frame.getByLabel(runtime.filterLabel, { exact: true }),
+  ).toHaveValue("US");
+  await expect(bar.locator("tbody")).toContainText("3,000");
+  await page.screenshot({
+    path: testInfo.outputPath("release-rollback.png"),
+    fullPage: true,
+  });
+});
+
 test("semantic lookup dimensions retain scoped filtering, lineage, drill, CSV and renewal", async ({
   page,
   runtime,
