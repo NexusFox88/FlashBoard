@@ -51,7 +51,7 @@ const pages = {
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
   readiness: ["docs/PRODUCT_READINESS.md", "Preview limitations"],
   cli: ["docs/reference/CLI.md", "CLI"],
-  mcp: ["docs/MCP.md", "MCP integration"],
+  "mcp-integration": ["docs/MCP.md", "MCP integration"],
   "query-runtime": ["docs/QUERY_RUNTIME.md", "Diagnose query runs"],
   releases: ["docs/RELEASE_WORKFLOW.md", "Publish and roll back"],
   "asset-history": ["docs/ASSET_HISTORY.md", "Restore an earlier definition"],

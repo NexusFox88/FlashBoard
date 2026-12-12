@@ -55,7 +55,7 @@
       },
       {
         "group": "Reference",
-        "pages": ["cli", "mcp", "api", "connector-reference", "architecture"]
+        "pages": ["cli", "mcp-integration", "api", "connector-reference", "architecture"]
       }
     ]
   },
