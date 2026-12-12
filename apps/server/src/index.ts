@@ -3293,9 +3293,15 @@ export async function createServer(
       requestIdentity.getStore()!.execution.runError =
         error instanceof ApiError
           ? error.code
-          : error instanceof ZodError
-            ? "VALIDATION_ERROR"
-            : "INTERNAL_ERROR";
+          : error instanceof DrillError
+            ? "INVALID_DRILL"
+            : error instanceof DimensionFilterError
+              ? "INVALID_FILTER"
+              : error instanceof DateFilterError
+                ? "INVALID_DATE_FILTER"
+                : error instanceof ZodError
+                  ? "VALIDATION_ERROR"
+                  : "INTERNAL_ERROR";
       if (error instanceof ApiError && error.status === 429)
         res.setHeader("Retry-After", "60");
       if (res.headersSent) {
@@ -3313,6 +3319,7 @@ export async function createServer(
             "AUDIT_UNAVAILABLE",
             "Cannot record access decision; inspect metadata storage",
           );
+          requestIdentity.getStore()!.execution.runError = "AUDIT_UNAVAILABLE";
         }
       }
       if (
