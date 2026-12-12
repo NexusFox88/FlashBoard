@@ -474,6 +474,15 @@ export async function startBrowserRuntime(sessionTtl = 30) {
               name: "Revised order markets",
             });
           },
+          async restoreTarget() {
+            const current = await sdk.getAssetRevision(
+              "semanticView",
+              lookup.id,
+            );
+            return sdk.restoreAssetVersion("semanticView", lookup.id, 1, {
+              expectedVersion: current.version,
+            });
+          },
         };
       },
       async setInvalidGrain(invalid) {

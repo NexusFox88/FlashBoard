@@ -357,7 +357,9 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           await assert.rejects(agent.query(query), denied("UNAUTHORIZED"));
         }
         const state = await readMetadataSnapshot(config.dataDir);
-        assert.equal(state.schemaVersion, 23);
+        // Test this feature’s legacy envelope/graph independently of v24 history.
+        delete state.assetHistory;
+        assert.equal(state.schemaVersion, 24);
         assert.throws(() => parseMetadata({ ...state, schemaVersion: 22 }));
         const invalid = structuredClone(state);
         invalid.semanticViews!.find((v) => v.id === customer.id)!.dimensions =

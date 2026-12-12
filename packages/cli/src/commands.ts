@@ -14,6 +14,18 @@ const commands: readonly Command[] = [
   { path: ["doctor"], required: [] },
   { path: ["audit"], required: [], optional: ["after-sequence"] },
   { path: ["asset", "dataset"], required: ["id"] },
+  ...["dataset", "semanticView", "dashboard"].flatMap((kind): Command[] => [
+    { path: ["history", "list", kind], required: ["id"] },
+    { path: ["history", "get", kind], required: ["id", "version"] },
+    {
+      path: ["history", "diff", kind],
+      required: ["id", "from-version", "to-version"],
+    },
+    {
+      path: ["history", "restore", kind],
+      required: ["id", "version", "restore-options-file|-"],
+    },
+  ]),
   { path: ["asset", "semanticView"], required: ["id"] },
   { path: ["views", "list"], required: [], optional: ["search"] },
   { path: ["metrics", "list"], required: [], optional: ["options-file|-"] },
@@ -36,7 +48,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch|assetRestore",
     ],
   },
   { path: ["init"], required: ["new-directory"] },
@@ -162,5 +174,18 @@ export function parseInvocation(input: readonly string[]): string[] {
       "USAGE_ERROR",
       "Audit cursor must be a nonnegative safe integer",
     );
+  if (args[0] === "history" && args[1] !== "list") {
+    for (const value of [args[4], ...(args[1] === "diff" ? [args[5]] : [])])
+      if (
+        !value ||
+        !/^[1-9][0-9]*$/.test(value) ||
+        !Number.isSafeInteger(Number(value))
+      )
+        throw new ApiError(
+          0,
+          "USAGE_ERROR",
+          "History versions must be positive safe integers",
+        );
+  }
   return args;
 }

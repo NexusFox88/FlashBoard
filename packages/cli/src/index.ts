@@ -29,6 +29,8 @@ import {
   querySchema,
   queryExecutionInputSchema,
   serviceCredentialInputSchema,
+  assetKindSchema,
+  assetRestoreOptionsSchema,
 } from "@flash_board/schema";
 
 const usage = {
@@ -176,6 +178,26 @@ async function main() {
     return;
   }
   switch (command) {
+    case "history": {
+      const kind = assetKindSchema.parse(arg),
+        id = required(extra, "asset ID");
+      if (action === "list") return client.listAssetHistory(kind, id);
+      if (action === "get")
+        return client.getAssetSnapshot(kind, id, Number(args[4]));
+      if (action === "diff")
+        return client.diffAssetVersions(
+          kind,
+          id,
+          Number(args[4]),
+          Number(args[5]),
+        );
+      return client.restoreAssetVersion(
+        kind,
+        id,
+        Number(args[4]),
+        assetRestoreOptionsSchema.parse(await json(args[5])),
+      );
+    }
     case "audit":
       return client.listAudit(action === undefined ? 0 : Number(action));
     case "asset":

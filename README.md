@@ -109,3 +109,5 @@ Development source also includes [period comparisons](docs/COMPARISON_WINDOWS.md
 Development source supports [category drill and scoped source rows](docs/DRILLDOWN.md): declare the exploration path and allowed columns, then navigate, undo, renew and export inside the same embed. Time paths can continue into categories and source rows using the saved calendar; public 0.1.3 is unchanged.
 
 Development charts can opt into [result explanations](docs/EXPLAINING_RESULTS.md): metric formulas and dependencies, selected filters, resolved periods, source versions and a query reference. Unknown source freshness stays unknown; SQL and signed policies stay private. Public 0.1.3 does not yet include this feature.
+
+Development authors can [compare and restore earlier definitions](docs/ASSET_HISTORY.md) through CLI, SDK or MCP. Restoration uses the observed current version, normal permissions and dependency checks. History is bounded; it does not restore source data or publish a dependency-wide release. Public 0.1.3 is unchanged.

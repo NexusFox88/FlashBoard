@@ -80,6 +80,12 @@ import {
 import { explainMetrics, explainSource } from "./chart-explanation.js";
 import { metricGraph, metricSummary } from "./metric-catalog.js";
 import {
+  captureAssetHistory,
+  assetHistory,
+  assetSnapshot,
+  assetDifference,
+} from "./asset-history.js";
+import {
   sqlValidateInputSchema,
   sqlPreviewInputSchema,
   validationIssues,
@@ -1219,6 +1225,7 @@ export async function createServer(
           const before = structuredClone(next);
           const result = update(next);
           const changes = advanceAssetRevisions(before, next);
+          captureAssetHistory(before, next);
           const action = mutationAction(method, path);
           appendAudit(
             next,
@@ -1244,6 +1251,59 @@ export async function createServer(
           .strict()
           .parse(Object.fromEntries(url.searchParams));
         json(res, 200, auditPage(store.state, input.after, input.limit));
+        return;
+      }
+      const historyMatch = path.match(
+        /^\/api\/assets\/(dataset|semanticView|dashboard)\/([^/]+)\/(history|diff)(?:\/([1-9][0-9]*))?$/,
+      );
+      if (method === "GET" && historyMatch) {
+        const kind = historyMatch[1] as
+          | "dataset"
+          | "semanticView"
+          | "dashboard";
+        const id = decodeURIComponent(historyMatch[2]!);
+        const allowed = service
+          ? (id: string) => visibleConnection(service, id)
+          : undefined;
+        const positive = z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(Number.MAX_SAFE_INTEGER);
+        if (historyMatch[3] === "diff") {
+          if (historyMatch[4]) fail(404, "NOT_FOUND", "Route not found");
+          const input = z
+            .object({ from: positive, to: positive })
+            .strict()
+            .parse(Object.fromEntries(url.searchParams));
+          json(
+            res,
+            200,
+            assetDifference(
+              store.state,
+              kind,
+              id,
+              input.from,
+              input.to,
+              allowed,
+            ),
+          );
+        } else {
+          z.object({}).strict().parse(Object.fromEntries(url.searchParams));
+          json(
+            res,
+            200,
+            historyMatch[4]
+              ? assetSnapshot(
+                  store.state,
+                  kind,
+                  id,
+                  positive.parse(historyMatch[4]),
+                  allowed,
+                )
+              : assetHistory(store.state, kind, id, allowed),
+          );
+        }
         return;
       }
       const assetMatch = path.match(

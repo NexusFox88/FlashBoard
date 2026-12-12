@@ -21,6 +21,7 @@ import {
   inputSchemaNameSchema,
   embedInputSchema,
   validationIssues,
+  assetRestoreOptionsSchema,
 } from "@flash_board/schema";
 import { connectSource } from "./connect.js";
 import { initHost } from "./init.js";
@@ -451,6 +452,41 @@ export function createMcpServer(client: FlashboardClient, version: string) {
       .strict(),
     true,
     ({ kind, id }) => client.getAssetRevision(kind, id),
+  );
+  const historyResource = z
+    .object({ kind: z.enum(["dataset", "semanticView", "dashboard"]), id })
+    .strict();
+  tool(
+    "asset_history",
+    "List retained definition versions. Requires modeling read scope; history is bounded, not a backup.",
+    historyResource,
+    true,
+    ({ kind, id }) => client.listAssetHistory(kind, id),
+  );
+  tool(
+    "asset_snapshot",
+    "Read a retained author definition; may include SQL and private model conditions. Never send it to an embedded viewer.",
+    historyResource.extend({ version: revision }),
+    true,
+    ({ kind, id, version }) => client.getAssetSnapshot(kind, id, version),
+  );
+  tool(
+    "asset_diff",
+    "Compare two retained definitions as RFC 6902 operations for review; this does not validate or publish a change.",
+    historyResource.extend({ from: revision, to: revision }),
+    true,
+    ({ kind, id, from, to }) => client.diffAssetVersions(kind, id, from, to),
+  );
+  tool(
+    "asset_restore",
+    "Restore an existing asset using a retained definition and an observed current version. Reuses ordinary update validation; can invalidate embeds. Does not restore data, dependencies or deleted assets.",
+    historyResource.extend({
+      version: revision,
+      options: assetRestoreOptionsSchema,
+    }),
+    false,
+    ({ kind, id, version, options }) =>
+      client.restoreAssetVersion(kind, id, version, options),
   );
   tool(
     "embed_create",

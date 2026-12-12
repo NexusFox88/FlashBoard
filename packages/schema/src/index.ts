@@ -1361,6 +1361,13 @@ export const sqlDatasetValidationSchema = z
   })
   .strict();
 export type SemanticCheckInput = z.input<typeof sqlDatasetValidationSchema>;
+export const assetRestoreOptionsSchema = z
+  .object({
+    expectedVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    validation: sqlDatasetValidationSchema.optional(),
+  })
+  .strict();
+export type AssetRestoreOptions = z.input<typeof assetRestoreOptionsSchema>;
 export interface SemanticGrainCheck {
   viewId: string;
   datasetId: string;
@@ -1443,6 +1450,7 @@ export const inputSchemaNameSchema = z.enum([
   "semanticView",
   "semanticCheck",
   "metricSearch",
+  "assetRestore",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -1468,6 +1476,7 @@ export function describeInputSchema(
     semanticView: semanticViewInputSchema,
     semanticCheck: sqlDatasetValidationSchema,
     metricSearch: metricSearchSchema,
+    assetRestore: assetRestoreOptionsSchema,
   };
   return {
     name,

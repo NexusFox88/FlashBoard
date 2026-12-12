@@ -95,6 +95,17 @@ test("semantic lookup dimensions retain scoped filtering, lineage, drill, CSV an
   await expect(panel.getByLabel("Related sources")).toContainText(
     "model version 2",
   );
+  await lookup.restoreTarget();
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(panel.getByLabel("Related sources")).toContainText(
+    "model version 3",
+  );
+  await expect(panel.getByLabel("Related sources")).not.toContainText(
+    "Revised order markets",
+  );
+  await expect(frame.getByLabel("Related market", { exact: true })).toHaveValue(
+    "US",
+  );
   await panel.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath("semantic-lookup.png"),

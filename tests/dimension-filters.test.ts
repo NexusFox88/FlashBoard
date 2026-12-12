@@ -338,7 +338,9 @@ for (const engine of ["sqlite", "duckdb"] as const)
         );
         await stop();
         const state = await readMetadataSnapshot(config.dataDir);
-        assert.equal(state.schemaVersion, 23);
+        // Test this feature’s legacy envelope/graph independently of v24 history.
+        delete state.assetHistory;
+        assert.equal(state.schemaVersion, 24);
         assert.throws(() => parseMetadata({ ...state, schemaVersion: 17 }));
         const broken = structuredClone(state);
         broken.datasets.find((ds) => ds.id === b.id)!.columns = [

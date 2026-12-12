@@ -1331,6 +1331,35 @@ try {
       "1",
     ]);
     assert.equal((await cli(["asset", "semanticView", view.id])).version, 2);
+    const resource = ["semanticView", view.id];
+    const history = await cli(["history", "list", ...resource]);
+    assert.equal(history.currentVersion, 2);
+    assert.equal(history.entries.length, 2);
+    assert.equal(
+      (await cli(["history", "get", ...resource, "1"])).definition.name,
+      viewDefinition.name,
+    );
+    const diff = await cli(["history", "diff", ...resource, "1", "2"]);
+    assert.ok(
+      diff.operations.some(
+        (op) => op.path === "/name" && op.value === "Updated sales metrics",
+      ),
+    );
+    await cli([
+      "history",
+      "restore",
+      ...resource,
+      "1",
+      await input("history-restore", { expectedVersion: 2 }),
+    ]);
+    assert.equal((await cli(["asset", ...resource])).version, 3);
+    assert.equal(
+      (await cli(["views", "get", view.id])).name,
+      viewDefinition.name,
+    );
+    connectorChecks.push(
+      "installed CLI author history, RFC 6902 diff and conditional semantic definition restore",
+    );
     await cli(["views", "delete", view.id]);
     await cli(["views", "delete", relatedView.id]);
     await cli(["datasets", "delete", dataset.id]);
