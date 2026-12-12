@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
 import { createClient } from "../packages/client/dist/index.js";
+import { CURRENT_METADATA_VERSION } from "../apps/server/dist/metadata.js";
 const image = process.env.TEST_CONTAINER_IMAGE;
 if (!image || !process.env.TEST_DATABASE_URL || process.platform !== "linux")
   throw new Error(
@@ -333,7 +334,7 @@ try {
   );
   assert.equal(upgraded.upgradedCopyCreated, true);
   assert.equal(upgraded.credentialsVerified, true);
-  assert.equal(upgraded.targetVersion, 7);
+  assert.equal(upgraded.targetVersion, CURRENT_METADATA_VERSION);
   await writeFile(
     join(dir, "upgraded.env"),
     envText + "DATA_DIR=/data/upgraded\n",
