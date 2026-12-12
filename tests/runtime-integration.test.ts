@@ -301,3 +301,39 @@ test("SDK AbortSignal disconnect cancels server execution; subsequent work recov
   f.release();
   assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
 });
+
+test("failed chart controls retain the same actionable code in the response and run diagnostics", async (t) => {
+  const f = await fixture(t);
+  const cases = [
+    [
+      "INVALID_DRILL",
+      () =>
+        f.admin.queryChart(f.dashboard.id, "revenue", [], {
+          drill: { values: ["a"] },
+        }),
+    ],
+    [
+      "INVALID_DATE_FILTER",
+      () =>
+        f.admin.queryChart(f.dashboard.id, "revenue", [], {
+          dateFilters: { unknown: null },
+        }),
+    ],
+    [
+      "INVALID_FILTER",
+      () =>
+        f.admin.queryChart(f.dashboard.id, "revenue", [
+          { field: "unknown", op: "eq", value: "a" },
+        ]),
+    ],
+  ] as const;
+  for (const [code, query] of cases) {
+    const failed = await error(query());
+    assert.equal(failed.code, code);
+    assert.ok(failed.requestId);
+    const run = await f.admin.getRun(failed.requestId!);
+    assert.equal(run.status, "failed");
+    assert.equal(run.errorCode, failed.code);
+  }
+  assert.equal(f.entered(), 0, "invalid controls never reach the data source");
+});
