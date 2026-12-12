@@ -466,7 +466,9 @@ for (const engine of ["sqlite", "duckdb"] as const)
           );
           await stop();
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 23);
+          // Test this feature’s legacy envelope/graph independently of v24 history.
+          delete snapshot.assetHistory;
+          assert.equal(snapshot.schemaVersion, 24);
           assert.ok(!JSON.stringify(snapshot).includes(tenantA));
           assert.ok(!JSON.stringify(snapshot).includes(tenantB));
           const hostileSnapshot = structuredClone(snapshot);

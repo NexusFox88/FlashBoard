@@ -18,7 +18,7 @@ import {
   auditJournalSchema,
 } from "@flash_board/schema";
 import { semanticQueryContext } from "./data/semantic-lookups.js";
-export const CURRENT_METADATA_VERSION = 23 as const;
+export const CURRENT_METADATA_VERSION = 24 as const;
 /** Zero identifies the original unversioned JSON format, never an explicit version:0 file. */
 export function metadataVersion(
   value: unknown,
@@ -46,6 +46,7 @@ export function metadataVersion(
   | 20
   | 21
   | 22
+  | 23
   | typeof CURRENT_METADATA_VERSION {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid metadata envelope");
@@ -74,6 +75,7 @@ export function metadataVersion(
     version !== 20 &&
     version !== 21 &&
     version !== 22 &&
+    version !== 23 &&
     version !== CURRENT_METADATA_VERSION
   )
     throw new Error("Unsupported metadata version");
@@ -115,6 +117,49 @@ const storedDashboard = z.unknown().transform((value, ctx) => {
     return z.NEVER;
   }
 });
+const snapshotFields = {
+  id,
+  version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  capturedAt: z.string().datetime().optional(),
+  deleted: z.boolean(),
+  connectionIds: z.array(id).min(1).max(100),
+};
+const snapshotSchema = z
+  .discriminatedUnion("kind", [
+    z
+      .object({
+        ...snapshotFields,
+        kind: z.literal("dataset"),
+        definition: datasetRecordSchema.optional(),
+      })
+      .strict(),
+    z
+      .object({
+        ...snapshotFields,
+        kind: z.literal("semanticView"),
+        definition: semanticViewRecordSchema.optional(),
+      })
+      .strict(),
+    z
+      .object({
+        ...snapshotFields,
+        kind: z.literal("dashboard"),
+        definition: storedDashboard.optional(),
+      })
+      .strict(),
+  ])
+  .superRefine((snapshot, ctx) => {
+    if (
+      snapshot.deleted === !!snapshot.definition ||
+      (snapshot.definition && snapshot.definition.id !== snapshot.id) ||
+      new Set(snapshot.connectionIds).size !== snapshot.connectionIds.length ||
+      (snapshot.kind === "dataset" &&
+        snapshot.definition &&
+        (snapshot.connectionIds.length !== 1 ||
+          snapshot.connectionIds[0] !== snapshot.definition.connectionId))
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid asset snapshot" });
+  });
 const stateSchema = z
   .object({
     schemaVersion: z.literal(CURRENT_METADATA_VERSION),
@@ -123,6 +168,7 @@ const stateSchema = z
     semanticViews: z.array(semanticViewRecordSchema).max(10000).optional(),
     dashboards: z.array(storedDashboard),
     assetRevisions: z.array(assetRevisionSchema).optional(),
+    assetHistory: z.array(snapshotSchema).max(1000).optional(),
     audit: auditJournalSchema.optional(),
     serviceCredentials: z
       .array(
@@ -152,6 +198,8 @@ export type State = Omit<z.infer<typeof stateSchema>, "schemaVersion"> & {
 export function parseMetadata(value: unknown): State {
   try {
     const version = metadataVersion(value);
+    if (version < 24 && Object.hasOwn(value as object, "assetHistory"))
+      throw new Error("Asset definition history requires metadata version 24");
     if (
       version < 10 &&
       (value as { dashboards?: Dashboard[] }).dashboards?.some((d) =>
@@ -402,6 +450,44 @@ export function parseMetadata(value: unknown): State {
         : { ...(value as object), schemaVersion: CURRENT_METADATA_VERSION };
     const state = stateSchema.parse(normalized);
     const revisions = state.assetRevisions ?? [];
+    const historyKeys = new Set<string>();
+    const historyCounts = new Map<string, number>();
+    if (
+      Buffer.byteLength(JSON.stringify(state.assetHistory ?? [])) >
+      4 * 1024 * 1024
+    )
+      throw new Error("Asset history exceeds its storage bound");
+    for (const snapshot of state.assetHistory ?? []) {
+      const identity = snapshot.kind + ":" + snapshot.id,
+        key = identity + ":" + snapshot.version;
+      const revision = revisions.find(
+        (r) => r.kind === snapshot.kind && r.id === snapshot.id,
+      );
+      const count = (historyCounts.get(identity) ?? 0) + 1;
+      if (
+        !revision ||
+        snapshot.version > revision.version ||
+        historyKeys.has(key) ||
+        count > 20
+      )
+        throw new Error();
+      historyKeys.add(key);
+      historyCounts.set(identity, count);
+      if (snapshot.version === revision.version) {
+        const current = (
+          snapshot.kind === "dataset"
+            ? state.datasets
+            : snapshot.kind === "semanticView"
+              ? (state.semanticViews ?? [])
+              : state.dashboards
+        ).find((item) => item.id === snapshot.id);
+        if (
+          snapshot.deleted !== revision.deleted ||
+          JSON.stringify(snapshot.definition) !== JSON.stringify(current)
+        )
+          throw new Error();
+      }
+    }
     if (
       new Set(revisions.map((r) => `${r.kind}:${r.id}`)).size !==
       revisions.length

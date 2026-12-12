@@ -199,6 +199,39 @@ test(
       });
       assert.equal(conflict.response.isError, true);
       assert.equal(conflict.body.error.code, "REVISION_CONFLICT");
+      await author.ok("schema", { name: "assetRestore" });
+      const resource = { kind: "dashboard", id: dashboard.id };
+      const history = await author.ok("asset_history", resource);
+      assert.equal(history.currentVersion, 2);
+      assert.equal(history.entries.length, 2);
+      const historical = await author.ok("asset_snapshot", {
+        ...resource,
+        version: 1,
+      });
+      assert.equal(historical.definition.title, definition.title);
+      const diff = await author.ok("asset_diff", {
+        ...resource,
+        from: 1,
+        to: 2,
+      });
+      assert.ok(
+        diff.operations.some(
+          (op) => op.path === "/title" && op.value === "Scoped revenue",
+        ),
+      );
+      const restored = await author.ok("asset_restore", {
+        ...resource,
+        version: 1,
+        options: { expectedVersion: 2 },
+      });
+      assert.equal(restored.title, definition.title);
+      assert.equal((await author.ok("asset_revision", resource)).version, 3);
+      const staleRestore = await author.call("asset_restore", {
+        ...resource,
+        version: 2,
+        options: { expectedVersion: 2 },
+      });
+      assert.equal(staleRestore.body.error.code, "REVISION_CONFLICT");
       const artifact = await author.ok("embed_create", {
         dashboardId: dashboard.id,
         policy: {
@@ -219,6 +252,20 @@ test(
       const viewer = await peer(session.token, {
         FLASHBOARD_ORIGIN: "https://customer.example",
       });
+      assert.equal(
+        (await viewer.call("asset_history", resource)).response.isError,
+        true,
+      );
+      assert.equal(
+        (
+          await viewer.call("asset_restore", {
+            ...resource,
+            version: 1,
+            options: { expectedVersion: 3 },
+          })
+        ).response.isError,
+        true,
+      );
       const chart = await viewer.ok("chart_query", {
         dashboardId: dashboard.id,
         chartId: "revenue",

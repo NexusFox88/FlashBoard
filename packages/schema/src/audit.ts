@@ -78,6 +78,39 @@ export const auditJournalSchema = z
   .strict();
 export type AssetKind = z.infer<typeof assetKindSchema>;
 export type AssetRevision = z.infer<typeof assetRevisionSchema>;
+export type AssetSnapshot = {
+  id: string;
+  version: number;
+  capturedAt?: string;
+  deleted: boolean;
+} & (
+  | { kind: "dataset"; definition?: import("./index.js").Dataset }
+  | { kind: "semanticView"; definition?: import("./index.js").SemanticView }
+  | { kind: "dashboard"; definition?: import("./index.js").Dashboard }
+);
+export type AssetHistory = {
+  kind: AssetKind;
+  id: string;
+  currentVersion: number;
+  entries: Omit<AssetSnapshot, "definition">[];
+  historyTruncated: boolean;
+  retention: {
+    versionsPerAsset: number;
+    totalEntries: number;
+    totalBytes: number;
+  };
+};
+export type AssetDifference = {
+  kind: AssetKind;
+  id: string;
+  from: number;
+  to: number;
+  operations: {
+    op: "add" | "remove" | "replace";
+    path: string;
+    value?: unknown;
+  }[];
+};
 export type AuditEvent = z.infer<typeof auditEventSchema>;
 export type AuditActor = z.infer<typeof auditActorSchema>;
 export type AuditAction = z.infer<typeof auditActionSchema>;

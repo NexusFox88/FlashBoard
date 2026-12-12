@@ -94,3 +94,7 @@ Service failures are MCP tool results with `isError: true` and the existing `{er
 Each service request defaults to a 60-second client deadline, overridable with `FLASHBOARD_TIMEOUT_MS` (1–300000). The service's own read-only execution, query timeout and result limits still apply. The stdio receive buffer is bounded to 1 MiB. No operation is automatically retried. MCP cancellation/disconnection is not a guarantee that a database query or metadata write has stopped; inspect state and rely on the service's execution limits.
 
 The adapter reuses the [official TypeScript MCP SDK](https://github.com/modelcontextprotocol/typescript-sdk) for tool registration, protocol negotiation and stdio transport. Its complete upstream license is included in the CLI package's `THIRD_PARTY_NOTICES`.
+
+## Restore a retained definition
+
+The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset_restore` share the CLI/SDK [history workflow](ASSET_HISTORY.md). Pass `{kind,id,version,options:{expectedVersion,validation?}}` to restore. Review differences and dependencies first, then query and renew host sessions after a successful change. History can contain private SQL/model conditions; embed credentials cannot read it. A stale expectedVersion returns REVISION_CONFLICT. Missing history, deleted assets and source data cannot be reconstructed by this operation.

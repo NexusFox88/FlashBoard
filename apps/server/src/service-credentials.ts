@@ -62,6 +62,15 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (
+    method === "GET" &&
+    /^\/api\/assets\/(dataset|semanticView|dashboard)\/[^/]+\/(?:history(?:\/[1-9][0-9]*)?|diff)$/.test(
+      path,
+    )
+  )
+    return path.includes("/assets/dashboard/")
+      ? ["dashboards:read", "datasets:read"]
+      : ["datasets:read"];
   if (method === "POST" && /^\/api\/semantic-views\/[^/]+\/check$/.test(path))
     return ["datasets:read", "queries:execute"];
   if (

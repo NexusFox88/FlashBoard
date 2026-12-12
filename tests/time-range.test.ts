@@ -575,10 +575,12 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
               e instanceof ApiError && e.code === "SEMANTIC_TIME_INVALID",
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
-          assert.equal(snapshot.schemaVersion, 23);
+          // Test this feature’s legacy envelope/graph independently of v24 history.
+          delete snapshot.assetHistory;
+          assert.equal(snapshot.schemaVersion, 24);
           assert.equal(
             parseMetadata({ ...snapshot, schemaVersion: 11 }).schemaVersion,
-            23,
+            24,
           );
           assert.throws(() => parseMetadata({ ...snapshot, schemaVersion: 9 }));
           assert.throws(() =>
@@ -783,8 +785,10 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             ],
           });
           const latest = await readMetadataSnapshot(config.dataDir);
+          // Test this feature’s legacy envelope/graph independently of v24 history.
+          delete latest.assetHistory;
           assert.throws(() => parseMetadata({ ...latest, schemaVersion: 11 }));
-          assert.equal(parseMetadata(latest).schemaVersion, 23);
+          assert.equal(parseMetadata(latest).schemaVersion, 24);
           await admin.deleteDashboard(savedCurrent.id);
           queryTime = undefined;
           const currentYear = new Date().getUTCFullYear();

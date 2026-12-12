@@ -425,6 +425,8 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (e: unknown) => e instanceof ApiError && e.code === "INVALID_DRILL",
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
+          // Test this feature’s legacy envelope/graph independently of v24 history.
+          delete snapshot.assetHistory;
           assert.throws(
             () => parseMetadata({ ...snapshot, schemaVersion: 19 }),
             /Invalid or unsupported metadata/,

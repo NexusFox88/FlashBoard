@@ -142,3 +142,7 @@ Set `grain.enforce: true` when creating or updating a semantic view to reject du
 ## Related semantic dimensions (development)
 
 Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](../SEMANTIC_VIEWS.md#group-an-existing-metric-by-a-related-dimension). Public 0.1.3 does not include this field.
+
+## Asset history (development source)
+
+Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations. These operations are not in public 0.1.3.

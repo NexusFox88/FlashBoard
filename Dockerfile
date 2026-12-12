@@ -61,6 +61,7 @@ COPY --from=sql-python /opt/flashboard-sql /opt/flashboard-sql
 WORKDIR /app
 COPY --from=dependencies /app/ ./
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/apps/server/THIRD_PARTY_NOTICES ./apps/server/THIRD_PARTY_NOTICES
 COPY --from=build /app/apps/connectors ./apps/connectors
 COPY --from=build /app/apps/sql ./apps/sql
 COPY --from=build /app/apps/playground/dist ./apps/playground/dist

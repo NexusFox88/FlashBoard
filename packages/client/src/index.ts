@@ -1,6 +1,7 @@
 import {
   databaseFailureSchema,
   validationIssuesSchema,
+  assetRestoreOptionsSchema,
 } from "@flash_board/schema";
 import { queryResultToCsv, type CsvExport } from "./csv.js";
 export { queryResultToCsv, type CsvExport } from "./csv.js";
@@ -44,6 +45,10 @@ import type {
   IssuedServiceCredential,
   AssetKind,
   AssetRevision,
+  AssetHistory,
+  AssetSnapshot,
+  AssetDifference,
+  AssetRestoreOptions,
   AuditPage,
 } from "@flash_board/schema";
 export type * from "@flash_board/schema";
@@ -244,6 +249,110 @@ export function createClient(options: ClientOptions) {
       }>("GET", `/semantic-views/${segment(id)}/usage`),
     getAssetRevision: (kind: AssetKind, id: string) =>
       request<AssetRevision>("GET", `/assets/${segment(kind)}/${segment(id)}`),
+    listAssetHistory: (kind: AssetKind, id: string) =>
+      request<AssetHistory>(
+        "GET",
+        `/assets/${segment(kind)}/${segment(id)}/history`,
+      ),
+    getAssetSnapshot: (kind: AssetKind, id: string, version: number) =>
+      request<AssetSnapshot>(
+        "GET",
+        `/assets/${segment(kind)}/${segment(id)}/history/${segment(String(version))}`,
+      ),
+    diffAssetVersions: (
+      kind: AssetKind,
+      id: string,
+      from: number,
+      to: number,
+    ) =>
+      request<AssetDifference>(
+        "GET",
+        `/assets/${segment(kind)}/${segment(id)}/diff?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      ),
+    restoreAssetVersion: async (
+      kind: AssetKind,
+      id: string,
+      version: number,
+      options: AssetRestoreOptions,
+    ): Promise<Dataset | SemanticView | Dashboard> => {
+      const parsed = assetRestoreOptionsSchema.safeParse(options);
+      if (!parsed.success)
+        throw new ApiError(
+          0,
+          "INVALID_CLIENT_OPTIONS",
+          "Restore requires a positive expectedVersion and optional SQL validation context",
+        );
+      const snapshot = await request<AssetSnapshot>(
+        "GET",
+        `/assets/${segment(kind)}/${segment(id)}/history/${segment(String(version))}`,
+      );
+      if (
+        snapshot.kind !== kind ||
+        snapshot.id !== id ||
+        snapshot.version !== version
+      )
+        throw new ApiError(
+          0,
+          "INVALID_SERVER_RESPONSE",
+          "Historical definition identity does not match the request",
+        );
+      if (snapshot.deleted || !snapshot.definition)
+        throw new ApiError(
+          0,
+          "ASSET_VERSION_DELETED",
+          "Choose a retained non-deleted definition; restoration does not resurrect deleted assets",
+        );
+      const headers = revisionHeaders({
+        expectedVersion: parsed.data.expectedVersion,
+      });
+      if (snapshot.kind === "dataset") {
+        const { id: _, fields: __, ...input } = snapshot.definition;
+        if (parsed.data.validation && !input.sql)
+          throw new ApiError(
+            0,
+            "INVALID_CLIENT_OPTIONS",
+            "Validation context requires a SQL dataset",
+          );
+        return request<Dataset>(
+          "PUT",
+          `/datasets/${segment(id)}`,
+          {
+            ...input,
+            ...(parsed.data.validation
+              ? { validation: parsed.data.validation }
+              : {}),
+          },
+          headers,
+        );
+      }
+      if (parsed.data.validation)
+        throw new ApiError(
+          0,
+          "INVALID_CLIENT_OPTIONS",
+          "Validation context applies only to SQL datasets",
+        );
+      if (snapshot.kind === "semanticView") {
+        const { id: _, ...input } = snapshot.definition;
+        return request<SemanticView>(
+          "PUT",
+          `/semantic-views/${segment(id)}`,
+          input,
+          headers,
+        );
+      }
+      const {
+        id: _,
+        createdAt: __,
+        updatedAt: ___,
+        ...input
+      } = snapshot.definition;
+      return request<Dashboard>(
+        "PUT",
+        `/dashboards/${segment(id)}`,
+        input,
+        headers,
+      );
+    },
     listAudit: (after = 0, limit = 100) =>
       request<AuditPage>(
         "GET",

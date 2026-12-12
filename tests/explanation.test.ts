@@ -279,6 +279,8 @@ for (const engine of ["sqlite", "duckdb"] as const)
             (e: unknown) => e instanceof ApiError && e.status === 403,
           );
           const snapshot = await readMetadataSnapshot(config.dataDir);
+          // Test this feature’s legacy envelope/graph independently of v24 history.
+          delete snapshot.assetHistory;
           const editor = await admin.createServiceCredential({
             name: "Dashboard-only editor",
             scopes: ["dashboards:write"],
@@ -299,7 +301,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             charts: [{ ...chart, showExplanation: false }],
           });
           assert.ok(plain.id);
-          assert.equal(snapshot.schemaVersion, 23);
+          assert.equal(snapshot.schemaVersion, 24);
           assert.throws(() =>
             parseMetadata({ ...snapshot, schemaVersion: 20 }),
           );

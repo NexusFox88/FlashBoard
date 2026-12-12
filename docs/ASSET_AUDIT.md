@@ -17,7 +17,7 @@ flashboard dashboard update DASHBOARD_ID dashboard.json --if-version 3
 
 If another writer changed the asset, the server returns `412 REVISION_CONFLICT`. Reload and merge the intended change; do not automatically retry an unconditional update. Version checks run again inside the metadata transaction. Existing dashboard `expectedRevision`/`--if-revision` timestamp conditions remain supported. Choose either a numeric version or a timestamp condition, never both. Existing calls without a condition retain unconditional update behavior.
 
-Imported assets without a revision record begin at version 1; their historical update time is unknown and omitted. Actual changes advance the version, including dashboard changes caused by dataset or connection updates and embed revocation. Deletion leaves a tombstone. Source-scoped agents can inspect only live assets on their permitted connections; tombstones are available to the bootstrap administrator. These are current revision records, not historical definition snapshots: preview/publish/rollback remains later work.
+Imported assets without a revision record begin at version 1; their historical update time is unknown and omitted. Actual changes advance the version, including dashboard changes caused by dataset or connection updates and embed revocation. Deletion leaves a tombstone. Source-scoped agents can inspect only live assets on their permitted connections; tombstones are available to the bootstrap administrator. Bounded historical definitions and conditional restoration are available through the separate [asset history workflow](ASSET_HISTORY.md). Draft/preview/publish and multi-asset rollback remain later work.
 
 ## Inspect audit records
 

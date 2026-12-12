@@ -20,3 +20,9 @@ Run commands through this skill's scripts/flashboard.mjs from the user's applica
 For generated deployments, use docker compose --project-directory analytics-service logs --tail=100 flashboard privately. Do not paste full logs, docker compose config output, .env files or bearer URLs into a handoff. Never use down -v, regenerate CONNECTION_KEY, disable authorization or install an unrelated connector as a generic repair.
 
 If a prerequisite remains unavailable, provide the completed resource IDs, the safe error code, the missing input and the exact next command. Distinguish a working sample from a verified connection to the user's data.
+
+## Restore an earlier definition (development only)
+
+Use only if the installed CLI/service expose `schema assetRestore`; public 0.1.3 does not. For an authorized restore, inspect `history list KIND ID`, `history get KIND ID VERSION`, its diff against the current version, and current dependents. KIND is dataset, semanticView or dashboard. Run `history restore KIND ID VERSION options.json` with the observed expectedVersion; SQL datasets can require fresh private author validation context. Restoration uses normal update checks and can invalidate sessions. Re-query known values and have the host issue fresh sessions afterward.
+
+On REVISION_CONFLICT, reconcile the newer edit before retrying. On VERSION_NOT_RETAINED, use an available version-controlled definition or backup; do not invent history. History is bounded, may contain private SQL/conditions, and does not restore source rows, deleted assets or dependencies. MCP equivalents are flashboard_asset_history, flashboard_asset_snapshot, flashboard_asset_diff and flashboard_asset_restore; restore takes `{kind,id,version,options:{expectedVersion,validation?}}`.
