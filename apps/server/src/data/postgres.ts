@@ -41,11 +41,22 @@ export class PostgresExecutor implements DataExecutor {
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
     client.on("error", () => {});
+    // pg.end() during authentication closes the socket but can leave connect()
+    // unresolved. Race that promise with cancellation and await one shared close.
+    let closing: Promise<void> | undefined;
+    const close = () => (closing ??= client.end().catch(() => {}));
+    let rejectAbort!: (error: DataSourceFailure) => void;
+    const aborted = new Promise<never>((_, reject) => {
+      rejectAbort = reject;
+    });
+    void aborted.catch(() => {});
     const detachAbort = onDatabaseAbort(() => {
-      void client.end().catch(() => {});
+      void close();
+      rejectAbort(new DataSourceFailure("cancelled"));
     });
     try {
-      await client.connect();
+      databaseSignal()?.throwIfAborted();
+      await Promise.race([client.connect(), aborted]);
       databaseSignal()?.throwIfAborted();
       const work = async () => {
         await client.query("BEGIN READ ONLY");
@@ -56,18 +67,19 @@ export class PostgresExecutor implements DataExecutor {
         return result;
       };
       return await Promise.race([
+        aborted,
         work(),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(new DataSourceFailure("timeout"));
-            void client.end().catch(() => {});
+            void close();
           }, 6000);
         }),
       ]);
     } finally {
       detachAbort();
       clearTimeout(timer);
-      await client.end().catch(() => {});
+      await close();
     }
   }
   private collect(client: pg.Client, text: string, values: unknown[] = []) {
