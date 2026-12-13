@@ -1,3 +1,4 @@
+import { sqlTestRuntime, fileSourceUri } from "./sql-test-runtime.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -50,6 +51,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
         metadataBackend: "sqlite" as const,
         port: 0,
         sqlPython: process.env.SQL_PYTHON,
+        ...sqlTestRuntime(),
         adminToken: "grain-private-admin-fixture-token",
         tokenSecret: "grain-private-signing-fixture-token",
         connectionKey: Buffer.alloc(32, 8).toString("base64"),
@@ -63,7 +65,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
         const uri =
           engine === "postgres"
             ? process.env.TEST_DATABASE_URL!
-            : `${engine}://${path}`;
+            : fileSourceUri(engine, path);
         const connection = await admin.createConnection({
           name: engine,
           connectionString: uri,

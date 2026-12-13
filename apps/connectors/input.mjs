@@ -5,6 +5,21 @@ import {
   querySchema,
 } from "@flash_board/schema";
 
+/** Trusted server compiler output, never accepted from an HTTP/viewer request. */
+export const statementInput = z
+  .object({
+    segments: z.array(z.string().max(262144)).min(1).max(20001),
+    values: z
+      .array(
+        z.union([z.string().max(262144), z.number(), z.boolean(), z.null()]),
+      )
+      .max(20000),
+    limit: z.number().int().min(1).max(1000),
+    describe: z.boolean(),
+  })
+  .strict()
+  .refine((value) => value.segments.length === value.values.length + 1);
+
 const comparisonBucket = z
   .object({
     key: z.string().min(10).max(50),

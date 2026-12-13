@@ -1,3 +1,4 @@
+import { sqlTestRuntime, fileSourceUri } from "./sql-test-runtime.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
@@ -51,6 +52,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           dataDir: join(dir, "state"),
           metadataBackend,
           sqlPython: python,
+          ...sqlTestRuntime(),
           adminToken: "sql-dataset-synthetic-admin-token",
           tokenSecret: "sql-dataset-synthetic-signing-token",
           connectionKey: Buffer.alloc(32, 7).toString("base64"),
@@ -84,7 +86,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
         try {
           const connection = await admin.createConnection({
             name: "SQL business source",
-            connectionString: `${engine}://${source}`,
+            connectionString: fileSourceUri(engine, source),
           });
           const definition: DatasetInput = {
             name: "Orders with customer industry",
@@ -408,7 +410,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
             [10, 20],
           );
           const rotation = {
-            connectionString: `${engine}://${source}`,
+            connectionString: fileSourceUri(engine, source),
             sqlValidation: { [saved.id]: definition.validation! },
           };
           const connectorOnly = await admin.createServiceCredential({
@@ -452,7 +454,7 @@ for (const engine of ["sqlite", "duckdb"] as const)
           await assert.rejects(
             admin.updateConnection(connection.id, {
               ...rotation,
-              connectionString: `${engine}://${incompatibleSource}`,
+              connectionString: fileSourceUri(engine, incompatibleSource),
             }),
             denied("DATABASE_ERROR"),
           );

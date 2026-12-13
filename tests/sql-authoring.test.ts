@@ -1,3 +1,8 @@
+import {
+  extractedSql,
+  sqlTestRuntime,
+  fileSourceUri,
+} from "./sql-test-runtime.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
@@ -147,6 +152,7 @@ for (const engine of ["sqlite", "duckdb"] as const) {
       const config = {
         dataDir: join(dir, "metadata"),
         sqlPython: python,
+        ...sqlTestRuntime(),
         adminToken: "sql-authoring-synthetic-admin-token",
         tokenSecret: "sql-authoring-synthetic-token-secret",
         connectionKey: Buffer.alloc(32, 3).toString("base64"),
@@ -160,7 +166,7 @@ for (const engine of ["sqlite", "duckdb"] as const) {
       try {
         const conn = await client.createConnection({
           name: engine,
-          connectionString: `${engine}://${source}`,
+          connectionString: fileSourceUri(engine, source),
         });
         const descriptor = await client.getConnectionConnector(conn.id);
         assert.deepEqual(descriptor.sql, { dialect: engine, preview: true });
@@ -190,7 +196,7 @@ for (const engine of ["sqlite", "duckdb"] as const) {
         assert.ok(alpha.fields.every((f) => f.nullable === null));
         assert.equal(
           alpha.fields.find((f) => f.name === "amount")?.databaseType,
-          "INTEGER",
+          extractedSql && engine === "sqlite" ? null : "INTEGER",
         );
         assert.equal(
           alpha.fields.find((f) => f.name === "total")?.databaseType,
@@ -279,7 +285,7 @@ for (const engine of ["sqlite", "duckdb"] as const) {
         await assert.rejects(viewer.previewSql(preview));
         const other = await client.createConnection({
           name: "other",
-          connectionString: `${engine}://${source}`,
+          connectionString: fileSourceUri(engine, source),
         });
         const author = await client.createServiceCredential({
           name: "SQL author",
@@ -366,6 +372,7 @@ for (const [env, dialect] of [
       const server = await createServer({
         dataDir: dir,
         sqlPython: python,
+        ...sqlTestRuntime(),
         adminToken: "sql-engine-synthetic-admin-token-32",
         tokenSecret: "sql-engine-synthetic-signing-token",
         connectionKey: Buffer.alloc(32, 8).toString("base64"),

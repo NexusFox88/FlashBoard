@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "segments": { "$ref": "#/$defs/__schema0" },
+    "values": { "$ref": "#/$defs/__schema2" },
+    "limit": { "$ref": "#/$defs/__schema4" },
+    "describe": { "$ref": "#/$defs/__schema5" }
+  },
+  "required": ["segments", "values", "limit", "describe"],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "minItems": 1,
+      "maxItems": 20001,
+      "type": "array",
+      "items": { "$ref": "#/$defs/__schema1" }
+    },
+    "__schema1": { "type": "string", "maxLength": 262144 },
+    "__schema2": {
+      "maxItems": 20000,
+      "type": "array",
+      "items": { "$ref": "#/$defs/__schema3" }
+    },
+    "__schema3": {
+      "anyOf": [
+        { "type": "string", "maxLength": 262144 },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" }
+      ]
+    },
+    "__schema4": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "__schema5": { "type": "boolean" }
+  }
+}

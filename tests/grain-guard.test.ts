@@ -1,3 +1,4 @@
+import { sqlTestRuntime, fileSourceUri } from "./sql-test-runtime.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -47,6 +48,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
           tokenSecret: "guard-signature-private-secret-32",
           connectionKey: Buffer.alloc(32, 6).toString("base64"),
           sqlPython: process.env.SQL_PYTHON,
+          ...sqlTestRuntime(),
         };
         const server = await createServer(config);
         server.listen(0, "127.0.0.1");
@@ -60,7 +62,7 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             connectionString:
               engine === "postgres"
                 ? process.env.TEST_DATABASE_URL!
-                : `${engine}://${source}`,
+                : fileSourceUri(engine, source),
           });
           const columns = ["id", "tenant_id", "country", "revenue"];
           const sqlDefinition = {

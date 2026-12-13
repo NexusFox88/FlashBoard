@@ -1,3 +1,5 @@
+import { extractedSql, fileSourceUri } from "./sql-test-runtime.js";
+import { UpstreamExecutor } from "../apps/server/src/data/upstream.js";
 import { definitions } from "./helpers/semantic-lookups.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -297,16 +299,18 @@ for (const engine of ["sqlite", "duckdb", "postgres"] as const)
             db.closeSync();
           }
         }
-        const executor =
-          engine === "sqlite"
+        const executor = extractedSql
+          ? new UpstreamExecutor(process.env.CONNECTOR_PYTHON!)
+          : engine === "sqlite"
             ? new SQLiteExecutor()
             : engine === "duckdb"
               ? new DuckDBExecutor()
               : new PostgresExecutor();
+        if (executor instanceof UpstreamExecutor) await executor.ready();
         const credential =
           engine === "postgres"
             ? process.env.TEST_DATABASE_URL!
-            : `${engine}://${path}`;
+            : fileSourceUri(engine, path);
         const defs = definitions(engine === "postgres" ? "public" : "main");
         const execute = async (
           definitions = defs,

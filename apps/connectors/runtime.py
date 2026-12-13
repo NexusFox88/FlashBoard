@@ -1,6 +1,7 @@
 """Private upstream integration; one runtime per isolated worker process.
 
-Not a public SQL API. Callers must supply authorized SQLAlchemy Select objects.
+Not a public SQL API. Callers supply authorized SQLAlchemy Select objects or
+trusted compiler segments after server authorization and SQLGlot validation.
 A parent process must enforce deadlines; this module only bounds returned rows.
 """
 from contextlib import contextmanager
@@ -62,7 +63,7 @@ def application():
 
 
 @contextmanager
-def connection(uri):
+def connection(uri, read_only=False):
     """Use locally copied hooks and the independently installed SQLAlchemy driver."""
     url = make_url(uri)
     backend = url.get_backend_name()
@@ -73,6 +74,12 @@ def connection(uri):
         raise DriverUnavailable() from None
     spec = get_engine_spec(backend, driver)
     url, connect_args = spec.adjust_engine_params(url, {})
+    if read_only:
+        from connector_errors import UnsupportedQuery
+        if (backend, driver) not in (("postgresql", "psycopg2"), ("sqlite", "pysqlite"), ("duckdb", "duckdb_engine")):
+            raise UnsupportedQuery()
+        if backend == "duckdb":
+            connect_args = {**connect_args, "read_only": True}
     try:
         engine = create_engine(url, connect_args=connect_args, poolclass=NullPool)
     except (NoSuchModuleError, ImportError):
@@ -126,5 +133,52 @@ def execute_select(engine, statement, parameters, max_rows=1000):
                 "rows": [dict(row._mapping) for row in rows[:max_rows]],
                 "truncated": len(rows) > max_rows,
             }
+        finally:
+            result.close()
+
+
+def execute_statement(engine, statement):
+    """Execute trusted compiler segments using DBAPI binding, not SQL interpolation.
+
+    Text and bound values remain separate all the way to the driver. PostgreSQL's
+    DBAPI percent escaping is applied only to literal SQL segments. Statements
+    have compiler-inserted limits; fetchmany also bounds returned rows. The parent
+    process enforces timeout, cancellation and response byte limits.
+    """
+    backend = engine.dialect.name
+    segments, values = statement["segments"], tuple(statement["values"])
+    sql = ("%s".join(segment.replace("%", "%%") for segment in segments)
+           if backend == "postgresql" else "?".join(segments))
+    with engine.connect() as opened:
+        if backend == "postgresql":
+            opened.exec_driver_sql("SET TRANSACTION READ ONLY")
+        elif backend == "sqlite":
+            opened.exec_driver_sql("PRAGMA query_only=ON")
+        result = opened.exec_driver_sql(sql, values)
+        try:
+            columns = list(result.keys())
+            description = result.cursor.description
+            rows = result.fetchmany(statement["limit"] + 1)
+            output = {
+                "columns": columns,
+                "rows": [dict(zip(columns, row)) for row in rows[:statement["limit"]]],
+                "rowCount": min(len(rows), statement["limit"]),
+                "truncated": len(rows) > statement["limit"],
+            }
+            if statement["describe"]:
+                types = [str(field[1]) if field[1] is not None else None for field in description]
+                if backend == "postgresql":
+                    # Ask the database for type names; do not infer from sampled rows.
+                    # DBAPI omits general typmods, so preserve base types only.
+                    types = [row[0] for row in opened.exec_driver_sql(
+                        "SELECT pg_catalog.format_type(t.oid, NULL) FROM unnest(%(types)s::oid[]) WITH ORDINALITY AS t(oid, n) ORDER BY n",
+                        {"types": [field[1] for field in description]},
+                    )]
+                output["fields"] = [{
+                    "name": field[0],
+                    "databaseType": types[index],
+                    "nullable": None,
+                } for index, field in enumerate(description)]
+            return output
         finally:
             result.close()

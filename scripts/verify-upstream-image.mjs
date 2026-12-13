@@ -126,6 +126,29 @@ try {
     connectionString: credential,
   });
   await api(`/api/connections/${connection.id}/test`, {});
+  if (fixture.backend === "postgresql") {
+    const input = {
+      connectionId: connection.id,
+      sql: {
+        text: `WITH scoped AS (SELECT ${fixture.amount} AS amount FROM ${fixture.schema}.${fixture.table} WHERE ${fixture.tenant}=:tenant) SELECT SUM(amount) AS total FROM scoped WHERE amount>=:minimum`,
+        parameters: [
+          { name: "tenant", type: "string", source: "identity" },
+          { name: "minimum", type: "number", source: "user" },
+        ],
+      },
+    };
+    assert.equal(
+      (await api("/api/sql/validate", input)).databaseExecuted,
+      false,
+    );
+    const preview = await api("/api/sql/preview", {
+      ...input,
+      identity: { tenant: "alpha" },
+      values: { minimum: 0 },
+    });
+    assert.equal(preview.rows[0].total, fixture.total);
+    assert.equal(preview.fields[0].databaseType, "numeric");
+  }
   const dataset = await api("/api/datasets", {
     name: "Sales",
     connectionId: connection.id,
@@ -207,6 +230,9 @@ try {
         "non-root upstream image readiness",
         "real database connection and catalog",
         "structured query fixture result",
+        ...(fixture.backend === "postgresql"
+          ? ["compiled SQL preview with bound user and identity parameters"]
+          : []),
         "offline volume snapshot and restore with credential verification",
         "restored saved dashboard and original scoped session query",
       ],

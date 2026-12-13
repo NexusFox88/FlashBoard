@@ -64,6 +64,8 @@ export interface BoundStatement {
   values: unknown[];
   limit: number;
   describe?: boolean;
+  /** Driver-independent binding boundaries, produced by trusted compilers only. */
+  bindings?: { segments: string[]; values: unknown[] };
 }
 
 export async function compileSqlDefinition(
@@ -188,7 +190,12 @@ export function bindSqlTemplate(
     values.push(value);
     text += parameter(values.length, value) + template.segments[index + 1];
   });
-  return { text, values, limit };
+  return {
+    text,
+    values,
+    limit,
+    bindings: { segments: [...template.segments], values: [...values] },
+  };
 }
 
 /** Shape-only dataset for the existing adapter validators, never executed. */

@@ -1,7 +1,9 @@
 """One-shot private JSON worker. Credentials arrive only on stdin.
 
 The caller must enforce wall-clock and output-byte limits and reap this process.
-No listener, arbitrary SQL, pickles, or viewer-controlled code is accepted.
+No listener, pickles, or viewer-controlled code is accepted. The statement
+operation is private compiler output, after server authorization and SQLGlot
+validation; it must never be exposed as a public raw SQL endpoint.
 """
 import json
 import logging
@@ -21,6 +23,29 @@ class InvalidRequest(Exception):
     pass
 
 
+def statement_failure_code(error):
+    """Closed categories only; never transfer driver messages or query values."""
+    from sqlalchemy.exc import DBAPIError
+    if not isinstance(error, DBAPIError):
+        return "CONNECTOR_ERROR"
+    original = error.orig
+    pgcode = getattr(original, "pgcode", None)
+    if pgcode in ("42P01", "42703", "3D000", "3F000"):
+        return "STATEMENT_SOURCE_CHANGED"
+    if pgcode in ("42501", "25006") or getattr(original, "sqlite_errorname", None) in ("SQLITE_READONLY", "SQLITE_AUTH", "SQLITE_PERM"):
+        return "STATEMENT_PERMISSION"
+    if pgcode in ("42804", "42883", "42601", "22P02", "22003", "22012", "22007"):
+        return "STATEMENT_INVALID_QUERY"
+    if getattr(original, "sqlite_errorname", None) == "SQLITE_ERROR":
+        return "STATEMENT_INVALID_QUERY"
+    if type(original).__module__ == "_duckdb":
+        if type(original).__name__ == "CatalogException":
+            return "STATEMENT_SOURCE_CHANGED"
+        if type(original).__name__ in ("BinderException", "ParserException", "ConversionException", "InvalidInputException", "OutOfRangeException"):
+            return "STATEMENT_INVALID_QUERY"
+    return "CONNECTOR_ERROR"
+
+
 def parse_request(raw):
     try:
         request = json.loads(raw)
@@ -30,12 +55,24 @@ def parse_request(raw):
         raise InvalidRequest
     operation = request.get("operation")
     allowed = {"version", "operation"}
-    if operation in ("test", "catalog", "execute"):
+    if operation in ("test", "catalog", "execute", "statement"):
         allowed.add("credential")
         if not isinstance(request.get("credential"), str) or not request["credential"]:
             raise InvalidRequest
     elif operation != "inventory":
         raise InvalidRequest
+    if operation == "statement":
+        allowed.add("statement")
+        from jsonschema import Draft202012Validator
+        schema = json.loads(Path(__file__).with_name("statement.schema.json").read_text())
+        payload = request.get("statement")
+        if not Draft202012Validator(schema).is_valid(payload):
+            raise InvalidRequest
+        if len(payload["segments"]) != len(payload["values"]) + 1:
+            raise InvalidRequest
+        from math import isfinite
+        if any(isinstance(value, float) and not isfinite(value) for value in payload["values"]):
+            raise InvalidRequest
     if operation == "catalog":
         allowed.add("schemas")
         schemas = request.get("schemas")
@@ -108,7 +145,11 @@ def dispatch(request):
         if request["operation"] == "inventory":
             from local_specs import inventory
             return {"connectors": inventory()}
-        with connection(request["credential"]) as (database, engine):
+        with connection(request["credential"], read_only=request["operation"] == "statement") as (database, engine):
+            if request["operation"] == "statement":
+                from runtime import execute_statement
+                from values import normalize
+                return normalize(execute_statement(engine, request["statement"]))
             if request["operation"] == "catalog":
                 return catalog(database, engine, request["schemas"])
             if request["operation"] == "execute":
@@ -125,6 +166,7 @@ def dispatch(request):
 
 def main():
     response = None
+    request = {}
     try:
         raw = sys.stdin.buffer.read(MAX_REQUEST + 1)
         if len(raw) > MAX_REQUEST:
@@ -142,8 +184,9 @@ def main():
         response = {"version": 1, "error": {"code": "INVALID_REQUEST"}}
     except ConnectorSetupError as error:
         response = {"version": 1, "error": {"code": error.code}}
-    except Exception:
-        response = {"version": 1, "error": {"code": "CONNECTOR_ERROR"}}
+    except Exception as error:
+        code = statement_failure_code(error) if request.get("operation") == "statement" else "CONNECTOR_ERROR"
+        response = {"version": 1, "error": {"code": code}}
     if "error" in response:
         encoded = json.dumps(response, separators=(",", ":")).encode()
     sys.stdout.buffer.write(encoded)

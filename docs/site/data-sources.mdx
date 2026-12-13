@@ -22,6 +22,10 @@ docker compose --project-directory analytics-service pull
 docker compose --project-directory analytics-service up -d
 ```
 
+## Need a SQL dataset?
+
+For a registry-only **0.2.0** installation, use the native profile above and check the connection's `sql` descriptor before authoring SQL. The default extracted image supports structured table queries but not SQL datasets in that release. Source builds on main after 0.2.0 also enable SQL datasets on extracted PostgreSQL, SQLite and DuckDB. See [SQL setup and version boundaries](https://flashboard.mintlify.site/sql#1-check-your-connection); other extracted routes remain unsupported for SQL authoring.
+
 ## Find your database
 
 | Database   | Configuration                    | Default image?                                    |
