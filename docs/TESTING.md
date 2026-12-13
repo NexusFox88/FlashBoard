@@ -415,3 +415,18 @@ Final local regression: 305 cases, 282 passed, 23 unavailable-environment skips,
 Final local regression: 312 cases, 289 passed, 23 environment-dependent skips, zero failures. The first run exposed a legacy migration test fixture that retained v24 history while pretending to be unversioned; the fixture now removes that field, leaving strict loader rejection intact. Build, type and format checks passed. Full MCP/SQL/semantic browser verification passed all 44 desktop/narrow cases; the lookup case restores a historical model, observes monotonically advancing version 3 and retains the US selection after host renewal. Screenshots at both widths were inspected.
 
 Independent temporary-directory installation of locally packed archives passed 37 distribution checks, including installed CLI history/diff/restore against a PostgreSQL semantic model. Documentation and Skill validation passed. These are local source/archive results, not newly published registry artifacts, remote CI evidence or independent external-user onboarding. Draft publication and dependency-wide rollback remain incomplete.
+
+## 2026-12-13 — extracted SQL datasets after 0.2.0
+
+The default connector runtime now reuses the SQL authoring and checked-query compilers for PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. This is an unreleased source increment; public 0.2.0 acceptance remains the separate release evidence above.
+
+Local verification uses the locked SQLGlot and connector virtual environments plus a dedicated PostgreSQL 17 container initialized from `tests/fixture.sql` and `tests/postgres-result-budget.sql`. Queries use its SELECT-only fixture reader; SQLite and DuckDB tests create disposable real database files.
+
+- Full suite: 342 cases, 317 passed, 25 environment skips, zero failures. Other database service fixtures were not started locally.
+- Extracted-mode authoring/lifecycle/grain/binding tests, automatic lookup tests and statement diagnostics/cancellation: 33 cases, 29 passed, four unrelated native-engine fixture skips. Set `TEST_SQL_EXECUTOR=upstream`, `CONNECTOR_PYTHON`, `SQL_PYTHON` and `TEST_DATABASE_URL` to reproduce the workflow's explicit test list.
+- Private Python statement protocol: three cases covering actual DBAPI literals and repeated bindings, empty result types, truncation, database-level read-only rejection and redacted errors. The existing worker suite passes all 15 cases; Node transport/HTTP/startup verification passes all 19 cases.
+- Real Chromium with MCP authoring, SQL datasets and semantic views: 52 desktop/narrow cases, 51 passed, one existing narrow-screen author-editor skip, zero failures. Screenshots of the related-dimension explanation and calendar controls were inspected.
+- Independent temporary-directory installation of packed CLI/SDK archives passes connection/catalog, dashboard authoring, tenant filtering, CSV and generated-host iframe checks with `browserVerified: true`. These are local archives, not a newly published npm version.
+- The upstream CI job also checks SQL validation/identity-bound preview inside its non-root PostgreSQL image, before the existing backup/restore drill. The Trino image continues to verify structured queries without advertising SQL authoring.
+
+Browser calendar CSV checks compare exact instants and complete expected rows while preserving driver representations (`.000Z` versus `+00:00`). They do not change exported values or weaken tenant/DST checks. The former extracted-lookup rejection case now exercises successful related-dimension filtering, lineage, drill, CSV and renewal through the actual PostgreSQL guard.

@@ -26,6 +26,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
       CONNECTOR_PYTHON: ${{ github.workspace }}/.test-runtime/upstream/bin/python
+      SQL_PYTHON: /tmp/flashboard-extracted-sql/bin/python
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,6 +55,10 @@ jobs:
           GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
+      - name: Install pinned SQL compiler
+        run: |
+          python -m venv /tmp/flashboard-extracted-sql
+          "$SQL_PYTHON" -m pip install --require-hashes -r apps/sql/requirements.lock
       - run: npm run build
       - run: npm run docs:check
       - name: Install optional standalone Trino profile
@@ -96,6 +101,7 @@ jobs:
           "$CONNECTOR_PYTHON" apps/connectors/test_values.py
           "$CONNECTOR_PYTHON" apps/connectors/test_response_encoding.py
           "$CONNECTOR_PYTHON" apps/connectors/test_worker.py
+          "$CONNECTOR_PYTHON" apps/connectors/test_statement.py
           "$CONNECTOR_PYTHON" apps/connectors/test_query.py
           "$CONNECTOR_PYTHON" apps/connectors/test_time.py
           "$CONNECTOR_PYTHON" apps/connectors/test_literal_search.py
@@ -107,6 +113,10 @@ jobs:
           node --test apps/connectors/test_startup.mjs
       - name: Verify reporting calendars across native and extracted engines
         run: npx --no-install tsx --test tests/reporting-timezones.test.ts tests/week-start.test.ts tests/time-range.test.ts
+      - name: Verify SQL lifecycle and grain guards through extracted PostgreSQL SQLite and DuckDB
+        env:
+          TEST_SQL_EXECUTOR: upstream
+        run: npx --no-install tsx --test tests/sql-authoring.test.ts tests/sql-datasets.test.ts tests/grain-guard.test.ts tests/semantic-grain.test.ts tests/statement-bindings.test.ts tests/semantic-lookups.test.ts tests/extracted-statements.test.ts
       - run: node scripts/pack.mjs
       - run: npm run test:distribution:upstream
       - name: Build opt-in upstream image
@@ -136,6 +146,12 @@ jobs:
           VERIFY_CONNECTOR_BROWSER: "1"
         run: CONNECTOR_PYTHON="$PWD/.test-runtime/trino/bin/python" npm run test:distribution:upstream
       - run: npm run test:browser:upstream
+      - name: Verify extracted SQL and semantic metrics through MCP and iframe
+        env:
+          BROWSER_MCP_AUTHORING: "1"
+          BROWSER_SQL_DATASET: "1"
+          BROWSER_SEMANTIC_VIEW: "1"
+        run: npm run test:browser:upstream
       - name: Recheck preview package integrity
         run: npm run verify:release
       - name: Package portable preview archive

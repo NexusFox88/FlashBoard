@@ -10,6 +10,7 @@ import {
   filterSchema,
   expressionFilters,
   queryOutputFields,
+  sqlOutputFieldSchema,
   type Query,
   type Dataset,
   type Filter,
@@ -25,12 +26,32 @@ import type { DataExecutor } from "./executor.js";
 import { resolveDatasetRelations } from "./relations.js";
 import { fail } from "../errors.js";
 import { DataSourceFailure } from "./failure.js";
+import type { BoundStatement } from "./sql-authoring.js";
+import type { BuiltinSqlDialect } from "./dialects.js";
+import { recordStatement } from "./author-diagnostics.js";
+
+const statementDialects: Record<string, BuiltinSqlDialect> = {
+  postgresql: "postgres",
+  "postgresql+psycopg2": "postgres",
+  sqlite: "sqlite",
+  "sqlite+pysqlite": "sqlite",
+  duckdb: "duckdb",
+};
+const statementErrors = {
+  STATEMENT_SOURCE_CHANGED: "source_changed",
+  STATEMENT_PERMISSION: "permission",
+  STATEMENT_INVALID_QUERY: "invalid_query",
+} as const;
 
 async function connectorOperation<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
     if (error instanceof ConnectorTransportError) {
+      if (Object.hasOwn(statementErrors, error.code))
+        throw new DataSourceFailure(
+          statementErrors[error.code as keyof typeof statementErrors],
+        );
       if (error.code === "TIMEOUT") throw new DataSourceFailure("timeout");
       if (error.code === "UNSUPPORTED_QUERY")
         fail(
@@ -66,6 +87,13 @@ const catalogSchema = z.object({
       columns: z.array(z.object({ name: z.string(), type: z.string() })),
     }),
   ),
+});
+const statementResultSchema = z.object({
+  columns: z.array(z.string()).max(1000),
+  rows: z.array(z.record(z.string(), z.unknown())).max(1000),
+  rowCount: z.number().int().min(0).max(1000),
+  truncated: z.boolean(),
+  fields: z.array(sqlOutputFieldSchema).optional(),
 });
 
 /** Opt-in trusted executor backed by locally extracted connector code. */
@@ -166,6 +194,16 @@ export class UpstreamExecutor implements DataExecutor {
       this.descriptions = [...grouped.values()].sort((a, b) =>
         a.id.localeCompare(b.id),
       );
+      for (const descriptor of this.descriptions) {
+        const dialect = statementDialects[descriptor.schemes[0]];
+        if (
+          dialect &&
+          descriptor.schemes.every(
+            (scheme) => statementDialects[scheme] === dialect,
+          )
+        )
+          descriptor.sql = { dialect, preview: true };
+      }
       if (!inventory.connectors.some((item) => item.drivers.length))
         throw new Error();
     } catch {
@@ -180,13 +218,57 @@ export class UpstreamExecutor implements DataExecutor {
   describe(credential: string): ConnectorDescriptor {
     this.validateConnection(credential);
     const scheme = credential.slice(0, credential.indexOf(":"));
-    return structuredClone(
+    const descriptor = structuredClone(
       this.descriptions.find((item) => item.schemes.includes(scheme)) ?? {
         id: "upstream-unavailable",
         schemes: [],
         capabilities: null,
       },
     );
+    const dialect = this.sqlDialectFor(credential);
+    if (dialect) descriptor.sql = { dialect, preview: true };
+    return descriptor;
+  }
+  sqlDialectFor(credential: string): BuiltinSqlDialect | undefined {
+    this.validateConnection(credential);
+    const scheme = credential.slice(0, credential.indexOf(":"));
+    return this.descriptions.some((item) => item.schemes.includes(scheme)) &&
+      Object.hasOwn(statementDialects, scheme)
+      ? statementDialects[scheme]
+      : undefined;
+  }
+  async executeStatement(credential: string, statement: BoundStatement) {
+    if (!this.sqlDialectFor(credential))
+      fail(
+        400,
+        "SQL_UNSUPPORTED",
+        "This connector does not support SQL datasets",
+      );
+    // Never reconstruct bindings by scanning SQL: literals can contain placeholders.
+    if (!statement.bindings)
+      throw new Error("Compiled binding boundaries required");
+    recordStatement(statement);
+    const result = await connectorOperation(() =>
+      requestConnector(
+        this.python,
+        {
+          version: 1,
+          operation: "statement",
+          credential,
+          statement: {
+            ...statement.bindings,
+            limit: statement.limit,
+            describe: statement.describe ?? false,
+          },
+        },
+        {
+          timeoutMs: this.timeoutMs,
+          signal: databaseSignal(),
+          errorCodes: Object.keys(statementErrors),
+        },
+      ),
+    );
+    return statementResultSchema.parse(result);
   }
   validateConnection(credential: string) {
     if (

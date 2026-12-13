@@ -79,6 +79,8 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
+For SQL datasets on the published **0.2.0** images, choose the native profile. Main also enables SQL datasets on extracted PostgreSQL, SQLite and DuckDB; that extension is unreleased. Follow the [SQL setup guide](docs/SQL_AUTHORING.md) for the correct route and version.
+
 **Developer preview · 0.2.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to

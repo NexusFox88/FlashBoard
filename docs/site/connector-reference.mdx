@@ -14,6 +14,10 @@ npx --no-install flashboard connections connector CONNECTION_ID
 
 The first command lists installed routes. The second identifies the connector used by a saved connection. The response includes supported aggregates, filters, time grains and row limits. A missing capability means you should check support before authoring that operation; `capabilities: null` means unknown, not unrestricted.
 
+## Check SQL authoring separately
+
+Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector CONNECTION_ID`. This is separate from structured-query `capabilities`; the SQL compiler and database must still be available. Published 0.2.0 supports SQL on the native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes. On main after 0.2.0, extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB also support SQL datasets and same-statement semantic grain checks. SQL Server and other extracted routes do not. See [SQL authoring](/sql) for setup, parameter security and driver metadata limits.
+
 ## Choose a runtime
 
 | Image tag      | Included drivers                        | Configuration                                                |

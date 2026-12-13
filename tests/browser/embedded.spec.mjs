@@ -11,6 +11,19 @@ const runtimeFixture =
       await runtime.dispose();
     }
   };
+// Drivers preserve ISO timestamp representations in CSV. Compare exact instants
+// and values, accepting both JS milliseconds/Z and Python's explicit UTC offset.
+function calendarCsvRows(csv) {
+  const [header, ...lines] = csv.trim().split(/\r?\n/);
+  expect(header).toBe('"period","total"');
+  return lines.map((line) => {
+    const match = /^"([^"\r\n]+)","([^"\r\n]+)"$/.exec(line);
+    expect(match).not.toBeNull();
+    expect(match[1]).toMatch(/(?:Z|[+-]\d{2}:\d{2})$/);
+    return [new Date(match[1]).toISOString(), match[2]];
+  });
+}
+
 const test = base.extend({
   runtime: runtimeFixture(30),
   renewingRuntime: runtimeFixture(10),
@@ -129,22 +142,7 @@ test("semantic lookup dimensions retain scoped filtering, lineage, drill, CSV an
   page,
   runtime,
 }, testInfo) => {
-  if (!runtime.capabilities?.semanticLookups) {
-    // Extracted connectors deliberately do not advertise the native grain guard.
-    // Verify rejection and unchanged live rendering instead of bypassing it.
-    await expect(runtime.addLookupChart()).rejects.toMatchObject({
-      code: "SEMANTIC_GUARD_UNSUPPORTED",
-    });
-    const { frame, bar } = await openDashboard(page, runtime);
-    await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
-    await bar.getByRole("button", { name: "View data", exact: true }).click();
-    await expect(bar.getByRole("table")).toContainText("3000");
-    await expect(bar.getByRole("table")).not.toContainText("99000");
-    await expect(
-      frame.getByRole("heading", { name: "Revenue by related market" }),
-    ).toHaveCount(0);
-    return;
-  }
+  // This suite uses PostgreSQL; native and extracted routes both enforce the guard.
   const lookup = await runtime.addLookupChart();
   const { frame } = await openDashboard(page, runtime);
   const chart = frame.locator("article").filter({
@@ -551,9 +549,9 @@ test("date controls intersect fixed periods, preserve renewal, and leave unmappe
   await chart
     .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
     .click();
-  expect(await readFile(await (await pending).path(), "utf8")).toContain(
-    '"2026-03-08T05:00:00.000Z","4"',
-  );
+  expect(
+    calendarCsvRows(await readFile(await (await pending).path(), "utf8")),
+  ).toEqual([["2026-03-08T05:00:00.000Z", "4"]]);
   const notices = await page.evaluate(() => window.calendarNotices);
   expect(notices.some((e) => e.activeCount === 1)).toBe(true);
   expect(JSON.stringify(notices)).not.toMatch(
@@ -619,9 +617,9 @@ test("current and rolling presets display exact service cutoffs through renewal 
   await chart
     .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
     .click();
-  expect(await readFile(await (await download).path(), "utf8")).toContain(
-    '"2026-03-08T05:00:00.000Z","4"',
-  );
+  expect(
+    calendarCsvRows(await readFile(await (await download).path(), "utf8")),
+  ).toEqual([["2026-03-08T05:00:00.000Z", "4"]]);
   await chart.screenshot({ path: testInfo.outputPath("current-period.png") });
 });
 
@@ -667,8 +665,7 @@ test("calendar range remains visible and scoped through iframe renewal and CSV",
     .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
     .click();
   const csv = await readFile(await (await pending).path(), "utf8");
-  expect(csv).toContain('"2026-03-08T05:00:00.000Z","6"');
-  expect(csv).not.toContain("2026-03-15T04:00:00.000Z");
+  expect(calendarCsvRows(csv)).toEqual([["2026-03-08T05:00:00.000Z", "6"]]);
   await chart.screenshot({ path: testInfo.outputPath("calendar-range.png") });
 });
 
@@ -732,8 +729,11 @@ test("Sunday business weeks inherit the semantic calendar through iframe filters
     .getByRole("button", { name: "Download CSV for Sunday reporting weeks" })
     .click();
   const csv = await readFile(await (await pending).path(), "utf8");
-  expect(csv).toContain('"2026-03-08T05:00:00.000Z","6"');
-  expect(csv).toContain('"2026-03-15T04:00:00.000Z","8"');
+  expect(calendarCsvRows(csv)).toEqual([
+    ["2026-03-01T05:00:00.000Z", "1"],
+    ["2026-03-08T05:00:00.000Z", "6"],
+    ["2026-03-15T04:00:00.000Z", "8"],
+  ]);
   expect(csv).not.toContain("99999");
   await chart.screenshot({
     path: testInfo.outputPath("sunday-reporting-weeks.png"),

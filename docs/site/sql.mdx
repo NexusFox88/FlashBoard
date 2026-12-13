@@ -3,7 +3,7 @@ title: "Build a SQL dataset"
 ---
 
 
-Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available on supported native routes in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 
@@ -11,7 +11,11 @@ Use this workflow when your analysis needs a JOIN, CTE or window calculation bef
 
 Run `flashboard connections connector CONNECTION_ID`. A descriptor with `sql: {"dialect":"postgres","preview":true}` declares the adapter's SQL preview interface. It does not prove that the compiler is configured, the database is reachable or your SQL is valid.
 
-This increment wires the existing native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino executors to the same compiler. The SQL Server and extracted Python connector executors do not yet expose this interface and return `SQL_UNSUPPORTED`. This does not remove their existing structured-query capabilities. Native dialect extensions remain subject to the parser and the analytical function allowlist; arbitrary SQL is not automatically portable.
+For the published **0.2.0** release, choose the **native** image for SQL datasets. Its PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes support this workflow. The published default and Trino images use extracted Python connectors and do not yet support SQL datasets. SQL Server also returns `SQL_UNSUPPORTED`; structured table queries remain available.
+
+**On main, after 0.2.0:** source builds also support SQL datasets through the extracted PostgreSQL (`postgresql` / `postgresql+psycopg2`), SQLite (`sqlite` / `sqlite+pysqlite`) and DuckDB (`duckdb`) routes. These routes use the same authoring commands, signed identity parameters, outer filters and semantic grain checks. Other extracted routes still return `SQL_UNSUPPORTED`. This extension is not in the public 0.2.0 images; use the native profile above for a registry-only installation today.
+
+Dialect extensions remain subject to the parser and the analytical function allowlist; arbitrary SQL is not automatically portable.
 
 For source development, install the pinned compiler in a private virtual environment and start the server with its interpreter:
 
@@ -253,3 +257,11 @@ The parser uses SQLGlot AST parsing and same-dialect generation with unsupported
 [SQLGlot](https://github.com/tobymao/sqlglot) 30.40.0 is a pinned MIT dependency; its original notice is retained at [SQLGLOT_LICENSE.txt](https://github.com/NexusFox88/FlashBoard/blob/main/apps/sql/SQLGLOT_LICENSE.txt). We reuse its parser, AST traversal and dialect generator rather than writing a SQL grammar. Parameter values stay in Node and use the existing adapter bind mechanisms. The disposable Python transport reuses the existing connector worker transport, without importing the originating BI framework.
 
 `tests/sql-authoring.test.ts` exercises actual SQLite and DuckDB data with overlapping tenant business IDs, JOINs, window totals, identity simulation, repeated identities, hostile values, truncation, service scopes, audit and the built CLI. Other engine cases require their dedicated fixture environment variables. Parser-only dialect tests are explicitly separate from real-engine tests. CI configures the pinned compiler; local passing tests are not remote CI evidence. `tests/sql-datasets.test.ts` adds both metadata backends, persistent SQL datasets, signed identities, outer-query binding order, parameter tampering, host-policy forwarding, CSV, conditional updates, connection replacement and restart. The PostgreSQL browser fixture also supports `BROWSER_SQL_DATASET=1` for the same iframe, filtering, export and renewal regression used by table datasets. `tests/sql-fields.test.ts` checks empty-result types, known-to-unknown/type changes, nested-predicate dependencies, unused-field updates, source drift, LEFT JOIN nulls and viewer disclosure using real SQLite, DuckDB and PostgreSQL. MySQL authoring tests also cover known non-null output becoming nullable without changing its native type. ClickHouse/Trino metadata paths use existing result descriptions, but this increment still needs their real-engine validation; compiler-only tests do not certify them. No public release or external independent onboarding is claimed by these local checks.
+
+## Field information on extracted routes
+
+In source builds after 0.2.0, extracted PostgreSQL reports database type names and DuckDB reports its result types, including for empty results. PostgreSQL's DBAPI description omits general type modifiers, so this path reports base types (for example, `numeric`) rather than promising precision/length-change detection. Extracted SQLite reports `databaseType: null`: its driver does not describe result types. All three report unknown nullability as `null`.
+
+Saved dataset validation still checks output names and known types before accepting an update. A successful check cannot prove compatibility for metadata the driver does not expose. Verify downstream metrics when changing SQLite expressions or PostgreSQL precision/length constraints.
+
+The extracted execution path uses read-only PostgreSQL transactions, SQLite query-only connections and read-only DuckDB files, plus the existing process timeout, cancellation and response budget. Continue to use source-side read-only credentials; these controls do not grant tenant isolation on their own. Put identity predicates inside SQL before joins, aggregation or windows when those operations must remain tenant-scoped.
