@@ -2,7 +2,7 @@
 
 React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
-Install @flash_board/react@0.2.0 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
+Install @flash_board/react@0.2.1 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
 
 ## Render a saved dashboard
 
@@ -86,8 +86,8 @@ Dashboards can declare `dateFilters` targeting individual charts. The renderer o
 
 Dimension controls may declare `targets: [{chartId,field}]`. `onFilterChange` returns logical control keys, while the service maps them per chart. Clicking an exposed category selects its eq/contains control; unrelated charts do not re-query. Same-definition renewal preserves selections; changed bindings/dashboard reset them. See [shared dimension controls](../../docs/DIMENSION_FILTERS.md).
 
-Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.2.0 only.
+Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.2.1 only.
 
 Declared `chart.drilldown` paths enable category clicks, breadcrumbs and scoped source-row tables. `onDrillChange(paths)` reports a chart-ID map of `{values, details?}`; overview charts are omitted. These paths share Undo/Redo with dimension/date controls. A changed chart query/drill definition clears history; renewal preserves paths and resets table paging. See [drill and source rows](../../docs/DRILLDOWN.md) for authorization and supported combinations. FlashBoard source only.
 
-Set `chart.showExplanation: true` to request explanation metadata with chart results and offer Explain this result. The panel follows filtering, drilling and renewal, and disappears while results load or fail. It publishes selected metric/dependency descriptions and registered source names, so review these for viewers before enabling it. Source freshness is explicitly unknown. See [result explanations](../../docs/EXPLAINING_RESULTS.md); 0.2.0 only.
+Set `chart.showExplanation: true` to request explanation metadata with chart results and offer Explain this result. The panel follows filtering, drilling and renewal, and disappears while results load or fail. It publishes selected metric/dependency descriptions and registered source names, so review these for viewers before enabling it. Source freshness is explicitly unknown. See [result explanations](../../docs/EXPLAINING_RESULTS.md); 0.2.1 only.

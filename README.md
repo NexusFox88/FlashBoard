@@ -11,14 +11,14 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.2.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.0)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.2.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.1)
 
 </div>
 
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.2.0 demo analytics-demo
+npx --yes @flash_board/cli@0.2.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -79,9 +79,9 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
-For SQL datasets on the published **0.2.0** images, choose the native profile. Main also enables SQL datasets on extracted PostgreSQL, SQLite and DuckDB; that extension is unreleased. Follow the [SQL setup guide](docs/SQL_AUTHORING.md) for the correct route and version.
+**SQL datasets work with the default image in 0.2.1** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**Developer preview · 0.2.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.2.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

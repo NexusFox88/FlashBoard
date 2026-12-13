@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "dependencies": {
     "fast-json-patch": "3.1.2"
   }

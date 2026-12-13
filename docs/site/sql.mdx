@@ -3,7 +3,7 @@ title: "Build a SQL dataset"
 ---
 
 
-Available on supported native routes in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available on supported native and extracted routes in **0.2.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 
@@ -11,9 +11,11 @@ Use this workflow when your analysis needs a JOIN, CTE or window calculation bef
 
 Run `flashboard connections connector CONNECTION_ID`. A descriptor with `sql: {"dialect":"postgres","preview":true}` declares the adapter's SQL preview interface. It does not prove that the compiler is configured, the database is reachable or your SQL is valid.
 
-For the published **0.2.0** release, choose the **native** image for SQL datasets. Its PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes support this workflow. The published default and Trino images use extracted Python connectors and do not yet support SQL datasets. SQL Server also returns `SQL_UNSUPPORTED`; structured table queries remain available.
+The **default 0.2.1 image** supports SQL datasets through extracted PostgreSQL (`postgresql` / `postgresql+psycopg2`), SQLite (`sqlite` / `sqlite+pysqlite`) and DuckDB (`duckdb`). Its Trino profile includes those same base routes; the extracted Trino route itself does not support SQL authoring.
 
-**On main, after 0.2.0:** source builds also support SQL datasets through the extracted PostgreSQL (`postgresql` / `postgresql+psycopg2`), SQLite (`sqlite` / `sqlite+pysqlite`) and DuckDB (`duckdb`) routes. These routes use the same authoring commands, signed identity parameters, outer filters and semantic grain checks. Other extracted routes still return `SQL_UNSUPPORTED`. This extension is not in the public 0.2.0 images; use the native profile above for a registry-only installation today.
+The **native 0.2.1 image** supports PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino SQL routes. Native SQL Server and other extracted routes return `SQL_UNSUPPORTED`; their existing structured table queries remain available. Inspect the saved connection's descriptor rather than inferring support from the image name.
+
+All supported routes use the same authoring commands, signed identity parameters and outer filters. PostgreSQL, SQLite and DuckDB also support same-statement semantic grain checks. If you are still on the default **0.2.0** image, upgrade to 0.2.1 before following this SQL workflow; that older extracted runtime does not expose SQL authoring.
 
 Dialect extensions remain subject to the parser and the analytical function allowlist; arbitrary SQL is not automatically portable.
 
@@ -27,7 +29,7 @@ npm run build
 npm run dev:server
 ```
 
-The updated Dockerfile includes this runtime separately from the optional connector dependencies. The 0.2.0 native image includes the pinned SQL compiler. The parser needs no database credentials, API keys, network access or model service.
+The updated Dockerfile includes this runtime separately from the optional connector dependencies. All 0.2.1 image profiles include the pinned SQL compiler. The parser needs no database credentials, API keys, network access or model service.
 
 ## 2. Write SQL with explicit parameters
 
@@ -260,7 +262,7 @@ The parser uses SQLGlot AST parsing and same-dialect generation with unsupported
 
 ## Field information on extracted routes
 
-In source builds after 0.2.0, extracted PostgreSQL reports database type names and DuckDB reports its result types, including for empty results. PostgreSQL's DBAPI description omits general type modifiers, so this path reports base types (for example, `numeric`) rather than promising precision/length-change detection. Extracted SQLite reports `databaseType: null`: its driver does not describe result types. All three report unknown nullability as `null`.
+In 0.2.1, extracted PostgreSQL reports database type names and DuckDB reports its result types, including for empty results. PostgreSQL's DBAPI description omits general type modifiers, so this path reports base types (for example, `numeric`) rather than promising precision/length-change detection. Extracted SQLite reports `databaseType: null`: its driver does not describe result types. All three report unknown nullability as `null`.
 
 Saved dataset validation still checks output names and known types before accepting an update. A successful check cannot prove compatibility for metadata the driver does not expose. Verify downstream metrics when changing SQLite expressions or PostgreSQL precision/length constraints.
 

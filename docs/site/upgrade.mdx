@@ -1,41 +1,43 @@
 ---
-title: "Upgrade to 0.2.0"
+title: "Upgrade to 0.2.1"
 ---
 
 
-0.2.0 brings SQL datasets, semantic metrics, exploration controls, MCP, coordinated publishing, revocable sessions and author diagnostics to the installable developer preview. Upgrade the service and the packages in your application together. New installations can start with [your first dashboard](/first-dashboard).
+0.2.1 enables SQL datasets, identity-bound preview, semantic grain checks and guarded lookups on the default extracted PostgreSQL, SQLite and DuckDB routes. Upgrade the service and application packages together. New installations can start with [your first dashboard](/first-dashboard).
 
 ## Before changing an existing service
 
 Record the current image tag/digest, package lockfile and metadata directory. Back up metadata and retain the private connection-encryption and signing keys. Do not run setup again, regenerate keys, replace the volume or use `docker compose down -v`.
 
-Stop authoring and the single service writer during the cutover. Metadata format is now **26**; older formats are normalized through the shared parser, while unknown future formats are rejected. Once new-format state is written, an older binary must not open that directory. Keep a stopped original copy for rollback. Source reporting data stays in its database.
+Stop authoring and the single service writer during the cutover. Metadata remains **26**, unchanged from 0.2.0; older formats are normalized through the shared parser, while unknown future formats are rejected. Once new-format state is written, an older binary must not open that directory. Keep a stopped original copy for rollback. Source reporting data stays in its database.
 
 ## 1. Pull the matching profile
 
 In your existing deployment directory, update only the image tag in `compose.yaml`:
 
-| Existing profile                                             | 0.2.0 image                                  |
+| Existing profile                                             | 0.2.1 image                                  |
 | ------------------------------------------------------------ | -------------------------------------------- |
-| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.2.0`        |
-| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.2.0-native` |
-| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.2.0-trino`  |
+| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.2.1`        |
+| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.2.1-native` |
+| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.2.1-trino`  |
 
-Preserve your profile, private `.env`, volume and connector options. Switching profiles is a separate migration because connection URI options and feature capabilities differ. SQL authoring is not supported by the extracted runtime or native SQL Server; other structured queries remain available there.
+Preserve your profile, private `.env`, volume and connector options. Switching profiles is a separate migration because connection URI options and feature capabilities differ. SQL authoring now works on extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. Other extracted routes and native SQL Server remain unsupported for SQL authoring.
 
 ```sh
 docker compose pull flashboard
 docker compose stop flashboard
 ```
 
-For the generated deployment whose current metadata lives at `/data`, create a separate upgraded copy on the same volume:
+**From 0.2.0:** no metadata-format migration is required. Keep the existing data directory and keys and start the new image with `docker compose up -d --no-build flashboard` after taking a backup.
+
+**From a version older than 0.2.0:** for a generated deployment whose metadata lives at `/data`, create a separate upgraded copy on the same volume:
 
 ```sh
 docker compose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data --verify-key
-docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.2.0
+docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.2.1
 ```
 
-The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.2.0` in the deployment's private `.env`, keeping the original volume and keys, then restart:
+The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.2.1` in the deployment's private `.env`, keeping the original volume and keys, then restart:
 
 ```sh
 docker compose up -d --no-build flashboard
@@ -48,16 +50,16 @@ Copy upgrade writes the validated current envelope in JSON form; SQLite operator
 Install only the packages your project uses, at matching versions:
 
 ```sh
-npm install @flash_board/cli@0.2.0 @flash_board/client@0.2.0
+npm install @flash_board/cli@0.2.1 @flash_board/client@0.2.1
 # For direct React rendering:
-npm install @flash_board/react@0.2.0
+npm install @flash_board/react@0.2.1
 ```
 
 The packages pin their internal schema/client dependencies. Keep your application lockfile. Restart an already running MCP process after updating its CLI. Refresh the installed Skill through the same installation method you used originally. Existing generated hosts are not overwritten or migrated by `init`; generate a new host in a separate directory and review changes to the session adapter, renewal modules and OIDC logout handler before applying them to your authenticated application.
 
 ## 3. Send the version you edited
 
-Dataset, semantic-view and dashboard PUT updates now require a condition. Missing conditions return **428 PRECONDITION_REQUIRED**; stale conditions return **412 REVISION_CONFLICT**. There is no unconditional overwrite fallback.
+Since 0.2.0, dataset, semantic-view and dashboard PUT updates require a condition. Existing 0.2.0 integrations already using these conditions need no API change. Missing conditions return **428 PRECONDITION_REQUIRED**; stale conditions return **412 REVISION_CONFLICT**. There is no unconditional overwrite fallback.
 
 Read the definition and retain its matching baseline **before** editing. For datasets/views, `history get KIND ID VERSION` returns the definition for the explicit version. A dashboard's returned `updatedAt` also acts as its editing baseline.
 

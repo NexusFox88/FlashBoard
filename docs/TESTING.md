@@ -418,7 +418,7 @@ Independent temporary-directory installation of locally packed archives passed 3
 
 ## 2026-12-13 — extracted SQL datasets after 0.2.0
 
-The default connector runtime now reuses the SQL authoring and checked-query compilers for PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. This is an unreleased source increment; public 0.2.0 acceptance remains the separate release evidence above.
+The default connector runtime now reuses the SQL authoring and checked-query compilers for PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. These source checks preceded the 0.2.1 release. Public 0.2.0 acceptance remains separate evidence above; 0.2.1 public acceptance records are attached to its GitHub Release.
 
 Local verification uses the locked SQLGlot and connector virtual environments plus a dedicated PostgreSQL 17 container initialized from `tests/fixture.sql` and `tests/postgres-result-budget.sql`. Queries use its SELECT-only fixture reader; SQLite and DuckDB tests create disposable real database files.
 
