@@ -4,7 +4,7 @@ Maintainer reference for publishing packages and containers. For user installati
 
 ## Publishing and acceptance
 
-The manually dispatched Publish registry distribution workflow requires both existing verification workflows to have succeeded for the exact full source SHA. Image jobs build and test on native AMD64/ARM64 runners before pushing architecture tags; a final job creates multi-platform tags only after every image job succeeds. New GHCR packages may initially be private: publication is incomplete until their owner makes them public and anonymous pulls pass.
+The manually dispatched Publish registry distribution workflow requires independent-distribution, connector-runtime and embedded-onboarding verification to have succeeded for the exact full source SHA. Image jobs build and test on native AMD64/ARM64 runners before pushing architecture tags; a final job creates multi-platform tags only after every image job succeeds. New GHCR packages may initially be private: publication is incomplete until their owner makes them public and anonymous pulls pass.
 
 npm publication requires ownership of @flash_board and npm trusted publishing configured for .github/workflows/publish.yml, or a valid repository NPM_TOKEN secret with publish access. For a granular token, Packages and scopes must permit publishing @flash_board packages; organization-management permissions alone do not grant package publishing. Unattended token publication also requires the token-specific Bypass two-factor authentication setting. Keep account 2FA enabled. Never place tokens in tracked files or prompts. All four packages use version 0.2.1 and exact internal dependency pins. The npm job publishes in dependency order with provenance.
 
