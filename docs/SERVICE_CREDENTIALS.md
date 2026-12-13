@@ -1,6 +1,6 @@
 # Give an agent limited access
 
-Available in **0.2.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.2.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Keep the bootstrap `ADMIN_TOKEN` with the operator. Issue a service credential to an agent or CI job with the operations and connection IDs it needs. A service credential is an administrative integration identity, not an embedded viewer identity: query access can read all registered data on its allowed connections, and `embeds:write` can choose viewer policies there. Continue using the host application's authenticated, tenant-scoped embed sessions for customers.
 

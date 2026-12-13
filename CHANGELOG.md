@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased — SQL datasets in the default connector runtime
+## 0.2.1 — SQL datasets in the default connector runtime
 
 - Extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB now support SQL validation, bounded preview, saved datasets and signed-identity embedded queries through the existing SQLGlot compiler.
 - The same routes support semantic grain checks and runtime fan-out guards. CLI, SDK and MCP share the existing authoring contract; no extra service or dependency is required.
 - Preserve compiler binding boundaries through DBAPI execution, enforce read-only execution, expose safe failure categories and retain private author query diagnostics. SQLite result types and general PostgreSQL type modifiers remain unavailable through these drivers.
-- Published npm packages and images remain **0.2.0**; use its native profile for SQL authoring until the next release. See [SQL setup](docs/SQL_AUTHORING.md).
+- All four npm packages and the base, native and Trino image profiles use 0.2.1. PostgreSQL SQL modeling through the default image is covered by public-registry acceptance on AMD64 and ARM64. See [SQL setup](docs/SQL_AUTHORING.md) and [upgrade instructions](docs/UPGRADE.md).
 
 ## 0.2.0 — Agent-authored analytics, ready to embed
 

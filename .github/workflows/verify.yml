@@ -152,6 +152,12 @@ jobs:
       - run: npm run test:distribution
       - name: Install Chromium for browser regression
         run: npx playwright install --with-deps chromium
+      - name: Check SQL registry harness before publishing
+        env:
+          TEST_LOCAL_SERVICE: "1"
+          TEST_REGISTRY_TARBALLS: release
+          TEST_SQL_MODEL: "1"
+        run: node scripts/verify-registry.mjs
       - name: Verify embedded browser workflow
         run: npm run test:browser
       - name: Verify SQL dataset embedded browser workflow

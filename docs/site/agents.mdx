@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.2.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.2.1 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 

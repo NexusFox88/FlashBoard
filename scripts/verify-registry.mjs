@@ -11,9 +11,11 @@ import { verifyRelease } from "./release-manifest.mjs";
 const exec = promisify(execFile);
 const tutorial = process.env.TEST_TUTORIAL_SOURCE === "sqlite";
 const localService = process.env.TEST_LOCAL_SERVICE === "1";
+const sqlModel = !tutorial && process.env.TEST_SQL_MODEL === "1";
 if (
   !tutorial &&
-  (process.platform !== "linux" || !process.env.TEST_DATABASE_URL)
+  ((!localService && process.platform !== "linux") ||
+    !process.env.TEST_DATABASE_URL)
 )
   throw new Error(
     "Use Linux with a dedicated initialized read-only PostgreSQL fixture",
@@ -28,8 +30,13 @@ const image =
   process.env.TEST_REGISTRY_IMAGE ??
   `ghcr.io/nexusfox88/flashboard:${version}${profile === "native" ? "-native" : ""}`;
 const tarballs = process.env.TEST_REGISTRY_TARBALLS;
+if (process.env.TEST_REQUIRE_PUBLIC === "1" && (localService || tarballs))
+  throw new Error(
+    "Public acceptance forbids local services and package archives",
+  );
 const dir = await mkdtemp(join(tmpdir(), "flashboard-registry-"));
 let host, browser, deployment, compose, localApi;
+let publishedImage;
 const run = async (program, args, options = {}) => {
   try {
     return (
@@ -173,6 +180,28 @@ try {
   } else {
     await run("docker", [...compose, "pull"]);
     await run("docker", [...compose, "up", "-d", "--no-build"]);
+    const imageId = (
+      await run("docker", [...compose, "images", "-q", "flashboard"])
+    ).trim();
+    const [inspected] = JSON.parse(
+      await run("docker", ["image", "inspect", imageId]),
+    );
+    publishedImage = {
+      id: inspected.Id,
+      digests: inspected.RepoDigests,
+      sourceCommit:
+        inspected.Config.Labels?.["org.opencontainers.image.revision"],
+    };
+    if (process.env.EXPECTED_RELEASE_COMMIT) {
+      assert.equal(
+        publishedImage.sourceCommit,
+        process.env.EXPECTED_RELEASE_COMMIT,
+      );
+      assert.equal(
+        inspected.Config.Labels?.["org.opencontainers.image.version"],
+        version,
+      );
+    }
   }
   let ready = false;
   for (let i = 0; i < 90; i++) {
@@ -196,7 +225,7 @@ try {
       ? `sqlite://${localService ? join(deployment, "reporting/orders.db") : "/sources/orders.db"}`
       : process.env.TEST_DATABASE_URL,
   );
-  if (["localhost", "127.0.0.1"].includes(source.hostname))
+  if (!localService && ["localhost", "127.0.0.1"].includes(source.hostname))
     source.hostname = "host.docker.internal";
   const env = {
     FLASHBOARD_URL: origin,
@@ -210,6 +239,49 @@ try {
     await writeFile(p, JSON.stringify(value), { mode: 0o600 });
     return p;
   };
+  const validation = { values: { minimum: 0 }, identity: { tenant: "alpha" } };
+  const sql = {
+    text: "WITH scoped AS (SELECT id, tenant_id, country, revenue FROM public.sales WHERE tenant_id=:tenant AND revenue>=:minimum) SELECT id, tenant_id, country, revenue, SUM(revenue) OVER () AS tenant_total FROM scoped",
+    parameters: [
+      { name: "tenant", type: "string", source: "identity" },
+      { name: "minimum", type: "number", source: "user" },
+    ],
+  };
+  if (sqlModel) {
+    const authorInput = { connectionId: connected.connection.id, sql };
+    assert.equal(
+      (await cli(["sql", "validate", await file("sql.json", authorInput)], env))
+        .databaseExecuted,
+      false,
+    );
+    const preview = await cli(
+      [
+        "sql",
+        "preview",
+        await file("preview.json", { ...authorInput, ...validation }),
+      ],
+      env,
+    );
+    assert.equal(preview.rowCount, 4);
+    assert.ok(
+      preview.rows.every(
+        (row) => row.tenant_id === "alpha" && Number(row.tenant_total) === 5400,
+      ),
+    );
+    const injected = await cli(
+      [
+        "sql",
+        "preview",
+        await file("injected.json", {
+          ...authorInput,
+          ...validation,
+          identity: { tenant: "alpha' OR '1'='1" },
+        }),
+      ],
+      env,
+    );
+    assert.equal(injected.rowCount, 0);
+  }
   const dataset = await cli(
     [
       "datasets",
@@ -217,15 +289,72 @@ try {
       await file("dataset.json", {
         name: "Sales",
         connectionId: connected.connection.id,
-        schema: tutorial ? "main" : "public",
-        table: tutorial ? "orders" : "sales",
-        columns: tutorial
-          ? ["id", "tenant_id", "ordered_at", "country", "revenue"]
-          : ["tenant_id", "country", "revenue"],
+        ...(sqlModel
+          ? {
+              columns: [
+                "id",
+                "tenant_id",
+                "country",
+                "revenue",
+                "tenant_total",
+              ],
+              sql,
+              validation,
+            }
+          : {
+              schema: tutorial ? "main" : "public",
+              table: tutorial ? "orders" : "sales",
+              columns: tutorial
+                ? ["id", "tenant_id", "ordered_at", "country", "revenue"]
+                : ["tenant_id", "country", "revenue"],
+            }),
       }),
     ],
     env,
   );
+  let view;
+  if (sqlModel) {
+    assert.equal(Object.hasOwn(dataset, "validation"), false);
+    view = await cli(
+      [
+        "views",
+        "create",
+        await file("view.json", {
+          name: "Published SQL revenue",
+          datasetId: dataset.id,
+          grain: { kind: "rows", keys: ["tenant_id", "id"], enforce: true },
+          dimensions: [
+            { field: "country", type: "string", label: "Country" },
+            { field: "tenant_id", type: "string", label: "Tenant" },
+          ],
+          metrics: [
+            {
+              id: "total",
+              label: "Revenue",
+              kind: "aggregate",
+              op: "sum",
+              field: "revenue",
+            },
+          ],
+        }),
+      ],
+      env,
+    );
+    assert.equal(
+      (
+        await cli(
+          [
+            "views",
+            "check",
+            view.id,
+            await file("validation.json", validation),
+          ],
+          env,
+        )
+      ).status,
+      "valid",
+    );
+  }
   const definition = {
     title: tutorial ? "Revenue overview" : "Registry installed analytics",
     charts: [
@@ -236,7 +365,12 @@ try {
         y: "total",
         query: {
           datasetId: dataset.id,
-          metrics: [{ field: "revenue", op: "sum", as: "total" }],
+          ...(sqlModel
+            ? {
+                parameters: validation.values,
+                semantic: { viewId: view.id, metrics: ["total"] },
+              }
+            : { metrics: [{ field: "revenue", op: "sum", as: "total" }] }),
         },
       },
     ],
@@ -311,7 +445,7 @@ try {
   );
   await adminClient.updateDashboard(
     dashboard.id,
-    { ...definition, description: "Published 0.2.0 acceptance" },
+    { ...definition, description: `Published ${version} acceptance` },
     { expectedVersion: observed.version },
   );
   await assert.rejects(
@@ -324,7 +458,10 @@ try {
     [
       "query",
       "diagnose",
-      await file("diagnose.json", definition.charts[0].query),
+      await file("diagnose.json", {
+        ...definition.charts[0].query,
+        ...(sqlModel ? { identity: validation.identity } : {}),
+      }),
     ],
     env,
   );
@@ -332,6 +469,7 @@ try {
   assert.ok(diagnosed.requestId);
   assert.equal(diagnosed.result.rowCount, 1);
   assert.equal("rows" in diagnosed.result, false);
+  if (sqlModel) assert.equal(diagnosed.statementCapture, "available");
   assert.equal(
     (await adminClient.getRun(diagnosed.requestId)).status,
     "completed",
@@ -376,6 +514,7 @@ try {
     rowFilters: [
       { field: "tenant_id", op: "eq", value: tutorial ? "acme" : "alpha" },
     ],
+    ...(sqlModel ? { identity: { [dataset.id]: validation.identity } } : {}),
   });
   const scoped = clientModule.createClient({
     baseUrl: origin,
@@ -386,6 +525,35 @@ try {
   const total = await scoped.queryChart(dashboard.id, "total");
   if (Number(total.rows[0].total) !== (tutorial ? 4000 : 5400))
     throw new Error("Scoped fixture total mismatch");
+  if (sqlModel) {
+    const denied = await fetch(
+      `${origin}/api/dashboards/${dashboard.id}/charts/total/query`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.token}`,
+          Origin: origin,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ identity: { tenant: "beta" } }),
+      },
+    );
+    assert.equal(denied.status, 400);
+    const betaSession = await adminClient.createEmbed(dashboard.id, {
+      allowedOrigins: [origin],
+      identity: { [dataset.id]: { tenant: "beta" } },
+    });
+    const beta = clientModule.createClient({
+      baseUrl: origin,
+      token: betaSession.token,
+      fetch: (url, init) =>
+        fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
+    });
+    assert.equal(
+      Number((await beta.queryChart(dashboard.id, "total")).rows[0].total),
+      99700,
+    );
+  }
   if (tutorial) {
     const all = await adminClient.queryChart(dashboard.id, "total");
     if (Number(all.rows[0].total) !== 13000)
@@ -519,7 +687,10 @@ try {
         `HOST_ORIGIN='${hostOrigin}'`,
       )
       .replace("PORT='4175'", `PORT='${hostPort}'`)
-      .replace("SESSION_TTL_SECONDS='900'", "SESSION_TTL_SECONDS='30'"),
+      .replace("SESSION_TTL_SECONDS='900'", "SESSION_TTL_SECONDS='30'") +
+      (sqlModel
+        ? `\nFLASHBOARD_IDENTITY=${JSON.stringify({ [dataset.id]: validation.identity })}\n`
+        : ""),
     { mode: 0o600 },
   );
   host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
@@ -618,48 +789,62 @@ try {
       throw new Error("Scoped CSV mismatch");
     await page.close();
   }
-  console.log(
-    JSON.stringify({
-      passed: true,
-      packageSource: tarballs ? "verified-tarballs" : "npm",
-      version,
-      profile,
-      image,
-      sourceBuildPerformed: localService,
-      source: tutorial ? "tutorial-sqlite" : "postgresql-fixture",
-      scopedTotal: tutorial ? 4000 : 5400,
-      browserViewports: 2,
-      checks: [
-        "install",
-        "deploy generation",
-        localService ? "local built service" : "image pull",
-        "doctor",
-        "catalog",
-        "required versions and stale write rejection",
-        "private author diagnostics and correlated run",
-        ...(tutorial ? ["published SQL dataset and semantic query"] : []),
-        "dataset",
-        "dashboard",
-        "scoped query",
-        "private host configuration",
-        "iframe",
-        "filter",
-        "CSV",
-        "renewal",
-        "notifications",
-        ...(tutorial
-          ? [
-              "two-tenant isolation",
-              "unauthenticated rejection",
-              "foreign-origin rejection",
-              "browser policy override rejected",
-              "automatic renewal",
-              "scoped details CSV",
-            ]
-          : []),
-      ],
-    }),
-  );
+  const receipt = {
+    passed: true,
+    packageSource: tarballs ? "verified-tarballs" : "npm",
+    version,
+    profile,
+    image,
+    ...(publishedImage ? { publishedImage } : {}),
+    sourceBuildPerformed: localService,
+    source: tutorial ? "tutorial-sqlite" : "postgresql-fixture",
+    sqlModel,
+    scopedTotal: tutorial ? 4000 : 5400,
+    browserViewports: 2,
+    checks: [
+      "install",
+      "deploy generation",
+      localService ? "local built service" : "image pull",
+      "doctor",
+      "catalog",
+      "required versions and stale write rejection",
+      "private author diagnostics and correlated run",
+      ...(tutorial ? ["published SQL dataset and semantic query"] : []),
+      ...(sqlModel
+        ? [
+            "CLI SQL validation and identity-bound window preview",
+            "saved SQL dataset and enforced semantic grain",
+            "SQL identity override denied and second tenant verified",
+            "SQL-backed iframe filtering CSV and renewal",
+          ]
+        : []),
+      "dataset",
+      "dashboard",
+      "scoped query",
+      "private host configuration",
+      "iframe",
+      "filter",
+      "CSV",
+      "renewal",
+      "notifications",
+      ...(tutorial
+        ? [
+            "two-tenant isolation",
+            "unauthenticated rejection",
+            "foreign-origin rejection",
+            "browser policy override rejected",
+            "automatic renewal",
+            "scoped details CSV",
+          ]
+        : []),
+    ],
+  };
+  if (process.env.TEST_REGISTRY_RECEIPT)
+    await writeFile(
+      process.env.TEST_REGISTRY_RECEIPT,
+      JSON.stringify(receipt, null, 2) + "\n",
+    );
+  console.log(JSON.stringify(receipt));
 } finally {
   if (browser) await browser.close();
   if (localApi) {

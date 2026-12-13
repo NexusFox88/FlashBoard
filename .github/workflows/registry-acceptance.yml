@@ -60,6 +60,7 @@ jobs:
           GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
           GRANT USAGE ON SCHEMA public TO fixture_reader;
           GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
+          ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - run: npx playwright install --with-deps chromium
       - name: Wait for public npm availability after publish-time scanning
@@ -69,6 +70,10 @@ jobs:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
           TEST_REGISTRY_PROFILE: ${{ inputs.profile }}
           TEST_TUTORIAL_SOURCE: ${{ inputs.source == 'tutorial-sqlite' && 'sqlite' || '' }}
+          TEST_SQL_MODEL: "1"
+          TEST_REQUIRE_PUBLIC: "1"
+          EXPECTED_RELEASE_COMMIT: ${{ inputs.commit }}
+          TEST_REGISTRY_RECEIPT: public-install.json
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
           node scripts/verify-registry.mjs
@@ -80,3 +85,9 @@ jobs:
           version="$(node -p 'require("./package.json").version')"
           npm install --prefix "$installation" --registry=https://registry.npmjs.org "@flash_board/cli@$version"
           TEST_CLI_ENTRY="$installation/node_modules/@flash_board/cli/dist/index.js" node scripts/verify-onboarding.mjs
+      - name: Save public installation evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-install-${{ inputs.profile }}-${{ inputs.source }}-${{ matrix.runner }}
+          path: public-install.json
+          if-no-files-found: error

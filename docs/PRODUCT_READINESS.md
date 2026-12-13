@@ -1,6 +1,6 @@
 # Preview limitations
 
-FlashBoard 0.2.0 is an installable developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
+FlashBoard 0.2.1 is an installable developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
 
 ## What you can use
 
