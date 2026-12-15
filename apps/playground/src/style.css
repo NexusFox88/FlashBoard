@@ -129,11 +129,11 @@ a {
 .nav-label span {
   float: right;
 }
-nav {
+.sidebar nav {
   display: grid;
   gap: 6px;
 }
-nav button {
+.sidebar nav button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -145,20 +145,20 @@ nav button {
   font-size: 13px;
   border-radius: 7px;
 }
-nav button > span {
+.sidebar nav button > span {
   font-size: 18px;
   width: 18px;
   text-align: center;
 }
-nav button.active {
+.sidebar nav button.active {
   color: var(--brand-blue);
   background: var(--brand-tint);
   font-weight: 550;
 }
-nav button:hover {
+.sidebar nav button:hover {
   background: #f3f5fa;
 }
-nav button i {
+.sidebar nav button i {
   width: 5px;
   height: 5px;
   background: var(--brand-teal);
@@ -775,18 +775,18 @@ legend {
   .sidebar-bottom {
     display: none;
   }
-  nav {
+  .sidebar nav {
     display: flex;
     margin-top: 20px;
     gap: 5px;
     overflow: auto;
   }
-  nav button {
+  .sidebar nav button {
     font-size: 11px;
     white-space: nowrap;
     padding: 9px;
   }
-  nav button i {
+  .sidebar nav button i {
     display: none;
   }
   .topbar {

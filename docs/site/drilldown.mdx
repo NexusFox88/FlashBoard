@@ -90,13 +90,13 @@ flashboard chart export DASHBOARD_ID revenue source-rows.csv selection.json
 
 Pages are zero-based. Pass ordinary `filters` and `dateFilters` alongside `drill` when reproducing the viewer's full selection. Configure the CLI with the current scoped session and origin as described in [embedding](/embedding); do not place an administrator credential in the browser. A malformed/undeclared path returns a validation error or `INVALID_DRILL` without broadening the query.
 
-The typed client accepts the same options in `queryChart` and `exportChart`. React's `onDrillChange(paths)` reports a chart-ID map of `{values, details?}` selections; an overview chart is absent from that map. Renewal does not emit a duplicate selection callback. Iframe query-completion notifications use the existing protocol and do not disclose path values to the parent.
+The typed client accepts the same options in `queryChart` and `exportChart`. React's `onDrillChange(paths)` reports a chart-ID map of `{values, details?, period?, previousBuckets?}` selections; an overview chart is absent from that map. Renewal does not emit a duplicate selection callback. Iframe query-completion notifications use the existing protocol and do not disclose path values to the parent.
 
 ## Verify before embedding
 
 Use two tenants with overlapping category names and independently known amounts. Check grouped totals, a NULL category, source pages, CSV, Undo/Redo and renewal. Confirm that a conflicting shared filter returns an empty result, rather than overriding the path or tenant policy. Verify that detail columns exclude fields you did not authorize.
 
-A drill chart starts with one category or one time axis. Period comparisons, calendar/window calculations and aggregate-result filters cannot yet be combined with drill definitions; saving such a combination is rejected. Time ranges and date controls that restrict source rows are supported. Source inspection is bounded, not an unbounded export or automatic SQL lineage explorer.
+A drill chart starts with one category or one time axis. Calendar fill, window calculations and aggregate-result filters cannot yet be combined with drill definitions; saving such a combination is rejected. Time ranges and date controls that restrict source rows are supported. Source inspection is bounded, not an unbounded export or automatic SQL lineage explorer.
 
 ## Start with a time trend
 
@@ -121,3 +121,31 @@ Time grains proceed from larger to smaller: year, quarter, month, week, day, hou
 For CLI/SDK calls, copy the exact bucket value returned by the query into `drill.values`; do not send a formatted axis label. For example, a New York March 2026 bucket begins at `2026-03-01T05:00:00Z`. The service resolves each selected bucket to its source interval, including daylight-saving transitions. Repeated hours remain distinct by offset. NULL time buckets restrict the source time field to NULL.
 
 The path supports at most six time levels and five subsequent category levels. Existing ranges, date controls and time selections share the ten-range query bound. Fixed ranges and tenant restrictions remain active even when the selected bucket is larger. The renderer uses the service's resolved range annotation as the authority; it does not calculate timezone boundaries itself. Undo, renewal, scoped CSV and source-column restrictions work as described above.
+
+## Compare the rows behind two periods
+
+**Source preview after 0.2.1.** Use matching builds of the server, CLI and renderer. Check `flashboard schema chartQuery` for `drill.period` before combining a comparison with a drill path.
+
+Suppose US revenue was $120 on March 10 and $100 on February 10. To investigate the $20 increase, select the point on either series, then choose **View data**. With a market dimension after the day level, you see both amounts for US in the same row. Select **US** and switch between **Current rows** and **Previous rows** to inspect the two sets of records. Download CSV from the detail table to export the selected side. Switch back to the grouped result for a comparison export.
+
+For a daily timestamp comparison aligned by position, set `drilldown.time` to `{"type":"timestamp","grains":[]}`, `dimensions` to `["market"]` and declare the permitted `details` columns and order. Use the actual dataset fields. The time type must match the comparison. A category-only comparison can start directly at a market and omit `time`.
+
+To reproduce a click on the earlier series in a UTC chart, send the same options to chart query or export. In this example, the previous series returned the exact key `2026-02-10T00:00:00Z`.
+
+```json
+{
+  "drill": {
+    "values": ["2026-02-10T00:00:00Z", "US"],
+    "previousBuckets": [0],
+    "details": true,
+    "period": "previous"
+  },
+  "page": 0
+}
+```
+
+- `previousBuckets` lists zero-based **time selections** taken from the previous series. Omit it when all keys came from the current series. Do not include category positions.
+- `period` chooses **which rows to read**. Change it to `"current"` to inspect March without changing the selected pair. Omit both `details` and `period` to keep comparing groups at an intermediate level.
+- The service pairs buckets by position inside the active windows, including custom baselines, then clips each interval to its window. A partial month stays partial. If a position exists on only one side, the result carries `onlyPeriod` and the other button is disabled. A missing partner is never replaced with a zero or an unrelated date.
+
+Signed restrictions, applied controls and the declared detail projection stay in effect. A source row can still be excluded by an individual metric condition. Check that condition before reconciling the totals.

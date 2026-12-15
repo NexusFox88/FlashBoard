@@ -2,6 +2,7 @@ import {
   draftInputSchema,
   releaseOptionsSchema,
   draftPreviewSchema,
+  draftEmbedSchema,
 } from "@flash_board/schema";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -593,6 +594,28 @@ export function createMcpServer(client: FlashboardClient, version: string) {
     true,
     ({ input }) =>
       client.diagnoseQuery(parse(queryExecutionInputSchema, input)),
+  );
+  tool(
+    "draft_embed",
+    "Preview a checked draft in the real iframe with a trusted host policy. Schema: draftEmbed. Saves a short-lived bearer session to a private file.",
+    z.object({ id, input: document, file: filename }).strict(),
+    false,
+    async ({ id, input, file }) => {
+      const options = parse(draftEmbedSchema, input);
+      const saved = await artifact(
+        file,
+        () => client.createDraftEmbed(id, options),
+        (value) => JSON.stringify(value) + "\n",
+      );
+      const { sessionId, expiresAt, draftVersion } = saved.result;
+      return {
+        path: saved.path,
+        sessionId,
+        expiresAt,
+        draftVersion,
+        published: false,
+      };
+    },
   );
   tool(
     "embed_create",

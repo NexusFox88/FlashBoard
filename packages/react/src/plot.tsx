@@ -43,7 +43,11 @@ export function Plot({
 }: {
   chart: Chart;
   data: QueryResult;
-  onSelect: (field: string, value: unknown) => void;
+  onSelect: (
+    field: string,
+    value: unknown,
+    period?: "current" | "previous",
+  ) => void;
   hiddenFields?: string[];
   onToggleSeries?: (field: string) => void;
   onShowAllSeries?: () => void;
@@ -69,10 +73,20 @@ export function Plot({
           );
     return `${current} ↔ ${previous}`;
   };
-  const inspectPoint = (row: Record<string, unknown>) => {
+  const inspectPoint = (row: Record<string, unknown>, seriesField: string) => {
+    const previous =
+      !!chart.drilldown &&
+      Object.values(data.comparison?.fields ?? {}).some(
+        (f) => f.previous === seriesField,
+      );
     const field =
-      comparisonTime && row[x] == null ? comparisonTime.previousField : x;
-    onSelect(field, row[field]);
+      comparisonTime &&
+      (row[x] == null ||
+        (previous && row[comparisonTime.previousField] != null))
+        ? comparisonTime.previousField
+        : x;
+    if (previous) onSelect(field, row[field], "previous");
+    else onSelect(field, row[field]);
   };
   const calendarTime = data.timeSeries?.field === x;
   const calendarTicks = new Set(
@@ -265,11 +279,11 @@ export function Plot({
                     role="button"
                     tabIndex={0}
                     aria-label={`${s.label}, ${p.label}: ${s.format ? metricText(p.row[s.field], s.format) : numberText(p.value)}. Inspect data`}
-                    onClick={() => inspectPoint(p.row)}
+                    onClick={() => inspectPoint(p.row, s.field)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        inspectPoint(p.row);
+                        inspectPoint(p.row, s.field);
                       }
                     }}
                     className="fb-point"

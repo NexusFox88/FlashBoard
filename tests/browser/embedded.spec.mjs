@@ -111,7 +111,68 @@ test("draft preview stays unpublished and atomic publication/rollback renew the 
       exact: true,
     }),
   ).toBeVisible();
+  const previewSession = await staged.embed();
+  await page.evaluate((url) => {
+    const preview = document.createElement("iframe");
+    preview.id = "draft-frame";
+    preview.style.cssText = "width:100%;height:740px;border:0";
+    preview.src = url;
+    document.body.append(preview);
+  }, previewSession.url);
+  const candidate = page.frameLocator("#draft-frame");
+  await expect(
+    candidate.getByText("Draft preview · v1 · Unpublished"),
+  ).toBeVisible();
+  await expect(
+    candidate.getByRole("heading", { name: "Released analytics", exact: true }),
+  ).toBeVisible();
+  const previewBar = candidate.locator("article").filter({
+    has: candidate.getByRole("heading", {
+      name: "Revenue by market",
+      exact: true,
+    }),
+  });
+  await previewBar.getByRole("button", { name: "View data" }).click();
+  await expect(previewBar.locator("tbody")).toContainText("2,400");
+  await expect(previewBar.locator("tbody")).not.toContainText("99,000");
+  await candidate.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  await expect(previewBar.locator("tbody")).not.toContainText("2,400");
+  await expect(previewBar.locator("tbody")).toContainText("3,000");
+  const renewed = await staged.embed();
+  await page.locator("#draft-frame").evaluate((el, url) => {
+    el.src = url;
+  }, renewed.url);
+  await expect(
+    candidate.getByLabel(runtime.filterLabel, { exact: true }),
+  ).toHaveValue("US");
+  const csvDownload = page.waitForEvent("download");
+  await previewBar
+    .getByRole("button", {
+      name: "Download CSV for Revenue by market",
+      exact: true,
+    })
+    .click();
+  const previewCsv = await readFile(await (await csvDownload).path(), "utf8");
+  expect(previewCsv).toContain("3000");
+  expect(previewCsv).not.toMatch(/99000|2400/);
+  await expect(
+    frame.getByRole("heading", {
+      name: "Browser verified analytics",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await candidate
+    .getByText("Draft preview · v1 · Unpublished")
+    .scrollIntoViewIfNeeded();
+  await page
+    .locator("#draft-frame")
+    .screenshot({ path: testInfo.outputPath("draft-frame.png") });
   const release = await staged.publish();
+  await page.locator("#draft-frame").evaluate((el, url) => {
+    el.src = url;
+  }, previewSession.url);
+  await expect(candidate.getByText("Dashboard unavailable")).toBeVisible();
+  await page.locator("#draft-frame").evaluate((el) => el.remove());
   await page.getByRole("button", { name: "Refresh session" }).click();
   await expect(
     frame.getByRole("heading", { name: "Released analytics", exact: true }),
@@ -392,6 +453,67 @@ test("comparison controls change windows atomically and preserve scoped renewal 
   await expect(
     form.getByLabel("Revenue period compare with", { exact: true }),
   ).toHaveValue("previous_period");
+});
+
+test("comparison drill pairs two windows, preserves scoped source rows on renewal and exports the chosen side", async ({
+  page,
+  runtime,
+}, testInfo) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL authoring runtime");
+  await runtime.addComparisonCharts();
+  const { frame } = await openDashboard(page, runtime);
+  await frame.getByLabel(runtime.filterLabel, { exact: true }).fill("US");
+  const trend = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Revenue trend compared",
+      exact: true,
+    }),
+  });
+  await trend
+    .locator('[data-series="revenue__previous"] [role="button"]')
+    .first()
+    .click();
+  await expect(trend.getByLabel("Comparison windows")).toContainText(
+    "Feb 10, 2026",
+  );
+  await trend.getByRole("button", { name: "View data" }).click();
+  await expect(trend.locator("tbody")).toContainText("$120.00");
+  await expect(trend.locator("tbody")).toContainText("$100.00");
+  await trend.getByRole("button", { name: "US", exact: true }).click();
+  await expect(trend.locator("tbody")).toContainText("120");
+  await trend.getByRole("button", { name: "Previous rows" }).click();
+  await expect(trend.locator("tbody")).toContainText("100");
+  await page.getByRole("button", { name: "Refresh session" }).click();
+  await expect(trend.getByText(/Source rows · Previous/)).toBeVisible();
+  await expect(trend.locator("tbody")).toContainText("100");
+  const download = page.waitForEvent("download");
+  await trend
+    .getByRole("button", { name: "Download CSV for Revenue trend compared" })
+    .click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  expect(csv).toContain("2026-02-10");
+  expect(csv).not.toMatch(/99999|2026-03-10/);
+  await trend.screenshot({ path: testInfo.outputPath("comparison-drill.png") });
+  await trend.getByRole("button", { name: "Overview", exact: true }).click();
+  await expect(
+    trend.locator('[data-series="revenue"] [role="button"]'),
+  ).toHaveCount(2);
+  const lone = frame.locator("article").filter({
+    has: frame.getByRole("heading", {
+      name: "Previous period only",
+      exact: true,
+    }),
+  });
+  await lone
+    .locator('[data-series="revenue__previous"] [role="button"]')
+    .first()
+    .click();
+  await expect(lone.locator("tbody")).toContainText("120");
+  await expect(
+    lone.getByRole("button", { name: "Current rows" }),
+  ).toBeDisabled();
+  await lone.getByRole("button", { name: "Previous rows" }).click();
+  await expect(lone.locator("tbody")).toContainText("2026-03-10");
 });
 
 test("period comparisons retain semantic formatting, scope, filters, renewal and raw CSV", async ({

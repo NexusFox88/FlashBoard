@@ -2,6 +2,14 @@
 
 For current publication and anonymous-install evidence, use [release downloads](RELEASING.md#download-the-public-preview). Dated implementation records below retain their original versions and local/CI status; they are historical evidence, not the current availability statement.
 
+## Comparison drill and signed draft review — 2026-12-14
+
+Use a disposable PostgreSQL database with both tests/fixture.sql and tests/postgres-result-budget.sql, a read-only role and the SQL compiler. Run the semantic browser suite with BROWSER_SQL_DATASET=1 and BROWSER_SEMANTIC_VIEW=1. Add BROWSER_MCP_AUTHORING=1 to exercise the same flows via MCP.
+
+- The comparison drill case follows a previous-series date into US, checks 120 versus 100, switches periods, renews the session and verifies the scoped CSV. A second chart checks an unpaired date. Schema tests exercise clipped intervals, leap dates, prior keys and invalid selections.
+- The draft preview case mounts two real frames. The review frame shows the candidate title and scoped result while the live one keeps its original title. Verify filtering, session renewal, CSV, rejection after publication and the live dashboard after rollback. API tests also cover a draft-only ID, scope and origin checks, revocation, editing and deletion.
+- The independent package check uses the installed CLI to issue a private draft session and read a chart. Local archives exercise the source tree. They do not change public registry versions.
+
 ## Coordinated draft, preview, publication and rollback — 2026-12-12
 
 `tests/releases.test.ts` verifies SQLite and DuckDB sources with JSON and SQLite metadata. It checks unpublished query isolation, versioned edits/rebase, separate draft/publisher permissions, captured/current connection boundaries, invalid dependency rejection, publication and rollback commit failures, persistent release manifests, newly introduced dependents, created-asset removal, redo via rollback of rollback, and later-edit conflicts. Real SQL validation checks temporary identity non-persistence and changed physical source contracts; a held catalog operation verifies concurrent graph edits and credential revocation cannot commit. The stdio MCP test calls the actual create/check/preview/publish/read/rollback tools.

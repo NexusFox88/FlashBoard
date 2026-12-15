@@ -81,6 +81,8 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **SQL datasets work with the default image in 0.2.1** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
+**On main, after 0.2.1** · [Inspect both periods behind a change](docs/DRILLDOWN.md#compare-the-rows-behind-two-periods) · [Review a draft in your iframe before publishing](docs/RELEASE_WORKFLOW.md#review-the-draft-in-your-app)
+
 **Developer preview · 0.2.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to

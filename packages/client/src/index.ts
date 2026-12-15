@@ -316,6 +316,15 @@ export function createClient(options: ClientOptions) {
       ),
     checkDraft: (id: string, options: ReleaseOptions) =>
       request<DraftCheck>("POST", `/drafts/${segment(id)}/check`, options),
+    createDraftEmbed: (
+      id: string,
+      input: import("@flash_board/schema").DraftEmbedInput,
+    ) =>
+      request<import("@flash_board/schema").DraftEmbedSession>(
+        "POST",
+        `/drafts/${segment(id)}/embed`,
+        input,
+      ),
     previewDraft: (id: string, input: DraftPreviewInput) =>
       request<DraftPreview>("POST", `/drafts/${segment(id)}/preview`, input),
     publishDraft: (id: string, options: ReleaseOptions) =>

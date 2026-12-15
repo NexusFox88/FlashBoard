@@ -107,3 +107,7 @@ Use drafts to edit a dependency component without changing live definitions. Che
 Use `flashboard_runs_list`, `flashboard_run_get` and `flashboard_run_cancel` with the server request ID from query results or errors. Reads/cancellation are restricted to the configured credential, except the bootstrap administrator. A cancelled tool transport is not a confirmed database cancellation: inspect the run. See [query diagnostics](QUERY_RUNTIME.md).
 
 FlashBoard exposes `flashboard_query_diagnose({input})`: runs an authorized query and returns private author SQL, parameter types, safe driver codes, next actions and correlated execution status without bound values or result rows. Check `outcome`; never forward this report to a viewer. Both `datasets:read` and `queries:execute` are required. Asset update tools require the version observed before editing; the service now rejects unconditional updates. [Diagnostic guide](QUERY_RUNTIME.md#diagnose-an-author-query).
+
+### Review an unpublished dashboard
+
+**Source preview after 0.2.1.** If the server advertises `draftEmbed`, use `flashboard_draft_embed` with `{id,input,file}`. Pass the draft ID, [review options](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) and a fresh filename inside the MCP output directory. The tool returns the path and session receipt. Let your trusted host read the private file. Never paste its contents into the conversation.

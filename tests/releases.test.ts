@@ -240,6 +240,89 @@ for (const engine of ["sqlite", "duckdb"] as const)
           denied("INSUFFICIENT_SCOPE"),
         );
         const editing = await editor.createDraft(input);
+        const opts = { expectedVersion: 1, dashboardId: newDashId, policy };
+        const grant = await admin.createServiceCredential({
+          name: "Preview reviewer",
+          scopes: [
+            "releases:read",
+            "datasets:read",
+            "dashboards:read",
+            "queries:execute",
+            "embeds:write",
+          ],
+          expiresIn: 600,
+          connectionIds: [conn.id],
+        });
+        const issuer = createClient({ baseUrl, token: grant.token });
+        await assert.rejects(
+          reviewer.createDraftEmbed(editing.id, opts),
+          denied("INSUFFICIENT_SCOPE"),
+        );
+        await assert.rejects(
+          issuer.createDraftEmbed(editing.id, {
+            ...opts,
+            dashboardId: randomUUID(),
+          }),
+          denied("PREVIEW_OUTSIDE_DRAFT"),
+        );
+        await assert.rejects(
+          issuer.createDraftEmbed(editing.id, { ...opts, expectedVersion: 2 }),
+          denied("REVISION_CONFLICT"),
+        );
+        await assert.rejects(
+          issuer.createDraftEmbed(editing.id, {
+            ...opts,
+            policy: { ...policy, expiresIn: 301 },
+          }),
+          denied("VALIDATION_ERROR"),
+        );
+        const session = await issuer.createDraftEmbed(editing.id, opts);
+        assert.equal(session.published, false);
+        const scopedPreview = viewer(session.token);
+        const candidate = await scopedPreview.getDashboard(newDashId);
+        assert.equal(candidate.title, "New dashboard");
+        assert.equal(candidate.preview?.draftId, editing.id);
+        const reviewed = await scopedPreview.queryChart(
+          newDashId,
+          "revenue",
+          [],
+          { explain: true },
+        );
+        assert.equal(Number(reviewed.rows[0].revenue), 70);
+        assert.ok(reviewed.explanation);
+        await assert.rejects(
+          scopedPreview.getDashboard(dash.id),
+          denied("FORBIDDEN"),
+        );
+        await assert.rejects(
+          scopedPreview.getDraft(editing.id),
+          denied("FORBIDDEN"),
+        );
+        await assert.rejects(
+          createClient({ baseUrl, token: session.token }).getDashboard(
+            newDashId,
+          ),
+          denied("ORIGIN_DENIED"),
+        );
+        assert.equal(
+          (
+            await issuer.revokeEmbedSessions(newDashId, {
+              sessionId: session.sessionId,
+            })
+          ).revoked,
+          1,
+        );
+        await assert.rejects(
+          scopedPreview.getDashboard(newDashId),
+          denied("FORBIDDEN"),
+        );
+        const withdrawn = await issuer.createDraftEmbed(editing.id, opts);
+        await admin.revokeServiceCredential(grant.credential.id);
+        await assert.rejects(
+          viewer(withdrawn.token).queryChart(newDashId, "revenue"),
+          denied("FORBIDDEN"),
+        );
+        const beforeEdit = await admin.createDraftEmbed(editing.id, opts);
         const races = await Promise.allSettled(
           ["A", "B"].map((name) =>
             editor.updateDraft(editing.id, { ...input, name }, 1),
@@ -251,7 +334,19 @@ for (const engine of ["sqlite", "duckdb"] as const)
             .reason.code,
           "REVISION_CONFLICT",
         );
+        await assert.rejects(
+          viewer(beforeEdit.token).queryChart(newDashId, "revenue"),
+          denied("FORBIDDEN"),
+        );
+        const beforeDelete = await admin.createDraftEmbed(editing.id, {
+          ...opts,
+          expectedVersion: 2,
+        });
         await editor.deleteDraft(editing.id, 2);
+        await assert.rejects(
+          viewer(beforeDelete.token).getDashboard(newDashId),
+          denied("FORBIDDEN"),
+        );
         assert.equal(
           (await reviewer.checkDraft(draft.id, { expectedVersion: 1 })).valid,
           true,
