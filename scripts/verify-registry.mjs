@@ -81,8 +81,18 @@ try {
     "--registry=https://registry.npmjs.org",
     "--ignore-scripts",
     "--prefer-online",
+    ...(tarballs ? [] : ["--cache", join(dir, "npm-cache")]),
     ...install,
   ]);
+  for (const name of ["schema", "client", "react", "cli"]) {
+    const pkg = JSON.parse(
+      await readFile(
+        join(dir, "node_modules", "@flash_board", name, "package.json"),
+        "utf8",
+      ),
+    );
+    assert.equal(pkg.version, version);
+  }
   // Exercise the distributed Skill runner against published npm packages.
   const cliPath = join(dir, "flashboard-skill.mjs");
   await copyFile(resolve("skills/flashboard/scripts/flashboard.mjs"), cliPath);
@@ -789,7 +799,23 @@ try {
       throw new Error("Scoped CSV mismatch");
     await page.close();
   }
+  const embeddedRelease = sqlModel
+    ? await (
+        await import("./verify-embedded-release.mjs")
+      ).verifyEmbeddedRelease({
+        admin: adminClient,
+        cli: (args) => cli(args, env),
+        file,
+        dir,
+        browser,
+        expect,
+        origin,
+        hostOrigin,
+        connectionId: connected.connection.id,
+      })
+    : undefined;
   const receipt = {
+    embeddedRelease,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",
     version,

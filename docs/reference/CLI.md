@@ -3,7 +3,7 @@
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.1
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
 npx --no-install flashboard help
 ```
 
@@ -146,6 +146,6 @@ Use drafts to edit a dependency component without changing live definitions. Che
 
 ### Review an unpublished dashboard
 
-**Source preview after 0.2.1.** Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_FILE`. Use a new private file for each issuance. Only the file contains the token and URL. See [review options and iframe example](../RELEASE_WORKFLOW.md#review-the-draft-in-your-app).
+**New in 0.2.2.** Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_FILE`. Use a new private file for each issuance. Only the file contains the token and URL. See [review options and iframe example](../RELEASE_WORKFLOW.md#review-the-draft-in-your-app).
 
 For [comparison drill](../DRILLDOWN.md#compare-the-rows-behind-two-periods), send `{"drill":{"values":["US"],"details":true,"period":"previous"}}` to both chart query and export for an eligible market chart.

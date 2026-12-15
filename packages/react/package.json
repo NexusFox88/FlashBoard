@@ -1,6 +1,6 @@
 {
   "name": "@flash_board/react",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "exports": {
     ".": {
@@ -13,8 +13,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flash_board/client": "0.2.1",
-    "@flash_board/schema": "0.2.1"
+    "@flash_board/client": "0.2.2",
+    "@flash_board/schema": "0.2.2"
   },
   "license": "MIT",
   "files": [

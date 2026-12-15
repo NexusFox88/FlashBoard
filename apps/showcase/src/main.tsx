@@ -240,7 +240,7 @@ function Showcase() {
       </main>
       <footer>
         <img src={logo} alt="FlashBoard" />
-        <span>Developer preview · v0.2.1 · MIT</span>
+        <span>Developer preview · v0.2.2 · MIT</span>
         <a href={`${repo}/blob/main/docs/PRODUCT_READINESS.md`}>
           Readiness & limitations
         </a>

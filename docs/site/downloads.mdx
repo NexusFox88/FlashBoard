@@ -7,7 +7,7 @@ From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:re
 
 Packing creates these files in `release/`:
 
-- Four `flashboard-NAME-VERSION.tgz` packages.
+- Four `flash_board-NAME-VERSION.tgz` packages.
 - `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests. CI builds also include sourceCommit from the workflow commit SHA; ordinary local builds omit it.
 - `SHA256SUMS`: the same hashes in standard checksum-file format.
 - `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
@@ -27,14 +27,14 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
-[Developer preview 0.2.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.1) adds SQL datasets, identity-bound preview and semantic grain guards to the default PostgreSQL, SQLite and DuckDB connector runtime, alongside the existing native routes and embedded analytics capabilities. See [what changed and how to upgrade](/upgrade).
+[Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](/drilldown#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](/releases#review-the-draft-in-your-app) before publishing. See [how to upgrade](/upgrade).
 
-- [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.1/flashboard-preview-0.2.1.tar.gz)
-- [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.1/flashboard-preview-0.2.1.tar.gz.sha256)
-- [Publication and public-installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.1/release-evidence.json)
+- [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz)
+- [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz.sha256)
+- [Publication and public-installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json)
 - [Install from npm and GHCR](/installation)
 
-All four packages and all image profiles use 0.2.1. Publication and anonymous installation evidence is attached to the release after acceptance; a local build is not registry acceptance. The bundle manifest records the exact source commit. OIDC acceptance uses an isolated HTTPS provider.
+All four packages and all image profiles use 0.2.2. Publication and anonymous installation evidence is attached to the release after acceptance; a local build is not registry acceptance. The bundle manifest records the exact source commit. OIDC acceptance uses an isolated HTTPS provider.
 
 ## Previous preview: 0.1.2
 
