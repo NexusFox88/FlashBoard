@@ -36,6 +36,19 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 All four packages and all image profiles use 0.2.2. Publication and anonymous installation evidence is attached to the release after acceptance; a local build is not registry acceptance. The bundle manifest records the exact source commit. OIDC acceptance uses an isolated HTTPS provider.
 
+### Verify the 0.2.2 download
+
+Download the bundle and checksum to an empty directory. On macOS, replace `sha256sum -c` with `shasum -a 256 -c`.
+
+```sh
+sha256sum -c flashboard-preview-0.2.2.tar.gz.sha256
+mkdir received-0.2.2
+tar -xzf flashboard-preview-0.2.2.tar.gz -C received-0.2.2
+node received-0.2.2/verify-release.mjs received-0.2.2
+```
+
+Expected SHA-256 is `fe2be6d572b9725ef7e8e9e34c2ae29cc8df3450d34ca5b1196d021c4e3f867a`. The manifest must report version `0.2.2` and [source commit `a2a790e`](https://github.com/NexusFox88/FlashBoard/commit/a2a790e360a4ef365403c85c56dc62326f8342b3). See [the registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/49561243951) for the package and multi-platform image jobs.
+
 ## Previous preview: 0.1.2
 
 [Developer preview v0.1.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.2) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.

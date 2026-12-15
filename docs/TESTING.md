@@ -2,6 +2,12 @@
 
 For current publication and anonymous-install evidence, use [release downloads](RELEASING.md#download-the-public-preview). Dated implementation records below retain their original versions and local/CI status; they are historical evidence, not the current availability statement.
 
+## Public release 0.2.2 — 2026-12-15
+
+The [default](https://github.com/NexusFox88/FlashBoard/actions/runs/49563640409) and [native](https://github.com/NexusFox88/FlashBoard/actions/runs/49563652814) PostgreSQL runs installed version-pinned npm packages in a fresh directory with an empty cache. They pulled anonymous GHCR manifests by digest on Linux AMD64 and ARM64. Product source builds and local archives were disallowed. Each receipt records the published source revision, runtime image and `sourceBuildPerformed: false`.
+
+The browser read the signed SQL dashboard (350), opened an unpublished comparison next to it, drilled into US for March 10 (120) and February 10 (100), and exported only February 10. After publication the preview was rejected. The renewed live frame showed the comparison on a narrow screen. Rolling back and renewing restored 350. The [SQLite and OIDC run](https://github.com/NexusFox88/FlashBoard/actions/runs/49563665208) checked the demo, login, tenant separation, logout and revocation on both architectures. Trino was verified at image publication, outside the PostgreSQL drill test.
+
 ## Comparison drill and signed draft review — 2026-12-14
 
 Use a disposable PostgreSQL database with both tests/fixture.sql and tests/postgres-result-budget.sql, a read-only role and the SQL compiler. Run the semantic browser suite with BROWSER_SQL_DATASET=1 and BROWSER_SEMANTIC_VIEW=1. Add BROWSER_MCP_AUTHORING=1 to exercise the same flows via MCP.
