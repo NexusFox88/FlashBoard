@@ -40,6 +40,100 @@ const chart: Chart = {
     },
   },
 };
+test("comparison paths use the exact paired interval and reject out-of-range or mixed period requests", () => {
+  const compared: Chart = {
+    ...chart,
+    x: "period",
+    query: {
+      ...chart.query,
+      dimensions: undefined,
+      orderBy: [{ field: "period__previous", direction: "asc" }],
+      timeDimensions: [{ field: "day", grain: "month", as: "period" }],
+      comparison: {
+        timeAlignment: "position",
+        range: {
+          field: "day",
+          type: "date",
+          range: { kind: "absolute", start: "2024-02-12", end: "2024-03-03" },
+        },
+        baseline: { kind: "absolute", start: "2023-02-10", end: "2023-03-01" },
+      },
+    },
+    drilldown: {
+      ...chart.drilldown!,
+      time: { type: "date", grains: ["day"] },
+      dimensions: ["industry"],
+    },
+  };
+  const saved = dashboardInputSchema.parse({
+    title: "Compare",
+    charts: [compared],
+  }).charts[0];
+  const day = resolveChartDrill(saved, { values: ["2024-02-01"] }).query;
+  assert.deepEqual(day.comparison?.range.range, {
+    kind: "absolute",
+    start: "2024-02-12",
+    end: "2024-03-01",
+  });
+  const category = resolveChartDrill(saved, {
+    values: ["2024-02-01", "2024-02-29"],
+  }).query;
+  assert.deepEqual(category.comparison?.baseline, {
+    kind: "absolute",
+    start: "2023-02-27",
+    end: "2023-02-28",
+  });
+  assert.equal(category.comparison?.timeAlignment, undefined);
+  assert.deepEqual(category.dimensions, ["industry"]);
+  const details = resolveChartDrill(saved, {
+    values: ["2023-02-01", "2023-02-27", "Retail"],
+    previousBuckets: [0, 1],
+    details: true,
+    period: "previous",
+  });
+  assert.deepEqual(
+    details.query.timeRanges?.[0].range,
+    category.comparison?.baseline,
+  );
+  assert.equal(details.query.comparison, undefined);
+  assert.deepEqual(details.query.filters?.at(-1), {
+    field: "industry",
+    op: "eq",
+    value: "Retail",
+  });
+  assert.throws(() =>
+    resolveChartDrill(saved, { values: ["2024-02-01", "2024-02-11"] }),
+  );
+  assert.throws(() =>
+    resolveChartDrill(saved, {
+      values: ["2024-03-01"],
+      details: true,
+      period: "previous",
+    }),
+  );
+  assert.throws(() =>
+    resolveChartDrill(saved, { values: ["2024-02-01"], previousBuckets: [1] }),
+  );
+  assert.throws(() =>
+    resolveChartDrill(chart, { values: [], details: true, period: "previous" }),
+  );
+  const byCategory = {
+    ...chart,
+    query: {
+      ...chart.query,
+      comparison: { ...saved.query.comparison!, timeAlignment: undefined },
+    },
+  };
+  assert.deepEqual(
+    resolveChartDrill(byCategory, {
+      values: ["US"],
+      details: true,
+      period: "previous",
+    }).query.timeRanges?.[0].range,
+    saved.query.comparison?.baseline,
+  );
+});
+
 test("drill contracts expose only declared stages and reject undefined query transformations", () => {
   const saved = dashboardInputSchema.parse({ title: "Drill", charts: [chart] })
     .charts[0];

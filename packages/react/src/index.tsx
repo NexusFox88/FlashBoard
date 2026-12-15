@@ -70,7 +70,12 @@ function DataTable({
                   }
                   title={resultFormat(data, c) ? valueText(r[c]) : undefined}
                 >
-                  {c === selectField && onSelect ? (
+                  {selectField &&
+                  (c === selectField ||
+                    (selectField === data.comparison?.series?.field &&
+                      c === data.comparison.series.previousField)) &&
+                  onSelect &&
+                  !(data.comparison?.series && r[c] == null) ? (
                     <button
                       type="button"
                       className="fb-drill-value"
@@ -157,13 +162,34 @@ function ChartPanel({
   const canDrill =
     !activeDrill?.details &&
     (depth < fields.length - 1 || !!definition.drilldown?.details);
-  const select = (field: string, value: unknown) => {
+  const select = (
+    field: string,
+    value: unknown,
+    seriesPeriod?: "current" | "previous",
+  ) => {
+    const prior =
+      !!definition.query.comparison &&
+      field === fields[depth] + "__previous" &&
+      !!drillStages(definition)[depth]?.time;
     if (
       canDrill &&
-      field === fields[depth] &&
+      (field === fields[depth] || prior) &&
       (value === null || ["string", "number", "boolean"].includes(typeof value))
     ) {
+      const previousBuckets = [
+        ...(activeDrill?.previousBuckets ?? []),
+        ...(prior ? [depth] : []),
+      ];
       onDrill({
+        ...(previousBuckets.length ? { previousBuckets } : {}),
+        ...(depth === fields.length - 1 && definition.query.comparison
+          ? {
+              period:
+                state.data?.onlyPeriod ??
+                seriesPeriod ??
+                (prior ? ("previous" as const) : ("current" as const)),
+            }
+          : {}),
         values: [
           ...(activeDrill?.values ?? []),
           value as string | number | boolean | null,
@@ -328,6 +354,7 @@ function ChartPanel({
         <DrillNavigation
           chart={definition}
           selection={activeDrill}
+          onlyPeriod={state.data?.onlyPeriod}
           onChange={onDrill}
         />
       )}
@@ -493,7 +520,8 @@ function ChartPanel({
                   );
                 })()}
             </>
-          ) : chart.type === "table" ? (
+          ) : chart.type === "table" ||
+            (definition.query.comparison && !state.data.comparison) ? (
             <DataTable
               data={state.data}
               paginated={paginated && canAdvance}
@@ -531,7 +559,11 @@ function ChartPanel({
               aria-label={`${chart.title} data details`}
             >
               <h4>Data details</h4>
-              <DataTable data={state.data} />
+              <DataTable
+                data={state.data}
+                selectField={canDrill ? fields[depth] : undefined}
+                onSelect={select}
+              />
             </section>
           )}
           <footer className="fb-chart-footer">
@@ -694,7 +726,11 @@ export function DashboardView({
     <div className="fb-dashboard">
       <header className="fb-dashboard-head">
         <div>
-          <span className="fb-eyebrow">LIVE DASHBOARD</span>
+          <span className="fb-eyebrow">
+            {dashboard.preview
+              ? `Draft preview · v${dashboard.preview.draftVersion} · Unpublished`
+              : "LIVE DASHBOARD"}
+          </span>
           <h2>{dashboard.title}</h2>
           {dashboard.description && <p>{dashboard.description}</p>}
         </div>

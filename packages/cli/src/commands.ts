@@ -16,6 +16,10 @@ const commands: readonly Command[] = [
     path: ["drafts", "update"],
     required: ["id", "file|-", "expected-version"],
   },
+  {
+    path: ["drafts", "embed"],
+    required: ["id", "options-file|-", "new-session-file"],
+  },
   { path: ["drafts", "delete"], required: ["id", "expected-version"] },
   ...["check", "preview", "publish"].map((action) => ({
     path: ["drafts", action],
@@ -66,7 +70,7 @@ const commands: readonly Command[] = [
   {
     path: ["schema"],
     required: [
-      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch|assetRestore|releaseDraft|releaseOptions|draftPreview",
+      "query|queryExecution|chartQuery|dashboard|connection|connectionUpdate|dataset|embed|serviceCredential|sqlValidate|sqlPreview|semanticView|semanticCheck|metricSearch|assetRestore|releaseDraft|releaseOptions|draftPreview|draftEmbed",
     ],
   },
   { path: ["init"], required: ["new-directory"] },

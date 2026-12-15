@@ -12,6 +12,8 @@ import {
   draftInputSchema,
   releaseOptionsSchema,
   draftPreviewSchema,
+  draftEmbedSchema,
+  type EmbedInput,
   type ReleaseDraft,
   type ReleaseOptions,
 } from "@flash_board/schema";
@@ -175,6 +177,7 @@ import {
 } from "@flash_board/schema";
 
 interface Claims {
+  draft?: { draftId: string; draftVersion: number };
   sessionId?: string;
   quotaKey?: string;
   v: 1;
@@ -288,7 +291,7 @@ export async function createServer(
     return ds;
   };
   const dashboard = (did: string) => {
-    const state = store.state;
+    const state = readState();
     const saved =
       state.dashboards.find((d) => d.id === did) ??
       fail(404, "NOT_FOUND", "Dashboard not found");
@@ -296,6 +299,55 @@ export async function createServer(
       fail(403, "RESOURCE_FORBIDDEN", "Dashboard access denied");
     return saved;
   };
+  // A preview retains only the prepared component. No credentials, validation
+  // samples, history, or unrelated workspace data survive the issuing request.
+  const previews = new Map<
+    string,
+    {
+      state: State;
+      expiresAt: number;
+      issuer?: string;
+      bytes: number;
+      dashboardId: string;
+      accessHash?: string;
+    }
+  >();
+  function previewContext(claims: Claims) {
+    const id = claims.sessionId!;
+    const session =
+      previews.get(id) ??
+      fail(403, "FORBIDDEN", "Draft preview ended. Request a new preview.");
+    const check = () => {
+      const current = store.state;
+      const draft = current.drafts?.find((d) => d.id === claims.draft!.draftId);
+      const issuer = session.issuer
+        ? current.serviceCredentials?.find((c) => c.id === session.issuer)
+        : undefined;
+      try {
+        if (
+          !draft ||
+          previews.get(id) !== session ||
+          session.expiresAt <= Date.now() / 1000 ||
+          session.dashboardId !== claims.dashboardId ||
+          (session.issuer &&
+            (!issuer ||
+              issuer.revokedAt ||
+              Date.parse(issuer.expiresAt) <= Date.now()))
+        )
+          throw new Error();
+        assertDraft(current, draft, claims.draft!.draftVersion, issuer);
+      } catch {
+        previews.delete(id);
+        fail(
+          403,
+          "FORBIDDEN",
+          "Draft preview changed or expired. Request a new preview.",
+        );
+      }
+    };
+    check();
+    return { state: session.state, check };
+  }
   const runtime = new QueryRuntime(config);
   const digest = (value: string) =>
     createHash("sha256").update(value).digest("hex");
@@ -330,10 +382,11 @@ export async function createServer(
         "QUERY_CANCELLED",
         "Query was cancelled; no result was delivered",
       );
+    ctx.preview?.check();
     if (ctx.service) authenticateService(ctx.token!, store.state);
     if (
       ctx.embed &&
-      (!validEmbedSession(store.state, ctx.embed) ||
+      ((!ctx.embed.draft && !validEmbedSession(store.state, ctx.embed)) ||
         ctx.embed.exp <= Date.now() / 1000 ||
         dashboard(ctx.embed.dashboardId).updatedAt !== ctx.embed.revision)
     )
@@ -645,6 +698,7 @@ export async function createServer(
       fixedConditions: boolean;
     },
     grainSummary?: SemanticView,
+    rangeNow = (dependencies.queryClock ?? Date.now)(),
   ): Promise<QueryResult> {
     const startedAt = new Date().toISOString();
     const start = performance.now();
@@ -697,7 +751,6 @@ export async function createServer(
         { ...query, offset: sourceDetails.offset ?? query.offset },
         sourceDetails,
       );
-    const rangeNow = (dependencies.queryClock ?? Date.now)();
     const resolvedComparison = query.comparison
       ? (() => {
           try {
@@ -1075,6 +1128,8 @@ export async function createServer(
           { values: Array(depth).fill(null) },
           applyDateFilters(input, chart, {}, true),
           planned.view,
+          undefined,
+          true,
         );
         validateDatasetQuery(
           variant.query,
@@ -1154,6 +1209,126 @@ export async function createServer(
       );
     return payload + "." + embedSignature(payload, config.tokenSecret);
   }
+  async function issueEmbed(
+    dashboardId: string,
+    input: EmbedInput,
+    draft?: Claims["draft"],
+  ) {
+    const context = requestIdentity.getStore()!;
+    const { service, audit: auditContext } = context;
+    const saved = dashboard(dashboardId);
+    const sqlIds = new Set(
+      saved.charts
+        .filter((c) => dataset(c.query.datasetId).sql)
+        .map((c) => c.query.datasetId),
+    );
+    if (Object.keys(input.identity ?? {}).some((id) => !sqlIds.has(id)))
+      fail(
+        400,
+        "SQL_PARAMETER_SOURCE",
+        "Identity context must target SQL datasets used by this dashboard",
+      );
+    for (const chart of saved.charts) {
+      const ds = dataset(chart.query.datasetId);
+      validateDatasetQuery(chart.query, ds, input.rowFilters ?? []);
+      if (ds.sql)
+        resolveSqlValues(
+          ds.sql,
+          chart.query.parameters ?? {},
+          input.identity?.[ds.id] ?? {},
+        );
+    }
+    const exp = Math.min(
+      Math.floor(Date.now() / 1000) + (input.expiresIn ?? (draft ? 300 : 900)),
+      service ? Math.floor(Date.parse(service.expiresAt) / 1000) : Infinity,
+    );
+    const sessionId = randomUUID();
+    const token = sign({
+      sessionId,
+      ...(draft ? { draft } : {}),
+      v: 1,
+      dashboardId: saved.id,
+      exp,
+      allowedOrigins: input.allowedOrigins,
+      ...(input.quotaKey ? { quotaKey: input.quotaKey } : {}),
+      rowFilters: input.rowFilters ?? [],
+      ...(input.identity ? { identity: input.identity } : {}),
+      revision: saved.updatedAt,
+    });
+    if (draft) {
+      const state = context.preview!.state;
+      const bytes = Buffer.byteLength(JSON.stringify(state));
+      await store.mutate((next) => {
+        context.preview!.check();
+        let total = bytes;
+        for (const [id, entry] of previews) {
+          if (entry.expiresAt <= Date.now() / 1000) previews.delete(id);
+          else total += entry.bytes;
+        }
+        if (previews.size >= 100 || total > 16 * 1024 * 1024)
+          fail(
+            429,
+            "PREVIEW_CAPACITY",
+            "Wait for previous previews to expire or revoke them",
+          );
+        appendAudit(next, auditContext, "embed.issue", "success", undefined, {
+          kind: "dashboard",
+          id: saved.id,
+        });
+      });
+      context.preview!.check();
+      previews.set(sessionId, {
+        state,
+        bytes,
+        dashboardId,
+        expiresAt: exp,
+        issuer: service?.id,
+        accessHash: input.accessKey
+          ? accessKeyHash(dashboardId, input.accessKey)
+          : undefined,
+      });
+    } else
+      await store.mutate((next) => {
+        if (service) authenticateService(context.token!, next);
+        if (
+          next.dashboards.find((d) => d.id === saved.id)?.updatedAt !==
+          saved.updatedAt
+        )
+          fail(409, "CONFLICT", "Dashboard changed; retry session issuance");
+        pruneEmbedSessions(next);
+        if (next.embedSessions!.length >= 10000)
+          fail(
+            429,
+            "EMBED_SESSION_LIMIT",
+            "Active session capacity reached; revoke unused sessions or wait for expiry",
+          );
+        next.embedSessions!.push({
+          id: sessionId,
+          dashboardId: saved.id,
+          revision: saved.updatedAt,
+          expiresAt: exp,
+          ...(service ? { issuerServiceId: service.id } : {}),
+          ...(input.accessKey
+            ? { accessKeyHash: accessKeyHash(saved.id, input.accessKey) }
+            : {}),
+        });
+        appendAudit(next, auditContext, "embed.issue", "success", undefined, {
+          kind: "dashboard",
+          id: saved.id,
+        });
+      });
+    return {
+      sessionId,
+      token,
+      expiresAt: new Date(exp * 1000).toISOString(),
+      url:
+        config.publicAppUrl.replace(/\/$/, "") +
+        "/embed/" +
+        encodeURIComponent(saved.id) +
+        "#token=" +
+        encodeURIComponent(token),
+    };
+  }
   function auth(req: IncomingMessage, dashboardId?: string): Claims | null {
     const header = req.headers.authorization ?? "";
     if (!header.startsWith("Bearer "))
@@ -1213,9 +1388,11 @@ export async function createServer(
       !claims!.allowedOrigins.includes(req.headers.origin)
     )
       fail(403, "ORIGIN_DENIED", "Origin is not allowed by this embed token");
+    if (claims!.draft)
+      requestIdentity.getStore()!.preview = previewContext(claims!);
     if (
       claims!.revision !== dashboard(dashboardId!).updatedAt ||
-      !validEmbedSession(store.state, claims!)
+      (!claims!.draft && !validEmbedSession(store.state, claims!))
     )
       fail(
         403,
@@ -1532,7 +1709,7 @@ export async function createServer(
           return result;
         });
       const releaseRoute = path.match(
-        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|publish|rollback))?$/,
+        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|embed|publish|rollback))?$/,
       );
       if (releaseRoute) {
         const [, kind, encodedId, action] = releaseRoute;
@@ -1642,13 +1819,15 @@ export async function createServer(
           method === "POST" &&
           id &&
           ((kind === "drafts" &&
-            ["check", "preview", "publish"].includes(action ?? "")) ||
+            ["check", "preview", "embed", "publish"].includes(action ?? "")) ||
             (kind === "releases" && action === "rollback"))
         ) {
           const options =
-            action === "preview"
-              ? draftPreviewSchema.parse(await body(req))
-              : releaseOptionsSchema.parse(await body(req));
+            action === "embed"
+              ? draftEmbedSchema.parse(await body(req))
+              : action === "preview"
+                ? draftPreviewSchema.parse(await body(req))
+                : releaseOptionsSchema.parse(await body(req));
           const before = structuredClone(store.state),
             fingerprint = graphFingerprint(before);
           const draft =
@@ -1680,6 +1859,20 @@ export async function createServer(
             ...connectionsFor(before, refs),
             ...connectionsFor(candidate, refs),
           ]);
+          if (
+            action === "embed" &&
+            refs.some(
+              (ref) =>
+                !draft!.base.some(
+                  (pin) => pin.kind === ref.kind && pin.id === ref.id,
+                ),
+            )
+          )
+            fail(
+              409,
+              "RELEASE_GRAPH_CHANGED",
+              "Dependencies changed since draft creation. Review and rebase the draft before previewing.",
+            );
           const unchanged = () => {
             if (service)
               authenticateService(
@@ -1730,6 +1923,47 @@ export async function createServer(
               databaseExecuted: true,
               published: false,
             });
+            return;
+          }
+          if (action === "embed") {
+            const { dashboardId, policy } = draftEmbedSchema.parse(options);
+            if (
+              !refs.some((r) => r.kind === "dashboard" && r.id === dashboardId)
+            )
+              fail(
+                400,
+                "PREVIEW_OUTSIDE_DRAFT",
+                "Choose a dashboard in this draft component",
+              );
+            advanceAssetRevisions(before, candidate);
+            const preview = {
+              draftId: draft!.id,
+              draftVersion: draft!.version,
+            };
+            const state: State = {
+              schemaVersion: candidate.schemaVersion,
+              connections: [],
+              datasets: candidate.datasets.filter((d) =>
+                refs.some((r) => r.kind === "dataset" && r.id === d.id),
+              ),
+              semanticViews: candidate.semanticViews?.filter((v) =>
+                refs.some((r) => r.kind === "semanticView" && r.id === v.id),
+              ),
+              dashboards: candidate.dashboards
+                .filter((d) => d.id === dashboardId)
+                .map((d) => ({ ...d, preview })),
+              assetRevisions: candidate.assetRevisions?.filter((a) =>
+                refs.some((r) => r.kind === a.kind && r.id === a.id),
+              ),
+            };
+            const session = await requestIdentity.run(
+              {
+                ...requestIdentity.getStore()!,
+                preview: { state, check: unchanged },
+              },
+              () => issueEmbed(dashboardId, policy, preview),
+            );
+            json(res, 200, { ...session, ...preview, published: false });
             return;
           }
           if (action === "preview") {
@@ -1988,6 +2222,7 @@ export async function createServer(
         z.object({})
           .strict()
           .parse(await body(req));
+        checkExecutionIdentity();
         jsonDashboard(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
         return;
       }
@@ -3257,6 +3492,7 @@ export async function createServer(
               "INVALID_DATE_FILTER",
               "Date filter is not declared by this dashboard",
             );
+          const rangeNow = (dependencies.queryClock ?? Date.now)();
           const drill = resolveChartDrill(
             chart,
             input.drill,
@@ -3264,49 +3500,55 @@ export async function createServer(
             chart.query.semantic
               ? semanticView(chart.query.semantic.viewId)
               : undefined,
+            rangeNow,
           );
+          const chartResult = await execute(
+            querySchema.parse({
+              ...drill.query,
+              ...(input.parameters
+                ? {
+                    parameters: {
+                      ...chart.query.parameters,
+                      ...input.parameters,
+                    },
+                  }
+                : {}),
+              offset:
+                (drill.query.offset ?? 0) +
+                (drill.details
+                  ? 0
+                  : (input.page ?? 0) * (drill.query.limit ?? 1000)),
+            }),
+            [
+              ...mapDashboardFilters(saved, chart.id, input.filters),
+              ...(claims?.rowFilters ?? []),
+            ],
+            claims?.identity?.[chart.query.datasetId] ?? {},
+            drill.details
+              ? {
+                  ...drill.details,
+                  offset: (input.page ?? 0) * (drill.details.limit ?? 100),
+                }
+              : undefined,
+            input.explain && chart.showExplanation
+              ? {
+                  filters: input.filters ?? [],
+                  drill: input.drill,
+                  fixedConditions: !!(
+                    chart.query.filters?.length || chart.query.where
+                  ),
+                }
+              : undefined,
+            undefined,
+            rangeNow,
+          );
+          checkExecutionIdentity();
           json(
             res,
             200,
-            await execute(
-              querySchema.parse({
-                ...drill.query,
-                ...(input.parameters
-                  ? {
-                      parameters: {
-                        ...chart.query.parameters,
-                        ...input.parameters,
-                      },
-                    }
-                  : {}),
-                offset:
-                  (drill.query.offset ?? 0) +
-                  (drill.details ? 0 : (input.page ?? 0)) *
-                    (drill.details
-                      ? (drill.details.limit ?? 100)
-                      : (drill.query.limit ?? 1000)),
-              }),
-              [
-                ...mapDashboardFilters(saved, chart.id, input.filters),
-                ...(claims?.rowFilters ?? []),
-              ],
-              claims?.identity?.[chart.query.datasetId] ?? {},
-              drill.details
-                ? {
-                    ...drill.details,
-                    offset: (input.page ?? 0) * (drill.details.limit ?? 100),
-                  }
-                : undefined,
-              input.explain && chart.showExplanation
-                ? {
-                    filters: input.filters ?? [],
-                    drill: input.drill,
-                    fixedConditions: !!(
-                      chart.query.filters?.length || chart.query.where
-                    ),
-                  }
-                : undefined,
-            ),
+            drill.onlyPeriod
+              ? { ...chartResult, onlyPeriod: drill.onlyPeriod }
+              : chartResult,
           );
           return;
         }
@@ -3317,7 +3559,18 @@ export async function createServer(
       if (sessionRevokeMatch && method === "POST") {
         const input = embedSessionRevokeSchema.parse(await body(req));
         const id = decodeURIComponent(sessionRevokeMatch[1]!);
-        dashboard(id);
+        const previewIds = [...previews]
+          .filter(
+            ([sid, entry]) =>
+              entry.dashboardId === id &&
+              (!service || service.id === entry.issuer) &&
+              ("sessionId" in input
+                ? sid === input.sessionId
+                : entry.accessHash === accessKeyHash(id, input.accessKey)),
+          )
+          .map(([sid]) => sid);
+        const live = store.state.dashboards.some((d) => d.id === id);
+        if (!previewIds.length || live) dashboard(id);
         const revoked = await store.mutate((next) => {
           if (service) {
             const current = authenticateService(
@@ -3326,6 +3579,7 @@ export async function createServer(
             );
             checkServiceScopes(current, method, path);
             if (
+              live &&
               !visibleDashboard(
                 current,
                 next,
@@ -3354,7 +3608,11 @@ export async function createServer(
           );
           return before - next.embedSessions.length;
         });
-        json(res, 200, { dashboardId: id, revoked });
+        for (const sid of previewIds) previews.delete(sid);
+        json(res, 200, {
+          dashboardId: id,
+          revoked: revoked + previewIds.length,
+        });
         return;
       }
       const revokeMatch = path.match(
@@ -3386,85 +3644,11 @@ export async function createServer(
         const input = embedInputSchema.parse(await body(req));
         if (service)
           authenticateService(req.headers.authorization!.slice(7), store.state);
-        const saved = dashboard(decodeURIComponent(embedMatch[1]!));
-        const sqlIds = new Set(
-          saved.charts
-            .filter((c) => dataset(c.query.datasetId).sql)
-            .map((c) => c.query.datasetId),
+        json(
+          res,
+          200,
+          await issueEmbed(decodeURIComponent(embedMatch[1]!), input),
         );
-        if (Object.keys(input.identity ?? {}).some((id) => !sqlIds.has(id)))
-          fail(
-            400,
-            "SQL_PARAMETER_SOURCE",
-            "Identity context must target SQL datasets used by this dashboard",
-          );
-        for (const chart of saved.charts) {
-          const ds = dataset(chart.query.datasetId);
-          validateDatasetQuery(chart.query, ds, input.rowFilters ?? []);
-          if (ds.sql)
-            resolveSqlValues(
-              ds.sql,
-              chart.query.parameters ?? {},
-              input.identity?.[ds.id] ?? {},
-            );
-        }
-        const exp = Math.min(
-          Math.floor(Date.now() / 1000) + (input.expiresIn ?? 900),
-          service ? Math.floor(Date.parse(service.expiresAt) / 1000) : Infinity,
-        );
-        const sessionId = randomUUID();
-        const token = sign({
-          sessionId,
-          v: 1,
-          dashboardId: saved.id,
-          exp,
-          allowedOrigins: input.allowedOrigins,
-          ...(input.quotaKey ? { quotaKey: input.quotaKey } : {}),
-          rowFilters: input.rowFilters ?? [],
-          ...(input.identity ? { identity: input.identity } : {}),
-          revision: saved.updatedAt,
-        });
-        await store.mutate((next) => {
-          if (service)
-            authenticateService(req.headers.authorization!.slice(7), next);
-          if (
-            next.dashboards.find((d) => d.id === saved.id)?.updatedAt !==
-            saved.updatedAt
-          )
-            fail(409, "CONFLICT", "Dashboard changed; retry session issuance");
-          pruneEmbedSessions(next);
-          if (next.embedSessions!.length >= 10000)
-            fail(
-              429,
-              "EMBED_SESSION_LIMIT",
-              "Active session capacity reached; revoke unused sessions or wait for expiry",
-            );
-          next.embedSessions!.push({
-            id: sessionId,
-            dashboardId: saved.id,
-            revision: saved.updatedAt,
-            expiresAt: exp,
-            ...(service ? { issuerServiceId: service.id } : {}),
-            ...(input.accessKey
-              ? { accessKeyHash: accessKeyHash(saved.id, input.accessKey) }
-              : {}),
-          });
-          appendAudit(next, auditContext, "embed.issue", "success", undefined, {
-            kind: "dashboard",
-            id: saved.id,
-          });
-        });
-        json(res, 200, {
-          sessionId,
-          token,
-          expiresAt: new Date(exp * 1000).toISOString(),
-          url:
-            config.publicAppUrl.replace(/\/$/, "") +
-            "/embed/" +
-            saved.id +
-            "#token=" +
-            encodeURIComponent(token),
-        });
         return;
       }
       fail(404, "NOT_FOUND", "Route not found");

@@ -71,6 +71,14 @@ export function requiredServiceScopes(
     return ["queries:execute"];
   if (method === "GET" && /^\/api\/(drafts|releases)(?:\/[^/]+)?$/.test(path))
     return ["releases:read", "datasets:read", "dashboards:read"];
+  if (method === "POST" && /^\/api\/drafts\/[^/]+\/embed$/.test(path))
+    return [
+      "releases:read",
+      "datasets:read",
+      "dashboards:read",
+      "queries:execute",
+      "embeds:write",
+    ];
   if (method === "POST" && /^\/api\/drafts\/[^/]+\/(check|preview)$/.test(path))
     return [
       "releases:read",

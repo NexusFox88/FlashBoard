@@ -2,7 +2,7 @@ import { Client as McpClient } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createServer as createPortProbe } from "node:net";
 import { randomBytes } from "node:crypto";
-import { access, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { access, mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -417,6 +417,32 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         });
         return {
           preview,
+          async embed() {
+            const input = {
+              ...options,
+              dashboardId: id,
+              policy: {
+                allowedOrigins: [apiOrigin],
+                ...(sqlDataset
+                  ? { identity: { [dataset.id]: { tenant: "alpha" } } }
+                  : {
+                      rowFilters: [
+                        { field: "tenant_id", op: "eq", value: "alpha" },
+                      ],
+                    }),
+              },
+            };
+            if (!mcpCall) return sdk.createDraftEmbed(draft.id, input);
+            const file = randomBytes(8).toString("hex") + ".json";
+            const result = await mcpCall("draft_embed", {
+              id: draft.id,
+              input,
+              file,
+            });
+            if (result.token || result.url || result.published !== false)
+              throw new Error("Unsafe preview receipt");
+            return JSON.parse(await readFile(join(dir, file), "utf8"));
+          },
           async publish() {
             return admin.publishDraft(draft.id, options);
           },
@@ -962,6 +988,14 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
               {
                 id: "comparison-trend",
                 title: "Revenue trend compared",
+                drilldown: {
+                  time: { type: "timestamp", grains: [] },
+                  dimensions: ["market"],
+                  details: {
+                    columns: ["occurred_at", "market", "amount"],
+                    orderBy: [{ field: "occurred_at", direction: "asc" }],
+                  },
+                },
                 type: "line",
                 x: "period",
                 series: [
@@ -990,6 +1024,14 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
               {
                 id: "comparison-previous",
                 title: "Previous period only",
+                drilldown: {
+                  time: { type: "timestamp", grains: [] },
+                  dimensions: ["market"],
+                  details: {
+                    columns: ["occurred_at", "market", "amount"],
+                    orderBy: [{ field: "occurred_at", direction: "asc" }],
+                  },
+                },
                 type: "line",
                 x: "period",
                 series: [

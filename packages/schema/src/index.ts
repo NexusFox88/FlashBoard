@@ -766,7 +766,12 @@ export const queryExecutionInputSchema = querySchema.safeExtend({
 });
 export type QueryExecutionInput = z.infer<typeof queryExecutionInputSchema>;
 export const chartDrillInputSchema = z
-  .object({ values: z.array(scalar).max(11), details: z.boolean().optional() })
+  .object({
+    values: z.array(scalar).max(11),
+    details: z.boolean().optional(),
+    period: z.enum(["current", "previous"]).optional(),
+    previousBuckets: z.array(z.number().int().min(0).max(5)).max(6).optional(),
+  })
   .strict();
 export type ChartDrill = z.infer<typeof chartDrillInputSchema>;
 export const chartDrilldownSchema = z
@@ -864,7 +869,9 @@ export const chartSchema = z
           ? !validTime
           : query.dimensions?.length !== 1 || !!query.timeDimensions?.length) ||
         !(query.metrics?.length || query.semantic) ||
-        query.comparison ||
+        (query.comparison &&
+          drill.time &&
+          drill.time.type !== query.comparison.range.type) ||
         query.timeSeries ||
         query.windowMetrics?.length ||
         query.aggregateFilters?.length ||
@@ -880,7 +887,7 @@ export const chartSchema = z
           code: "custom",
           path: ["drilldown"],
           message:
-            "Drilling requires one category or time axis, aggregate metrics and ordered unique stages; comparisons, windows and aggregate-result filters cannot be combined",
+            "Drilling requires one category or time axis, aggregate metrics and ordered unique stages; comparison calendars must match and windows or aggregate-result filters cannot be combined",
         });
       if (
         drill.details &&
@@ -1138,11 +1145,13 @@ export type Query = z.infer<typeof querySchema>;
 export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
+  preview?: { draftId: string; draftVersion: number };
   id: string;
   createdAt: string;
   updatedAt: string;
 };
 export type QueryResult = {
+  onlyPeriod?: "current" | "previous";
   execution?: import("./runtime.js").QueryExecution;
   explanation?: import("./explanation.js").ChartExplanation;
   windowMetrics?: NonNullable<Query["windowMetrics"]>;
@@ -1468,6 +1477,7 @@ export const inputSchemaNameSchema = z.enum([
   "releaseDraft",
   "releaseOptions",
   "draftPreview",
+  "draftEmbed",
 ]);
 export type InputSchemaName = z.infer<typeof inputSchemaNameSchema>;
 export interface InputSchemaDocument {
@@ -1497,6 +1507,7 @@ export function describeInputSchema(
     releaseDraft: draftInputSchema,
     releaseOptions: releaseOptionsSchema,
     draftPreview: draftPreviewSchema,
+    draftEmbed: draftEmbedSchema,
   };
   return {
     name,
@@ -1633,6 +1644,19 @@ export const releaseOptionsSchema = z
   })
   .strict();
 export type ReleaseOptions = z.input<typeof releaseOptionsSchema>;
+export const draftEmbedSchema = releaseOptionsSchema.extend({
+  dashboardId: releaseIdentity,
+  policy: embedInputSchema.extend({
+    expiresIn: z.number().int().min(1).max(300).optional(),
+  }),
+});
+export type DraftEmbedInput = z.input<typeof draftEmbedSchema>;
+export type DraftEmbedSession = EmbedSession & {
+  sessionId: string;
+  draftId: string;
+  draftVersion: number;
+  published: false;
+};
 export const draftPreviewSchema = releaseOptionsSchema.extend({
   query: queryExecutionInputSchema,
 });

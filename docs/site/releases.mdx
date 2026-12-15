@@ -116,6 +116,50 @@ Inspect `result.rows` and compare with an independent source calculation. The re
 
 Preview reuses the live read-only query executor, binding, result/time budgets, grain enforcement and query audit. It operates on a detached candidate graph; a live embed still sees the current graph. This endpoint returns query results to an authorized author, not a public draft iframe or a bearer link for customers.
 
+### Review the draft in your app
+
+**Source preview after 0.2.1.** Check `flashboard schema draftEmbed` on matching server and CLI builds. Use this step when a number checks out but you still need to see the layout, filters, drill paths and CSV as a particular tenant before publication.
+
+Choose a dashboard in the draft component, including one created only in this draft. Save `review.json` on the trusted backend. Replace the example tenant field and value with a policy derived from the authenticated reviewer. For an iframe, `allowedOrigins` contains the exact origin of the FlashBoard renderer making API requests.
+
+```json
+{
+  "expectedVersion": 1,
+  "dashboardId": "DASHBOARD_ID",
+  "policy": {
+    "allowedOrigins": ["https://analytics.example.com"],
+    "expiresIn": 180,
+    "rowFilters": [{ "field": "tenant", "op": "eq", "value": "alpha" }]
+  }
+}
+```
+
+For SQL datasets add the same top-level `validation` used for dependency checks. Separately supply `policy.identity` keyed by SQL dataset ID for the signed viewer identity. Validation samples never become viewer permissions.
+
+```sh
+flashboard drafts embed DRAFT_ID review.json private-review-session.json
+```
+
+Use a new private file outside your repository. It contains a bearer URL. Keep it out of prompts, logs and public links. For an authenticated review page, call the SDK on the backend instead and return only the URL to the authorized reviewer.
+
+```ts
+// Backend. Build reviewOptions from the verified login and the draft version.
+const session = await client.createDraftEmbed(draftId, reviewOptions);
+res.setHeader("Cache-Control", "no-store");
+res.json({ url: session.url });
+```
+
+```js
+// Review page. Use a separate frame so the live dashboard stays visible.
+const response = await fetch("/internal/dashboard-review", { method: "POST" });
+if (!response.ok) throw new Error("Review session unavailable");
+document.querySelector("#draft-frame").src = (await response.json()).url;
+```
+
+Look for **Draft preview · v1 · Unpublished** and the proposed title. Apply a filter, inspect the results and download CSV. Verify the tenant boundary and confirm the live iframe still shows its published definition. The preview reads real data and freezes only the candidate definitions.
+
+Request a new draft session to renew. Sessions last at most five minutes and end on server restart. Draft edits, deletion, publication, changes to pinned assets or connections, and issuer revocation invalidate subsequent requests. Recheck the draft before retrying. A stale preview never falls back to live content. To end access early, revoke its `sessionId` using the dashboard session revocation API. The service keeps at most 100 preview sessions and 16 MiB of candidate definitions in process.
+
 ## 4. Publish, then renew the embed
 
 ```sh
@@ -152,12 +196,13 @@ Later edits are never silently overwritten. `REVISION_CONFLICT` requires reviewi
 
 ## Author and publisher permissions
 
-| Operation                 | Required service scopes                                                   |
-| ------------------------- | ------------------------------------------------------------------------- |
-| Read drafts/releases      | `releases:read`, `datasets:read`, `dashboards:read`                       |
-| Create/edit/delete drafts | `releases:write`, `datasets:read`, `dashboards:read`                      |
-| Check/preview drafts      | `releases:read`, `datasets:read`, `dashboards:read`, `queries:execute`    |
-| Publish/rollback          | `releases:publish`, `datasets:read`, `dashboards:read`, `queries:execute` |
+| Operation                 | Required service scopes                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| Read drafts/releases      | `releases:read`, `datasets:read`, `dashboards:read`                                    |
+| Create/edit/delete drafts | `releases:write`, `datasets:read`, `dashboards:read`                                   |
+| Check/preview drafts      | `releases:read`, `datasets:read`, `dashboards:read`, `queries:execute`                 |
+| Issue draft iframe        | `releases:read`, `datasets:read`, `dashboards:read`, `queries:execute`, `embeds:write` |
+| Publish/rollback          | `releases:publish`, `datasets:read`, `dashboards:read`, `queries:execute`              |
 
 Every operation also enforces current and captured source connection scope across the component. Revocation during validation prevents commit. Embedded viewer credentials cannot use these routes. To give an agent draft-only editing, omit `datasets:write`, `dashboards:write` and `releases:publish`; legacy direct update APIs remain available only when their existing write scopes are separately granted. SQL execution permissions here apply to persisted release candidates, not unrestricted access to the separate SQL authoring endpoints.
 
@@ -165,9 +210,9 @@ Release records contain author definitions, including SQL and private model cond
 
 ## Interfaces and bounds
 
-HTTP uses `/api/drafts` and `/api/releases`. Draft create/list are POST/GET; individual drafts support GET, PUT with quoted numeric `If-Match`, and DELETE with `{expectedVersion}`. Draft `check`, `preview`, and `publish`, and release `rollback`, are POST subroutes. SDK equivalents are `createDraft`, `getDraft`, `listDrafts`, `updateDraft`, `deleteDraft`, `checkDraft`, `previewDraft`, `publishDraft`, `getRelease`, `listReleases`, and `rollbackRelease`. Live schemas are `releaseDraft`, `releaseOptions` and `draftPreview`.
+HTTP uses `/api/drafts` and `/api/releases`. Draft create/list are POST/GET; individual drafts support GET, PUT with quoted numeric `If-Match`, and DELETE with `{expectedVersion}`. Draft `check`, `preview`, `embed`, and `publish`, and release `rollback`, are POST subroutes. SDK equivalents are `createDraft`, `getDraft`, `listDrafts`, `updateDraft`, `deleteDraft`, `checkDraft`, `previewDraft`, `createDraftEmbed`, `publishDraft`, `getRelease`, `listReleases`, and `rollbackRelease`. Live schemas are `releaseDraft`, `releaseOptions`, `draftPreview` and `draftEmbed`.
 
-MCP exposes `flashboard_draft_create`, `_get`, `_update`, `_delete`, `_check`, `_preview`, `_publish`, plus `flashboard_drafts_list`, `flashboard_releases_list`, `flashboard_release_get` and `flashboard_release_rollback`. Check/preview/publish/rollback take `{id,input}`; edit takes `{id,input,expectedVersion}`. They call the same SDK and never implement an independent publisher.
+MCP exposes `flashboard_draft_create`, `_get`, `_update`, `_delete`, `_check`, `_preview`, `flashboard_draft_embed` (takes `{id,input,file}`), `_publish`, plus `flashboard_drafts_list`, `flashboard_releases_list`, `flashboard_release_get` and `flashboard_release_rollback`. Check/preview/publish/rollback take `{id,input}`; edit takes `{id,input,expectedVersion}`. They call the same SDK and never implement an independent publisher.
 
 A draft contains at most 50 explicit changes, with at most 100 assets in its complete component. The installation retains at most 100 draft records, 100 release records and 16 MiB of their serialized content. No release is silently evicted: storage exhaustion rejects the write. Remove unused draft records or plan a verified backup/archive migration before the release journal fills. Large check diffs are rejected; inspecting a full record can also exceed MCP's response budget. Use smaller components or direct authenticated SDK access for large author records.
 

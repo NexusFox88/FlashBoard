@@ -143,3 +143,9 @@ Use drafts to edit a dependency component without changing live definitions. Che
 ### Diagnose SQL and protect edits
 
 `flashboard query diagnose query.json` returns the author report; branch on `outcome`, then use `runs get REQUEST_ID` for lifecycle status. See [diagnosis](../QUERY_RUNTIME.md#diagnose-an-author-query). Dataset/view/dashboard update commands now require an observed version condition; `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` remains supported. Capture the baseline before editing, never immediately before submitting an old definition.
+
+### Review an unpublished dashboard
+
+**Source preview after 0.2.1.** Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_FILE`. Use a new private file for each issuance. Only the file contains the token and URL. See [review options and iframe example](../RELEASE_WORKFLOW.md#review-the-draft-in-your-app).
+
+For [comparison drill](../DRILLDOWN.md#compare-the-rows-behind-two-periods), send `{"drill":{"values":["US"],"details":true,"period":"previous"}}` to both chart query and export for an eligible market chart.

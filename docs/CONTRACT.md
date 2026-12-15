@@ -438,7 +438,9 @@ Same dashboard/control-definition renewal preserves history; changing either con
 
 ### Declared category drill and source rows
 
-Charts may declare `drilldown: {dimensions, details?: {columns, orderBy, limit?}}`. The query endpoint accepts optional `drill: {values, details?}` plus ordinary filters/dateFilters/parameters/page. Values follow saved fields; no viewer-selected field names are accepted. The server validates every future grouping and detail column, retains fixed and signed conditions, resolves semantic view conditions before replacing aggregates with the allowed detail projection, and keeps original view concurrency checks. Source rows reflect chart source conditions, not individual metric conditions.
+Compared charts keep both windows for grouped steps. Time selections reference exact bucket keys on the current side unless the zero-based index occurs in `previousBuckets`. For `details: true`, `period` selects `current` (default for paired windows) or `previous`. A single available bucket produces `onlyPeriod`. A request for its absent partner fails with `INVALID_DRILL`. The same options apply to chart CSV.
+
+Charts may declare `drilldown: {dimensions, details?: {columns, orderBy, limit?}}`. The query endpoint accepts optional `drill: {values, details?, period?, previousBuckets?}` plus ordinary filters/dateFilters/parameters/page. Values follow saved fields; no viewer-selected field names are accepted. The server validates every future grouping and detail column, retains fixed and signed conditions, resolves semantic view conditions before replacing aggregates with the allowed detail projection, and keeps original view concurrency checks. Source rows reflect chart source conditions, not individual metric conditions.
 
 Source details use ordinary bounded execution, paging and CSV; semantic details require row-grain views. The v19 metadata gate covers saved drill definitions. Category paths join the renderer history, and `onDrillChange` reports effective paths; chart query/drill definition changes reset history. Iframe notifications do not carry path values. See [drill contract and tutorial](DRILLDOWN.md) for limits and unsupported combinations.
 
@@ -466,7 +468,7 @@ Author-only history endpoints return bounded definition snapshots, list metadata
 
 ## Drafts and coordinated releases
 
-[Publication workflow](RELEASE_WORKFLOW.md) defines draft/version CAS, author-only detached previews, source and dependency validation, atomic publication and full-component rollback. All interfaces share the server implementation. Release scopes do not implicitly grant direct resource writes; draft-only authors can be restricted from live editing. SQL validation contexts are request-only. Both metadata backends commit definitions, revisions, history, release records and audit together.
+[Publication workflow](RELEASE_WORKFLOW.md) defines draft/version CAS, detached author queries and signed iframe previews, source and dependency validation, atomic publication and full-component rollback. All interfaces share the server implementation. Release scopes do not implicitly grant direct resource writes; draft-only authors can be restricted from live editing. SQL validation contexts are request-only. `POST /api/drafts/:id/embed` accepts `draftEmbed` and returns a scoped embed session plus `draftId`, `draftVersion` and `published: false`. Its dashboard read includes `preview: {draftId,draftVersion}`. The preview is process-local, bound to a single dashboard and valid for at most 300 seconds. Both metadata backends commit definitions, revisions, history, release records and audit together.
 
 ## Query runtime and identity quotas
 

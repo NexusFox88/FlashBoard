@@ -55,4 +55,4 @@ CSV remains a data export: it contains the currently authorized columns and rows
 
 Choose a metric with a known formula and a tenant whose expected result you can calculate independently. Enable explanations, filter the chart, inspect its dependencies, drill to source rows, renew the session, and compare the CSV. Confirm the query reference changes on renewal while the selection stays the same. Try the same request against a chart with explanations disabled and an expired/revoked session.
 
-This increment does not provide a query-plan viewer, physical SQL lineage, source freshness monitoring, historical asset contents, failure/cancellation timelines or published-version rollback. Those remain separate parts of the analytics plan.
+The panel stops at registered datasets. It cannot infer physical SQL lineage, query plans or source freshness. Authors can inspect [past definitions](/asset-history), [failed or canceled queries](/query-runtime) and [release rollback](/releases) through separate, permissioned tools.

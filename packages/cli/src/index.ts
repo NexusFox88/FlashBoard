@@ -3,6 +3,7 @@ import {
   draftInputSchema,
   releaseOptionsSchema,
   draftPreviewSchema,
+  draftEmbedSchema,
 } from "@flash_board/schema";
 import { chartQueryInputSchema } from "@flash_board/schema";
 import { commandSyntax, parseInvocation } from "./commands.js";
@@ -200,6 +201,28 @@ async function main() {
           Number(args[4]),
         );
       if (action === "delete") return client.deleteDraft(arg!, Number(extra));
+      if (action === "embed") {
+        const options = draftEmbedSchema.parse(await json(extra));
+        const file = required(args[4], "new private session file");
+        const handle = await open(file, "wx", 0o600).catch((e) => {
+          throw new ApiError(
+            0,
+            e.code === "EEXIST" ? "OUTPUT_EXISTS" : "OUTPUT_UNAVAILABLE",
+            "Choose a writable new private session file.",
+          );
+        });
+        let saved = false;
+        try {
+          const session = await client.createDraftEmbed(arg!, options);
+          await handle.writeFile(JSON.stringify(session) + "\n");
+          saved = true;
+          const { sessionId, draftVersion, expiresAt } = session;
+          return { file, sessionId, draftVersion, expiresAt, published: false };
+        } finally {
+          await handle.close();
+          if (!saved) await rm(file, { force: true });
+        }
+      }
       if (action === "preview")
         return client.previewDraft(
           arg!,

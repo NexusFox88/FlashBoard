@@ -1360,6 +1360,16 @@ try {
     connectorChecks.push(
       "installed CLI author history, RFC 6902 diff and conditional semantic definition restore",
     );
+    const reviewDashboard = await cli([
+      "dashboard",
+      "create",
+      await input("review-dashboard", {
+        title: "Release review",
+        charts: [
+          { id: "total", title: "Total", type: "metric", y: "total", query },
+        ],
+      }),
+    ]);
     const draft = await cli([
       "drafts",
       "create",
@@ -1399,6 +1409,38 @@ try {
       }),
     ]);
     assert.equal(preview.published, false);
+    const reviewPath = join(dir, "review-session.json");
+    const receipt = await cli([
+      "drafts",
+      "embed",
+      draft.id,
+      await input("draft-embed", {
+        expectedVersion: 1,
+        validation: { [dataset.id]: validation },
+        dashboardId: reviewDashboard.id,
+        policy: {
+          allowedOrigins: ["http://localhost:4173"],
+          identity: { [dataset.id]: { tenant: "alpha" } },
+        },
+      }),
+      reviewPath,
+    ]);
+    assert.equal(receipt.published, false);
+    assert.equal(receipt.token, undefined);
+    assert.equal(receipt.url, undefined);
+    assert.equal((await stat(reviewPath)).mode & 0o777, 0o600);
+    const reviewSession = JSON.parse(await readFile(reviewPath, "utf8"));
+    assert.equal(
+      Number(
+        (
+          await cli(["chart", "query", reviewDashboard.id, "total"], {
+            ...scoped,
+            FLASHBOARD_TOKEN: reviewSession.token,
+          })
+        ).rows[0].total,
+      ),
+      5400,
+    );
     const published = await cli([
       "drafts",
       "publish",
@@ -1410,6 +1452,7 @@ try {
       "Published metrics",
     );
     await cli(["releases", "rollback", published.id, releaseOptions]);
+    await cli(["dashboard", "delete", reviewDashboard.id]);
     assert.equal(
       (await cli(["views", "get", view.id])).name,
       viewDefinition.name,
