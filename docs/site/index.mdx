@@ -6,6 +6,7 @@ description: "Open-source embedded BI for your own Claude, Codex or coding agent
 Turn a question about your data into an interactive dashboard inside your app.
 
 **New in [0.2.2](/downloads)** · [Inspect both periods behind a change](/drilldown#compare-the-rows-behind-two-periods) · [Review a draft in your application](/releases#review-the-draft-in-your-app)
+
 FlashBoard gives your coding agent the tools to inspect a real data source, verify queries, create charts and embed the result. Your application keeps control of identity and permissions.
 
 <CardGroup cols={2}>
@@ -28,14 +29,14 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
 With Node 22.20+ and Docker Compose running:
 
 ```sh
-npx --yes @flash_board/cli@0.2.0 demo analytics-demo
+npx --yes @flash_board/cli@0.2.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.2.0 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.0).
+[Download the 0.2.2 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2).
 
 ## Build with your agent
 
@@ -56,9 +57,13 @@ Then ask your agent:
 
 The animation shows real renderer captures with sample data. The [interactive demo](https://nexusfox88.github.io/FlashBoard/) runs in the browser; it does not run an agent or connect your database.
 
-## New in 0.2.0
+## Explore the numbers before publishing
 
-Define reusable metrics over [SQL datasets](/sql), let customers [compare periods](/comparisons) and [drill into source rows](/drilldown), then [publish model and dashboard changes together](/releases). Connect your agent through [MCP](/mcp-integration) or the CLI. [Upgrade an existing installation](/upgrade) before using the new interfaces.
+When a customer asks why revenue rose from $100 to $120, let them open **Current rows** and **Previous rows** inside the chart. They can inspect the orders and export one period without leaving your app.
+
+Have your agent prepare the new chart in a draft. Open the [signed preview](/releases#review-the-draft-in-your-app) next to the live iframe, check the totals as a test tenant, then publish and renew the live session. If you need to undo the change, [roll back the release](/releases#5-roll-back-the-whole-release).
+
+[Model SQL datasets](/sql) · [Connect through MCP](/mcp-integration) · [Upgrade an existing installation](/upgrade)
 
 ## Where FlashBoard fits
 
@@ -94,8 +99,8 @@ Define reusable metrics over [SQL datasets](/sql), let customers [compare period
 </Note>
 
 <Warning>
-  Developer preview 0.2.0: use scoped service credentials for agents. Metadata
-  still has a single writer. The fixed-policy demo has no login; `init-oidc`
-  adds an existing-provider login example. Read [preview
+  FlashBoard 0.2.2 is a developer preview. Use scoped service credentials for
+  agents. Metadata still has a single writer. The fixed-policy demo has no
+  login; `init-oidc` adds an existing-provider login example. Read [preview
   limitations](/readiness) before production deployment.
 </Warning>

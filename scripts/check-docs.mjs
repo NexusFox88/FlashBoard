@@ -36,6 +36,27 @@ for (const path of [
 ])
   await collect(resolve(root, path));
 const failures = [];
+// The Mintlify landing page is hand-written, outside the generated page set.
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+for (const file of [
+  "README.md",
+  "docs/site/index.mdx",
+  "skills/flashboard/SKILL.md",
+]) {
+  const content = await readFile(file, "utf8");
+  const pins = [
+    ...content.matchAll(
+      /@flash_board\/cli@(\d+\.\d+\.\d+)|FlashBoard\/releases\/tag\/v(\d+\.\d+\.\d+)/g,
+    ),
+  ];
+  if (
+    !pins.length ||
+    pins.some(([, cli, release]) => (cli ?? release) !== version)
+  )
+    failures.push(
+      `${file}: expected current CLI and release links for ${version}`,
+    );
+}
 const headingCache = new Map();
 async function headings(path) {
   if (headingCache.has(path)) return headingCache.get(path);

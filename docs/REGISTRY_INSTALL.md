@@ -80,4 +80,10 @@ If upgrading from the old `@flashboard` archive packages, replace those dependen
 
 See [0.2.2 public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json) for the tested image digests, source commit and per-architecture checks. To verify your deployment, [compare two periods](DRILLDOWN.md#compare-the-rows-behind-two-periods) inside a [draft iframe](RELEASE_WORKFLOW.md#review-the-draft-in-your-app), then publish and roll back in a test workspace. See [tested versions and limits](reference/CONNECTORS.md) for database coverage.
 
+### Reproduce the release checks
+
+On an isolated PostgreSQL database the [default image](https://github.com/NexusFox88/FlashBoard/actions/runs/49563640409) and [native image](https://github.com/NexusFox88/FlashBoard/actions/runs/49563652814) use the same test data and application policy. The live KPI is 350 across all periods. The draft compares March 10 (120) with February 10 (100). Switching to previous rows should export only February 10 for the signed tenant. Publishing must invalidate the draft link. A fresh live session after rollback should show 350 again.
+
+The [SQLite demo and OIDC checks](https://github.com/NexusFox88/FlashBoard/actions/runs/49563665208) cover a different example with an isolated identity provider. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) for that fixture.
+
 Maintaining a release? Use the [publishing reference](REGISTRY_PUBLISHING.md).
