@@ -5,7 +5,7 @@ title: "Publish and roll back"
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.2.1. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.2.2. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 ## 1. Build a draft from the versions you inspected
 
@@ -118,7 +118,7 @@ Preview reuses the live read-only query executor, binding, result/time budgets, 
 
 ### Review the draft in your app
 
-**Source preview after 0.2.1.** Check `flashboard schema draftEmbed` on matching server and CLI builds. Use this step when a number checks out but you still need to see the layout, filters, drill paths and CSV as a particular tenant before publication.
+**New in 0.2.2.** Check `flashboard schema draftEmbed` on matching server and CLI builds. Use this step when a number checks out but you still need to see the layout, filters, drill paths and CSV as a particular tenant before publication.
 
 Choose a dashboard in the draft component, including one created only in this draft. Save `review.json` on the trusted backend. Replace the example tenant field and value with a policy derived from the authenticated reviewer. For an iframe, `allowedOrigins` contains the exact origin of the FlashBoard renderer making API requests.
 

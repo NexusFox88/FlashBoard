@@ -76,7 +76,13 @@ jobs:
           TEST_REGISTRY_RECEIPT: public-install.json
         run: |
           export DOCKER_CONFIG="$(mktemp -d)"
-          node scripts/verify-registry.mjs
+          version="$(node -p 'require("./package.json").version')"
+          image="ghcr.io/nexusfox88/flashboard"
+          tag="$version"
+          if [ "$TEST_REGISTRY_PROFILE" = native ] || [ "$TEST_TUTORIAL_SOURCE" = sqlite ]; then tag="$version-native"; fi
+          digest=$(docker buildx imagetools inspect "$image:$tag" | awk '$1 == "Digest:" {print $2}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          TEST_REGISTRY_IMAGE="$image@$digest" node scripts/verify-registry.mjs
       - name: Verify public CLI demo and OIDC onboarding without source builds
         if: inputs.source == 'tutorial-sqlite'
         run: |

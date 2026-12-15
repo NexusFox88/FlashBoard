@@ -4,7 +4,7 @@ JSON command-line interface for agent-authored embedded analytics. Requires Node
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.2.1`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.2.2`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -58,3 +58,7 @@ The JSON result of init identifies two integration paths. integrations.localStar
 `flashboard deploy NEW_DIRECTORY` creates a private deployment directory with a pinned registry-image Compose file, a private .env containing three independently generated keys, .gitignore and operator README. It performs no network request and starts no containers. Existing directories and surplus arguments are rejected. The result identifies the compose/configuration/guide paths and reports started=false; it never returns secrets. Review the generated guide, then run docker compose pull and docker compose up -d from that directory after the referenced image version is published.
 
 This deploys the BI service. Use init separately inside your application to create the authenticated-backend adapter and iframe starter. Preserve the deployment directory and encryption key on upgrades; creating another deployment is not an in-place upgrade or data migration.
+
+## New in 0.2.2
+
+Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_PRIVATE_FILE`. Keep the signed URL on the review path. Reissue after edits. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — Review an embedded dashboard before publishing
+
+- [Compare the underlying rows](docs/DRILLDOWN.md#compare-the-rows-behind-two-periods) for current and previous periods. Explore grouped differences, inspect a single side and download its scoped CSV. A missing time bucket disables the unavailable side.
+- [Preview the draft in a signed iframe](docs/RELEASE_WORKFLOW.md#review-the-draft-in-your-app) alongside the live dashboard. CLI, SDK, MCP and HTTP use the same versioned candidate. Editing or publishing the draft ends access to the old preview.
+- [Upgrade](docs/UPGRADE.md) packages and images together. Metadata format 26 is unchanged from 0.2.1. Draft sessions last at most five minutes and end on restart.
+
 ## 0.2.1 — SQL datasets in the default connector runtime
 
 - Extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB now support SQL validation, bounded preview, saved datasets and signed-identity embedded queries through the existing SQLGlot compiler.

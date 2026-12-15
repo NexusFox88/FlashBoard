@@ -2,16 +2,16 @@
 
 Use an existing instance if FLASHBOARD_URL and an admin credential are already configured. The runner resolves the installed @flash_board/cli from the current application directory.
 
-For an explicitly requested synthetic first experience, use `npx --yes @flash_board/cli@0.2.1 demo <new-directory>` (Node 22.20+). It configures the service, sample source and host automatically. Start the host with `npm start`, and install the CLI in the generated root directory before using this Skill runner there. Its `.flashboard.env` already contains the private service connection. Do not follow the manual deployment steps below for that sample.
+For an explicitly requested synthetic first experience, use `npx --yes @flash_board/cli@0.2.2 demo <new-directory>` (Node 22.20+). It configures the service, sample source and host automatically. Start the host with `npm start`, and install the CLI in the generated root directory before using this Skill runner there. Its `.flashboard.env` already contains the private service connection. Do not follow the manual deployment steps below for that sample.
 
 For a new local instance connecting the user’s own data, Node 22+ and a running Docker Engine with Compose are required. Execute within the user's project:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.1
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
 npx --no-install flashboard deploy analytics-service
 ```
 
-Before starting containers, identify the source engine and read the bundled [database recipes](data-sources.md). Those recipes require the native profile: in the generated analytics-service/compose.yaml set image to ghcr.io/nexusfox88/flashboard:0.2.1-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS. Preserve every other setting. If using the default extracted profile instead, use its connector-specific configuration from [deployment profiles](https://flashboard.mintlify.site/deployment), not the native recipes. Do not switch an existing service's profile to follow a new-service example.
+Before starting containers, identify the source engine and read the bundled [database recipes](data-sources.md). Those recipes require the native profile: in the generated analytics-service/compose.yaml set image to ghcr.io/nexusfox88/flashboard:0.2.2-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS. Preserve every other setting. If using the default extracted profile instead, use its connector-specific configuration from [deployment profiles](https://flashboard.mintlify.site/deployment), not the native recipes. Do not switch an existing service's profile to follow a new-service example.
 
 For SQLite or DuckDB, add the read-only source mount described in the recipe before starting. Then run:
 

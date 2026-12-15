@@ -1,6 +1,6 @@
 # Compare revenue across periods
 
-Available in **0.2.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.2.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Use a comparison to ask “How much revenue did we earn last month, and how did that differ from the preceding month?” Both periods reuse the same metric definitions and authorization. You do not need to save two charts or calculate a percentage in your host application.
 

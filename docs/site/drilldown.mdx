@@ -3,7 +3,7 @@ title: "Explore source rows"
 ---
 
 
-Available in **0.2.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.2.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Start with revenue by country. Click **US** to see its industries, then select an industry to compare products. Open **Source rows** to inspect the records in that selection without leaving the embedded dashboard. The host's tenant restrictions apply at every step, including CSV downloads.
 
@@ -124,7 +124,7 @@ The path supports at most six time levels and five subsequent category levels. E
 
 ## Compare the rows behind two periods
 
-**Source preview after 0.2.1.** Use matching builds of the server, CLI and renderer. Check `flashboard schema chartQuery` for `drill.period` before combining a comparison with a drill path.
+**New in 0.2.2.** Use matching builds of the server, CLI and renderer. Check `flashboard schema chartQuery` for `drill.period` before combining a comparison with a drill path.
 
 Suppose US revenue was $120 on March 10 and $100 on February 10. To investigate the $20 increase, select the point on either series, then choose **View data**. With a market dimension after the day level, you see both amounts for US in the same row. Select **US** and switch between **Current rows** and **Previous rows** to inspect the two sets of records. Download CSV from the detail table to export the selected side. Switch back to the grouped result for a comparison export.
 

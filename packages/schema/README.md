@@ -2,7 +2,7 @@
 
 Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
 
-Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.2.1` for registry installation.
+Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.2.2` for registry installation.
 
 ## Validate an authored definition
 
@@ -35,3 +35,7 @@ DashboardInput is an authored definition. A saved Dashboard also has server-issu
 Embed policy validation does not grant permission. Only the authenticated host backend chooses which dashboard and row restrictions the user may access; the service issues and validates the scoped credential. Browser-selected filters are not authorization. Keep database connection strings and admin tokens out of authored JSON, prompts and browser bundles.
 
 Structured queries use registered fields and supported operators, not arbitrary SQL. The execution boundary owns dialect handling and parameter binding. This package is a public contract, not an alternative execution or authorization layer.
+
+## New in 0.2.2
+
+Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
