@@ -28,6 +28,7 @@ export async function releaseFixture(
     dataDir,
     adminToken: secret(),
     tokenSecret: secret(),
+    previousTokenSecrets: [],
     connectionKey: randomBytes(32).toString("base64"),
     staticDir,
   };
@@ -275,6 +276,27 @@ export async function releaseFixture(
       grant,
       dataDir,
       close,
+      async restartFrom(directory, overlap = false) {
+        await close();
+        server = await createServer({
+          ...config,
+          dataDir: directory,
+          publicAppUrl: baseUrl,
+          ...(overlap
+            ? {
+                tokenSecret: secret(),
+                previousTokenSecrets: [
+                  {
+                    secret: config.tokenSecret,
+                    expiresAt: Math.floor(Date.now() / 1000) + 120,
+                  },
+                ],
+              }
+            : {}),
+        });
+        server.listen(port, "127.0.0.1");
+        await once(server, "listening");
+      },
       connectionKey: config.connectionKey,
     };
   } catch (e) {

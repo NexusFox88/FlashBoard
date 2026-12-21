@@ -194,12 +194,17 @@ try {
     "/data",
     "/data/snapshot.json",
   ]);
-  await maintenance([
-    "scripts/backup.mjs",
-    "restore",
-    "/data/snapshot.json",
-    "/data/restored",
-  ]);
+  const restored = JSON.parse(
+    await maintenance([
+      "scripts/backup.mjs",
+      "restore",
+      "/data/snapshot.json",
+      "/data/restored",
+    ]),
+  );
+  assert.equal(restored.credentialsVerified, true);
+  assert.equal(restored.discardedEmbedSessions, 1);
+  assert.equal(restored.disabledServiceCredentials, 0);
   const inspected = JSON.parse(
     await maintenance([
       "scripts/metadata.mjs",

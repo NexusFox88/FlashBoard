@@ -260,7 +260,7 @@ CURRENT_METADATA_VERSION is the single persisted-format constant (currently 26).
 
 ### Recovery and diagnostics on development builds
 
-Stop the writer for a recovery drill so the snapshot covers every committed change up to cutover. Restore authenticates connection credentials with the original `CONNECTION_KEY` before creating a new destination and revokes snapshot service credentials there. The operator rotates signing and administrator secrets and checks current host membership before reissuing access. See [restore steps](DEPLOYMENT.md#restore-into-a-separate-directory).
+Stop the writer at cutover. Restore verifies saved connection credentials with the original `CONNECTION_KEY` before creating a new directory. In that directory it revokes service credentials and clears persisted embed sessions. The report returns the number of newly revoked credentials (`disabledServiceCredentials`) and discarded session records (`discardedEmbedSessions`). Rotate the administrator and signing secrets, clear all previous verification keys and check current host membership before reissuing access. See [restore steps](DEPLOYMENT.md#restore-into-a-separate-directory).
 
 Each queue wait uses a monotonic deadline. The scheduler removes expired waits before checking queue capacity and before transferring execution slots. A request that reaches the deadline receives `429 QUERY_QUEUE_TIMEOUT`. Cancellation after reservation but before execution releases the slot once. The diagnostic list orders runs by the most recent registration or completion, without changing `receivedAt` or retaining extra entries.
 

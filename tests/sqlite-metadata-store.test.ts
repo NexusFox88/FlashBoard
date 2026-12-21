@@ -158,6 +158,9 @@ test("copy migration authenticates credentials, preserves source and supports ba
       join(root, "restored"),
     ]);
     assert.equal(restored.status, 0, restored.stderr);
+    const report = JSON.parse(restored.stdout);
+    assert.equal(report.discardedEmbedSessions, 0);
+    assert.equal(report.disabledServiceCredentials, 0);
     assert.deepEqual(await readMetadataSnapshot(join(root, "restored")), state);
     const inspected = run("metadata", ["inspect", target, "--verify-key"]);
     assert.equal(inspected.status, 0, inspected.stderr);

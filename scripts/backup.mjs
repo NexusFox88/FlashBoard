@@ -79,7 +79,10 @@ async function main() {
   } catch {
     reject("CREDENTIAL_VERIFICATION_FAILED");
   }
-  // A backup cannot know about revocations after the snapshot.
+  // A backup cannot know about revocations after the snapshot. Do not
+  // reactivate signed sessions, even during a verification-key overlap.
+  const discardedEmbedSessions = state.embedSessions?.length ?? 0;
+  if (discardedEmbedSessions > 0) state.embedSessions = [];
   const restoredAt = new Date().toISOString();
   let disabledServiceCredentials = 0;
   for (const credential of state.serviceCredentials ?? []) {
@@ -103,6 +106,7 @@ async function main() {
     restored: true,
     credentialsVerified: true,
     disabledServiceCredentials,
+    discardedEmbedSessions,
     nextAction:
       "Rotate ADMIN_TOKEN and TOKEN_SECRET without previous verification keys. Reauthorize identities before issuing new grants.",
     directory,

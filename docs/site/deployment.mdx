@@ -40,7 +40,7 @@ If your process manager injects environment variables, run `node apps/server/dis
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.
 
-For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET without retaining a previous verification key invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
+For a planned recovery, stop the writer and [create a portable backup](#compose-backup-and-restore-runbook). Store the original `CONNECTION_KEY` separately. Without it, you cannot decrypt the saved database credentials. A raw directory copy preserves access records as they were at backup time. Keep it isolated until you have reviewed access and rotated the administrator and signing secrets.
 
 ## Integration with a host application
 
@@ -54,7 +54,7 @@ The bootstrap administrator controls a single service process. The service enfor
 
 Stop the writer. After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Keep the snapshot private and store the original `CONNECTION_KEY` separately. Load that key into the maintenance environment and run `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations.
 
-**Development builds after 0.2.2** can still snapshot a running instance. Stop it for a cutover to avoid losing later writes. Restore authenticates each saved connection before creating the destination. A missing or invalid key stops recovery. Restored service credentials are disabled, including credentials that were valid when the snapshot was taken. The command reports the count in `disabledServiceCredentials`. For older builds or raw directory copies, manually reconcile and revoke saved credentials in isolation before reopening access.
+**Development builds after 0.2.2** support a snapshot while the service runs. Stop the writer for cutover so that the backup includes the last write. Restore checks each saved connection with the original key before creating the directory. A missing or invalid key stops recovery. See [how to read the restore report](#restore-into-a-separate-directory) before starting the recovered service.
 
 The checksum detects accidental damage. Recover only from a trusted backup. The service validates metadata structure and references and rejects unsupported versions. The snapshot covers definitions, asset history and releases. Back up source databases separately.
 
@@ -138,17 +138,29 @@ fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/
 
 The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
 
-Before starting the recovered copy, follow these steps.
+**On development builds after 0.2.2**, check the restore report before you restart. Only the new directory changes. The backup and original data directory stay intact.
+
+| Field                        | What it counts                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `disabledServiceCredentials` | Service credentials newly revoked during restore. Previously revoked credentials stay revoked.             |
+| `discardedEmbedSessions`     | Saved viewer session records removed from the recovered copy, including any expired records still present. |
+
+Both counts can be zero. Older builds, raw copies and metadata migrations do not guarantee this cleanup. Review and revoke old grants in isolation before you open traffic.
+
+Keep traffic closed through the following checks.
 
 1. Set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private environment file. Retain that snapshot's `CONNECTION_KEY`. For SQLite, [migrate the restored JSON copy](/metadata#backup-restore-and-rotation) and select the migrated directory.
-2. Replace `ADMIN_TOKEN` and `TOKEN_SECRET`. Clear `PREVIOUS_TOKEN_SECRETS` to `[]`. Restoring files alone does not rotate externally configured secrets. Keep traffic closed.
-3. Start exactly one writer. Before issuing replacement grants, check current membership and permissions with the host application. Do not reissue access from the old snapshot alone. Update any credential IDs pinned in project preview rules.
+2. Replace `ADMIN_TOKEN` and `TOKEN_SECRET`. Set `PREVIOUS_TOKEN_SECRETS` to `[]` even if all saved sessions were discarded. Older signed tokens may have no stored session record.
+3. Start exactly one writer with the new configuration.
 
 ```sh
 fbcompose up -d --force-recreate flashboard
 ```
 
-Check health and connection tests. Confirm that an old session fails, then issue fresh viewer sessions for two known tenants. Compare both iframe results with independent source totals and verify release history before reopening traffic. Keep the original directory and its matching configuration isolated until verification finishes.
+4. Check health, test each source connection and verify release history. Confirm the previous admin token, service credentials and viewer sessions fail. Issue a fresh host credential with `embeds:write` limited to the required connections. Update credential IDs pinned in project preview rules.
+5. Test a controlled account whose membership was removed after backup. The host must check current membership and deny the session. For two authorized tenants, request new sessions through the host and compare each iframe with an independent source query.
+
+Reopen traffic only when both totals and access checks pass. Keep the original directory and its matching configuration isolated until verification finishes.
 
 The backup CLI accepts exactly `create SOURCE TARGET` or `restore SOURCE TARGET`. It has no dry-run, force or overwrite flags; unknown/surplus arguments fail before creating anything. A running snapshot is a committed point-in-time view; a stopped snapshot is required for the operational cutover above.
 
