@@ -111,8 +111,10 @@ jobs:
           node --test apps/connectors/test_execute.mjs
           node --test apps/connectors/test_http.mjs
           node --test apps/connectors/test_startup.mjs
-      - name: Verify reporting calendars across native and extracted engines
-        run: npx --no-install tsx --test tests/reporting-timezones.test.ts tests/week-start.test.ts tests/time-range.test.ts
+      - name: Verify reporting calendars and period comparisons across native and extracted engines
+        run: |
+          test -n "$TEST_DATABASE_URL" && test -x "$CONNECTOR_PYTHON" || exit 1
+          npx --no-install tsx --test tests/reporting-timezones.test.ts tests/week-start.test.ts tests/time-range.test.ts tests/calendar-fill.test.ts tests/comparison-query.test.ts
       - name: Verify SQL lifecycle and grain guards through extracted PostgreSQL SQLite and DuckDB
         env:
           TEST_SQL_EXECUTOR: upstream
