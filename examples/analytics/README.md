@@ -1,6 +1,6 @@
 # Render an approved metric with your own chart library
 
-Use matching development builds of the server, client, schema and React package. The current public 0.2.2 release predates these APIs. Your application owns the layout, authenticated session endpoint and chart library.
+Use matching development builds of the server, client, schema and React package. The current public 0.3.0 release predates these APIs. Your application owns the layout, authenticated session endpoint and chart library.
 
 ## Pick the right access boundary
 

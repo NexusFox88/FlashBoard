@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.2.2 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -42,6 +42,12 @@ For tenant isolation, use two operator-configured project previews on the same d
 5. Integrate an iframe or React view in the user's app. Run init into a new directory to get a local host, backend session adapter, browser renewal/notification modules and authoring examples. Follow [authoring and embedding](references/workflow.md) for the exact command path and the local-vs-authenticated-host distinction.
 6. Verify the rendered result, filtering, data details/CSV and renewal. For tenant data, verify both allowed and excluded rows with a scoped session. Report the working URL or files, actual checks, and anything still missing; do not claim success from mocked data or an untested definition.
 
+### Verify the embedded result in the host
+
+With 0.3.0, use [the application toolbar guide](https://flashboard.mintlify.site/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
+
+Verify a second account with fewer permissions. While the new session loads, clear the previous iframe and any totals kept by the host. Check the old session is denied and that a restricted detail request returns 403. If a test identity is unavailable, report that check as unverified. Keep the operator's credentials and raw results private.
+
 ## Recover without restarting the workflow
 
 When a command fails, read [recovery](references/recovery.md). Fix the failing stage and resume existing resource IDs. Do not rerun the entire creation sequence, remove row restrictions, regenerate keys or replace an existing deployment. If a required credential, authentication rule or system prerequisite is genuinely missing, report that specific input and preserve completed work.
@@ -68,6 +74,6 @@ The online sample at https://nexusfox88.github.io/FlashBoard/ uses browser-only 
 
 When the user explicitly wants a sample, run `flashboard demo <new-directory>` with Node 22.20+ and Docker Compose running. It creates real synthetic SQLite data, service/host configuration, a scoped dashboard and private `.flashboard.env` automatically. Install the matching CLI in the generated root before invoking this Skill runner there. Start the generated host with `npm start`; verify 4000 total and 2600 when Country is US. This local preview has no login. Never use sample data to mask a failing real connection.
 
-If the user asks for a synthetic host-controls demo, check that `flashboard help` lists `demo-controls` and a matching native image is available. Follow [the development demo](https://flashboard.mintlify.site/first-dashboard#try-host-controls-on-the-development-branch). Verify US 120/100 then 200/100, one new trend query per change, fixed KPI 350 and visitor detail denial. Keep simulated roles local. Published 0.2.2 supports the basic demo only.
+If the user asks for a synthetic host-controls demo, check that `flashboard help` lists `demo-controls` and a matching native image is available. Follow [the host controls tutorial](https://flashboard.mintlify.site/first-dashboard#compare-from-the-host-toolbar). Verify US 120/100 then 200/100, one new trend query per change, fixed KPI 350 and visitor detail denial. Keep simulated roles local. Version 0.2.2 supports the basic demo only.
 
 For a complete existing-login integration, use `flashboard init-oidc <new-directory>` and follow its generated README. Obtain the user's OIDC issuer/client configuration privately; map verified issuer and subject to trusted tenant permissions. Never invent credentials, select a tenant from browser input, or present the fixed-policy demo as authenticated. Do not print `.env`, tokens or provider secrets.

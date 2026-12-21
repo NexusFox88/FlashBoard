@@ -157,7 +157,13 @@ Trusted custom adapters can throw DataSourceFailure from apps/server/src/data/fa
 
 ServerConfig.embedParentOrigins?: string[] and EMBED_PARENT_ORIGINS (JSON array) configure deployment-wide frame-ancestors headers on built `/embed/:id` GET/HEAD responses. An omitted list preserves unrestricted framing; an empty list denies all frames. Studio `/` denies framing regardless of the embed list. Config validation rejects wildcard/directive injection and non-origin URLs before opening the metadata store. Request Origin/Referer headers never select or broaden the policy. This does not change signed claims, CORS, database permissions or renderer authorization, and is enforced by browsers rather than API clients. Separate frontend hosts must supply their own matching HTTP policy.
 
-## Viewer operations in the development build
+## Offline recovery in 0.3.0
+
+`backup restore` requires the snapshot's original `CONNECTION_KEY`. It checks saved connection credentials before creating the destination. Missing or malformed keys return `INVALID_KEY`. A failed credential check returns `CREDENTIAL_VERIFICATION_FAILED`. The restore report includes `credentialsVerified`, `disabledServiceCredentials` (newly revoked grants) and `discardedEmbedSessions` (stored session records removed). The source remains unchanged.
+
+Before reconnecting the host, rotate `ADMIN_TOKEN` and `TOKEN_SECRET`, set `PREVIOUS_TOKEN_SECRETS` to `[]` and authorize fresh grants using current membership. See the [recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory).
+
+## Viewer operations in 0.3.0
 
 Dashboard definitions and live or draft embed policies accept a strict `permissions` object. [Viewer operations](EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) lists the boolean grants. Unknown keys fail validation. The server intersects supplied policies, filters both dashboard read routes and checks direct chart requests before executing SQL. A saved comparison still runs with its authored defaults. `details: false` excludes every query without aggregate or semantic metrics, regardless of chart type. Restricted dashboards may return an empty chart list. Author reads retain the full definition.
 
@@ -258,9 +264,7 @@ MAX_HTTP_REQUESTS (64), MAX_HTTP_CONNECTIONS (256) and BODY_TIMEOUT_MS (5000) co
 
 CURRENT_METADATA_VERSION is the single persisted-format constant (currently 26). The parser accepts historical versions 1–25 and the original unversioned envelope, normalizing older formats in memory without writing it during reads. Explicit 0, unknown versions and malformed envelopes are rejected. Historical envelopes cannot contain extensions introduced in later versions; the SQL and semantic development contracts below describe those additions. Resource/reference validation applies after normalization. Offline `metadata inspect` reports source version 0 for unversioned files; `metadata upgrade` authenticates credentials and writes a separate current-format directory under exclusive ownership. It preserves dashboard revision/signature semantics. See DEPLOYMENT.md for cutover, rollback and credential-verification limits. The backup archive's version is a separate envelope version and is not changed by this metadata normalization.
 
-### Recovery and diagnostics on development builds
-
-Stop the writer at cutover. Restore verifies saved connection credentials with the original `CONNECTION_KEY` before creating a new directory. In that directory it revokes service credentials and clears persisted embed sessions. The report returns the number of newly revoked credentials (`disabledServiceCredentials`) and discarded session records (`discardedEmbedSessions`). Rotate the administrator and signing secrets, clear all previous verification keys and check current host membership before reissuing access. See [restore steps](DEPLOYMENT.md#restore-into-a-separate-directory).
+### Query diagnostics on development builds
 
 Each queue wait uses a monotonic deadline. The scheduler removes expired waits before checking queue capacity and before transferring execution slots. A request that reaches the deadline receives `429 QUERY_QUEUE_TIMEOUT`. Cancellation after reservation but before execution releases the slot once. The diagnostic list orders runs by the most recent registration or completion, without changing `receivedAt` or retaining extra entries.
 
@@ -376,17 +380,21 @@ There is no automatic retry. Aborting HTTP waiting does not establish that serve
 
 JSON files and standard input are streamed with a 1 MiB UTF-8 byte limit per document. INPUT_TOO_LARGE stops reading before JSON parsing or API submission; diagnostics do not echo input or paths. Files and stdin have the same bound. Exactly 1 MiB reaches normal JSON/schema validation. Missing/unreadable inputs remain INPUT_ERROR and malformed JSON remains INVALID_JSON. This bounds the CLI reader, not arbitrary upstream producer processes; the API independently checks its serialized request-body size.
 
-### Iframe commands in the development build
+### Iframe commands in 0.3.0
 
 A server-signed `controlOrigin` authorizes one exact HTTP(S) parent. The iframe validates it against the supplied parent, then verifies the sender window, origin, protocol, channel, dashboard, version and unique request ID on every v2 command. Each session receives a fresh channel. Requests are bounded to 64 outstanding in the client and 4096 accepted per channel by the renderer. Renew before exhausting a channel. Readiness and acknowledgements are independent of v1 dashboard and query completion notices.
 
 The browser entry `@flash_board/client/embed` and CLI starter ship the same standalone module. The controller exposes `ready()`, `on()`, `refresh()`, `navigate()`, `clear()` and `destroy()`. The handshake deadline is five seconds from the first wait. An earlier renderer retains v1 notifications and returns `UNSUPPORTED_PROTOCOL` to the waiting client. Acknowledgement timeout is five seconds. A timeout is inconclusive and commands are never replayed automatically. Navigation cancels outstanding requests with `SESSION_REPLACED`. Destruction removes listeners and the frame source and rejects requests with `DESTROYED`.
 
-### Host selections in the development build
+### Host selections in 0.3.0
+
+The optional signed `theme.controls` setting accepts `"collapsed"` or `"expanded"` (default). It only changes the initial layout of permitted controls. Unknown theme keys fail validation in 0.3.0. The signed [visual settings](EMBEDDING.md#match-the-host-theme) leave the authorized chart set and query parameters unchanged.
 
 The v2 controller accepts a versioned patch `{version: 1, filters?, dates?, drills?}`. Filters use declared logical field names and typed values. Dates use saved control IDs and date or comparison selections. Drills use chart IDs and chart drill inputs. A changed filter clears only affected drill paths unless a replacement path is part of that patch. Unknown keys, undeclared fields, type mismatches and invalid path shapes reject with `INVALID_STATE` and a field path before committing. The server remains authoritative for data-dependent bucket membership and its reporting clock. Host commands share the renderer history. Duplicate state creates no history entry, event or query.
 
 `stateControls` and `statePaths` restrict the state returned by `getState()` and `stateChanged`. No selection values are included in v1 messages. A controller may write only through the controls enabled by the signed grant. Use [application filters](EMBEDDING.md#drive-a-comparison-from-your-application) for a complete example.
+
+### Actions, bookmarks and chart hooks on development builds
 
 When both policies permit details and `openOrder`, an authorized chart can advertise `actions: ["openOrder"]` at v2 readiness. An action uses the same channel and increasing sequence as state notifications. The public listener receives only `{name: "openOrder", payload: {orderId: string}}`. The ID is a positive decimal string of up to 19 digits with no leading zero. Reject unregistered names and fields outside the projected source or detail columns at authoring time. The signed host must authorize each destination independently. See [order navigation](EMBEDDING.md#open-an-order-from-a-dashboard-row).
 
@@ -394,7 +402,7 @@ For [private bookmarks](EMBEDDING.md#return-to-the-same-view-after-closing-an-or
 
 Pass the saved record at creation or as the second argument of `navigate(session.url, bookmark)`. The fragment carries a restore flag. The actual selection travels once over the origin-bound channel after `requestBookmark`. The renderer validates the signed origin, record shape, dashboard, interaction fingerprint and complete selection before mounting charts. Incompatible records reject readiness with `BOOKMARK_INVALID` and a field such as `bookmark.permissions` or `bookmark.fingerprint`. Use matching builds. An old renderer cannot enforce this pre-query check.
 
-On matching development builds, `theme.controls` accepts `"expanded"` (default) or `"collapsed"`. This setting changes the initial layout of authorized controls only. The optional signed session `theme` accepts the [bounded visual settings](EMBEDDING.md#match-the-host-theme). It has no effect on the authorized chart set or query parameters. [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
+[Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
 
 ### Viewer analytics queries on development builds
 

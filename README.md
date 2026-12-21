@@ -11,14 +11,14 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0)
 
 </div>
 
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -67,9 +67,19 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
-**On the development branch** [try the host controls demo](docs/FIRST_DASHBOARD.md#try-host-controls-on-the-development-branch). Change one filter, check the result against SQLite and switch to a summary-only visitor.
+## Drive the dashboard from your app
 
-You can [limit viewer operations](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) by login, [drive the iframe from your app's own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application), [open an authorized order](examples/order-link/README.md) and [return to the same filtered view](examples/bookmarks/README.md). React apps can [embed one saved chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) or [render approved metrics with ECharts](examples/analytics/README.md). These features require matching development builds and are unavailable in 0.2.2.
+```sh
+npx --yes @flash_board/cli@0.3.0 demo-controls comparison-demo
+cd comparison-demo/host
+npm start
+```
+
+Choose **US** and apply **10th only**, then **10th and 11th**. March revenue changes from **120** to **200**. February stays at **100**. Only the trend runs again. Switch to **Visitor** and the order rows disappear.
+
+[Check the results against SQLite](docs/FIRST_DASHBOARD.md#compare-from-the-host-toolbar) · [Set permissions from your login](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) · [Connect your own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application)
+
+**Development preview on `main`.** With matching development builds you can [open an authorized order](examples/order-link/README.md), [restore a bookmarked view](examples/bookmarks/README.md), [embed one React chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) or [render metrics with ECharts](examples/analytics/README.md). These examples require APIs beyond 0.3.0.
 
 ## Where FlashBoard fits
 
@@ -85,9 +95,9 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.2.2** · [Inspect both periods behind a change](docs/DRILLDOWN.md#compare-the-rows-behind-two-periods) · [Review a draft in your iframe before publishing](docs/RELEASE_WORKFLOW.md#review-the-draft-in-your-app)
+**New in 0.3.0** · [Drive the iframe from your app](docs/EMBEDDING.md#drive-a-comparison-from-your-application) · [Upgrade an existing host](docs/UPGRADE.md)
 
-**Developer preview · 0.2.2.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.3.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

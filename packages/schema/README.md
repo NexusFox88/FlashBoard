@@ -2,7 +2,7 @@
 
 Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
 
-Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.2.2` for registry installation.
+Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.3.0` for registry installation.
 
 ## Validate an authored definition
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — Drive embedded analytics from your application
+
+- Issue per-viewer grants for live and draft dashboards. Reduce access on the server and retire the previous login scope on downgrade.
+- Use a signed application origin for the iframe controller. Refresh, read state and change authorized filters and comparison dates together. Older hosts can still observe events.
+- Run `flashboard demo-controls comparison-demo` to check a dashboard against SQLite totals and test a visitor downgrade.
+- Restoring a backup requires the original `CONNECTION_KEY`. Restored service credentials are disabled and saved viewer sessions are cleared. Reauthorize the host before accepting traffic.
+- See [upgrade and rollback](docs/UPGRADE.md) before adopting the new fields.
+
 ## 0.2.2 — Review an embedded dashboard before publishing
 
 - [Compare the underlying rows](docs/DRILLDOWN.md#compare-the-rows-behind-two-periods) for current and previous periods. Explore grouped differences, inspect a single side and download its scoped CSV. A missing time bucket disables the unavailable side.

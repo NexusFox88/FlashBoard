@@ -11,7 +11,7 @@ The example uses synthetic orders for two tenants. Acme has **4,000** in revenue
 You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image.
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.0 demo analytics-demo
 ```
 
 The command chooses available local ports, creates private credentials, mounts the sample database read-only and saves a four-chart dashboard. It prints the application URL and a start command. Existing directories are never overwritten.
@@ -38,7 +38,7 @@ Select **Refresh session**. Your filter should remain selected. The host also re
 From the `analytics-demo` directory, install the CLI for your agent and the FlashBoard Skill:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
@@ -54,15 +54,12 @@ For an application with existing login, follow [Embed in your app](EMBEDDING.md)
 
 For your own data, choose a [database connector](CONNECTORS.md), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
 
-## Try host controls on the development branch
+## Compare from the host toolbar
 
-Can your application's own filters drive the iframe without reloading the whole dashboard? Run this optional exercise from the repository root with Node 22.20+ and Docker Compose. It requires a matching development CLI and native image. The published 0.2.2 tutorial above works independently.
+Try this second example if you already have filters in your app. With Docker running, create a new directory from the command line. The CLI starts the matching native image, creates synthetic orders and connects a new iframe to a separate host.
 
 ```sh
-npm ci
-npm run build
-docker build --target runtime -t flashboard-controls:dev .
-FLASHBOARD_DEMO_IMAGE=flashboard-controls:dev node packages/cli/dist/index.js demo-controls comparison-demo
+npx --yes @flash_board/cli@0.3.0 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```

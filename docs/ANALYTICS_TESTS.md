@@ -2,7 +2,7 @@
 
 A chart can render successfully and still overstate revenue. Give your coding agent an independent answer to check before it hands a change to the publisher.
 
-**Development builds only.** Use a matching CLI, renderer and service with `test` in `flashboard help`. The public 0.2.2 release does not include this workflow.
+**Development builds only.** Use a matching CLI, renderer and service with `test` in `flashboard help`. The public 0.3.0 release does not include this workflow.
 
 ## Check one number
 

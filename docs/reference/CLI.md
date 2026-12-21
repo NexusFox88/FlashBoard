@@ -3,7 +3,7 @@
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
 npx --no-install flashboard help
 ```
 
@@ -96,7 +96,7 @@ Requires Node 22.20+ and running Docker Compose. Generates isolated service/host
 
 ### Compare from a host toolbar
 
-`flashboard demo-controls <new-directory>` generates a loopback host with market and date presets, an embedded comparison, independent SQLite totals and a simulated role switch. It returns `url`, `start` and `expected`. Use the [development build instructions](../FIRST_DASHBOARD.md#try-host-controls-on-the-development-branch) to select the matching native image. A failed compatibility check stops setup. Version 0.2.2 only supports the original `demo` command.
+Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](../FIRST_DASHBOARD.md#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.3.0 packages and image.
 
 ## Generate an OIDC application
 
@@ -134,7 +134,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 ## Review analytics in Git (development build)
 
-Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. These commands require the development CLI. They are absent from npm 0.2.2.
+Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. These commands require the development CLI. They are absent from npm 0.3.0.
 
 Start in your application repository. Set the service URL and a backend credential with read access to the intended connections, definitions and version history in your shell. Choose a restricted development environment. The pull includes **all visible definitions**, including SQL and fixed filter literals. Review them for confidential data before committing anything. Keep credentials, customer values and runtime policies outside Git.
 

@@ -8,7 +8,7 @@ title: "Downloads and releases"
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -21,13 +21,28 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 
 ## Download the public preview
 
+**Upgrading from 0.2.2** — Load the original `CONNECTION_KEY` into the maintenance process before restoring a backup. In 0.3.0 restored copies start with service credentials disabled and saved viewer sessions removed. Follow the [recovery checklist](/deployment#restore-into-a-separate-directory) to rotate secrets and authorize the host again. Ordinary restarts and metadata migrations preserve the existing grants.
+
+Use [the 0.3.0 release page](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0) to check availability. The [portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz) contains the matching CLI, browser client, schema and React packages. Download the [checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz.sha256) into the same directory.
+
+```sh
+sha256sum -c flashboard-preview-0.3.0.tar.gz.sha256
+mkdir received-0.3.0
+tar -xzf flashboard-preview-0.3.0.tar.gz -C received-0.3.0
+node received-0.3.0/verify-release.mjs received-0.3.0
+```
+
+On macOS use `shasum -a 256 -c` for the checksum. Expected SHA-256 is `14a03316027b86708981b3a7253d87bf29588d426dd4f84e9885b0932fe4d279`. Check [source commit `9fac835`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.0) against the [public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/release-evidence.json). For a running example use the [host controls tutorial](/first-dashboard#compare-from-the-host-toolbar). Read the [upgrade instructions](/upgrade) before changing an existing service.
+
+## Previous preview 0.2.2
+
 [Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](/drilldown#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](/releases#review-the-draft-in-your-app) before publishing.
 
 - [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz)
 - [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz.sha256)
 - [Publication and public-installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json)
 
-Keep all four packages and the service on 0.2.2. The manifest identifies the exact source commit. The release evidence includes anonymous installations and a login test with an isolated HTTPS identity provider.
+For a 0.2.2 deployment, keep all four packages and the service on 0.2.2. The manifest identifies the exact source commit. The release evidence includes anonymous installations and a login test with an isolated HTTPS identity provider.
 
 ### Verify the 0.2.2 download
 

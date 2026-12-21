@@ -1,14 +1,15 @@
 # Preview limitations
 
-FlashBoard 0.2.2 is an installable developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
+FlashBoard 0.3.0 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
 
 ## What you can use
 
-- Published CLI, schema, client and React packages, plus base/native/Trino container profiles for AMD64 and ARM64.
+- Versioned CLI, schema, client and React packages, plus base/native/Trino container profiles for AMD64 and ARM64.
 - Skill, CLI, API and stdio MCP authoring; scoped, expiring service credentials separate modeling, querying, embedding and publication permissions.
 - Registered table and supported SQL datasets; reusable semantic metrics, declared grain checks and bounded related dimensions. Features vary by connector: inspect the live capability inventory.
 - Interactive iframe/React charts, dates, comparison drill with separate period details, mapped filters, drill paths, source rows, CSV, selection history and opt-in explanations.
 - Required editing versions, bounded definition history, dependency-aware drafts, signed iframe review (five minutes maximum), atomic publication and whole-component rollback.
+- [Host toolbar and viewer permissions](EMBEDDING.md#drive-a-comparison-from-your-application) for signed iframes. Change filters and comparison dates in one request, check which charts ran and limit details and exports per viewer.
 - Host-owned identity and row policies, OIDC integration example, renewal and individual/login-group session revocation.
 - Request IDs, queue/execution timing, cancellation, private author diagnostics and per-identity query quotas.
 
