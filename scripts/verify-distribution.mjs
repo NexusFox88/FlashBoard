@@ -84,6 +84,10 @@ try {
     import {readFile} from 'node:fs/promises';
     const sdk = await import('@flash_board/client');
     assert.equal(typeof sdk.createClient, 'function');
+    const embed = await import('@flash_board/client/embed');
+    assert.equal(typeof embed.createDashboard, 'function');
+    const entry=new URL(import.meta.resolve('@flash_board/client/embed'));
+    assert.ok((await readFile(new URL('../embed.d.mts',entry),'utf8')).includes('DashboardController'));
     const schema = await import('@flash_board/schema');
     const comparison = schema.resolveComparisonWindows({field:'ordered_at',type:'timestamp',timezone:'America/New_York',range:{kind:'current',unit:'month'}}, 'previous_period', Date.parse('2026-03-31T16:00:00Z'));
     assert.equal(comparison.previous.start, '2026-02-01T05:00:00Z');

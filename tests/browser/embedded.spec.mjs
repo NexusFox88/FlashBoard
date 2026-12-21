@@ -1913,3 +1913,81 @@ test("G01: privileges shrink without retaining stale rows or leaking an old resp
   await expect(filter).toHaveValue("");
   await expect(table).toContainText("DE");
 });
+
+test("G02: generated parent refreshes each chart once, keeping filters without issuing a session", async ({
+  runtime,
+  page,
+}) => {
+  const { frame } = await openDashboard(page, runtime);
+  const control = frame.getByLabel(runtime.filterLabel, { exact: true });
+  await control.fill("US");
+  await expect(
+    frame
+      .locator("article")
+      .filter({ hasText: "Sales records" })
+      .locator("tbody"),
+  ).not.toContainText("CN");
+  await expect(page.locator("#query-status")).toContainText(
+    "3 complete · 0 running · 0 failed",
+  );
+  const requests = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path === "/api/session" || path.endsWith("/query")) requests.push(path);
+  });
+  const complete = ["markets", "trend", "records"].map((id) =>
+    page.waitForResponse(
+      (r) => r.url().endsWith("/charts/" + id + "/query") && r.ok(),
+    ),
+  );
+  await page.getByRole("button", { name: "Refresh data", exact: true }).click();
+  await Promise.all(complete);
+  await expect(page.locator("#query-status")).toContainText(
+    "3 complete · 0 running · 0 failed",
+  );
+  await expect(control).toHaveValue("US");
+  expect(requests.length).toBe(3);
+  expect(new Set(requests).size).toBe(3);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("G02: unsigned control origin leaves a v1 host on notifications only", async ({
+  page,
+  runtime,
+}) => {
+  const session = await runtime.issueViewer("alpha", {});
+  await page.goto(runtime.hostOrigin + "/health");
+  await page.evaluate((url) => {
+    const frame = document.createElement("iframe");
+    window.notices = [];
+    const channel = crypto.randomUUID();
+    window.addEventListener("message", (event) => {
+      if (
+        event.source === frame.contentWindow &&
+        event.data?.channel === channel
+      )
+        window.notices.push([event.data.version, event.data.status]);
+    });
+    const src = new URL(url);
+    const params = new URLSearchParams(src.hash.slice(1));
+    params.set("parentOrigin", location.origin);
+    params.set("channel", channel);
+    src.hash = params.toString();
+    frame.src = src.href;
+    document.body.replaceChildren(frame);
+  }, session.url);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.notices.some(([v, status]) => v === 1 && status === "success"),
+      ),
+    )
+    .toBe(true);
+  expect(
+    await page.evaluate(() => window.notices.every(([v]) => v === 1)),
+  ).toBe(true);
+});

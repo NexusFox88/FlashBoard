@@ -1127,28 +1127,25 @@ export const dashboardInputSchema = z
       controls.add(f.id);
     });
   });
+const embedOrigin = z
+  .string()
+  .url()
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return ["http:", "https:"].includes(u.protocol) && u.origin === v;
+    } catch {
+      return false;
+    }
+  }, "Use an exact HTTP(S) origin without path");
 export const embedInputSchema = z
   .object({
     permissions: viewerPermissionsSchema.optional(),
     accessKey: z.string().min(1).max(128).optional(),
     quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
-    allowedOrigins: z
-      .array(
-        z
-          .string()
-          .url()
-          .refine((v) => {
-            try {
-              const u = new URL(v);
-              return ["http:", "https:"].includes(u.protocol) && u.origin === v;
-            } catch {
-              return false;
-            }
-          }, "Use an exact HTTP(S) origin without path"),
-      )
-      .min(1)
-      .max(20),
+    controlOrigin: embedOrigin.optional(),
+    allowedOrigins: z.array(embedOrigin).min(1).max(20),
     rowFilters: z.array(filterSchema).max(30).optional(),
     identity: z
       .record(identifier, sqlValuesSchema)
@@ -1163,6 +1160,7 @@ export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
   viewerScope?: string;
+  controlOrigin?: string;
   preview?: { draftId: string; draftVersion: number };
   id: string;
   createdAt: string;

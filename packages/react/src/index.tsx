@@ -112,6 +112,7 @@ export type ChartQueryStatus = {
 };
 function ChartPanel({
   chart: definition,
+  refreshEpoch,
   drill,
   onDrill,
   dashboardId,
@@ -122,6 +123,7 @@ function ChartPanel({
   onQueryStatus,
 }: {
   chart: Chart;
+  refreshEpoch: number;
   drill?: ChartDrill;
   onDrill: (value: ChartDrill | undefined) => void;
   dashboardId: string;
@@ -244,7 +246,7 @@ function ChartPanel({
   const canAdvance =
     (chart.query.offset ?? 0) + (page + 1) * (chart.query.limit ?? 1000) <=
     100000;
-  const request = useMemo(() => ({}), [context, page, retry]);
+  const request = useMemo(() => ({}), [context, page, retry, refreshEpoch]);
   // Never render/export a result from an earlier credential or filter selection.
   const state =
     result.request === request
@@ -634,7 +636,13 @@ function ChartPanel({
     </article>
   );
 }
+export type ViewerController = { refresh: () => void };
+export type ConnectViewer = (
+  dashboard: Dashboard,
+  controller: ViewerController,
+) => void | (() => void);
 export function DashboardView({
+  connectViewer,
   dashboard,
   client,
   onFilterChange,
@@ -643,6 +651,7 @@ export function DashboardView({
   onQueryStatus,
 }: {
   dashboard: Dashboard;
+  connectViewer?: ConnectViewer;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
   onDateFilterChange?: (values: DateFilterValues) => void;
@@ -656,6 +665,14 @@ export function DashboardView({
     dashboard.charts.map((c) => [c.id, c.query, c.drilldown]),
   ]);
   const history = useSelectionHistory(selectionKey);
+  const [refreshEpoch, refresh] = React.useReducer(
+    (previous: number) => previous + 1,
+    0,
+  );
+  useEffect(
+    () => connectViewer?.(dashboard, { refresh }),
+    [connectViewer, dashboard],
+  );
   const { values, dates } = history.snapshot;
   const drills = useMemo(
     () => history.snapshot.drills ?? {},
@@ -838,6 +855,7 @@ export function DashboardView({
       <div className="fb-chart-grid">
         {dashboard.charts.map((chart) => (
           <ChartPanel
+            refreshEpoch={refreshEpoch}
             key={chart.id}
             chart={chart}
             drill={
@@ -903,6 +921,7 @@ export type EmbedStatus =
     };
 
 export function EmbeddedDashboard({
+  connectViewer,
   dashboardId,
   baseUrl,
   token,
@@ -917,6 +936,7 @@ export function EmbeddedDashboard({
   baseUrl: string;
   token: string;
   refreshKey?: string;
+  connectViewer?: ConnectViewer;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
   onDateFilterChange?: (values: DateFilterValues) => void;
@@ -1012,6 +1032,7 @@ export function EmbeddedDashboard({
               loaded.dashboard.viewerScope,
             ])}
             dashboard={loaded.dashboard}
+            connectViewer={ready && !error ? connectViewer : undefined}
             client={loaded.client}
             onFilterChange={ready && !error ? onFilterChange : undefined}
             onDateFilterChange={

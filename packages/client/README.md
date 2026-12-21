@@ -93,3 +93,18 @@ Flashboard remains a developer preview with shared administration and single-wri
 ## New in 0.2.2
 
 Use `client.createDraftEmbed(draftId, options)` from an authenticated backend. Send only the signed review URL to the authorized browser. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+
+## Control an embedded dashboard from a browser
+
+The development build exposes a browser-only entry. Issue the session on your backend with the host's exact `controlOrigin` and the renderer's `allowedOrigins`. Keep the session URL in memory.
+
+```js
+import { createDashboard } from "@flash_board/client/embed";
+
+const controller = createDashboard({ frame, session });
+const unsubscribe = controller.on("chart", handleQueryStatus);
+await controller.ready();
+await controller.refresh();
+```
+
+The refresh promise acknowledges the command. Report completion using chart events. On renewal pass the new URL to `controller.navigate(url)`. On unmount call `unsubscribe()` and `controller.destroy()`. Previous renderers support notifications only and a readiness wait rejects with `UNSUPPORTED_PROTOCOL`.

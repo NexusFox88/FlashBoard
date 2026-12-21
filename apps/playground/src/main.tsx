@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@flash_board/client";
+import { connectParent } from "./embed-controls.js";
 import { DashboardView, EmbeddedDashboard } from "@flash_board/react";
 import {
   dashboardInputSchema,
@@ -821,6 +822,7 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
     () => createEmbedNotifier(session.target, dashboardId),
     [session, dashboardId],
   );
+  const connectViewer = useMemo(() => connectParent(session.target), [session]);
   const notifyDates = useMemo(
     () => (values: import("@flash_board/schema").DateFilterValues) => {
       if (!Object.keys(values).length) return;
@@ -844,6 +846,7 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
         baseUrl=""
         token={session.token}
         refreshKey={session.target?.channel}
+        connectViewer={connectViewer}
         onStatusChange={notify}
         onQueryStatus={notify}
         onDateFilterChange={notifyDates}

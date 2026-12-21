@@ -3,6 +3,10 @@
   "version": "0.2.2",
   "type": "module",
   "exports": {
+    "./embed": {
+      "types": "./embed.d.mts",
+      "import": "./dist/embed.mjs"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -13,6 +17,7 @@
   },
   "license": "MIT",
   "files": [
+    "embed.d.mts",
     "dist",
     "LICENSE"
   ],

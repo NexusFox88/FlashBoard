@@ -1,7 +1,85 @@
 // Browser-only observer. Notifications never grant access or mint sessions.
-export function observeEmbed({ frame, onEvent, target = window }) {
+export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
   let current;
   let stopped = false;
+  const listeners = new Map();
+  const pending = new Map();
+  const failure = (code) => Object.assign(new Error(code), { code });
+  function emit(kind, detail) {
+    for (const callback of listeners.get(kind) ?? []) callback(detail);
+  }
+  function reset(code) {
+    clearTimeout(current?.timer);
+    for (const item of pending.values()) {
+      clearTimeout(item.timer);
+      item.reject(failure(code));
+    }
+    pending.clear();
+    current = undefined;
+  }
+  function ready() {
+    if (stopped) return Promise.reject(failure("DESTROYED"));
+    if (!current) return Promise.reject(failure("NO_SESSION"));
+    if (current.capabilities)
+      return Promise.resolve({ capabilities: [...current.capabilities] });
+    if (current.unsupported)
+      return Promise.reject(failure("UNSUPPORTED_PROTOCOL"));
+    if (!current.waiting) {
+      current.waiting = new Promise((resolve, reject) =>
+        pending.set("ready", { resolve, reject }),
+      );
+      const session = current;
+      session.timer = setTimeout(() => {
+        if (current !== session) return;
+        session.unsupported = true;
+        pending.get("ready")?.reject(failure("UNSUPPORTED_PROTOCOL"));
+        pending.delete("ready");
+      }, 5000);
+    }
+    return current.waiting;
+  }
+  function command(name, payload) {
+    if (stopped) return Promise.reject(failure("DESTROYED"));
+    if (!current?.capabilities) {
+      const session = current;
+      return ready().then(() => {
+        if (session !== current)
+          throw failure(stopped ? "DESTROYED" : "SESSION_REPLACED");
+        return command(name, payload);
+      });
+    }
+    if (!current.capabilities.includes(name))
+      return Promise.reject(failure("UNSUPPORTED_OPERATION"));
+    if (pending.size >= 64) return Promise.reject(failure("BUSY"));
+    const requestId = target.crypto.randomUUID();
+    const { origin, channel, dashboardId } = current;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(requestId);
+        reject(failure("TIMEOUT"));
+      }, 5000);
+      pending.set(requestId, { resolve, reject, timer, name });
+      try {
+        frame.contentWindow.postMessage(
+          {
+            protocol: "flashboard.embed",
+            version: 2,
+            kind: "command",
+            channel,
+            dashboardId,
+            requestId,
+            command: name,
+            ...(payload === undefined ? {} : { payload }),
+          },
+          origin,
+        );
+      } catch {
+        clearTimeout(timer);
+        pending.delete(requestId);
+        reject(failure("SEND_FAILED"));
+      }
+    });
+  }
   function receive(event) {
     if (
       !current ||
@@ -10,6 +88,42 @@ export function observeEmbed({ frame, onEvent, target = window }) {
     )
       return;
     const data = event.data;
+    if (data?.version === 2) {
+      if (
+        data.protocol !== "flashboard.embed" ||
+        data.channel !== current.channel ||
+        data.dashboardId !== current.dashboardId ||
+        current.unsupported
+      )
+        return;
+      if (
+        data.kind === "ready" &&
+        !current.capabilities &&
+        Array.isArray(data.capabilities) &&
+        data.capabilities.length === 1 &&
+        data.capabilities[0] === "refresh"
+      ) {
+        clearTimeout(current.timer);
+        current.capabilities = ["refresh"];
+        const info = { capabilities: ["refresh"] };
+        pending.get("ready")?.resolve(info);
+        pending.delete("ready");
+        emit("ready", info);
+      } else if (
+        data.kind === "ack" &&
+        current.capabilities &&
+        data.requestId !== "ready" &&
+        typeof data.ok === "boolean"
+      ) {
+        const item = pending.get(data.requestId);
+        if (!item) return;
+        clearTimeout(item.timer);
+        pending.delete(data.requestId);
+        if (data.ok) item.resolve();
+        else item.reject(failure("COMMAND_REJECTED"));
+      }
+      return;
+    }
     if (
       !data ||
       typeof data !== "object" ||
@@ -67,9 +181,26 @@ export function observeEmbed({ frame, onEvent, target = window }) {
     } else return;
     current.sequence = data.sequence;
     onEvent(detail);
+    emit(detail.kind, detail);
   }
   target.addEventListener("message", receive);
-  return {
+  const api = {
+    ready,
+    refresh: () => command("refresh"),
+    on(kind, callback) {
+      if (stopped) throw failure("DESTROYED");
+      if (typeof callback !== "function")
+        throw new TypeError("Expected a listener");
+      if (!listeners.has(kind)) listeners.set(kind, new Set());
+      const group = listeners.get(kind);
+      group.add(callback);
+      return () => group.delete(callback);
+    },
+    destroy() {
+      if (stopped) return;
+      api.stop();
+      frame.removeAttribute("src");
+    },
     navigate(sessionUrl) {
       if (stopped) throw new Error("Embed observer is stopped");
       const url = new URL(sessionUrl);
@@ -91,17 +222,30 @@ export function observeEmbed({ frame, onEvent, target = window }) {
       hash.set("parentOrigin", parentOrigin.origin);
       hash.set("channel", channel);
       url.hash = hash.toString();
+      reset("SESSION_REPLACED");
       current = { origin: url.origin, dashboardId, channel, sequence: 0 };
       frame.src = url.href;
     },
     clear() {
-      current = undefined;
+      reset("SESSION_REPLACED");
       frame.removeAttribute("src");
     },
     stop() {
-      current = undefined;
+      reset("DESTROYED");
+      listeners.clear();
       stopped = true;
       target.removeEventListener("message", receive);
     },
   };
+  return api;
+}
+export function createDashboard({ frame, session, onEvent }) {
+  const controller = observeEmbed({ frame, onEvent });
+  try {
+    controller.navigate(session.url);
+    return controller;
+  } catch (error) {
+    controller.stop();
+    throw error;
+  }
 }

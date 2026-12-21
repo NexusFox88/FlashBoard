@@ -104,6 +104,7 @@ const session = (request) => {
           body: JSON.stringify({
             expiresIn,
             allowedOrigins: [iframeOrigin],
+            controlOrigin: hostOrigin.origin,
             rowFilters: grant.rowFilters,
             permissions: grant.permissions,
             quotaKey: grant.quotaKey,

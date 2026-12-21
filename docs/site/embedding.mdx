@@ -142,6 +142,30 @@ For the generated authentication adapter, return `permissions` alongside `rowFil
 
 Test the same dashboard with two logins. A summaries-only user should see no source table or download. Direct source queries return HTTP 403 with `VIEWER_OPERATION_DENIED`. The finance login can open its own orders. Renewing the same access key with a narrower grant revokes earlier grants for that login and issuer on the same dashboard. Draft replacements are scoped to that draft. Always revoke explicitly on logout and on access removal. Already delivered rows cannot be recalled.
 
+### Refresh data from your own toolbar
+
+> Development build. Use the matching service and client. The published 0.2.2 iframe still supports the notification example below.
+
+Add `controlOrigin: "https://app.example.com"` to the session policy on your backend. Set it to the origin hosting your toolbar. Keep the iframe's origin in `allowedOrigins` and allow the host in your deployment's framing policy. A fragment alone cannot authorize commands.
+
+```js
+import { createDashboard } from "@flash_board/client/embed";
+
+const controller = createDashboard({
+  frame: document.querySelector("#analytics"),
+  session, // {url, expiresAt} from your authenticated endpoint
+});
+const off = controller.on("chart", (event) => {
+  updateQueryStatus(event.chartId, event.status);
+});
+const { capabilities } = await controller.ready();
+if (capabilities.includes("refresh")) {
+  refreshButton.onclick = () => controller.refresh().catch(showRefreshError);
+}
+```
+
+Provide the button, status display and error handler in your application. Refresh keeps the current filters. Its promise acknowledges the command. Use chart success or error notifications to report actual query completion. Call `controller.navigate(nextSession.url)` on renewal and `off()` plus `controller.destroy()` on unmount. A five-second `UNSUPPORTED_PROTOCOL` error means the toolbar should stay disabled. The original chart notifications keep working. In the generated starter, **Refresh data** reruns queries and **Refresh session** asks your application for new access.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

@@ -27,6 +27,11 @@ for (const name of ["schema", "client", "react", "cli"]) {
     { stdio: "inherit" },
   );
   if (result.status !== 0) process.exit(result.status ?? 1);
+  if (name === "client")
+    await cp(
+      "packages/cli/templates/embed-events.mjs",
+      "packages/client/dist/embed.mjs",
+    );
   if (name === "react")
     await cp("packages/react/src/styles.css", "packages/react/dist/styles.css");
   if (name === "cli") {

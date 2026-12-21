@@ -903,6 +903,37 @@ try {
     : undefined;
   let lifecycle;
   if (baseline) {
+    // Keep the frozen host and renderer intact. Exercise only the candidate
+    // parent controller against the public v1 iframe in an additional page.
+    const compatibility = await browser.newPage();
+    await compatibility.goto(hostOrigin + "/health");
+    await compatibility.route(hostOrigin + "/candidate.mjs", (route) =>
+      route.fulfill({
+        path: resolve("packages/cli/templates/embed-events.mjs"),
+        contentType: "text/javascript",
+      }),
+    );
+    const outcome = await compatibility.evaluate(async (url) => {
+      const { createDashboard } = await import("/candidate.mjs");
+      const frame = document.body.appendChild(document.createElement("iframe"));
+      let success = false;
+      const controller = createDashboard({
+        frame,
+        session: { url },
+        onEvent: (event) => {
+          if (event.kind === "chart" && event.status === "success")
+            success = true;
+        },
+      });
+      const code = await controller.ready().then(
+        () => "unexpected",
+        (error) => error.code,
+      );
+      controller.destroy();
+      return { success, code };
+    }, session.url);
+    assert.deepEqual(outcome, { success: true, code: "UNSUPPORTED_PROTOCOL" });
+    await compatibility.close();
     const endpoint = origin + "/api/dashboards/" + dashboard.id;
     const read = async (token) =>
       (

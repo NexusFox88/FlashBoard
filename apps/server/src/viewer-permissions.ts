@@ -59,6 +59,7 @@ export function viewerScope(
       JSON.stringify([
         dashboardId,
         issuer,
+        input.controlOrigin,
         input.accessKey,
         input.quotaKey,
         input.identity,
@@ -74,11 +75,19 @@ const isRaw = (chart: Chart) =>
 
 export function viewerDashboard(
   dashboard: Dashboard,
-  claims: { permissions?: ViewerPermissions; viewerScope?: string } | null,
+  claims: {
+    permissions?: ViewerPermissions;
+    viewerScope?: string;
+    controlOrigin?: string;
+  } | null,
 ): Dashboard {
   if (!claims) return dashboard;
   const p = claims.permissions;
-  const scoped = { ...dashboard, viewerScope: claims.viewerScope };
+  const scoped = {
+    ...dashboard,
+    viewerScope: claims.viewerScope,
+    controlOrigin: claims.controlOrigin,
+  };
   if (!p) return scoped;
   const charts = dashboard.charts
     .filter((c) => p.details || !isRaw(c))

@@ -368,6 +368,12 @@ There is no automatic retry. Aborting HTTP waiting does not establish that serve
 
 JSON files and standard input are streamed with a 1 MiB UTF-8 byte limit per document. INPUT_TOO_LARGE stops reading before JSON parsing or API submission; diagnostics do not echo input or paths. Files and stdin have the same bound. Exactly 1 MiB reaches normal JSON/schema validation. Missing/unreadable inputs remain INPUT_ERROR and malformed JSON remains INVALID_JSON. This bounds the CLI reader, not arbitrary upstream producer processes; the API independently checks its serialized request-body size.
 
+### Iframe commands in the development build
+
+A server-signed `controlOrigin` authorizes one exact HTTP(S) parent. The iframe validates it against the supplied parent, then verifies the sender window, origin, protocol, channel, dashboard, version and unique request ID on every v2 command. Each session receives a fresh channel. Requests are bounded to 64 outstanding in the client and 4096 accepted per channel by the renderer. Renew before exhausting a channel. Readiness and acknowledgements are independent of v1 dashboard and query completion notices.
+
+The browser entry `@flash_board/client/embed` and CLI starter ship the same standalone module. The controller exposes `ready()`, `on()`, `refresh()`, `navigate()`, `clear()` and `destroy()`. The handshake deadline is five seconds from the first wait. An earlier renderer retains v1 notifications and returns `UNSUPPORTED_PROTOCOL` to the waiting client. Acknowledgement timeout is five seconds. A timeout is inconclusive and commands are never replayed automatically. Navigation cancels outstanding requests with `SESSION_REPLACED`. Destruction removes listeners and the frame source and rejects requests with `DESTROYED`.
+
 ### Iframe notifications
 
 The generated host uses embed-events.mjs `observeEmbed({frame,onEvent})`. Call navigate(session.url) on each backend-issued session; it appends parentOrigin and a fresh random channel to the token fragment, then updates the same iframe. The renderer consumes and clears the entire fragment. Legacy URLs without these fields still render normally with notifications disabled. Use HTTPS in deployment (or localhost for development); the host uses browser crypto.randomUUID.

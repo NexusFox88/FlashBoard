@@ -183,6 +183,7 @@ import {
 } from "@flash_board/schema";
 
 interface Claims {
+  controlOrigin?: string;
   permissions?: EmbedInput["permissions"];
   viewerScope?: string;
   draft?: { draftId: string; draftVersion: number };
@@ -1265,6 +1266,7 @@ export async function createServer(
       ? accessKeyHash(saved.id, input.accessKey)
       : undefined;
     const token = sign({
+      controlOrigin: input.controlOrigin,
       permissions,
       viewerScope: scope,
       sessionId,

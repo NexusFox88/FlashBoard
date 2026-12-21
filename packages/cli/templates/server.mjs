@@ -68,6 +68,7 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             expiresIn: sessionTtl,
             allowedOrigins: [iframeOrigin],
+            controlOrigin: hostOrigin.origin,
             rowFilters,
             permissions,
             ...(identity === undefined ? {} : { identity }),
