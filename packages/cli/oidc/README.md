@@ -37,12 +37,19 @@ Find the user's stable OIDC subject (`sub`) in your provider's administration in
   {
     "issuer": "https://your-provider.example/your-issuer",
     "subject": "user-subject-from-provider",
-    "tenantId": "acme"
+    "tenantId": "acme",
+    "permissions": {
+      "filters": true,
+      "stateControls": ["country"],
+      "details": true,
+      "exportCsv": true
+    }
   },
   {
     "issuer": "https://your-provider.example/your-issuer",
     "subject": "another-user-subject",
-    "tenantId": "beta"
+    "tenantId": "beta",
+    "permissions": {}
   }
 ]
 ```
@@ -54,6 +61,14 @@ npm start
 ```
 
 Open `HOST_ORIGIN`, select **Sign in**, complete your provider's normal login and return to your embedded dashboard. Acme sees **4,000**, Beta sees **9,000**. Filtering Acme to `US` shows **2,600**. A signed-in user missing from the permissions file cannot obtain an embed session.
+
+## Verify two logins in one browser
+
+1. Sign in with the Acme account. In **Application filters** enter `US` for **Country** and apply. Confirm revenue changes from 4,000 to 2,600. Refresh the session and check the same selection is still visible.
+2. In the server file change the first account's `permissions` to `{}`. Select **Refresh session**. The filter, order table and download buttons should disappear. Revenue returns to 4,000. Deleting the permissions key would restore the dashboard defaults.
+3. Sign out and sign in as the Beta user in the same browser. Check 9,000, no order table and no previous tenant label. Your identity provider may need its own switch-account action.
+
+Shared dashboard titles, descriptions and chart labels are visible across logins. Put workspace names in your authenticated application and keep shared metadata tenant-neutral.
 
 ## What happens after login
 

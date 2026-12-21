@@ -14,6 +14,14 @@ Start with [Your first dashboard](FIRST_DASHBOARD.md) to obtain a working servic
 
 The application maps verified **issuer + subject** to `tenant_id` in its private `permissions.json`. An authenticated user without a grant gets no dashboard session. A browser-supplied tenant, dashboard ID or empty row filter never replaces server policy.
 
+### Verify access in one browser
+
+Use the 0.3.0 host and service for this test. With the sample orders, give Acme `"permissions": {"filters": true, "stateControls": ["country"], "details": true, "exportCsv": true}` and Beta `"permissions": {}` in their private grants.
+
+1. Sign in as Acme. Use the application toolbar to apply **Country → US**. Revenue should change from 4,000 to 2,600 and stay there after renewal.
+2. Replace Acme's permissions with `{}` on the server. Refresh the session. Revenue returns to 4,000. Confirm that the toolbar, orders and CSV controls disappear. A direct request for orders must return 403.
+3. Sign out, then sign in as Beta in the same browser. Confirm 9,000 and no Acme label, selection or rows. Keep shared dashboard descriptions tenant-neutral. Render the workspace name in the application from the verified login.
+
 The host uses a bounded in-memory login store. For a replicated deployment, replace it with a shared expiring session store. The OIDC host revokes sessions for a login on logout or permission removal; see [End access immediately](#end-access-immediately). Use matching service, CLI and client builds for that extension.
 
 Add a saved dashboard to your product using an iframe. Your backend authenticates the viewer and requests a short-lived session; the browser displays the authorized result.
