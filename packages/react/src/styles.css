@@ -43,6 +43,20 @@
   border-radius: 100%;
   margin-right: 7px;
 }
+.fb-controls {
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+.fb-controls > summary {
+  cursor: pointer;
+  color: var(--fb-accent, #084c9a);
+  font-weight: 600;
+  width: fit-content;
+  padding: 7px 0;
+}
+.fb-controls[open] > summary {
+  margin-bottom: 12px;
+}
 .fb-filters {
   display: flex;
   align-items: end;

@@ -102,6 +102,7 @@ const commands: readonly Command[] = [
   },
   { path: ["init"], required: ["new-directory"] },
   { path: ["init-oidc"], required: ["new-directory"] },
+  { path: ["demo-controls"], required: ["new-directory"] },
   { path: ["demo"], required: ["new-directory"] },
   { path: ["deploy"], required: ["new-directory"] },
   { path: ["example"], required: ["dataset-id"] },

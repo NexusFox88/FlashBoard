@@ -1236,6 +1236,7 @@ const themeColor = z.string().regex(/^#[0-9a-f]{6}$/i);
 export const embedThemeSchema = z
   .object({
     mode: z.enum(["light", "dark"]).optional(),
+    controls: z.enum(["expanded", "collapsed"]).optional(),
     accent: themeColor.optional(),
     surface: themeColor.optional(),
     foreground: themeColor.optional(),

@@ -57,6 +57,36 @@ For an application with existing login, follow [Embed in your app](/embedding). 
 
 For your own data, choose a [database connector](/connectors), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
 
+## Try host controls on the development branch
+
+Can your application's own filters drive the iframe without reloading the whole dashboard? Run this optional exercise from the repository root with Node 22.20+ and Docker Compose. It requires a matching development CLI and native image. The published 0.2.2 tutorial above works independently.
+
+```sh
+npm ci
+npm run build
+docker build --target runtime -t flashboard-controls:dev .
+FLASHBOARD_DEMO_IMAGE=flashboard-controls:dev node packages/cli/dist/index.js demo-controls comparison-demo
+cd comparison-demo/host
+npm start
+```
+
+Open the printed URL. As **Finance**, select **US**, keep **10th only** and click **Apply to dashboard**. Now choose **10th and 11th** and apply again. Check the bars against **Source totals**, calculated separately from the synthetic orders in SQLite.
+
+![US sales in March total 200 against 100 in February. Only daily revenue ran three times.](/images/comparison-demo.png)
+
+| Selection         | March | February | Daily revenue queries since opening |
+| ----------------- | ----: | -------: | ----------------------------------: |
+| All markets, 10th |  $170 |     $200 |                                   1 |
+| US, 10th          |  $120 |     $100 |                                   2 |
+| US, 10th and 11th |  $200 |     $100 |                                   3 |
+| EU, 10th and 11th |   $50 |     $100 |                                   4 |
+
+**US revenue · all dates** stays at 350. It and **Order details** each run once. Expand **Dashboard controls** inside the iframe and change Market to US. The outer filter follows. For a custom range outside the presets, the host hides the reference amounts.
+
+Switch **View as** to **Visitor**. The host clears the previous view, resets the totals and checks that the server returns HTTP 403 for order details. The visitor sees summaries without order rows or CSV downloads. The role selector simulates access on localhost. Never deploy it. For real users, [derive permissions from verified login](/embedding).
+
+Stop the host with Ctrl+C. From `comparison-demo/service` run `docker compose down`. Keep the generated credentials private.
+
 ## Stop and resume
 
 Stop the host with Ctrl+C. From `analytics-demo/service`, stop the service:

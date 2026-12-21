@@ -14,6 +14,8 @@ npx --no-install flashboard init analytics-host
 
 version/--version returns the installed CLI and Node/platform versions without credentials or a service connection. help returns JSON command syntax. init creates a new host directory containing a dependency-free Node backend, iframe frontend, configuration template, AGENTS.md and editable authoring examples. Existing destinations are never overwritten. It does not deploy Flashboard, create source tables or authenticate users.
 
+For a local sample run `flashboard demo analytics-demo`. Development builds that list `demo-controls` in help can also [compare from a host toolbar](https://flashboard.mintlify.site/first-dashboard#try-host-controls-on-the-development-branch) with a matching native image. The simulated role selector must stay local.
+
 ## Execution environment
 
 Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and, when registering a connection, FLASHBOARD_CONNECTION_STRING through the agent's execution environment. The connection URI must use a dedicated read-only source identity and be reachable from the Flashboard server. Do not paste secrets into prompts, argv, logs or browser variables. The CLI does not auto-load .env files; the generated host loads its own .env only when starting that backend.

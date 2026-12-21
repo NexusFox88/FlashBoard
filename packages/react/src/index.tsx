@@ -794,27 +794,15 @@ export function DashboardView({
   useEffect(() => {
     onFilterChange?.(filters);
   }, [filters, onFilterChange]);
-  return (
-    <div
-      style={themeStyle(theme ?? dashboard.theme)}
-      className={single ? "fb-dashboard fb-single" : "fb-dashboard"}
-    >
-      {!single && (
-        <header className="fb-dashboard-head">
-          <div>
-            <span className="fb-eyebrow">
-              {dashboard.preview
-                ? `Draft preview · v${dashboard.preview.draftVersion} · Unpublished`
-                : "LIVE DASHBOARD"}
-            </span>
-            <h2>{dashboard.title}</h2>
-            {dashboard.description && <p>{dashboard.description}</p>}
-          </div>
-          <span className="fb-live">
-            <i /> Connected data
-          </span>
-        </header>
-      )}
+  const collapseControls =
+    (theme ?? dashboard.theme)?.controls === "collapsed" &&
+    !!(
+      dashboard.filters?.length ||
+      dashboard.dateFilters?.length ||
+      dashboard.charts.some((c) => c.drilldown)
+    );
+  const controls = (
+    <>
       {!!dashboard.filters?.length && (
         <form className="fb-filters" onSubmit={(e) => e.preventDefault()}>
           {dashboard.filters.map((f) => (
@@ -900,6 +888,37 @@ export function DashboardView({
           dates={dateValues}
           history={history}
         />
+      )}
+    </>
+  );
+  return (
+    <div
+      style={themeStyle(theme ?? dashboard.theme)}
+      className={single ? "fb-dashboard fb-single" : "fb-dashboard"}
+    >
+      {!single && (
+        <header className="fb-dashboard-head">
+          <div>
+            <span className="fb-eyebrow">
+              {dashboard.preview
+                ? `Draft preview · v${dashboard.preview.draftVersion} · Unpublished`
+                : "LIVE DASHBOARD"}
+            </span>
+            <h2>{dashboard.title}</h2>
+            {dashboard.description && <p>{dashboard.description}</p>}
+          </div>
+          <span className="fb-live">
+            <i /> Connected data
+          </span>
+        </header>
+      )}
+      {collapseControls ? (
+        <details className="fb-controls">
+          <summary>Dashboard controls</summary>
+          {controls}
+        </details>
+      ) : (
+        controls
       )}
       {!dashboard.charts.length && (
         <p role="status">No charts are available for your access level.</p>

@@ -6,6 +6,7 @@ import { parseEnv } from "node:util";
 import { randomBytes } from "node:crypto";
 import { createClient, ApiError } from "@flash_board/client";
 import { initDeployment } from "./deploy.js";
+import { controlsDashboard } from "./controls-demo.js";
 import { initHost } from "./init.js";
 
 function run(command: string, args: string[], cwd: string) {
@@ -32,7 +33,7 @@ async function freePort(): Promise<number> {
   await new Promise<void>((yes) => server.close(() => yes()));
   return port;
 }
-export async function createDemo(target: string) {
+export async function createDemo(target: string, controls = false) {
   if (
     Number(process.versions.node.split(".")[0]) < 22 ||
     (Number(process.versions.node.split(".")[0]) === 22 &&
@@ -70,7 +71,35 @@ export async function createDemo(target: string) {
   let stage = "configuration";
   try {
     await initDeployment(service);
-    await initHost(host);
+    if (controls) {
+      await mkdir(host);
+      for (const name of ["config.mjs", "embed-events.mjs", "package.json"]) {
+        await cp(
+          new URL("../templates/" + name, import.meta.url),
+          resolve(host, name),
+        );
+      }
+      for (const name of [
+        "index.html",
+        "server.mjs",
+        "controls.mjs",
+        "controls.css",
+      ]) {
+        await cp(
+          new URL("../demo/controls/" + name, import.meta.url),
+          resolve(host, name),
+        );
+      }
+      await cp(
+        new URL("../dist/logo.svg", import.meta.url),
+        resolve(host, "logo.svg"),
+      );
+      await cp(
+        new URL("../LICENSE", import.meta.url),
+        resolve(host, "LICENSE"),
+      );
+      await writeFile(resolve(host, ".gitignore"), ".env\nnode_modules/\n");
+    } else await initHost(host);
     const port = await freePort();
     let hostPort = await freePort();
     while (hostPort === port) hostPort = await freePort();
@@ -111,7 +140,12 @@ export async function createDemo(target: string) {
     }
     await writeFile(resolve(service, "compose.yaml"), yaml);
     await cp(
-      new URL("../demo/create-source.mjs", import.meta.url),
+      new URL(
+        controls
+          ? "../demo/controls/create-source.mjs"
+          : "../demo/create-source.mjs",
+        import.meta.url,
+      ),
       resolve(directory, "create-source.mjs"),
     );
     await run(
@@ -160,62 +194,30 @@ export async function createDemo(target: string) {
       connectionId: connection.id,
       schema: "main",
       table: "orders",
-      columns: ["id", "tenant_id", "ordered_at", "country", "revenue"],
+      columns: controls
+        ? ["id", "tenant_id", "day", "market", "amount"]
+        : ["id", "tenant_id", "ordered_at", "country", "revenue"],
     });
     stage = "dashboard creation";
-    const dashboard = await client.createDashboard({
-      title: "Revenue overview",
-      description: "Synthetic sample orders · Acme workspace",
-      filters: [{ field: "country", label: "Country", type: "text" }],
-      charts: [
-        {
-          id: "total",
-          title: "Total revenue",
-          type: "metric",
-          query: {
-            datasetId: dataset.id,
-            metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
-          },
-        },
-        {
-          id: "monthly",
-          title: "Monthly revenue",
-          type: "line",
-          x: "month",
-          y: "revenue",
-          query: {
-            datasetId: dataset.id,
-            timeDimensions: [
-              { field: "ordered_at", grain: "month", as: "month" },
-            ],
-            metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
-            orderBy: [{ field: "month", direction: "asc" }],
-          },
-        },
-        {
-          id: "countries",
-          title: "Revenue by country",
-          type: "bar",
-          x: "country",
-          y: "revenue",
-          query: {
-            datasetId: dataset.id,
-            dimensions: ["country"],
-            metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
-          },
-        },
-        {
-          id: "orders",
-          title: "Orders",
-          type: "table",
-          query: {
-            datasetId: dataset.id,
-            dimensions: ["id", "tenant_id", "country", "revenue"],
-            orderBy: [{ field: "id", direction: "asc" }],
-          },
-        },
-      ],
-    });
+    const dashboard = await client.createDashboard(
+      controls ? controlsDashboard(dataset.id) : sampleDashboard(dataset.id),
+    );
+    if (controls) {
+      // Check the running image before returning a URL that requires the control protocol.
+      stage = "controls compatibility check";
+      const probe = await client.createEmbed(dashboard.id, {
+        allowedOrigins: [origin],
+        controlOrigin: hostOrigin,
+        theme: { controls: "collapsed" },
+        permissions: {},
+        expiresIn: 30,
+        rowFilters: [{ field: "tenant_id", op: "eq", value: "alpha" }],
+      });
+      if (!probe.sessionId) throw new Error("Missing session ID");
+      await client.revokeEmbedSessions(dashboard.id, {
+        sessionId: probe.sessionId,
+      });
+    }
     stage = "host configuration";
     const settings = {
       FLASHBOARD_URL: origin,
@@ -223,7 +225,7 @@ export async function createDemo(target: string) {
       FLASHBOARD_ADMIN_TOKEN: env.ADMIN_TOKEN,
       FLASHBOARD_DASHBOARD_ID: dashboard.id,
       FLASHBOARD_ROW_FILTERS: JSON.stringify([
-        { field: "tenant_id", op: "eq", value: "acme" },
+        { field: "tenant_id", op: "eq", value: controls ? "alpha" : "acme" },
       ]),
       HOST_ORIGIN: hostOrigin,
       PORT: String(hostPort),
@@ -244,7 +246,17 @@ export async function createDemo(target: string) {
     await writeFile(resolve(directory, ".gitignore"), ".flashboard.env\n");
     await writeFile(
       resolve(directory, "README.md"),
-      `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.site/embedding.\n`,
+      controls
+        ? `# Compare revenue in your app
+
+From this directory run \`cd host && npm start\` and open ${hostOrigin}.
+Select US and March 10 for $120 against $100. Extend both windows by a day for $200 against $100. The fixed US figure stays at $350. Switch to Visitor to check that the prior session is retired and order details are denied.
+
+This loopback exercise uses synthetic data and a role simulator. Never deploy its role switcher. For real login, follow https://flashboard.mintlify.site/embedding. Keep .flashboard.env and host/.env private.
+
+From service/ use docker compose down to stop and docker compose up -d to restart.
+`
+        : `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.site/embedding.\n`,
     );
     return {
       directory,
@@ -252,8 +264,17 @@ export async function createDemo(target: string) {
       dashboardId: dashboard.id,
       url: hostOrigin,
       start: { cwd: host, command: "npm start" },
-      authentication: "local fixed-policy preview; not a public deployment",
-      expected: { revenue: 4000, countryUS: 2600 },
+      authentication: controls
+        ? "local synthetic role simulation"
+        : "local fixed-policy preview; not a public deployment",
+      expected: controls
+        ? {
+            usOneDay: [120, 100],
+            usTwoDays: [200, 100],
+            euTwoDays: [50, 100],
+            fixed: 350,
+          }
+        : { revenue: 4000, countryUS: 2600 },
     };
   } catch (error) {
     if (started)
@@ -261,7 +282,65 @@ export async function createDemo(target: string) {
     throw new ApiError(
       0,
       "DEMO_FAILED",
-      `Setup failed during ${stage}${error instanceof ApiError ? " (" + error.code + ")" : ""}. Containers were stopped where possible; generated files and data were retained. Check Docker connectivity and retry in a new directory.`,
+      `Setup failed during ${stage}${error instanceof ApiError ? " (" + error.code + ")" : ""}. Containers were stopped where possible; generated files and data were retained. ${controls ? "Use FLASHBOARD_DEMO_IMAGE with a matching native service build, check Docker and retry in a new directory." : "Check Docker connectivity and retry in a new directory."}`,
     );
   }
+}
+
+function sampleDashboard(
+  datasetId: string,
+): import("@flash_board/schema").DashboardInput {
+  return {
+    title: "Revenue overview",
+    description: "Synthetic sample orders · Acme workspace",
+    filters: [{ field: "country", label: "Country", type: "text" }],
+    charts: [
+      {
+        id: "total",
+        title: "Total revenue",
+        type: "metric",
+        query: {
+          datasetId,
+          metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+        },
+      },
+      {
+        id: "monthly",
+        title: "Monthly revenue",
+        type: "line",
+        x: "month",
+        y: "revenue",
+        query: {
+          datasetId,
+          timeDimensions: [
+            { field: "ordered_at", grain: "month", as: "month" },
+          ],
+          metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+          orderBy: [{ field: "month", direction: "asc" }],
+        },
+      },
+      {
+        id: "countries",
+        title: "Revenue by country",
+        type: "bar",
+        x: "country",
+        y: "revenue",
+        query: {
+          datasetId,
+          dimensions: ["country"],
+          metrics: [{ field: "revenue", op: "sum", as: "revenue" }],
+        },
+      },
+      {
+        id: "orders",
+        title: "Orders",
+        type: "table",
+        query: {
+          datasetId,
+          dimensions: ["id", "tenant_id", "country", "revenue"],
+          orderBy: [{ field: "id", direction: "asc" }],
+        },
+      },
+    ],
+  };
 }

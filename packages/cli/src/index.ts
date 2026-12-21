@@ -135,7 +135,11 @@ async function main() {
   }
   if (command === "init-oidc")
     return initOidcHost(required(action, "new directory"));
-  if (command === "demo") return createDemo(required(action, "new directory"));
+  if (command === "demo" || command === "demo-controls")
+    return createDemo(
+      required(action, "new directory"),
+      command === "demo-controls",
+    );
   if (command === "deploy")
     return initDeployment(required(action, "new directory"));
   if (command === "init") return initHost(required(action, "new directory"));

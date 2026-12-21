@@ -94,6 +94,10 @@ flashboard demo analytics-demo
 
 Requires Node 22.20+ and running Docker Compose. Generates isolated service/host directories, private credentials, a read-only synthetic SQLite source, an Acme-scoped dashboard and agent configuration. Prints the host URL and start command. Existing directories are rejected; failed setup retains files for diagnosis and attempts to stop its containers. `FLASHBOARD_DEMO_IMAGE` optionally selects a trusted native-compatible image for controlled testing; ordinary users should use the default published image.
 
+### Compare from a host toolbar
+
+`flashboard demo-controls <new-directory>` generates a loopback host with market and date presets, an embedded comparison, independent SQLite totals and a simulated role switch. It returns `url`, `start` and `expected`. Use the [development build instructions](../FIRST_DASHBOARD.md#try-host-controls-on-the-development-branch) to select the matching native image. A failed compatibility check stops setup. Version 0.2.2 only supports the original `demo` command.
+
 ## Generate an OIDC application
 
 ```sh

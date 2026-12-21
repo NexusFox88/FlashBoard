@@ -277,6 +277,8 @@ const theme = {
 
 Use six-digit hex colors. Supply one to eight palette entries. Explicit series colors take precedence over the palette. Font choices are `system`, `serif` and `mono`. Radius accepts 0–32 pixels and card padding accepts 4–36 pixels. Check contrast when overriding the defaults.
 
+When your app already has a filter bar, use `theme: { controls: "collapsed" }` on matching development builds. Viewers can expand **Dashboard controls** for permitted selections. Omit this setting or use `"expanded"` for the usual layout. Authorization stays on the server. [Run the comparison demo](FIRST_DASHBOARD.md#try-host-controls-on-the-development-branch) to check both directions.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:
