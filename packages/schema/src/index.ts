@@ -1009,9 +1009,57 @@ export const dateFilterSchema = z
   })
   .strict();
 export type DateFilter = z.infer<typeof dateFilterSchema>;
+// Only the dashboard author and session issuer can name the model.
+const scopeFields = z.array(identifier).max(30);
+export const analyticsScopeSchema = z
+  .object({
+    viewId: identifier,
+    metrics: z.array(identifier).min(1).max(20),
+    dimensions: scopeFields,
+    filters: scopeFields,
+    grains: z.array(timeDimensionSchema.shape.grain).max(6),
+  })
+  .strict();
+export type AnalyticsScope = z.infer<typeof analyticsScopeSchema>;
+export const analyticsQuerySchema = z
+  .object({
+    viewId: identifier,
+    metrics: analyticsScopeSchema.shape.metrics,
+    dimensions: scopeFields.optional(),
+    filters: querySchema.shape.filters,
+    grain: timeDimensionSchema.shape.grain.optional(),
+    range: dateRangeSpecSchema.optional(),
+    baseline: comparisonBaselineSchema.optional(),
+    orderBy: querySchema.shape.orderBy,
+    limit: querySchema.shape.limit,
+    explain: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (q) => !q.baseline || q.range !== undefined,
+    "A comparison requires a range",
+  );
+export type AnalyticsQuery = z.infer<typeof analyticsQuerySchema>;
+export type AnalyticsCatalog = {
+  viewId: string;
+  metrics: Pick<SemanticMetric, "id" | "kind" | "label" | "format">[];
+  dimensions: string[];
+  filters: string[];
+  grains: AnalyticsScope["grains"];
+};
+export type AnalyticsResult = QueryResult & {
+  definition?: Omit<AnalyticsCatalog, "metrics"> & {
+    datasetId: string;
+    metrics: (AnalyticsCatalog["metrics"][number] & {
+      operation: string;
+      dependencies: string[];
+    })[];
+  };
+};
 /** A supplied policy grants only explicitly named operations. */
 export const viewerPermissionsSchema = z
   .object({
+    analytics: analyticsScopeSchema.optional(),
     filters: z.boolean().optional(),
     comparison: z.boolean().optional(),
     drill: z.boolean().optional(),

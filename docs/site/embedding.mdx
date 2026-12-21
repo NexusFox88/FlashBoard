@@ -250,6 +250,17 @@ Choose `MetricCard` for a saved metric, `DataTable` for a saved table and `Chart
 
 The [React example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/react-chart/app.tsx) puts a US orders toggle next to a single chart. It uses a stable `connectViewer` callback and `useFilters`. Only selections the host can read appear in the hook. Try switching users while a request is running. The previous user's result must disappear.
 
+### Use your own chart library
+
+If your product already has a chart library, keep the chart code in your app. On matching development builds, the [ECharts example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/analytics) uses an authorized semantic metric to render a total, a market breakdown and a table. Switching renderers needs no new query.
+
+First decide whether the viewer may regroup the metric. If the viewer must see one fixed chart with its exact filters, use the saved chart component. A headless grant permits new groupings over the semantic view. Keep mandatory row restrictions in your signed tenant policy or model. A chart's display filters do not carry over.
+
+1. Save a dashboard that uses the semantic view. Add `permissions.analytics` with the view ID and the allowed metric IDs, dimensions, filter fields and time grains.
+2. On your backend issue a viewer session with the same or a smaller analytics scope. Include the application's browser origin in `allowedOrigins`. Keep user and tenant restrictions server-side.
+3. Read `client.analyticsCatalog(dashboardId)` to build permitted choices. Call `client.queryAnalytics(dashboardId, query)` or use the React hooks `useMetric` and `useAnalyticsQuery`. A comparison additionally needs date filtering and comparison permissions.
+4. Validate the total against an independent query and test a different tenant. Confirm a hidden metric fails, switching display modes leaves the request count unchanged, and switching accounts clears prior results.
+
 ### Match the host theme
 
 React accepts a `theme` prop. For an iframe include `theme` when your backend issues the session. The renderer accepts light and dark modes, three font presets and bounded values. Arbitrary CSS, HTML and URLs are rejected. Check the chart on both phone and desktop.

@@ -112,3 +112,5 @@ The APIs below require matching development packages and server. Follow the [sta
 The last three hooks subscribe to the controller supplied by `connectViewer`. They share the component's selection history. Gate your controls on the available state. An absent controller has no active controls. Read-back of selections requires explicit session permissions. To update multiple controls in one operation, use `viewer.setState`.
 
 Pass a typed `theme` prop or override scoped variables such as `--fb-text`, `--fb-surface`, `--fb-font`, `--fb-space`, `--fb-radius` and `--fb-series-0` on a parent. A selected chart still uses dashboard-level authorization. Never rely on hiding a chart to restrict its data.
+
+For a separate semantic scope use `useMetric({client, dashboardId, viewId, metric})` for a single total or `useAnalyticsQuery({client, dashboardId, query})` for a grouped result. Both reuse the same cancellation and retry handling as saved charts. See [the example with ECharts](https://github.com/NexusFox88/FlashBoard/tree/main/examples/analytics) for auth, compare and selection behavior.

@@ -91,6 +91,9 @@ try {
     import {readFile} from 'node:fs/promises';
     const sdk = await import('@flash_board/client');
     assert.equal(typeof sdk.createClient, 'function');
+    const browserClient=sdk.createClient({baseUrl:'https://analytics.invalid',token:'fixture'});
+    assert.equal(typeof browserClient.analyticsCatalog,'function');
+    assert.equal(typeof browserClient.queryAnalytics,'function');
     const embed = await import('@flash_board/client/embed');
     assert.equal(typeof embed.createDashboard, 'function');
     const entry=new URL(import.meta.resolve('@flash_board/client/embed'));
@@ -105,7 +108,7 @@ try {
     const components = await import('@flash_board/react');
     assert.equal(typeof components.EmbeddedDashboard, 'function');
     assert.equal(typeof components.DashboardView, 'function');
-    for(const name of ['MetricCard','Chart','DataTable','useChart','useExplanation','useFilters','useComparison','useDrilldown'])assert.equal(typeof components[name],'function',name);
+    for(const name of ['MetricCard','Chart','DataTable','useChart','useAnalyticsQuery','useMetric','useExplanation','useFilters','useComparison','useDrilldown'])assert.equal(typeof components[name],'function',name);
     const css = new URL(import.meta.resolve('@flash_board/react/styles.css'));
     assert.ok((await readFile(css, 'utf8')).includes('.fb-dashboard'));
     assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flash_board/react/styles.css'));

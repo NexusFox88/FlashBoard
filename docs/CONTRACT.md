@@ -388,6 +388,14 @@ Pass the saved record at creation or as the second argument of `navigate(session
 
 The optional signed session `theme` accepts the [bounded visual settings](EMBEDDING.md#match-the-host-theme). It has no effect on the authorized chart set or query parameters. [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
 
+### Viewer analytics queries on development builds
+
+`POST /api/dashboards/:id/analytics/catalog` accepts an empty JSON object. `POST /api/dashboards/:id/analytics/query` accepts `viewId`, nonempty `metrics` and optional `dimensions`, `filters`, `grain`, `range`, `baseline`, `orderBy`, `limit` and `explain`. Both routes require a viewer session with an explicit `permissions.analytics` grant inside the dashboard's declared ceiling. The model must be used by that dashboard. SQL text, dataset IDs, parameters, identity, raw rows and relationships are not accepted as input.
+
+Only selected outputs can be sorted. Time grouping uses the view calendar and a permitted grain. Date filtering requires the calendar field in the filter allowlist. Comparison additionally requires a baseline, range and the comparison permission. The optional `definition` contains the dataset ID, selected public metric descriptors, operations and authorized direct dependencies. It omits raw source fields and private metric dependencies.
+
+This grant is independent of fixed chart filters. The view policy and session restrictions apply on every execution. Quotas, cancellation, revocation, audit and result budgets reuse the existing runtime. See the [custom chart guide](EMBEDDING.md#use-your-own-chart-library).
+
 ### Iframe notifications
 
 The generated host uses embed-events.mjs `observeEmbed({frame,onEvent})`. Call navigate(session.url) on each backend-issued session; it appends parentOrigin and a fresh random channel to the token fragment, then updates the same iframe. The renderer consumes and clears the entire fragment. Legacy URLs without these fields still render normally with notifications disabled. Use HTTPS in deployment (or localhost for development); the host uses browser crypto.randomUUID.
