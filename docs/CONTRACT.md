@@ -386,6 +386,8 @@ For [private bookmarks](EMBEDDING.md#return-to-the-same-view-after-closing-an-or
 
 Pass the saved record at creation or as the second argument of `navigate(session.url, bookmark)`. The fragment carries a restore flag. The actual selection travels once over the origin-bound channel after `requestBookmark`. The renderer validates the signed origin, record shape, dashboard, interaction fingerprint and complete selection before mounting charts. Incompatible records reject readiness with `BOOKMARK_INVALID` and a field such as `bookmark.permissions` or `bookmark.fingerprint`. Use matching builds. An old renderer cannot enforce this pre-query check.
 
+The optional signed session `theme` accepts the [bounded visual settings](EMBEDDING.md#match-the-host-theme). It has no effect on the authorized chart set or query parameters. [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
+
 ### Iframe notifications
 
 The generated host uses embed-events.mjs `observeEmbed({frame,onEvent})`. Call navigate(session.url) on each backend-issued session; it appends parentOrigin and a fresh random channel to the token fragment, then updates the same iframe. The renderer consumes and clears the entire fragment. Legacy URLs without these fields still render normally with notifications disabled. Use HTTPS in deployment (or localhost for development); the host uses browser crypto.randomUUID.

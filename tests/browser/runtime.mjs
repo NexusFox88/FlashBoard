@@ -374,10 +374,17 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
         await startHost();
       },
-      issueViewer(tenant, permissions, accessKey = tenant, controlOrigin) {
+      issueViewer(
+        tenant,
+        permissions,
+        accessKey = tenant,
+        controlOrigin,
+        theme,
+      ) {
         return admin.createEmbed(dashboard.id, {
-          allowedOrigins: [apiOrigin],
+          allowedOrigins: [apiOrigin, hostOrigin],
           permissions,
+          theme,
           controlOrigin,
           accessKey,
           ...(sqlDataset

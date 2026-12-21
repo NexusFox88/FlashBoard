@@ -95,3 +95,20 @@ Set `chart.showExplanation: true` to request explanation metadata with chart res
 ## New in 0.2.2
 
 Compared charts with a drill path offer Current rows and Previous rows. Draft dashboards show their unpublished version in the header. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+
+## Use one saved chart on development builds
+
+The APIs below require matching development packages and server. Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
+
+| API                                                                           | Use it for                                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Chart`, `MetricCard`, `DataTable`                                            | Pass the same session props as `EmbeddedDashboard` plus `chartId`. Metric and table components require a matching saved type. Only the selected chart runs.                |
+| `useChart({client, dashboardId, chartId, filters, dateFilters, drill, page})` | Fetch an authorized chart with your own UI. Keep the client stable with `useMemo` keyed on base URL and viewer token. Read `loading`, `error`, `code`, `data` and `retry`. |
+| `useExplanation(options)`                                                     | Use in place of `useChart` for an explanation and the result in one request. Only request it for a chart and session that allow explanations.                              |
+| `useFilters(viewer)`                                                          | Read `filters` and call `setFilters({market: "US"})`.                                                                                                                      |
+| `useComparison(viewer, id)`                                                   | Read `comparison` and call `setComparison({kind: "comparison", range, baseline})`.                                                                                         |
+| `useDrilldown(viewer, chartId)`                                               | Read `drill` and call `setDrill(null)` to return to the overview.                                                                                                          |
+
+The last three hooks subscribe to the controller supplied by `connectViewer`. They share the component's selection history. Gate your controls on the available state. An absent controller has no active controls. Read-back of selections requires explicit session permissions. To update multiple controls in one operation, use `viewer.setState`.
+
+Pass a typed `theme` prop or override scoped variables such as `--fb-text`, `--fb-surface`, `--fb-font`, `--fb-space`, `--fb-radius` and `--fb-series-0` on a parent. A selected chart still uses dashboard-level authorization. Never rely on hiding a chart to restrict its data.

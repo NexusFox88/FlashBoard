@@ -228,6 +228,47 @@ Use [private bookmarks](https://github.com/NexusFox88/FlashBoard/tree/main/examp
 
 A saved “previous month” moves with the reporting calendar. A saved March 10–11 comparison keeps those exact days. A bookmark stores selections, so it can show new data when the source changes.
 
+### Put one chart in a React page
+
+A customer profile may need just one total or a revenue trend. On matching development builds, use a saved chart ID to fetch its data without running queries for the rest of the dashboard. Keep issuing a short-lived viewer session from your backend. For React, include the **application's browser origin** in `allowedOrigins`. Replace the token on renewal. Unmount on logout.
+
+```tsx
+import { MetricCard } from "@flash_board/react";
+import "@flash_board/react/styles.css";
+
+<MetricCard
+  key={loginId}
+  baseUrl={analyticsUrl}
+  dashboardId={dashboardId}
+  chartId="amount"
+  token={session.token}
+  theme={{ mode: "dark", font: "system", radius: 12, spacing: 16 }}
+/>;
+```
+
+Choose `MetricCard` for a saved metric, `DataTable` for a saved table and `Chart` for any saved chart type. The component loads authorized dashboard metadata to find its controls. A missing or mismatched chart shows **Chart unavailable** before any chart data request. Picking one chart changes what the page renders. The session can still access other authorized charts on the same dashboard. Use a separate dashboard for a narrower audience.
+
+The [React example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/react-chart/app.tsx) puts a US orders toggle next to a single chart. It uses a stable `connectViewer` callback and `useFilters`. Only selections the host can read appear in the hook. Try switching users while a request is running. The previous user's result must disappear.
+
+### Match the host theme
+
+React accepts a `theme` prop. For an iframe include `theme` when your backend issues the session. The renderer accepts light and dark modes, three font presets and bounded values. Arbitrary CSS, HTML and URLs are rejected. Check the chart on both phone and desktop.
+
+```js
+const theme = {
+  mode: "dark",
+  foreground: "#eef4fa",
+  surface: "#192638",
+  accent: "#88caff",
+  palette: ["#75bfff", "#58d9c9", "#ffc06e"],
+  font: "system",
+  radius: 12,
+  spacing: 16,
+};
+```
+
+Use six-digit hex colors. Supply one to eight palette entries. Explicit series colors take precedence over the palette. Font choices are `system`, `serif` and `mono`. Radius accepts 0–32 pixels and card padding accepts 4–36 pixels. Check contrast when overriding the defaults.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

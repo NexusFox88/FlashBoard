@@ -1,4 +1,5 @@
 import {
+  type EmbedTheme,
   defaultDateFilterValue,
   dashboardFilterBindings,
   dashboardClickFilter,
@@ -17,6 +18,8 @@ import {
   useSelectionHistory,
   type SelectionSnapshot,
 } from "./selection-history.js";
+import { useChart, type ChartQueryStatus } from "./use-chart.js";
+import { themeStyle } from "./theme.js";
 import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
@@ -33,7 +36,7 @@ import {
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
-  Chart,
+  Chart as ChartDefinition,
   ChartDrill,
   ViewerAction,
   Dashboard,
@@ -52,7 +55,7 @@ function orderKey(value: unknown) {
     ? value
     : undefined;
 }
-function DataTable({
+function ResultTable({
   data,
   orderAction,
   paginated = false,
@@ -143,14 +146,14 @@ function DataTable({
     </div>
   );
 }
-let querySequence = 0;
-export type ChartQueryStatus = {
-  dashboardId: string;
-  chartId: string;
-  requestId: string;
-  serverRequestId?: string;
-  status: "loading" | "success" | "error";
-};
+
+export { useFilters, useComparison, useDrilldown } from "./selection-hooks.js";
+export {
+  useChart,
+  useExplanation,
+  type ChartQueryStatus,
+  type ChartOptions,
+} from "./use-chart.js";
 function ChartPanel({
   chart: definition,
   onAction,
@@ -164,7 +167,7 @@ function ChartPanel({
   onSelect,
   onQueryStatus,
 }: {
-  chart: Chart;
+  chart: ChartDefinition;
   onAction?: (event: ViewerAction) => void;
   refreshEpoch: number;
   drill?: ChartDrill;
@@ -178,7 +181,7 @@ function ChartPanel({
 }) {
   const drillKey = JSON.stringify(drill);
   const activeDrill = useMemo(() => drill, [drillKey]);
-  const chart = useMemo<Chart>(() => {
+  const chart = useMemo<ChartDefinition>(() => {
     if (!activeDrill) return definition;
     // Source calendar/filter resolution belongs to the service.
     const resolved = {
@@ -246,23 +249,8 @@ function ChartPanel({
       onSelect(field, value);
     }
   };
-  const [result, setResult] = useState<{
-    request?: object;
-    loading: boolean;
-    data?: QueryResult;
-    error?: string;
-  }>({ loading: true });
-  const callback = useRef(onQueryStatus);
-  useEffect(() => {
-    callback.current = onQueryStatus;
-  }, [onQueryStatus]);
-  const [queryEvent, setQueryEvent] = useState<ChartQueryStatus>();
-  useEffect(() => {
-    if (queryEvent) callback.current?.(queryEvent);
-  }, [queryEvent]);
   const [details, setDetails] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
-  const [retry, setRetry] = useState(0);
   const [exportStatus, setExportStatus] = useState("");
   const seriesDefinition = useMemo(
     () => JSON.stringify([dashboardId, chart]),
@@ -289,12 +277,21 @@ function ChartPanel({
   const canAdvance =
     (chart.query.offset ?? 0) + (page + 1) * (chart.query.limit ?? 1000) <=
     100000;
-  const request = useMemo(() => ({}), [context, page, retry, refreshEpoch]);
-  // Never render/export a result from an earlier credential or filter selection.
-  const state =
-    result.request === request
-      ? result
-      : { loading: true, data: undefined, error: undefined };
+  const state = useChart({
+    client,
+    dashboardId,
+    chartId: chart.id,
+    filters: activeFilters,
+    dateFilters: activeDateFilters,
+    drill: activeDrill,
+    page,
+    explain: definition.showExplanation,
+    refreshEpoch,
+    onQueryStatus,
+  });
+  useEffect(() => {
+    if (state.loading) setExportStatus("");
+  }, [state.loading]);
   function downloadCsv() {
     if (
       !state.data ||
@@ -328,73 +325,6 @@ function ChartPanel({
       );
     }
   }
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const event = {
-      dashboardId,
-      chartId: chart.id,
-      requestId: `query-${++querySequence}`,
-    };
-    setQueryEvent({ ...event, status: "loading" });
-    setResult({ request, loading: true });
-    setExportStatus("");
-    client
-      .queryChart(dashboardId, chart.id, activeFilters, {
-        signal: controller.signal,
-        page,
-        ...(definition.showExplanation ? { explain: true } : {}),
-        ...(activeDrill ? { drill: activeDrill } : {}),
-        ...(Object.keys(activeDateFilters).length
-          ? { dateFilters: activeDateFilters }
-          : {}),
-      })
-      .then((data) => {
-        if (active) {
-          setResult({ request, loading: false, data });
-          setQueryEvent({
-            ...event,
-            status: "success",
-            ...(data.execution
-              ? { serverRequestId: data.execution.requestId }
-              : {}),
-          });
-        }
-      })
-      .catch((e) => {
-        if (active) {
-          setQueryEvent({
-            ...event,
-            status: "error",
-            ...(e && typeof e.requestId === "string"
-              ? { serverRequestId: e.requestId }
-              : {}),
-          });
-          setResult({
-            request,
-            loading: false,
-            error:
-              e instanceof Error
-                ? `${e.message}${"requestId" in e && typeof e.requestId === "string" ? ` (Request ${e.requestId})` : ""}`
-                : String(e),
-          });
-        }
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [
-    client,
-    dashboardId,
-    chart,
-    activeFilters,
-    activeDateFilters,
-    activeDrill,
-    retry,
-    request,
-    page,
-  ]);
   return (
     <article
       className={`fb-chart fb-chart-${chart.type}`}
@@ -508,7 +438,7 @@ function ChartPanel({
       ) : state.error ? (
         <div className="fb-error" role="alert">
           <p>{state.error}</p>
-          <button type="button" onClick={() => setRetry((n) => n + 1)}>
+          <button type="button" onClick={state.retry}>
             Retry query
           </button>
         </div>
@@ -573,7 +503,7 @@ function ChartPanel({
             </>
           ) : chart.type === "table" ||
             (definition.query.comparison && !state.data.comparison) ? (
-            <DataTable
+            <ResultTable
               data={state.data}
               orderAction={
                 chart.type === "table" &&
@@ -624,7 +554,7 @@ function ChartPanel({
               aria-label={`${chart.title} data details`}
             >
               <h4>Data details</h4>
-              <DataTable
+              <ResultTable
                 data={state.data}
                 selectField={canDrill ? fields[depth] : undefined}
                 onSelect={select}
@@ -706,6 +636,8 @@ export type ConnectViewer = (
   controller: ViewerController,
 ) => void | (() => void);
 export function DashboardView({
+  theme,
+  single = false,
   start,
   connectViewer,
   dashboard,
@@ -716,6 +648,8 @@ export function DashboardView({
   onQueryStatus,
 }: {
   dashboard: Dashboard;
+  theme?: EmbedTheme;
+  single?: boolean;
   start?: SelectionSnapshot;
   connectViewer?: ConnectViewer;
   client: DashboardClient;
@@ -857,21 +791,26 @@ export function DashboardView({
     onFilterChange?.(filters);
   }, [filters, onFilterChange]);
   return (
-    <div className="fb-dashboard">
-      <header className="fb-dashboard-head">
-        <div>
-          <span className="fb-eyebrow">
-            {dashboard.preview
-              ? `Draft preview · v${dashboard.preview.draftVersion} · Unpublished`
-              : "LIVE DASHBOARD"}
+    <div
+      style={themeStyle(theme ?? dashboard.theme)}
+      className={single ? "fb-dashboard fb-single" : "fb-dashboard"}
+    >
+      {!single && (
+        <header className="fb-dashboard-head">
+          <div>
+            <span className="fb-eyebrow">
+              {dashboard.preview
+                ? `Draft preview · v${dashboard.preview.draftVersion} · Unpublished`
+                : "LIVE DASHBOARD"}
+            </span>
+            <h2>{dashboard.title}</h2>
+            {dashboard.description && <p>{dashboard.description}</p>}
+          </div>
+          <span className="fb-live">
+            <i /> Connected data
           </span>
-          <h2>{dashboard.title}</h2>
-          {dashboard.description && <p>{dashboard.description}</p>}
-        </div>
-        <span className="fb-live">
-          <i /> Connected data
-        </span>
-      </header>
+        </header>
+      )}
       {!!dashboard.filters?.length && (
         <form className="fb-filters" onSubmit={(e) => e.preventDefault()}>
           {dashboard.filters.map((f) => (
@@ -1035,7 +974,29 @@ export type EmbedStatus =
       accessDenied: boolean;
     };
 
+type SavedChartTarget = { chartId: string; type?: "metric" | "table" };
+function onlyChart(
+  dashboard: Dashboard,
+  target: SavedChartTarget,
+): Dashboard | undefined {
+  const chart = dashboard.charts.find((c) => c.id === target.chartId);
+  if (!chart || (target.type && target.type !== chart.type)) return;
+  const controls = new Set(
+    dashboardFilterBindings(dashboard, chart.id).map((b) => b.control.field),
+  );
+  return {
+    ...dashboard,
+    charts: [chart],
+    bookmarkFingerprint: undefined,
+    filters: dashboard.filters?.filter((f) => controls.has(f.field)),
+    dateFilters: dashboard.dateFilters?.filter((f) =>
+      f.targets.some((t) => t.chartId === chart.id),
+    ),
+  };
+}
 export function EmbeddedDashboard({
+  theme,
+  target,
   prepareSelection,
   connectViewer,
   dashboardId,
@@ -1051,6 +1012,8 @@ export function EmbeddedDashboard({
   dashboardId: string;
   baseUrl: string;
   token: string;
+  theme?: EmbedTheme;
+  target?: SavedChartTarget;
   refreshKey?: string;
   prepareSelection?: (
     dashboard: Dashboard,
@@ -1135,6 +1098,12 @@ export function EmbeddedDashboard({
       abort.abort();
     };
   }, [client, dashboardId, baseUrl, prepareSelection, refreshKey]);
+  const view = useMemo(
+    () =>
+      loaded &&
+      (target ? onlyChart(loaded.dashboard, target) : loaded.dashboard),
+    [loaded, target?.chartId, target?.type],
+  );
   const ready =
     loaded?.client === client &&
     loaded.dashboardId === dashboardId &&
@@ -1160,16 +1129,22 @@ export function EmbeddedDashboard({
         </div>
       ) : null}
       <div hidden={!ready || !!error}>
-        {loaded && (
+        {ready && !error && !view && (
+          <p role="alert">Chart unavailable for this session or component.</p>
+        )}
+        {loaded && view && (
           <DashboardView
+            theme={theme}
+            single={!!target}
             key={JSON.stringify([
               loaded.baseUrl,
               loaded.dashboardId,
               loaded.dashboard.viewerScope,
               loaded.restoreKey,
+              target?.chartId,
             ])}
             start={loaded.start}
-            dashboard={loaded.dashboard}
+            dashboard={view}
             connectViewer={ready && !error ? connectViewer : undefined}
             client={loaded.client}
             onFilterChange={ready && !error ? onFilterChange : undefined}
@@ -1182,5 +1157,31 @@ export function EmbeddedDashboard({
         )}
       </div>
     </>
+  );
+}
+
+export type SavedChartProps = Omit<
+  React.ComponentProps<typeof EmbeddedDashboard>,
+  "target" | "prepareSelection"
+> & { chartId: string };
+export function Chart({ chartId, ...props }: SavedChartProps) {
+  return <EmbeddedDashboard key={chartId} {...props} target={{ chartId }} />;
+}
+export function MetricCard({ chartId, ...props }: SavedChartProps) {
+  return (
+    <EmbeddedDashboard
+      key={chartId}
+      {...props}
+      target={{ chartId, type: "metric" }}
+    />
+  );
+}
+export function DataTable({ chartId, ...props }: SavedChartProps) {
+  return (
+    <EmbeddedDashboard
+      key={chartId}
+      {...props}
+      target={{ chartId, type: "table" }}
+    />
   );
 }
