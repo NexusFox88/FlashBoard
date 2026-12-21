@@ -292,7 +292,7 @@ function sampleDashboard(
 ): import("@flash_board/schema").DashboardInput {
   return {
     title: "Revenue overview",
-    description: "Synthetic sample orders · Acme workspace",
+    description: "Synthetic orders · USD",
     filters: [{ field: "country", label: "Country", type: "text" }],
     charts: [
       {
