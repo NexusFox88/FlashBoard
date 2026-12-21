@@ -8,6 +8,9 @@ interface Command {
   version?: boolean;
 }
 const commands: readonly Command[] = [
+  { path: ["pull"], required: ["environment"], optional: ["directory"] },
+  { path: ["plan"], required: ["environment"], optional: ["directory"] },
+  { path: ["validate"], required: [], optional: ["directory"] },
   { path: ["version"], required: [] },
   { path: ["drafts", "list"], required: [] },
   { path: ["drafts", "get"], required: ["id"] },

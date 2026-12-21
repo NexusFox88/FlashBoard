@@ -33,6 +33,10 @@ Read the generated AGENTS.md and authoring/README.md, then:
 
 Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes per document. Oversized input returns INPUT_TOO_LARGE before parsing or submitting it; send definitions, not database dumps. The server independently enforces its serialized request-body limit. stdout is JSON; failures use JSON stderr and exit code 1. Never log embed command output: it contains bearer credentials. Follow help for exact positional arguments; there is no generic --dry-run/--force option. Surplus arguments are rejected before writes.
 
+## Review existing definitions in Git
+
+Development builds support `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md) for environment mapping and drift handling.
+
 ## Recovery and maintenance
 
 CONNECTION_SETUP_INCOMPLETE means connect already saved a connection. Use details.connectionId and the resume argument arrays to repair/test/discover it, rather than rerunning connect and creating duplicates. A lost registration response may leave persistence unknown: inspect connections list before retrying.

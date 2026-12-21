@@ -6,6 +6,7 @@ import {
   draftEmbedSchema,
 } from "@flash_board/schema";
 import { chartQueryInputSchema } from "@flash_board/schema";
+import { validateProject, pullProject, planProject } from "./project.js";
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
@@ -113,6 +114,7 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "validate") return validateProject(action);
   if (command === "version") {
     const pkg = JSON.parse(
       await readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -185,6 +187,10 @@ async function main() {
     return;
   }
   switch (command) {
+    case "pull":
+      return pullProject(client, action!, arg);
+    case "plan":
+      return planProject(client, action!, arg);
     case "runs":
       if (action === "list") return client.listRuns();
       if (action === "get") return client.getRun(arg!);

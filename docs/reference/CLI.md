@@ -128,6 +128,40 @@ Related semantic dimensions are part of the query JSON: `semantic.relatedDimensi
 
 Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](../ASSET_HISTORY.md) for endpoints, permissions and recovery limitations.
 
+## Review analytics in Git (development build)
+
+Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. These commands require the development CLI. They are absent from npm 0.2.2.
+
+Start in your application repository. Set the service URL and a backend credential with read access to the intended connections, definitions and version history in your shell. Choose a restricted development environment. The pull includes **all visible definitions**, including SQL and fixed filter literals. Review them for confidential data before committing anything. Keep credentials, customer values and runtime policies outside Git.
+
+```sh
+flashboard pull dev
+flashboard validate
+flashboard plan dev
+```
+
+1. `pull dev` creates `analytics/` with one JSON file per dataset, semantic view and dashboard. SQL lives in separate matching files. For example, the revenue metric for a view named Orders lives in `semanticView.orders.json`. The map in `map.dev.json` holds server IDs and asset versions. The name `dev` labels the mapping. It does not select a URL or credentials.
+2. `validate` runs offline. It checks schemas, references, dependencies and drill fields. `databaseChecked: false` means the database has not run the SQL. Keep a separate test with real source data.
+3. Edit the metric definition, run `validate` again, then run `plan dev`. With two dashboards named One and Two using Orders, a change in the view produces the following impact report.
+
+```json
+{
+  "environment": "dev",
+  "added": [],
+  "modified": ["semanticView.orders"],
+  "affected": ["dashboard.one", "dashboard.two"],
+  "proposedDeletes": [],
+  "readOnly": true,
+  "databaseChecked": false
+}
+```
+
+Impact is conservative at the resource level. Review every dependent dashboard even if it uses a different metric from the same view. A missing unreferenced definition appears in `proposedDeletes`. A broken reference stops validation. Planning uses read calls only and never creates drafts, publishes or deletes resources.
+
+To compare an equivalent environment with different IDs, switch the URL and credential and run `flashboard pull test` **before editing**. The normalized definitions must match, and the resource names must be unique within their kind. Both maps can then use the same definitions. For renamed assets, different definitions or `LOCAL_CHANGES`, pull into an empty sibling directory with `flashboard pull dev analytics-review` and review the diff. The CLI never overwrites an existing file. All three commands accept a directory as their final argument.
+
+If you see `ENVIRONMENT_MISMATCH` or `REMOTE_CHANGED`, check the target and reconcile a fresh pull. Never copy one environment's IDs to another. Review the draft and test its embed separately before publishing.
+
 ## Publish a coordinated change
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
