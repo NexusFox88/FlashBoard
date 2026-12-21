@@ -116,6 +116,18 @@ function unique(items, predicate, name) {
 }
 
 export function publication(release, tag, receipt) {
+  const { sourceCommit, verifiedAt } = installationEvidence(release, receipt);
+  check(
+    tag?.isDraft === false &&
+      tag.tagName === "v" + release &&
+      stamp(tag.publishedAt) &&
+      tag.sourceCommit === sourceCommit,
+    "requires a published release matching the verified commit.",
+  );
+  return { sourceCommit, verifiedAt, publishedAt: tag.publishedAt };
+}
+
+export function installationEvidence(release, receipt) {
   validateRelease(release);
   const {
     sourceCommit,
@@ -123,11 +135,7 @@ export function publication(release, tag, receipt) {
     verifiedAt,
   } = receipt ?? {};
   check(
-    tag?.isDraft === false &&
-      tag.tagName === "v" + release &&
-      stamp(tag.publishedAt) &&
-      tag.sourceCommit === sourceCommit &&
-      receipt?.version === release &&
+    receipt?.version === release &&
       stamp(verifiedAt) &&
       /^[a-f0-9]{40}$/.test(sourceCommit) &&
       receipt.publication?.headSha === sourceCommit &&
@@ -135,7 +143,7 @@ export function publication(release, tag, receipt) {
       registry?.sourceCommit === sourceCommit &&
       registry.version === release &&
       registry.anonymousRegistryChecks === true,
-    "requires a published release with matching registry evidence.",
+    "requires matching registry evidence.",
   );
   const packages = {};
   for (const pkg of ["schema", "client", "react", "cli"]) {
@@ -218,7 +226,7 @@ export function publication(release, tag, receipt) {
       checkTotals(r, where, source === "tutorial-sqlite");
     }
   }
-  return { sourceCommit, verifiedAt, publishedAt: tag.publishedAt };
+  return { sourceCommit, verifiedAt };
 }
 
 export function publicRelease(release) {

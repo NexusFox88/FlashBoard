@@ -1,37 +1,30 @@
-# Developer-preview package artifacts
+# Downloads and releases
 
-From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:release`. This builds the packages and UI before packing. The four public workspace packages (schema, client, React and CLI) must have the same version as the root package. Every internal @flash_board dependency must pin exactly that version. Update the lockfile along with version changes. External peer ranges such as React remain independent.
+## Try the public preview
 
-Packing creates these files in `release/`:
+With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
-- Four `flash_board-NAME-VERSION.tgz` packages.
-- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests. CI builds also include sourceCommit from the workflow commit SHA; ordinary local builds omit it.
-- `SHA256SUMS`: the same hashes in standard checksum-file format.
-- `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
-- `README.md`: standalone recipient installation instructions, copied from PACKAGE_INSTALL.md.
+```sh
+npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
 
-The packer stages all packages and checks their identities before replacing output files, writes the manifest last, and removes its staging directory on success or failure. It suppresses npm lifecycle hooks during packing; the preceding build is mandatory. Existing unrelated or older-version files are not deleted. Consumers must use the manifest's exact four entries instead of installing every tarball matched by a wildcard. Do not run multiple packers against the same output directory. Replacement of the entire set is not atomic; interrupted replacement can leave a mismatched set that verification rejects. Run packing again before using it.
+Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter `US` in **Country**. Revenue should change to **2,600**. The [guided tutorial](FIRST_DASHBOARD.md) explains how to check tenant isolation and stop the demo.
 
-Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEASE`, before consuming or distributing the artifacts. The verifier requires all four canonical filenames, rejects symlinks and missing/modified files, checks byte sizes and SHA-256, and checks the checksum list against the manifest. Success is JSON on stdout; failures are a redacted RELEASE_INVALID JSON error on stderr with exit code 1. On a system with sha256sum, `(cd release && sha256sum --check SHA256SUMS)` additionally checks the listed bytes; it does not replace manifest validation.
-
-`TEST_DATABASE_URL=... npm run test:distribution` verifies the manifest before installing the exact named artifacts in a fresh directory, then runs the real agent authoring and embed workflow. It uses an isolated database initialized from tests/fixture.sql, never a production source. Installed package filenames are derived from the verified release version rather than a hard-coded version. Existing CI runs this path for its main and StarRocks jobs.
-
-Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. Deploy the service separately using the matching published GHCR image; the service is not one of these four npm packages.
-
-No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview below was published separately from accepted CI artifacts. npm publication now includes GitHub Actions provenance; automated public release promotion remains pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
-
-Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
+- **Connect your own data** with [Claude Code or Codex](QUICKSTART.md), or [install the service yourself](REGISTRY_INSTALL.md).
+- **Integrate into an existing app** with the [versioned npm packages and GHCR images](REGISTRY_INSTALL.md). The portable bundle below contains the four npm packages. Run the service separately.
+- **Already running FlashBoard?** Review the [upgrade steps](UPGRADE.md) before switching versions.
 
 ## Download the public preview
 
-[Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](DRILLDOWN.md#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) before publishing. See [how to upgrade](UPGRADE.md).
+[Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](DRILLDOWN.md#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) before publishing.
 
 - [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz)
 - [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz.sha256)
 - [Publication and public-installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json)
-- [Install from npm and GHCR](REGISTRY_INSTALL.md)
 
-All four packages and all image profiles use 0.2.2. Publication and anonymous installation evidence is attached to the release after acceptance; a local build is not registry acceptance. The bundle manifest records the exact source commit. OIDC acceptance uses an isolated HTTPS provider.
+Keep all four packages and the service on 0.2.2. The manifest identifies the exact source commit. The release evidence includes anonymous installations and a login test with an isolated HTTPS identity provider.
 
 ### Verify the 0.2.2 download
 
@@ -78,6 +71,30 @@ The published archive was installed in a clean project and its generated host ve
 
 For an existing integration, back up metadata and its matching key, upgrade the service and packages together, then generate a new host in a separate directory. Copy and serve embed-events.mjs, wire observer.navigate into session delivery, and retain your own authentication/row-policy callbacks. Clear the observer on logout and stop it on teardown. init does not migrate existing hosts. Old iframe URLs continue to work without notifications; see the [notification contract](CONTRACT.md#iframe-notifications).
 
+## Build packages from source
+
+From a clean checkout with Node 22+ and npm, run `npm ci`, then `npm run pack:release`. This builds the packages and UI before packing. The four public workspace packages (schema, client, React and CLI) must have the same version as the root package. Every internal @flash_board dependency must pin exactly that version. Update the lockfile along with version changes. External peer ranges such as React remain independent.
+
+Packing creates these files in `release/`:
+
+- Four `flash_board-NAME-VERSION.tgz` packages.
+- `manifest.json`: format version 1, release version, ordered package names, filenames, byte sizes and SHA-256 digests. CI builds also include sourceCommit from the workflow commit SHA; ordinary local builds omit it.
+- `SHA256SUMS`: the same hashes in standard checksum-file format.
+- `verify-release.mjs` and `release-manifest.mjs`: zero-dependency Node verification tools.
+- `README.md`: standalone recipient installation instructions, copied from PACKAGE_INSTALL.md.
+
+The packer stages all packages and checks their identities before replacing output files, writes the manifest last, and removes its staging directory on success or failure. It suppresses npm lifecycle hooks during packing; the preceding build is mandatory. Existing unrelated or older-version files are not deleted. Consumers must use the manifest's exact four entries instead of installing every tarball matched by a wildcard. Do not run multiple packers against the same output directory. Replacement of the entire set is not atomic; interrupted replacement can leave a mismatched set that verification rejects. Run packing again before using it.
+
+Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEASE`, before consuming or distributing the artifacts. The verifier requires all four canonical filenames, rejects symlinks and missing/modified files, checks byte sizes and SHA-256, and checks the checksum list against the manifest. Success is JSON on stdout; failures are a redacted RELEASE_INVALID JSON error on stderr with exit code 1. On a system with sha256sum, `(cd release && sha256sum --check SHA256SUMS)` additionally checks the listed bytes; it does not replace manifest validation.
+
+`TEST_DATABASE_URL=... npm run test:distribution` verifies the manifest before installing the exact named artifacts in a fresh directory, then runs the real agent authoring and embed workflow. It uses an isolated database initialized from tests/fixture.sql, never a production source. Installed package filenames are derived from the verified release version rather than a hard-coded version. Existing CI runs this path for its main and StarRocks jobs.
+
+Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. Deploy the service separately using the matching published GHCR image; the service is not one of these four npm packages.
+
+No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview above was published separately from accepted CI artifacts. npm publication now includes GitHub Actions provenance; automated public release promotion remains pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+
+Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
+
 ## Download a CI preview bundle
 
 The **Verify upstream connector runtime** workflow saves a `flashboard-preview-COMMIT-ATTEMPT` artifact after its database, installed-package, image recovery and browser checks succeed, followed by a final manifest verification. Upload is enabled for push/manual runs, not pull-request runs. This is a temporary preview bundle with 14-day retention, not a GitHub Release, npm publication or container image. Earlier runs created before this upload step have no such artifact.
@@ -111,6 +128,28 @@ VERIFY_CONNECTOR_BROWSER=1 npm run test:distribution:upstream -- /absolute/path/
 The optional argument defaults to release/. Extra arguments are rejected. The independent verifier copies the received bundle into its temporary installation directory, runs its shipped verifier and installs those archives. It compares generated authoring examples and the recipient README against the matching checkout. A mismatch is a failed acceptance check; do not edit downloaded artifacts to make it pass. This tests compatibility with that built server and fixture, not every server/package version combination.
 
 CI sourceCommit is a validated 40-character lowercase Git SHA label, preserved in standalone verifier output. Compare it with the selected workflow run and record it when reporting issues. Older/local manifests without the optional field remain valid. This label is supplied by the CI environment; it is not a signed attestation, does not prove a clean build tree and is not covered by the archive-only SHA256SUMS file. Preserve the trusted run URL with the bundle. CLI version continues to report the package version, not this build-source label.
+
+## Collect release attachments
+
+Use the release tooling on `main` with Node 22+, `tar` and an authenticated GitHub CLI. Copy each numeric run ID from the end of its Actions URL. All runs must have succeeded for the same commit in `NexusFox88/FlashBoard`. Collect before the workflow artifacts expire. Each output directory must be new.
+
+**Before publication**, inspect the portable archive from the upstream connector run. This command checks the other required CI runs, the archive checksum, its contents and the four packages. It preserves the original archive bytes. Keep `candidate.json` for internal review.
+
+```sh
+work=$(mktemp -d)
+node scripts/collect-release.mjs "$UPSTREAM_ID" "$work/candidate"
+```
+
+**After registry publication**, run `registry-acceptance.yml` three times on the same revision. Use base with PostgreSQL, native with PostgreSQL and native with tutorial SQLite, in that order below. Each run covers Linux AMD64 and ARM64. Supply the successful `publish.yml` run ID first, followed by those three acceptance run IDs.
+
+```sh
+node scripts/collect-release.mjs "$UPSTREAM_ID" "$work/release" \
+  "$PUBLISH_ID" "$BASE_POSTGRES_ID" "$NATIVE_POSTGRES_ID" "$NATIVE_SQLITE_ID"
+```
+
+For 0.3.0 onward, the collector reads npm and GHCR anonymously, checks package bytes against CI, verifies the three image indexes and their platform manifests, and checks the six installation receipts. It never publishes or runs downloaded helpers. If any input is missing or inconsistent, preserve the failed run and repeat the affected check. Never substitute a local build.
+
+**Before opening onboarding**, review the archive, its `.sha256` and `release-evidence.json` in `$work/release`. Attach all three to the GitHub Release for that exact commit. After publication run `node scripts/record-onboarding.mjs check-release 0.3.0` with the actual version. A draft, an unpublished candidate or a mismatched tag cannot start formal onboarding.
 
 ## Create a portable preview archive
 

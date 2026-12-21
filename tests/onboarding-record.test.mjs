@@ -1,3 +1,4 @@
+import { syntheticRelease } from "./support/release-receipt.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -5,6 +6,7 @@ import { mkdtemp, readFile, writeFile, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  installationEvidence,
   publication,
   replay,
   reviewCohort,
@@ -194,143 +196,8 @@ test("U01 allows a fresh group after a failed batch and rejects overlapping or s
   assert.equal((await reviewCohort(out)).passed, true);
   await assert.rejects(reviewCohort(previous), /latest/);
 });
-function syntheticRelease() {
-  const tag = {
-    tagName: "v" + release,
-    publishedAt: iso(-1),
-    isDraft: false,
-    sourceCommit,
-  };
-  const workflow = { headSha: sourceCommit, conclusion: "success" };
-  const packages = Object.fromEntries(
-    ["schema", "client", "react", "cli"].map((name, index) => [
-      "@flash_board/" + name,
-      "sha512-" + Buffer.alloc(64, index + 1).toString("base64"),
-    ]),
-  );
-  const digest = (n) => "sha256:" + String(n).repeat(64);
-  const images = [release, release + "-native"].map((tag, i) => ({
-    tag,
-    digest: digest(i + 1),
-    platforms: ["amd64", "arm64"].map((architecture, j) => ({
-      architecture,
-      configDigest: digest(3 + 2 * i + j),
-    })),
-  }));
-  const receipt = {
-    version: release,
-    sourceCommit,
-    verifiedAt: iso(-2),
-    publication: workflow,
-    publicRegistries: {
-      version: release,
-      sourceCommit,
-      anonymousRegistryChecks: true,
-      packages: Object.entries(packages).map(([name, integrity]) => ({
-        name,
-        integrity,
-        version: release,
-      })),
-      images,
-    },
-    publicAcceptance: [
-      ["base", "postgres"],
-      ["native", "postgres"],
-      ["native", "tutorial-sqlite"],
-    ].map(([profile, source]) => {
-      const tutorial = source === "tutorial-sqlite";
-      const index = images[profile === "base" ? 0 : 1];
-      const image = "ghcr.io/nexusfox88/flashboard@" + index.digest;
-      return {
-        workflow,
-        profile,
-        source,
-        receipts: index.platforms.map(({ architecture, configDigest }, i) => ({
-          runner: i ? "ubuntu-24.04-arm" : "ubuntu-24.04",
-          profile,
-          source: tutorial ? source : "postgresql-fixture",
-          version: release,
-          passed: true,
-          packageSource: "npm",
-          packages: { ...packages },
-          sourceBuildPerformed: false,
-          image,
-          publishedImage: {
-            architecture,
-            sourceCommit,
-            digests: [image],
-            id: configDigest,
-          },
-          sqlModel: !tutorial,
-          scopedTotal: tutorial ? 4000 : 5400,
-          renewals: tutorial ? [2600, 2600] : [3000, 3000],
-          browserViewports: 2,
-          ...(tutorial
-            ? {
-                demos: {
-                  onboarding: {
-                    passed: true,
-                    image,
-                    checks: [
-                      "no-config-demo",
-                      "real-sqlite",
-                      "iframe-filter",
-                      "oidc-browser-login",
-                      "signed-identity",
-                      "two-tenants",
-                      "same-browser-account-switch",
-                      "browser-policy-override-ignored",
-                      "authenticated-host-filter",
-                      "permission-downgrade-clears-filter-and-orders",
-                      "summary-direct-query-denied",
-                      "unauthenticated-denied",
-                      "unassigned-denied",
-                      "renewal-preserves-filter",
-                      "grant-removal",
-                      "logout",
-                      "issued-iframe-session-revocation",
-                      "permission-removal-revokes-existing-session",
-                    ],
-                  },
-                  "demo-controls": {
-                    passed: true,
-                    results: [1340, 390].map((width) => ({
-                      width,
-                      detailDenied: true,
-                      oldSessionDenied: true,
-                      trendQueriesPerChange: 1,
-                      fixedQueriesPerChange: 0,
-                      amounts: {
-                        "US-1": [120, 100],
-                        "US-2": [200, 100],
-                        "EU-2": [50, 100],
-                        "-1": [170, 200],
-                      },
-                    })),
-                  },
-                },
-              }
-            : {
-                embeddedRelease: {
-                  draftPreview: true,
-                  current: 120,
-                  previous: 100,
-                  previousCsv: true,
-                  published: true,
-                  stalePreviewRejected: true,
-                  rollback: true,
-                  restoredTotal: 350,
-                },
-              }),
-        })),
-      };
-    }),
-  };
-  return { tag, receipt };
-}
-
 test("U01 verifies both architectures without depending on receipt order", () => {
-  const { tag, receipt } = syntheticRelease();
+  const { tag, receipt } = syntheticRelease(release, sourceCommit);
   for (const group of receipt.publicAcceptance) group.receipts.reverse();
   receipt.publicAcceptance.reverse();
   assert.deepEqual(
@@ -340,7 +207,7 @@ test("U01 verifies both architectures without depending on receipt order", () =>
 });
 
 test("U01 rejects an unrelated release tag even when every receipt is green", () => {
-  const { tag, receipt } = syntheticRelease();
+  const { tag, receipt } = syntheticRelease(release, sourceCommit);
   assert.throws(
     () =>
       publication(release, { ...tag, sourceCommit: "f".repeat(40) }, receipt),
@@ -349,7 +216,7 @@ test("U01 rejects an unrelated release tag even when every receipt is green", ()
 });
 
 test("U01 refuses drafts, mismatched packages and missing, local or wrong-image acceptance receipts", () => {
-  const { tag, receipt } = syntheticRelease();
+  const { tag, receipt } = syntheticRelease(release, sourceCommit);
   assert.deepEqual(
     publication(release, tag, receipt),
     registration.publication,
@@ -424,7 +291,7 @@ for (const [name, edit] of Object.entries({
   },
 }))
   test("U01 rejects " + name + " despite a successful workflow", () => {
-    const { tag, receipt } = syntheticRelease();
+    const { tag, receipt } = syntheticRelease(release, sourceCommit);
     edit(
       receipt,
       receipt.publicAcceptance[0].receipts[1],
@@ -436,7 +303,7 @@ for (const [name, edit] of Object.entries({
 test("U01 release preflight is read-only and init rejects a failed install before writing a journal", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "fb-onboarding-preflight-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const { tag, receipt } = syntheticRelease();
+  const { tag, receipt } = syntheticRelease(release, sourceCommit);
   const cli = join(process.cwd(), "scripts/record-onboarding.mjs");
   const call = (...args) =>
     spawnSync(process.execPath, [cli, ...args], {
@@ -489,4 +356,19 @@ else process.exit(1);
     );
   }
   assert.deepEqual(await readdir(dir), files);
+});
+
+test("U01 checks installation evidence before a tag exists but still requires publication to register", () => {
+  const { receipt, tag } = syntheticRelease(release, sourceCommit);
+  assert.doesNotThrow(() => installationEvidence(release, receipt));
+  assert.throws(() => publication(release, undefined, receipt), /U01/);
+  assert.throws(
+    () => publication(release, { ...tag, isDraft: true }, receipt),
+    /U01/,
+  );
+  receipt.publicAcceptance[2].receipts[1].demos.onboarding.checks = [];
+  assert.throws(
+    () => installationEvidence(release, receipt),
+    /arm64 missing no-config-demo/,
+  );
 });
