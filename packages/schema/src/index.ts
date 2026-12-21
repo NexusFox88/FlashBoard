@@ -781,6 +781,25 @@ export type ViewerState = {
   dates: DateFilterValues;
   drills: Record<string, ChartDrill | null>;
 };
+export const viewerBookmarkSchema = z
+  .object({
+    version: z.literal(1),
+    dashboardId: identifier,
+    fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+    state: z
+      .object({
+        version: z.literal(1),
+        filters: z.record(
+          identifier,
+          z.union([z.string().max(4096), z.number().finite(), z.null()]),
+        ),
+        dates: dateFilterValuesSchema,
+        drills: z.record(identifier, chartDrillInputSchema.nullable()),
+      })
+      .strict(),
+  })
+  .strict();
+export type ViewerBookmark = z.infer<typeof viewerBookmarkSchema>;
 export const chartDrilldownSchema = z
   .object({
     dimensions: z.array(identifier).max(5),
@@ -1186,6 +1205,7 @@ export type Query = z.infer<typeof querySchema>;
 export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
+  bookmarkFingerprint?: string;
   viewerScope?: string;
   controlOrigin?: string;
   preview?: { draftId: string; draftVersion: number };

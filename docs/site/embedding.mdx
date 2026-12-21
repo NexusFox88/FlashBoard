@@ -217,6 +217,17 @@ On matching development builds, show **Open order** next to a visible order ID. 
 - Subscribe with `controller.on("action", handler)`. The handler receives `{ name: "openOrder", payload: { orderId: "1" } }`. Use your authenticated order endpoint to check access before routing. Leave the dashboard open on denial. Repeat authorization on the destination page.
 - Unsubscribe on logout or account change and discard pending responses. Test a different tenant's order ID directly against the order endpoint. It should return 403 or 404.
 
+### Return to the same view after closing an order
+
+Use [private bookmarks](https://github.com/NexusFox88/FlashBoard/tree/main/examples/bookmarks) on matching development builds. This keeps the user's market, date range and drill position when your router unmounts the iframe.
+
+1. Offer **Save view** when `(await controller.ready()).bookmarkFingerprint` is present. The session must allow reading all visible controls and any drill paths. Keep the save action hidden when a selection would be omitted.
+2. Send `await controller.getBookmark()` to your authenticated server. Store it under the current user, tenant and dashboard. The example uses SQLite and returns a random reference. Put only that reference in the link.
+3. When the user returns, verify login and dashboard access again. Load their private record and issue a fresh session. Pass both to `createDashboard({ frame, session, bookmark })` before the first chart query.
+4. If the record is missing or `ready()` rejects with `BOOKMARK_INVALID`, explain that the saved view is unavailable. Offer **Open default view** as a separate action. Do not automatically retry without the original conditions.
+
+A saved “previous month” moves with the reporting calendar. A saved March 10–11 comparison keeps those exact days. A bookmark stores selections, so it can show new data when the source changes.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

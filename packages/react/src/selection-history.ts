@@ -9,17 +9,17 @@ export type SelectionSnapshot = {
 type Entry = { snapshot: SelectionSnapshot; label: string };
 type History = { key: string; entries: Entry[]; index: number; group?: string };
 const empty = (): SelectionSnapshot => ({ values: {}, dates: {} });
-const initial = (key: string): History => ({
+const initial = (key: string, snapshot = empty()): History => ({
   key,
-  entries: [{ snapshot: empty(), label: "Initial view" }],
+  entries: [{ snapshot, label: "Initial view" }],
   index: 0,
 });
 const same = (a: SelectionSnapshot, b: SelectionSnapshot) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /** Bounded, component-local viewer history. It contains no query results or credentials. */
-export function useSelectionHistory(key: string) {
-  const reset = useMemo(() => initial(key), [key]);
+export function useSelectionHistory(key: string, start?: SelectionSnapshot) {
+  const reset = useMemo(() => initial(key, start), [key, start]);
   const [stored, setStored] = useState(reset);
   // Discard the old definition immediately, including an A → B → A switch
   // with no interactions in B. A derived fallback alone would resurrect A.

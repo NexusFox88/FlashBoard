@@ -1,4 +1,5 @@
 import {
+  viewerBookmarkSchema,
   applyDateFilters,
   chartDrillInputSchema,
   dashboardFilterBindings,
@@ -171,4 +172,26 @@ export function applySelection(
     put(drills, key, parsed.data);
   }
   return { values, dates, ...(Object.keys(drills).length ? { drills } : {}) };
+}
+
+// The first query must use the complete saved selection or never start.
+export function restoreSelection(
+  d: Dashboard,
+  input: unknown,
+): SelectionSnapshot {
+  const parsed = viewerBookmarkSchema.safeParse(input);
+  if (!parsed.success) return fail("bookmark.format");
+  const { dashboardId, fingerprint, state } = parsed.data;
+  if (d.id !== dashboardId) fail("bookmark.dashboardId");
+  if (!d.bookmarkFingerprint) fail("bookmark.permissions");
+  if (fingerprint !== d.bookmarkFingerprint) fail("bookmark.fingerprint");
+  const empty = { values: {}, dates: {} };
+  const expected = readSelection(d, empty);
+  for (const key of ["filters", "dates", "drills"] as const) {
+    if (
+      !same(Object.keys(state[key]).sort(), Object.keys(expected[key]).sort())
+    )
+      fail("bookmark." + key);
+  }
+  return applySelection(d, empty, state);
 }

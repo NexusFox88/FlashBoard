@@ -135,3 +135,39 @@ test("G04 host ignores malformed, ungranted, duplicate and retired action messag
   other.send(action);
   other.sdk.destroy();
 });
+
+test("G05 saved state is delivered once on the new channel, never in history or to another origin", async () => {
+  const { sdk, send, frame, sent } = setup();
+  const bookmark = {
+    version: 1,
+    dashboardId: "orders",
+    fingerprint: "1".repeat(64),
+    state: {
+      version: 1,
+      filters: { market: "private-value" },
+      dates: {},
+      drills: {},
+    },
+  };
+  sdk.navigate(url, bookmark);
+  const channel = new URLSearchParams(new URL(frame.src).hash.slice(1)).get(
+    "channel",
+  );
+  assert.equal(frame.src.includes("private-value"), false);
+  const request = { kind: "requestBookmark", channel };
+  send({ kind: "requestBookmark" });
+  send(request, { source: {} });
+  send(request, { origin: "https://invalid.test" });
+  assert.equal(sent.length, 0);
+  send(request);
+  send(request);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].origin, "https://charts.test");
+  assert.deepEqual(sent[0].data.bookmark, bookmark);
+  send({ kind: "bookmarkRejected", field: "bookmark.fingerprint", channel });
+  await assert.rejects(sdk.ready(), {
+    code: "BOOKMARK_INVALID",
+    field: "bookmark.fingerprint",
+  });
+  sdk.destroy();
+});

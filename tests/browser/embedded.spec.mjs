@@ -2283,3 +2283,202 @@ test("G04: open exactly one authorized order with mouse or keyboard, then lose t
     0,
   );
 });
+
+async function mountSavedView(page, session, bookmark) {
+  return page.evaluate(
+    async ({ session, bookmark }) => {
+      window.board?.destroy();
+      const { createDashboard } = await import("/embed-events.mjs");
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:100%;height:920px";
+      document.body.replaceChildren(frame);
+      window.board = createDashboard({ frame, session, bookmark });
+      return board.ready().then(
+        () => null,
+        (e) => [e.code, e.field],
+      );
+    },
+    { session, bookmark },
+  );
+}
+
+test("G05: restore previous-period detail on first query across refresh, remount and a new login", async ({
+  runtime,
+  page,
+}) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL compiler");
+  const issue = await runtime.controlledExample();
+  const { default: Database } = await import("better-sqlite3");
+  const { privateBookmarks } = await import(
+    "../../examples/bookmarks/store.mjs"
+  );
+  const db = new Database(":memory:");
+  const store = privateBookmarks(db);
+  const actor = { tenantId: "alpha", userId: "operator" };
+  try {
+    await page.goto(runtime.hostOrigin + "/health");
+    expect(await mountSavedView(page, await issue())).toBeNull();
+    const frame = page.frameLocator("iframe");
+    const trend = frame
+      .locator("article")
+      .filter({ hasText: "Revenue trend compared" });
+    const selection = comparisonSelection("US", 2);
+    const initial = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/comparison-trend/query") &&
+        r.request().postData()?.includes("2026-03-10"),
+    );
+    await page.evaluate((s) => board.setState(s), selection);
+    await initial;
+    await trend
+      .locator('[data-series="revenue__previous"] [role="button"]')
+      .first()
+      .click();
+    await trend.getByRole("button", { name: "View data" }).click();
+    await trend.getByRole("button", { name: "US", exact: true }).click();
+    await trend.getByRole("button", { name: "Previous rows" }).click();
+    await expect(trend.locator("tbody")).toContainText("100");
+    const saved = await page.evaluate(() => board.getBookmark());
+    expect(saved.state.drills["comparison-trend"].period).toBe("previous");
+    expect(JSON.stringify(saved)).not.toMatch(
+      /token|identity|rowFilters|SELECT |99999|revenue__previous/,
+    );
+    const ref = store.save(actor, runtime.dashboardId, saved);
+    await page.evaluate(
+      (ref) => history.pushState(null, "", "?view=" + ref),
+      ref,
+    );
+    const queries = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/comparison-trend/query"))
+        queries.push(r.postDataJSON());
+    });
+    for (const how of ["refresh", "remount", "new-login"]) {
+      if (how === "refresh") await page.reload();
+      if (how === "new-login") {
+        const revoked = await runtime.revokeLogin("synthetic-control-user");
+        expect(revoked.revoked).toBeGreaterThan(0);
+        expect(store.load(null, runtime.dashboardId, ref)).toBeNull();
+        const rejected = page.waitForResponse((r) =>
+          r.url().endsWith("/comparison-trend/query"),
+        );
+        await page.evaluate(() => board.refresh());
+        expect([401, 403]).toContain((await rejected).status());
+        await expect(trend.getByRole("alert")).toBeVisible();
+        await page.goto(runtime.hostOrigin + "/health?view=" + ref);
+      }
+      const url = new URL(page.url());
+      expect(url.search).toBe("?view=" + ref);
+      queries.length = 0;
+      const bookmark = store.load(
+        actor,
+        runtime.dashboardId,
+        url.searchParams.get("view"),
+      );
+      const session = await issue(
+        true,
+        how === "new-login" ? "other-login" : undefined,
+      );
+      expect(await mountSavedView(page, session, bookmark)).toBeNull();
+      await expect(trend.getByText(/Source rows · Previous/)).toBeVisible();
+      await expect(trend.locator("tbody")).toContainText("100");
+      await expect(frame.locator(".fb-metric")).toContainText("350");
+      expect(queries).toHaveLength(1);
+      expect(queries[0].drill.period).toBe("previous");
+      expect(queries[0].filters).toContainEqual({
+        field: "market",
+        op: "eq",
+        value: "US",
+      });
+      expect(queries[0].dateFilters).toEqual(selection.dates);
+      expect(await page.evaluate(() => board.getBookmark())).toEqual(saved);
+    }
+    queries.length = 0;
+    expect(await mountSavedView(page, await issue(false), saved)).toEqual([
+      "BOOKMARK_INVALID",
+      "bookmark.permissions",
+    ]);
+    await expect(frame.getByRole("alert")).toContainText(
+      "Saved view unavailable",
+    );
+    expect(
+      await mountSavedView(page, await issue(), {
+        ...saved,
+        fingerprint: "0".repeat(64),
+      }),
+    ).toEqual(["BOOKMARK_INVALID", "bookmark.fingerprint"]);
+    expect(queries).toHaveLength(0);
+    expect(await mountSavedView(page, await issue())).toBeNull();
+    await expect(frame.getByLabel("Market", { exact: true })).toHaveValue("");
+  } finally {
+    db.close();
+  }
+});
+
+test("G05: returning from an order restores US and 3000 without querying all markets", async ({
+  runtime,
+  page,
+}) => {
+  const issue = await runtime.orderExample();
+  await page.goto(runtime.hostOrigin + "/health");
+  expect(await mountSavedView(page, await issue(true))).toBeNull();
+  const frame = page.frameLocator("iframe");
+  await page.evaluate(() => board.setFilters({ market: "US" }));
+  await expect(frame.locator(".fb-metric")).toContainText(/3,?000/);
+  const saved = await page.evaluate(() => board.getBookmark());
+  await page.evaluate(() =>
+    board.on("action", (e) =>
+      history.pushState(null, "", "/orders/" + e.payload.orderId),
+    ),
+  );
+  await frame
+    .getByRole("button", { name: "Open order 1", exact: true })
+    .click();
+  await expect(page).toHaveURL(runtime.hostOrigin + "/orders/1");
+  await page.evaluate(() => {
+    document.querySelector("iframe").remove();
+    board.destroy();
+    history.back();
+  });
+  await expect(page).toHaveURL(runtime.hostOrigin + "/health");
+  const queries = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/amount/query")) queries.push(r.postDataJSON());
+  });
+  expect(await mountSavedView(page, await issue(true), saved)).toBeNull();
+  await expect(frame.locator(".fb-metric")).toContainText(/3,?000/);
+  expect(queries).toHaveLength(1);
+  expect(queries[0].filters[0].value).toBe("US");
+});
+
+test("G05: relative bookmarks recompute the prior full month while absolute dates stay fixed", async ({
+  page,
+  runtime,
+}) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL compiler");
+  const issue = await runtime.controlledExample();
+  await page.goto(runtime.hostOrigin + "/health");
+  await mountSavedView(page, await issue());
+  await page.evaluate(() => board.setFilters({ market: "US" }));
+  const relative = await page.evaluate(() => board.getBookmark());
+  expect(relative.state.dates["comparison-period"].range.kind).toBe("relative");
+  await page.evaluate((s) => board.setState(s), comparisonSelection("US", 2));
+  const absolute = await page.evaluate(() => board.getBookmark());
+  for (const [clock, saved, total] of [
+    ["2026-04-15T12:00:00Z", relative, 200],
+    ["2026-03-15T12:00:00Z", relative, 100],
+    ["2026-03-15T12:00:00Z", absolute, 200],
+  ]) {
+    runtime.setQueryTime(clock);
+    const session = await issue();
+    await page.evaluate(() => board.destroy());
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith("/comparison-trend/query") && r.ok(),
+    );
+    expect(await mountSavedView(page, session, saved)).toBeNull();
+    const { rows } = await (await response).json();
+    expect(rows.reduce((sum, row) => sum + Number(row.revenue ?? 0), 0)).toBe(
+      total,
+    );
+  }
+});

@@ -31,6 +31,8 @@ for (const path of [
   "docs",
   "skills/flashboard",
   "examples/workflow",
+  "examples/bookmarks",
+  "examples/order-link",
   "packages/cli/templates",
   "packages/cli/deployment",
 ])

@@ -67,7 +67,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
-**On the development branch** you can [limit viewer operations](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) by login, [drive the iframe from your app's own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application) and [open an authorized order](examples/order-link/README.md). This requires matching development builds and is unavailable in 0.2.2.
+**On the development branch** you can [limit viewer operations](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) by login, [drive the iframe from your app's own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application), [open an authorized order](examples/order-link/README.md) and [return to the same filtered view](examples/bookmarks/README.md). This requires matching development builds and is unavailable in 0.2.2.
 
 ## Where FlashBoard fits
 

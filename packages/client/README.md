@@ -112,3 +112,5 @@ The refresh promise acknowledges the command. Report completion using chart even
 Use `controller.setState({version: 1, filters: {market: "US"}, dates})` for a single undoable update. Use `setFilters`, `setDateRange` or `setComparison` for one change. The signed session must allow the operation. With `stateControls` or `statePaths` explicitly granted, check for `getState` in the ready capabilities, then call `getState()` or subscribe to `stateChanged`. State includes only granted selections.
 
 Use `controller.on("action", handler)` for an explicitly authorized `openOrder` action on development builds. The callback receives the action name and `payload.orderId`. Verify access on your server before routing. Unsubscribe on logout. See the [order example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/order-link).
+
+Save a [private view](https://github.com/NexusFox88/FlashBoard/tree/main/examples/bookmarks) with `await controller.getBookmark()` when readiness includes `bookmarkFingerprint`. Give the authorized record to `createDashboard({ frame, session, bookmark })` with a fresh session. A stale view must prompt the user before loading default data.

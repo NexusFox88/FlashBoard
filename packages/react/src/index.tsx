@@ -12,7 +12,11 @@ import {
   type ViewerState,
 } from "./controlled-state.js";
 export { StateFieldError, type ViewerState } from "./controlled-state.js";
-import { useSelectionHistory } from "./selection-history.js";
+export { restoreSelection } from "./controlled-state.js";
+import {
+  useSelectionHistory,
+  type SelectionSnapshot,
+} from "./selection-history.js";
 import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
@@ -702,6 +706,7 @@ export type ConnectViewer = (
   controller: ViewerController,
 ) => void | (() => void);
 export function DashboardView({
+  start,
   connectViewer,
   dashboard,
   client,
@@ -711,6 +716,7 @@ export function DashboardView({
   onQueryStatus,
 }: {
   dashboard: Dashboard;
+  start?: SelectionSnapshot;
   connectViewer?: ConnectViewer;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
@@ -724,7 +730,7 @@ export function DashboardView({
     dashboard.dateFilters,
     dashboard.charts.map((c) => [c.id, c.query, c.drilldown]),
   ]);
-  const history = useSelectionHistory(selectionKey);
+  const history = useSelectionHistory(selectionKey, start);
   const [refreshEpoch, refresh] = React.useReducer(
     (previous: number) => previous + 1,
     0,
@@ -1030,6 +1036,7 @@ export type EmbedStatus =
     };
 
 export function EmbeddedDashboard({
+  prepareSelection,
   connectViewer,
   dashboardId,
   baseUrl,
@@ -1045,6 +1052,10 @@ export function EmbeddedDashboard({
   baseUrl: string;
   token: string;
   refreshKey?: string;
+  prepareSelection?: (
+    dashboard: Dashboard,
+    signal: AbortSignal,
+  ) => Promise<SelectionSnapshot>;
   connectViewer?: ConnectViewer;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
@@ -1065,6 +1076,8 @@ export function EmbeddedDashboard({
     [baseUrl, token, refreshKey],
   );
   const [loaded, setLoaded] = useState<{
+    start?: SelectionSnapshot;
+    restoreKey?: string;
     dashboard: Dashboard;
     client: ReturnType<typeof createClient>;
     dashboardId: string;
@@ -1077,18 +1090,31 @@ export function EmbeddedDashboard({
   }>();
   useEffect(() => {
     let active = true;
+    const abort = new AbortController();
     setStatus({ status: "loading", dashboardId });
     client
       .getDashboard(dashboardId)
-      .then((dashboard) => {
+      .then(async (dashboard) => {
+        if (!active) return;
+        const start = await prepareSelection?.(dashboard, abort.signal);
         if (active) {
           setFailure(undefined);
-          setLoaded({ dashboard, client, dashboardId, baseUrl });
+          setLoaded((previous) => ({
+            dashboard,
+            client,
+            dashboardId,
+            baseUrl,
+            start,
+            restoreKey: start ? refreshKey : previous?.restoreKey,
+          }));
           setStatus({ status: "loaded", dashboardId });
         }
       })
       .catch((e) => {
         if (active) {
+          // Explicit navigation must never fall back to a previous bookmark.
+          // A failed ordinary renewal keeps same-scope selections hidden for retry.
+          if (prepareSelection) setLoaded(undefined);
           setFailure({
             client,
             dashboardId,
@@ -1106,8 +1132,9 @@ export function EmbeddedDashboard({
       });
     return () => {
       active = false;
+      abort.abort();
     };
-  }, [client, dashboardId, baseUrl]);
+  }, [client, dashboardId, baseUrl, prepareSelection, refreshKey]);
   const ready =
     loaded?.client === client &&
     loaded.dashboardId === dashboardId &&
@@ -1139,7 +1166,9 @@ export function EmbeddedDashboard({
               loaded.baseUrl,
               loaded.dashboardId,
               loaded.dashboard.viewerScope,
+              loaded.restoreKey,
             ])}
+            start={loaded.start}
             dashboard={loaded.dashboard}
             connectViewer={ready && !error ? connectViewer : undefined}
             client={loaded.client}

@@ -1,4 +1,4 @@
-import { StateFieldError } from "@flash_board/react";
+import { StateFieldError, restoreSelection } from "@flash_board/react";
 import type { ConnectViewer } from "@flash_board/react";
 import type { readNotificationTarget } from "./embed-notifications.js";
 
@@ -110,6 +110,9 @@ export function connectParent(
     send({
       kind: "ready",
       capabilities,
+      ...(dashboard.bookmarkFingerprint
+        ? { bookmarkFingerprint: dashboard.bookmarkFingerprint }
+        : {}),
       ...(controls?.length ? { controls } : {}),
       ...(allowOrder ? { actions: ["openOrder"] } : {}),
     });
@@ -118,5 +121,82 @@ export function connectParent(
       stopActions?.();
       host.removeEventListener("message", receive);
     };
+  };
+}
+
+// Resolve a private selection before mounting any chart. No values in the URL.
+export function prepareBookmark(
+  target: ReturnType<typeof readNotificationTarget>,
+  host: Window = window,
+) {
+  return async (
+    dashboard: import("@flash_board/schema").Dashboard,
+    signal: AbortSignal,
+  ) => {
+    if (
+      !target ||
+      host.parent === host ||
+      dashboard.controlOrigin !== target.parentOrigin ||
+      !uuid.test(target.channel)
+    )
+      throw new Error("Bookmark origin unavailable.");
+    const base = {
+      protocol: "flashboard.embed",
+      version: 2,
+      channel: target.channel,
+      dashboardId: dashboard.id,
+    };
+    const send = (data: Record<string, unknown>) =>
+      host.parent.postMessage({ ...base, ...data }, target.parentOrigin);
+    const rejectBookmark = (field: string): never => {
+      send({ kind: "bookmarkRejected", field });
+      throw new Error(
+        "Saved view unavailable (" +
+          field +
+          "). Open the default view from your application.",
+      );
+    };
+    if (!dashboard.bookmarkFingerprint)
+      return rejectBookmark("bookmark.permissions");
+    const input = await new Promise<unknown>((resolve, reject) => {
+      const stop = () => {
+        clearTimeout(timer);
+        host.removeEventListener("message", receive);
+        signal.removeEventListener("abort", abort);
+      };
+      const abort = () => {
+        stop();
+        reject(new Error("Session replaced"));
+      };
+      const receive = (event: MessageEvent) => {
+        const m = event.data;
+        if (
+          event.source !== host.parent ||
+          event.origin !== target.parentOrigin ||
+          m?.kind !== "restoreBookmark" ||
+          m.version !== 2 ||
+          m.channel !== base.channel ||
+          m.protocol !== base.protocol ||
+          m.dashboardId !== base.dashboardId
+        )
+          return;
+        stop();
+        resolve(m.bookmark);
+      };
+      const timer = setTimeout(() => {
+        stop();
+        reject(new Error("Saved view timed out."));
+      }, 5000);
+      signal.addEventListener("abort", abort, { once: true });
+      host.addEventListener("message", receive);
+      send({ kind: "requestBookmark" });
+    });
+    try {
+      return restoreSelection(dashboard, input);
+    } catch (e) {
+      return rejectBookmark(
+        e instanceof StateFieldError ? e.message : "bookmark.format",
+      );
+    }
   };
 }

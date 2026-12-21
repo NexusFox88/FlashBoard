@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type {
   Chart,
   Dashboard,
@@ -110,7 +110,7 @@ export function viewerDashboard(
           : undefined,
     }));
   const visible = new Set(charts.map((c) => c.id));
-  return {
+  const result: Dashboard = {
     ...scoped,
     permissions: p,
     charts,
@@ -130,6 +130,35 @@ export function viewerDashboard(
       }))
       .filter((f) => f.targets.length),
   };
+  // A partial read-back would silently drop a private selection on return.
+  const controls = [
+    ...(result.filters ?? []).map((f) => f.field),
+    ...(result.dateFilters ?? []).map((f) => f.id),
+  ];
+  const paths = charts.some((c) => c.drilldown);
+  if (
+    (controls.length || paths) &&
+    controls.every((key) => p.stateControls?.includes(key)) &&
+    (!paths || p.statePaths)
+  ) {
+    result.bookmarkFingerprint = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "bookmark-v1",
+          result.id,
+          result.preview,
+          result.filters,
+          result.dateFilters,
+          charts.map((c) => [c.id, c.type, c.query, c.drilldown]),
+          p.filters,
+          p.comparison,
+          p.details,
+          p.drill,
+        ]),
+      )
+      .digest("hex");
+  }
+  return result;
 }
 
 export function authorizeChart(

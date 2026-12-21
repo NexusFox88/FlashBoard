@@ -920,7 +920,12 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
       async orderExample() {
         const { id, createdAt, updatedAt, ...definition } =
           await sdk.getDashboard(dashboard.id);
-        const cap = { filters: true, details: true, actions: ["openOrder"] };
+        const cap = {
+          filters: true,
+          stateControls: ["market"],
+          details: true,
+          actions: ["openOrder"],
+        };
         await sdk.updateDashboard(
           id,
           {
@@ -991,11 +996,11 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           },
           { expectedRevision: saved.updatedAt },
         );
-        return (read = true) =>
+        return (read = true, accessKey = "synthetic-control-user") =>
           admin.createEmbed(id, {
             allowedOrigins: [apiOrigin, hostOrigin],
             controlOrigin: hostOrigin,
-            accessKey: "synthetic-control-user",
+            accessKey,
             permissions: {
               filters: true,
               drill: true,
@@ -1200,6 +1205,8 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
       },
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      revokeLogin: (accessKey) =>
+        admin.revokeEmbedSessions(dashboard.id, { accessKey }),
       revokeSession: (sessionId) =>
         admin.revokeEmbedSessions(dashboard.id, { sessionId }),
       setQueryTime: (iso) => {
