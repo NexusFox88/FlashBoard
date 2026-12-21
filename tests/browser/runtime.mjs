@@ -365,6 +365,18 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
       capabilities,
       hostOrigin,
       filterLabel,
+      issueViewer(tenant, permissions, accessKey = tenant) {
+        return admin.createEmbed(dashboard.id, {
+          allowedOrigins: [apiOrigin],
+          permissions,
+          accessKey,
+          ...(sqlDataset
+            ? { identity: { [dataset.id]: { tenant } } }
+            : {
+                rowFilters: [{ field: "tenant_id", op: "eq", value: tenant }],
+              }),
+        });
+      },
       apiOrigin,
       authorToken: adminToken,
       getDefinition: () => admin.getDashboard(dashboard.id),

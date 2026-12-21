@@ -10,6 +10,7 @@ const {
   hostOrigin,
   rowFilters,
   identity,
+  permissions,
   port,
 } = readHostConfig(process.env);
 // Local-only starter. In a real app derive row filters from authenticated permissions.
@@ -68,6 +69,7 @@ const server = http.createServer(async (req, res) => {
             expiresIn: sessionTtl,
             allowedOrigins: [iframeOrigin],
             rowFilters,
+            permissions,
             ...(identity === undefined ? {} : { identity }),
           }),
           signal: AbortSignal.timeout(10000),

@@ -157,6 +157,14 @@ Trusted custom adapters can throw DataSourceFailure from apps/server/src/data/fa
 
 ServerConfig.embedParentOrigins?: string[] and EMBED_PARENT_ORIGINS (JSON array) configure deployment-wide frame-ancestors headers on built `/embed/:id` GET/HEAD responses. An omitted list preserves unrestricted framing; an empty list denies all frames. Studio `/` denies framing regardless of the embed list. Config validation rejects wildcard/directive injection and non-origin URLs before opening the metadata store. Request Origin/Referer headers never select or broaden the policy. This does not change signed claims, CORS, database permissions or renderer authorization, and is enforced by browsers rather than API clients. Separate frontend hosts must supply their own matching HTTP policy.
 
+## Viewer operations in the development build
+
+Dashboard definitions and live or draft embed policies accept a strict `permissions` object. [Viewer operations](EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) lists the boolean grants. Unknown keys fail validation. The server intersects supplied policies, filters both dashboard read routes and checks direct chart requests before executing SQL. A saved comparison still runs with its authored defaults. `details: false` excludes every query without aggregate or semantic metrics, regardless of chart type. Restricted dashboards may return an empty chart list. Author reads retain the full definition.
+
+An opaque `viewerScope` on viewer reads determines whether interaction history may survive renewal. Pass a unique verified `accessKey` per login to distinguish users with identical row access. Do not use the scope for authorization. Matching login keys with a changed scope replace older sessions on the same dashboard and issuer, separately for each draft. Existing sessions without login keys require explicit revocation or expiry.
+
+The client export operation includes `application/vnd.flashboard.export+json` in Accept. Disallowed requests receive `403 VIEWER_OPERATION_DENIED` before query execution. Normal query responses include `exportCsv: false` when downloads are disabled. This restricts first-party export tools only. Control data disclosure at the source and in the signed row policy. Reserved grants `stateControls`, `statePaths` and `actions` default to empty or false and by themselves send no events.
+
 ## Revoke dashboard embed sessions
 
 Admin-only `POST /api/dashboards/:id/embed/revoke` accepts an empty JSON object (or no body) and returns `{dashboardId,revision,revoked:true}`. Client `revokeEmbeds(id)` and CLI `flashboard dashboard revoke-embeds ID` expose the same operation. Unknown dashboards return 404 NOT_FOUND; embed tokens cannot call it. Unexpected body fields are rejected, including a token field: this is explicitly a dashboard-wide operation, not individual-token revocation.

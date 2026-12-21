@@ -1840,3 +1840,76 @@ test("author editor rejects a stale concurrent save and preserves the unsaved sp
   ).toBe("Second author unsaved");
   await second.close();
 });
+
+test("G01: privileges shrink without retaining stale rows or leaking an old response across logins", async ({
+  page,
+  runtime,
+}) => {
+  const finance = { filters: true, details: true, exportCsv: true };
+  await page.goto(runtime.hostOrigin + "/health");
+  await page.evaluate(() => {
+    document.body.replaceChildren(document.createElement("iframe"));
+  });
+  const frame = page.frameLocator("iframe");
+  const switchTo = async (tenant, permissions, login = tenant) => {
+    const session = await runtime.issueViewer(tenant, permissions, login);
+    const read = page.waitForResponse(
+      (r) => r.url().endsWith("/read") && r.ok(),
+    );
+    await page.locator("iframe").evaluate((f, url) => {
+      f.src = url;
+    }, session.url);
+    await read;
+    await expect(
+      frame.getByRole("heading", { name: "Browser verified analytics" }),
+    ).toBeVisible();
+  };
+  const filter = frame.getByLabel(runtime.filterLabel, { exact: true });
+  const records = frame.getByRole("heading", { name: "Sales records" });
+  const csv = frame.getByRole("button", {
+    name: "Download CSV for Sales records",
+  });
+  await switchTo("alpha", finance);
+  await filter.fill("US");
+  await expect(csv).toBeVisible();
+  await switchTo("alpha", finance);
+  await expect(filter).toHaveValue("US");
+  await expect(csv).toBeVisible();
+  let release, started;
+  const held = new Promise((r) => (release = r));
+  const intercepted = new Promise((r) => (started = r));
+  await page.route(
+    "**/charts/records/query",
+    async (route) => {
+      const response = await route.fetch();
+      started();
+      await held;
+      await route.fulfill({ response }).catch(() => {});
+    },
+    { times: 1 },
+  );
+  try {
+    await filter.fill("CN");
+    await intercepted;
+    await switchTo("alpha", {});
+    await expect(filter).toHaveCount(0);
+    await expect(records).toHaveCount(0);
+    await expect(
+      frame.getByRole("button", { name: /Download .*CSV/ }),
+    ).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await switchTo("beta", finance);
+  await expect(filter).toHaveValue("");
+  const table = frame
+    .locator("article")
+    .filter({ has: records })
+    .locator("tbody");
+  await expect(table).toContainText(/99,?000/);
+  await expect(table).not.toContainText("CN");
+  await filter.fill("US");
+  await switchTo("beta", finance, "second-login");
+  await expect(filter).toHaveValue("");
+  await expect(table).toContainText("DE");
+});

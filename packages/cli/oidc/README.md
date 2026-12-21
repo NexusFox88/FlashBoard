@@ -89,3 +89,7 @@ This example intentionally uses bounded in-memory sessions (1,000 active logins 
 See https://flashboard.mintlify.site/embedding for the integration contract and https://flashboard.mintlify.site/react-embedding for direct React embedding.
 
 With matching 0.2.2 builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization.
+
+### Limit what a login can do
+
+Add `"permissions": {"filters": true}` to an individual entry in the private permissions file to allow filtering summaries only. Use `{}` for fixed summaries. Omission preserves the dashboard defaults. The handler reads the grant on every renewal. More grants include `comparison`, `drill`, `details`, `explain` and `exportCsv`. Keep the tenant restriction in all cases.

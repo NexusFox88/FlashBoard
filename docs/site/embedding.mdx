@@ -100,6 +100,48 @@ For Express-style Node requests, use your framework's supported Web Request/Resp
 
 **Expected:** an authenticated, authorized same-origin POST returns `{url, expiresAt}`. No login returns 401; denied access returns 403. A browser-supplied tenant ID must not influence the server's grant.
 
+### Give customers summaries and finance teams order details
+
+> Development build. Use matching server, client, renderer and generated host from this branch. Public 0.2.2 does not accept `permissions`.
+
+A customer can see revenue by market without seeing individual orders. Keep the tenant restriction in the backend and derive the allowed operations from the verified login. This example assumes the dashboard author has enabled drill paths and explanations where appropriate.
+
+```ts
+const permissions = access.canInspectOrders
+  ? {
+      filters: true,
+      comparison: true,
+      drill: true,
+      details: true,
+      explain: true,
+      exportCsv: true,
+    }
+  : { filters: true };
+
+const session = await admin.createEmbed(access.dashboardId, {
+  allowedOrigins: ["https://analytics.example.com"],
+  rowFilters: [{ field: "tenant_id", op: "eq", value: access.tenantId }],
+  accessKey: verifiedLoginAccessKey,
+  permissions,
+});
+```
+
+| Allow this operation                                          | Grant                      |
+| ------------------------------------------------------------- | -------------------------- |
+| Change dimension filters, ordinary dates or viewer parameters | `filters`                  |
+| Override an author's comparison window                        | `comparison`               |
+| Navigate grouped results                                      | `drill`                    |
+| See non-aggregated charts                                     | `details`                  |
+| Drill into source rows                                        | Both `drill` and `details` |
+| Read a chart explanation enabled by its author                | `explain`                  |
+| Use the built-in download or client CSV export                | `exportCsv`                |
+
+Use `permissions: {}` for fixed summaries. Each supplied permissions object denies omitted operations. A dashboard-level object caps all sessions. With both objects present, only operations allowed by both survive. Omitting both preserves legacy behavior. Signed draft review uses the same policy. Keep sensitive dimensions out of authorized aggregates. Viewers can copy any value they receive even with CSV disabled.
+
+For the generated authentication adapter, return `permissions` alongside `rowFilters` from `authorize` and forward it in `issue`. For the OIDC example, add it to each private grant in `permissions.json`. The local starter accepts `FLASHBOARD_VIEWER_PERMISSIONS='{"filters":true}'` in its private environment file.
+
+Test the same dashboard with two logins. A summaries-only user should see no source table or download. Direct source queries return HTTP 403 with `VIEWER_OPERATION_DENIED`. The finance login can open its own orders. Renewing the same access key with a narrower grant revokes earlier grants for that login and issuer on the same dashboard. Draft replacements are scoped to that draft. Always revoke explicitly on logout and on access removal. Already delivered rows cannot be recalled.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

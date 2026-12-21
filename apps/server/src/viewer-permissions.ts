@@ -1,0 +1,144 @@
+import { createHmac } from "node:crypto";
+import type {
+  Chart,
+  Dashboard,
+  EmbedInput,
+  ViewerPermissions,
+  chartQueryInputSchema,
+} from "@flash_board/schema";
+import { fail } from "./errors.js";
+
+export function restrictPermissions(
+  dashboard: Dashboard,
+  grant?: ViewerPermissions,
+): ViewerPermissions | undefined {
+  const cap = dashboard.permissions;
+  if (!grant && !cap) return;
+  const permits = (
+    key:
+      | "filters"
+      | "comparison"
+      | "drill"
+      | "details"
+      | "explain"
+      | "exportCsv",
+  ) => (!cap || cap[key] === true) && (!grant || grant[key] === true);
+  const controls = new Set([
+    ...(dashboard.filters ?? []).map((c) => c.field),
+    ...(dashboard.dateFilters ?? []).map((c) => c.id),
+  ]);
+  return {
+    filters: permits("filters"),
+    comparison: permits("comparison"),
+    drill: permits("drill"),
+    details: permits("details"),
+    explain: permits("explain"),
+    exportCsv: permits("exportCsv"),
+    stateControls: [...new Set(grant?.stateControls ?? [])].filter(
+      (id) => controls.has(id) && (!cap || cap.stateControls?.includes(id)),
+    ),
+    statePaths: !!grant?.statePaths && (!cap || !!cap.statePaths),
+    actions: [...new Set(grant?.actions ?? [])].filter((name) =>
+      cap?.actions?.includes(name),
+    ),
+  };
+}
+
+// A renderer may reuse selections across renewed tokens only within this scope.
+// No timestamps or session IDs. Login grouping and row restrictions stay private.
+export function viewerScope(
+  secret: string,
+  dashboardId: string,
+  input: EmbedInput,
+  permissions: ViewerPermissions | undefined,
+  issuer?: string,
+) {
+  return createHmac("sha256", secret)
+    .update("viewer-scope-v1\0")
+    .update(
+      JSON.stringify([
+        dashboardId,
+        issuer,
+        input.accessKey,
+        input.quotaKey,
+        input.identity,
+        input.rowFilters ?? [],
+        permissions,
+      ]),
+    )
+    .digest("base64url");
+}
+
+const isRaw = (chart: Chart) =>
+  !chart.query.semantic && !chart.query.metrics?.length;
+
+export function viewerDashboard(
+  dashboard: Dashboard,
+  claims: { permissions?: ViewerPermissions; viewerScope?: string } | null,
+): Dashboard {
+  if (!claims) return dashboard;
+  const p = claims.permissions;
+  const scoped = { ...dashboard, viewerScope: claims.viewerScope };
+  if (!p) return scoped;
+  const charts = dashboard.charts
+    .filter((c) => p.details || !isRaw(c))
+    .map((c) => ({
+      ...c,
+      showExplanation: p.explain ? c.showExplanation : undefined,
+      drilldown:
+        p.drill && c.drilldown
+          ? {
+              ...c.drilldown,
+              details: p.details ? c.drilldown.details : undefined,
+            }
+          : undefined,
+    }));
+  const visible = new Set(charts.map((c) => c.id));
+  return {
+    ...scoped,
+    permissions: p,
+    charts,
+    filters: p.filters
+      ? dashboard.filters
+          ?.map((f) => ({
+            ...f,
+            targets: f.targets?.filter((t) => visible.has(t.chartId)),
+          }))
+          .filter((f) => !f.targets || f.targets.length)
+      : undefined,
+    dateFilters: dashboard.dateFilters
+      ?.filter((f) => (f.comparison ? p.comparison : p.filters))
+      .map((f) => ({
+        ...f,
+        targets: f.targets.filter((t) => visible.has(t.chartId)),
+      }))
+      .filter((f) => f.targets.length),
+  };
+}
+
+export function authorizeChart(
+  p: ViewerPermissions | undefined,
+  chart: Chart,
+  input: ReturnType<typeof chartQueryInputSchema.parse>,
+  dashboard: Dashboard,
+  csv = false,
+) {
+  if (!p) return;
+  const deny = (action: string) =>
+    fail(403, "VIEWER_OPERATION_DENIED", "This session cannot " + action);
+  if (csv && !p.exportCsv) deny("export CSV");
+  if (!p.details && (isRaw(chart) || input.drill?.details))
+    deny("view source rows");
+  if (!p.drill && input.drill) deny("drill into a chart");
+  if (!p.explain && input.explain) deny("request an explanation");
+  if (
+    !p.filters &&
+    (input.filters?.length || Object.keys(input.parameters ?? {}).length)
+  )
+    deny("change filters");
+  for (const id of Object.keys(input.dateFilters ?? {})) {
+    const control = dashboard.dateFilters?.find((c) => c.id === id);
+    if (control?.comparison ? !p.comparison : !p.filters)
+      deny("change this date selection");
+  }
+}

@@ -1,3 +1,9 @@
+import {
+  restrictPermissions,
+  authorizeChart,
+  viewerDashboard,
+  viewerScope,
+} from "./viewer-permissions.js";
 import { authorTrace, type AuthorTrace } from "./data/author-diagnostics.js";
 import {
   accessKeyHash,
@@ -177,6 +183,8 @@ import {
 } from "@flash_board/schema";
 
 interface Claims {
+  permissions?: EmbedInput["permissions"];
+  viewerScope?: string;
   draft?: { draftId: string; draftVersion: number };
   sessionId?: string;
   quotaKey?: string;
@@ -310,6 +318,8 @@ export async function createServer(
       bytes: number;
       dashboardId: string;
       accessHash?: string;
+      scope: string;
+      draftId: string;
     }
   >();
   function previewContext(claims: Claims) {
@@ -1243,7 +1253,20 @@ export async function createServer(
       service ? Math.floor(Date.parse(service.expiresAt) / 1000) : Infinity,
     );
     const sessionId = randomUUID();
+    const permissions = restrictPermissions(saved, input.permissions);
+    const scope = viewerScope(
+      config.tokenSecret,
+      saved.id,
+      input,
+      permissions,
+      service?.id,
+    );
+    const login = input.accessKey
+      ? accessKeyHash(saved.id, input.accessKey)
+      : undefined;
     const token = sign({
+      permissions,
+      viewerScope: scope,
       sessionId,
       ...(draft ? { draft } : {}),
       v: 1,
@@ -1277,15 +1300,25 @@ export async function createServer(
         });
       });
       context.preview!.check();
+      if (login)
+        for (const [id, old] of previews) {
+          if (
+            old.draftId === draft.draftId &&
+            old.accessHash === login &&
+            old.issuer === service?.id &&
+            old.scope !== scope
+          )
+            previews.delete(id);
+        }
       previews.set(sessionId, {
+        scope,
+        draftId: draft.draftId,
         state,
         bytes,
         dashboardId,
         expiresAt: exp,
         issuer: service?.id,
-        accessHash: input.accessKey
-          ? accessKeyHash(dashboardId, input.accessKey)
-          : undefined,
+        accessHash: login,
       });
     } else
       await store.mutate((next) => {
@@ -1296,6 +1329,15 @@ export async function createServer(
         )
           fail(409, "CONFLICT", "Dashboard changed; retry session issuance");
         pruneEmbedSessions(next);
+        // Replace only this login's previous grant. Same-scope tabs remain valid.
+        if (login)
+          next.embedSessions = next.embedSessions!.filter(
+            (record) =>
+              record.accessKeyHash !== login ||
+              record.issuerServiceId !== service?.id ||
+              record.viewerScope === scope ||
+              (!record.viewerScope && !permissions),
+          );
         if (next.embedSessions!.length >= 10000)
           fail(
             429,
@@ -1308,9 +1350,7 @@ export async function createServer(
           revision: saved.updatedAt,
           expiresAt: exp,
           ...(service ? { issuerServiceId: service.id } : {}),
-          ...(input.accessKey
-            ? { accessKeyHash: accessKeyHash(saved.id, input.accessKey) }
-            : {}),
+          ...(login ? { accessKeyHash: login, viewerScope: scope } : {}),
         });
         appendAudit(next, auditContext, "embed.issue", "success", undefined, {
           kind: "dashboard",
@@ -2223,7 +2263,11 @@ export async function createServer(
           .strict()
           .parse(await body(req));
         checkExecutionIdentity();
-        jsonDashboard(res, 200, dashboard(decodeURIComponent(readMatch[1]!)));
+        jsonDashboard(
+          res,
+          200,
+          viewerDashboard(dashboard(decodeURIComponent(readMatch[1]!)), claims),
+        );
         return;
       }
       if (path === "/api/schemas" && method === "GET") {
@@ -3398,7 +3442,7 @@ export async function createServer(
         const did = decodeURIComponent(dashMatch[1]!);
         const saved = dashboard(did);
         if (method === "GET" && !dashMatch[2]) {
-          jsonDashboard(res, 200, saved);
+          jsonDashboard(res, 200, viewerDashboard(saved, claims));
           return;
         }
         if (method === "PUT" && !dashMatch[2]) {
@@ -3482,6 +3526,15 @@ export async function createServer(
               (c) => c.id === decodeURIComponent(dashMatch[2]!),
             ) ?? fail(404, "NOT_FOUND", "Chart not found");
           const input = chartQueryInputSchema.parse(await body(req));
+          authorizeChart(
+            claims?.permissions,
+            chart,
+            input,
+            saved,
+            req.headers.accept?.includes(
+              "application/vnd.flashboard.export+json",
+            ),
+          );
           if (
             Object.keys(input.dateFilters ?? {}).some(
               (id) => !saved.dateFilters?.some((f) => f.id === id),
@@ -3543,13 +3596,13 @@ export async function createServer(
             rangeNow,
           );
           checkExecutionIdentity();
-          json(
-            res,
-            200,
-            drill.onlyPeriod
-              ? { ...chartResult, onlyPeriod: drill.onlyPeriod }
-              : chartResult,
-          );
+          json(res, 200, {
+            ...chartResult,
+            ...(drill.onlyPeriod ? { onlyPeriod: drill.onlyPeriod } : {}),
+            ...(claims?.permissions && !claims.permissions.exportCsv
+              ? { exportCsv: false }
+              : {}),
+          });
           return;
         }
       }

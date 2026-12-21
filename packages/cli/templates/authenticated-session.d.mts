@@ -1,6 +1,18 @@
 export interface AuthenticatedGrant<Filter = unknown> {
   dashboardId: string;
   rowFilters: Filter[];
+  /** Server-derived viewer operations. An empty object allows summaries only. */
+  permissions?: {
+    filters?: boolean;
+    comparison?: boolean;
+    drill?: boolean;
+    details?: boolean;
+    explain?: boolean;
+    exportCsv?: boolean;
+    stateControls?: string[];
+    statePaths?: boolean;
+    actions?: string[];
+  };
   /** Stable opaque tenant/user quota identity from trusted host policy, not the browser. */
   quotaKey?: string;
   /** Opaque application login-session key for grouped revocation; never accept from browser policy. */

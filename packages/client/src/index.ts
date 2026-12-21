@@ -564,7 +564,14 @@ export function createClient(options: ClientOptions) {
         "POST",
         `/dashboards/${segment(id)}/charts/${segment(chartId)}/query`,
         { filters: filters ?? [], ...options },
+        { Accept: "application/vnd.flashboard.export+json, application/json" },
       );
+      if (result.exportCsv === false)
+        throw new ApiError(
+          403,
+          "VIEWER_OPERATION_DENIED",
+          "This session cannot export CSV",
+        );
       return {
         format: "csv",
         content: queryResultToCsv(result),

@@ -74,6 +74,9 @@ export function createAuthenticatedSessionHandler({
           ? {}
           : { accessKey: grant.accessKey }),
         rowFilters: grant.rowFilters,
+        ...(grant.permissions === undefined
+          ? {}
+          : { permissions: grant.permissions }),
         ...(grant.quotaKey === undefined ? {} : { quotaKey: grant.quotaKey }),
         ...(grant.identity === undefined ? {} : { identity: grant.identity }),
       });

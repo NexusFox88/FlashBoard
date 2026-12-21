@@ -9,6 +9,7 @@ export const embedSessionRecordSchema = z
     revision: z.string().datetime(),
     expiresAt: z.number().int().positive(),
     issuerServiceId: z.string().uuid().optional(),
+    viewerScope: z.string().length(43).optional(),
     accessKeyHash: z
       .string()
       .regex(/^[a-f0-9]{64}$/)

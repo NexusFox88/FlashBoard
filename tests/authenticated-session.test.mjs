@@ -7,7 +7,13 @@ const request = (headers = {}, method = "POST") =>
     method,
     headers: { Origin: origin, ...headers },
     ...(method === "POST"
-      ? { body: JSON.stringify({ dashboardId: "other", rowFilters: [] }) }
+      ? {
+          body: JSON.stringify({
+            dashboardId: "other",
+            rowFilters: [],
+            permissions: { details: true, exportCsv: true },
+          }),
+        }
       : {}),
   });
 test("authenticated adapter rechecks trusted identity and policy and ignores browser grants", async () => {
@@ -18,6 +24,7 @@ test("authenticated adapter rechecks trusted identity and policy and ignores bro
     authenticate: async () => user && { tenantId: user },
     authorize: async (principal) => ({
       dashboardId: "report",
+      permissions: { filters: true },
       quotaKey: `tenant:${principal.tenantId}`,
       accessKey: `login:${principal.tenantId}`,
       rowFilters: [{ field: "tenant_id", op: "eq", value: principal.tenantId }],
@@ -42,6 +49,7 @@ test("authenticated adapter rechecks trusted identity and policy and ignores bro
     ]);
     assert.deepEqual(grants.at(-1), {
       dashboardId: "report",
+      permissions: { filters: true },
       quotaKey: `tenant:${tenant}`,
       accessKey: `login:${tenant}`,
       rowFilters: [{ field: "tenant_id", op: "eq", value: tenant }],

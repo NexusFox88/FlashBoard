@@ -128,3 +128,7 @@ The renderer includes local selection history for applied dimension/date/compari
 With a matching 0.2.2 renderer/service, declared category drill and source-row tables require no additional host endpoint. Keep the same scoped session path, test tenant-scoped CSV after drilling and renewal, and clear/remount on identity changes. Drill paths share Undo/Redo; renewal preserves the path but resets table paging.
 
 Charts can opt into result explanations with `showExplanation: true`; the renderer uses the existing query endpoint and session. Review published metric descriptions/source names, verify explanations after filters and renewal, and distinguish query completion from unknown source freshness. No additional host privilege is required.
+
+### Limit viewer operations
+
+Set `FLASHBOARD_VIEWER_PERMISSIONS='{"filters":true}'` in the private local environment for filterable summaries. An empty object fixes the view. For signed-in users derive `permissions` in the backend and forward the grant when issuing the embed. Omit it only when you intend to retain the existing dashboard policy. Restrict sensitive data in the dataset and tenant policy even when export is disabled.

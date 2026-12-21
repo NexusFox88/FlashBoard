@@ -251,7 +251,13 @@ function ChartPanel({
       ? result
       : { loading: true, data: undefined, error: undefined };
   function downloadCsv() {
-    if (!state.data || state.loading || state.error) return;
+    if (
+      !state.data ||
+      state.data.exportCsv === false ||
+      state.loading ||
+      state.error
+    )
+      return;
     try {
       const blob = new Blob([queryResultToCsv(state.data)], {
         type: "text/csv;charset=utf-8",
@@ -576,19 +582,21 @@ function ChartPanel({
                   : " · Result limit reached"
                 : ""}
             </span>
-            <button
-              type="button"
-              className="fb-small-button"
-              aria-label={`Download CSV for ${chart.title}`}
-              onClick={downloadCsv}
-            >
-              {paginated
-                ? "Download page CSV"
-                : state.data.truncated
-                  ? "Download limited CSV"
-                  : "Download CSV"}{" "}
-              <span aria-hidden="true">↓</span>
-            </button>
+            {state.data.exportCsv !== false && (
+              <button
+                type="button"
+                className="fb-small-button"
+                aria-label={`Download CSV for ${chart.title}`}
+                onClick={downloadCsv}
+              >
+                {paginated
+                  ? "Download page CSV"
+                  : state.data.truncated
+                    ? "Download limited CSV"
+                    : "Download CSV"}{" "}
+                <span aria-hidden="true">↓</span>
+              </button>
+            )}
           </footer>
           <p className="fb-export-status" role="status" aria-live="polite">
             {exportStatus}
@@ -824,6 +832,9 @@ export function DashboardView({
           history={history}
         />
       )}
+      {!dashboard.charts.length && (
+        <p role="status">No charts are available for your access level.</p>
+      )}
       <div className="fb-chart-grid">
         {dashboard.charts.map((chart) => (
           <ChartPanel
@@ -995,7 +1006,11 @@ export function EmbeddedDashboard({
       <div hidden={!ready || !!error}>
         {loaded && (
           <DashboardView
-            key={`${loaded.baseUrl}::${loaded.dashboardId}`}
+            key={JSON.stringify([
+              loaded.baseUrl,
+              loaded.dashboardId,
+              loaded.dashboard.viewerScope,
+            ])}
             dashboard={loaded.dashboard}
             client={loaded.client}
             onFilterChange={ready && !error ? onFilterChange : undefined}

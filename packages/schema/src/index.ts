@@ -963,10 +963,26 @@ export const dateFilterSchema = z
   })
   .strict();
 export type DateFilter = z.infer<typeof dateFilterSchema>;
+/** A supplied policy grants only explicitly named operations. */
+export const viewerPermissionsSchema = z
+  .object({
+    filters: z.boolean().optional(),
+    comparison: z.boolean().optional(),
+    drill: z.boolean().optional(),
+    details: z.boolean().optional(),
+    explain: z.boolean().optional(),
+    exportCsv: z.boolean().optional(),
+    stateControls: z.array(identifier).max(25).optional(),
+    statePaths: z.boolean().optional(),
+    actions: z.array(identifier).max(20).optional(),
+  })
+  .strict();
+export type ViewerPermissions = z.infer<typeof viewerPermissionsSchema>;
 export const dashboardInputSchema = z
   .object({
     title: z.string().min(1).max(200),
     description: z.string().max(2000).optional(),
+    permissions: viewerPermissionsSchema.optional(),
     charts: z.array(chartSchema).min(1).max(20),
     dateFilters: z.array(dateFilterSchema).max(5).optional(),
     filters: z
@@ -1113,6 +1129,7 @@ export const dashboardInputSchema = z
   });
 export const embedInputSchema = z
   .object({
+    permissions: viewerPermissionsSchema.optional(),
     accessKey: z.string().min(1).max(128).optional(),
     quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
@@ -1145,12 +1162,14 @@ export type Query = z.infer<typeof querySchema>;
 export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
+  viewerScope?: string;
   preview?: { draftId: string; draftVersion: number };
   id: string;
   createdAt: string;
   updatedAt: string;
 };
 export type QueryResult = {
+  exportCsv?: false;
   onlyPeriod?: "current" | "previous";
   execution?: import("./runtime.js").QueryExecution;
   explanation?: import("./explanation.js").ChartExplanation;

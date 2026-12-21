@@ -76,6 +76,7 @@ const session = (request) => {
             ]),
           )
           .digest("hex"),
+        permissions: grant.permissions,
         rowFilters: grant.rowFilters ?? [
           { field: "tenant_id", op: "eq", value: grant.tenantId },
         ],
@@ -104,6 +105,7 @@ const session = (request) => {
             expiresIn,
             allowedOrigins: [iframeOrigin],
             rowFilters: grant.rowFilters,
+            permissions: grant.permissions,
             quotaKey: grant.quotaKey,
             accessKey: grant.accessKey,
             ...(grant.identity === undefined
