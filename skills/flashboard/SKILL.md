@@ -25,6 +25,8 @@ For an explicitly requested sample-data tutorial, use [Your first embedded dashb
 
 When the installed CLI lists `pull`, `validate` and `plan`, use them to review changes to an existing analytics project. Confirm the intended environment before pulling all visible definitions into a private directory. Reuse existing files, keep SQL and literals out of logs, and never overwrite local changes. Run offline validation, then a read-only plan against the matching environment. Show affected dashboards and proposed deletions. A plan does not test SQL or authorize publishing. Stop on drift and reconcile the differences.
 
+For development CLIs listing `preview`, use a configured test tenant and a developer credential. Save the session outside the repository with a private filename. Keep the session and URL out of conversation, logs, diffs and artifacts. Show the changed assets, affected dashboards, draft ID and review digest. Git approval and publication belong to the protected host workflow. Never derive a new approval, promote your own credential or retry against a new baseline. If publication lost its response, reuse the same approved input to reconcile the original release.
+
 ## Build the dashboard
 
 1. Identify the source engine and read the bundled [database recipes](references/data-sources.md) for its deployment profile and URI recipe. Do not assume the default image contains every named adapter or use native URI options with an extracted SQLAlchemy route. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.

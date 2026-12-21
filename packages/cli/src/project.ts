@@ -41,7 +41,7 @@ function stop(code: string, file: string, path: string, hint: string): never {
     hint,
   });
 }
-function encode(value: unknown): string {
+export function encode(value: unknown): string {
   return (
     JSON.stringify(
       value,
@@ -98,7 +98,7 @@ function slug(name: string) {
     ? text
     : "id-" + createHash("sha256").update(name).digest("hex").slice(0, 24);
 }
-function envFile(env: string) {
+export function envFile(env: string) {
   if (!label.test(env))
     stop(
       "INVALID_ENVIRONMENT",
@@ -108,7 +108,7 @@ function envFile(env: string) {
     );
   return "map." + env + ".json";
 }
-async function readProject(root: string, create = false) {
+export async function readProject(root: string, create = false) {
   const files: Files = new Map();
   if (create) await mkdir(root, { recursive: true, mode: 0o700 });
   const info = await lstat(root).catch(() => undefined);
@@ -139,7 +139,7 @@ async function readProject(root: string, create = false) {
   }
   return files;
 }
-function manifest(files: Files, name: string) {
+export function manifest(files: Files, name: string) {
   const result = mapSchema.safeParse(parse(files, name));
   if (!result.success)
     stop(
@@ -191,7 +191,7 @@ function checkGraph(graph: Map<string, Set<string>>, file?: string) {
   }
   for (const key of graph.keys()) visit(key);
 }
-function validate(files: Files) {
+export function validate(files: Files) {
   const deps = new Map<string, Set<string>>();
   const datasets = new Map<string, DatasetInput>(),
     views = new Map<string, SemanticViewInput>(),
@@ -425,10 +425,10 @@ function validate(files: Files) {
       );
   }
   checkGraph(deps);
-  return deps;
+  return { deps, datasets, views, boards };
 }
 export async function validateProject(root = "analytics") {
-  const deps = validate(await readProject(root));
+  const { deps } = validate(await readProject(root));
   if (!deps.size)
     stop(
       "EMPTY_PROJECT",
@@ -570,10 +570,16 @@ export async function planProject(
   env: string,
   root = "analytics",
 ) {
+  return inspectChanges(client, env, await readProject(root));
+}
+export async function inspectChanges(
+  client: FlashboardClient,
+  env: string,
+  local: Files,
+) {
   const name = envFile(env),
-    local = await readProject(root),
     base = manifest(local, name);
-  const graph = validate(local);
+  const { deps: graph } = validate(local);
   const { files, map } = await remote(client, name);
   if (
     encode(base.connections) !== encode(map.connections) ||

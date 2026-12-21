@@ -8,7 +8,39 @@ import {
   type PreviousTokenSecret,
 } from "./embed-signing.js";
 import { parseEmbedParents } from "./frame-policy.js";
+import { draftEmbedSchema } from "@flash_board/schema";
+import { z } from "zod";
+
+// Configured by the test service operator. Never take an identity or origin from project files.
+const previewRules = z
+  .array(
+    z
+      .object({
+        credentialId: z.string().uuid(),
+        dashboardId: z.string().min(1).max(128),
+        connectionIds: z.array(z.string().min(1).max(128)).min(1).max(100),
+        tenantField: z.string().min(1).max(128),
+        policy: draftEmbedSchema.shape.policy,
+      })
+      .strict()
+      .refine(({ policy, tenantField }) =>
+        policy.rowFilters?.some(
+          (f) =>
+            f.field === tenantField &&
+            f.op === "eq" &&
+            ((typeof f.value === "string" && f.value.trim().length > 0) ||
+              typeof f.value === "number"),
+        ),
+      ),
+  )
+  .max(100)
+  .refine(
+    (rows) =>
+      new Set(rows.map((r) => r.credentialId + ":" + r.dashboardId)).size ===
+      rows.length,
+  );
 export interface ServerConfig {
+  projectPreview?: z.infer<typeof previewRules>;
   sqlPython?: string;
   upstream?: UpstreamConfig;
   adminToken: string;
@@ -160,5 +192,15 @@ export function loadConfig(
   );
   config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
   config.upstream = parseUpstreamConfig(config.upstream);
+  try {
+    config.projectPreview = previewRules.parse(
+      overrides.projectPreview ??
+        JSON.parse(process.env.FLASHBOARD_PROJECT_PREVIEW ?? "[]"),
+    );
+  } catch {
+    throw new Error(
+      "Invalid FLASHBOARD_PROJECT_PREVIEW. Check credential, dashboard, test connections, origin and required tenant equality filter.",
+    );
+  }
   return config;
 }

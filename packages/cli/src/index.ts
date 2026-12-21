@@ -164,11 +164,12 @@ async function main() {
             process.env.ADMIN_TOKEN,
           "FLASHBOARD_ADMIN_TOKEN or ADMIN_TOKEN",
         );
+  const baseUrl =
+    process.env.FLASHBOARD_URL ??
+    process.env.BASE_URL ??
+    "http://localhost:4170";
   const client = createClient({
-    baseUrl:
-      process.env.FLASHBOARD_URL ??
-      process.env.BASE_URL ??
-      "http://localhost:4170",
+    baseUrl,
     token,
     timeoutMs: timeoutMs ?? (command === "mcp" ? 60000 : undefined),
     fetch: (url, init) => {
@@ -187,6 +188,12 @@ async function main() {
     return;
   }
   switch (command) {
+    case "preview":
+    case "apply":
+    case "rollback": {
+      const { projectRelease } = await import("./project-release.js");
+      return projectRelease(client, baseUrl, command, args.slice(1));
+    }
     case "pull":
       return pullProject(client, action!, arg);
     case "plan":

@@ -13,7 +13,7 @@ import {
 } from "@flash_board/schema";
 import type { State } from "./metadata.js";
 import { advanceAssetRevisions, revisionOf } from "./asset-audit.js";
-import { fail } from "./errors.js";
+import { ApiError, fail } from "./errors.js";
 import {
   visibleConnection,
   type StoredServiceCredential,
@@ -68,10 +68,11 @@ export function assertVersion(
 ) {
   const current = snapshot(state, ref.kind, ref.id);
   if (current.version !== ref.version)
-    fail(
+    throw new ApiError(
       412,
       "REVISION_CONFLICT",
-      "An asset or dependency changed; inspect and explicitly rebase the draft",
+      "An asset or dependency changed. Review changes and create a new preview.",
+      { resource: keyOf(ref) },
     );
 }
 function records(state: State) {
@@ -273,14 +274,15 @@ export function assertDraft(
     service,
     draft.connectionPins.map((p) => p.id),
   );
-  for (const pin of draft.base) assertVersion(state, pin);
   for (const p of draft.connectionPins)
     if (connectionDigest(state, p.id) !== p.digest)
-      fail(
+      throw new ApiError(
         409,
         "CONNECTION_CHANGED",
-        "Release connection changed; inspect and explicitly rebase the draft",
+        "Release connection changed. Review the connection and generate a new preview before applying.",
+        { resource: "connection:" + p.id },
       );
+  for (const pin of draft.base) assertVersion(state, pin);
   // Also check current definitions when source associations changed.
   requireConnections(service, connectionsFor(state, draft.base));
 }

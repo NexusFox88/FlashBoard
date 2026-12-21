@@ -1769,7 +1769,7 @@ export async function createServer(
           return result;
         });
       const releaseRoute = path.match(
-        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|embed|publish|rollback))?$/,
+        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|embed|project-preview|publish|rollback))?$/,
       );
       if (releaseRoute) {
         const [, kind, encodedId, action] = releaseRoute;
@@ -1879,11 +1879,50 @@ export async function createServer(
           method === "POST" &&
           id &&
           ((kind === "drafts" &&
-            ["check", "preview", "embed", "publish"].includes(action ?? "")) ||
+            [
+              "check",
+              "preview",
+              "embed",
+              "project-preview",
+              "publish",
+            ].includes(action ?? "")) ||
             (kind === "releases" && action === "rollback"))
         ) {
-          const options =
-            action === "embed"
+          const project =
+            action === "project-preview"
+              ? releaseOptionsSchema
+                  .extend({ dashboardId: z.string().min(1).max(128) })
+                  .parse(await body(req))
+              : undefined;
+          const rule = project
+            ? config.projectPreview?.find(
+                (r) =>
+                  r.credentialId === service?.id &&
+                  r.dashboardId === project.dashboardId,
+              )
+            : undefined;
+          if (
+            project &&
+            (!rule ||
+              !service ||
+              service.connectionIds === "*" ||
+              service.connectionIds.some(
+                (cid) => !rule.connectionIds.includes(cid),
+              ) ||
+              service.scopes.some(
+                (s) =>
+                  (s.endsWith(":write") && s !== "releases:write") ||
+                  s === "releases:publish",
+              ))
+          )
+            fail(
+              403,
+              "PREVIEW_NOT_ALLOWED",
+              "Use the configured test-only developer credential and dashboard.",
+            );
+          const options = project
+            ? draftEmbedSchema.parse({ ...project, policy: rule!.policy })
+            : action === "embed"
               ? draftEmbedSchema.parse(await body(req))
               : action === "preview"
                 ? draftPreviewSchema.parse(await body(req))
@@ -1920,7 +1959,7 @@ export async function createServer(
             ...connectionsFor(candidate, refs),
           ]);
           if (
-            action === "embed" &&
+            draft &&
             refs.some(
               (ref) =>
                 !draft!.base.some(
@@ -1931,7 +1970,7 @@ export async function createServer(
             fail(
               409,
               "RELEASE_GRAPH_CHANGED",
-              "Dependencies changed since draft creation. Review and rebase the draft before previewing.",
+              "Dependencies changed since draft creation. Review changes and generate a new plan.",
             );
           const unchanged = () => {
             if (service)
@@ -1985,7 +2024,7 @@ export async function createServer(
             });
             return;
           }
-          if (action === "embed") {
+          if (action === "embed" || project) {
             const { dashboardId, policy } = draftEmbedSchema.parse(options);
             if (
               !refs.some((r) => r.kind === "dashboard" && r.id === dashboardId)

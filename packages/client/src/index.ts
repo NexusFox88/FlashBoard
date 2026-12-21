@@ -319,6 +319,15 @@ export function createClient(options: ClientOptions) {
       ),
     checkDraft: (id: string, options: ReleaseOptions) =>
       request<DraftCheck>("POST", `/drafts/${segment(id)}/check`, options),
+    createProjectPreview: (
+      id: string,
+      input: ReleaseOptions & { dashboardId: string },
+    ) =>
+      request<import("@flash_board/schema").DraftEmbedSession>(
+        "POST",
+        "/drafts/" + segment(id) + "/project-preview",
+        input,
+      ),
     createDraftEmbed: (
       id: string,
       input: import("@flash_board/schema").DraftEmbedInput,
