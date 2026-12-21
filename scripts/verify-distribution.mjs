@@ -181,10 +181,11 @@ try {
     dir,
     2,
   );
-  assert.equal(
-    JSON.parse(missingSuite.out).failures[0].reason,
-    "TEST_CONFIGURATION",
-  );
+  const missingReport = JSON.parse(missingSuite.out);
+  assert.equal(missingReport.failures[0].reason, "TEST_CONFIGURATION");
+  assert.equal(missingReport.exitCode, 2);
+  assert.match(missingReport.summary, /suite.*project/);
+  assert.ok(!missingReport.summary.includes(dir));
   await cli(["init", "host"]);
   assert.match(
     await readFile(join(dir, "host", "CLAUDE.md"), "utf8"),

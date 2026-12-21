@@ -98,6 +98,24 @@ The test command uses the private viewer grant. It needs no author token. You sh
 
 For example, an `AMOUNT` failure at `rows.0.revenue` with `above reference` tells you to check the aggregation and join grain. Correct the model, rerun the plan and create a fresh preview with new output filenames. Update the private session path and rerun the original checks. Never loosen the expected value to match the new output.
 
+## Find the first fix
+
+A failed run returns a short `summary` and the complete `failures` list. Both the CLI and MCP use the same paths. If one assertion fails and another check cannot run, exit 2 takes priority. Restore the test conditions first, then rerun every case.
+
+For example, two correct totals can come from two different draft versions. When you see `otherSession.draft`, look up the draft and version you approved. [Renew the second grant](#keep-release-approval-separate) for that revision. Keep the first grant and your expected totals unchanged.
+
+| Reported path                           | What to check                                                                                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acceptance.json.cases.0.expected`      | The first case needs a decimal **string** such as `"240.00"`. Review any file correction and obtain fresh approval. Indexes start at zero.                |
+| `FLASHBOARD_TEST_CONTEXT`               | Confirm the job has a readable private JSON file owned by its user, mode 0600, with `expected` and `sessions`. Keep the contents out of logs and prompts. |
+| `session.context.snapshot`              | Compare the viewer fixture and reference snapshot independently. If they differ, rerun against the same frozen data. Never relabel a live source.         |
+| `session.sessionFile`                   | Check the absolute path, owner and permissions. Renew the preview grant if needed.                                                                        |
+| `session.origin` or `session.dashboard` | Check the exact parent origin, dashboard access and grant expiry. Use the origin without a path or trailing slash.                                        |
+| `session.query`                         | Inspect the chart input and permissions. When a request ID is available, an authorized operator can run `flashboard runs get REQUEST_ID`.                 |
+| `rows.0.revenue`                        | Compare the aggregation, grouping and effective filters to the approved business rule.                                                                    |
+
+For isolation checks, `otherSession` identifies the second viewer. Private context paths describe the role of the grant and the field. They omit the file location, tenant name and reference values.
+
 ## Choose the check that matches the risk
 
 Use 1–100 cases with unique IDs. Every case has `id`, `asset`, `chart`, `session`, `context` and `kind`. Query cases accept optional structured chart input in `query`. Scalar checks require one complete row. Use decimal strings for `expected` and any optional absolute `tolerance`. The default tolerance is zero. Request precise decimal strings from the source when numeric conversion could lose precision.

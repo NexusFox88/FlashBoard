@@ -102,7 +102,18 @@ const example = z.discriminatedUnion("kind", [
 const suite = z
   .object({ version: z.literal(1), cases: z.array(example).min(1).max(100) })
   .strict()
-  .refine((v) => new Set(v.cases.map((c) => c.id)).size === v.cases.length);
+  .superRefine(({ cases }, ctx) => {
+    const ids = new Set<string>();
+    cases.forEach(({ id }, i) => {
+      if (ids.has(id))
+        ctx.addIssue({
+          code: "custom",
+          path: ["cases", i, "id"],
+          message: "Duplicate case",
+        });
+      ids.add(id);
+    });
+  });
 type Case = z.infer<typeof example>;
 const Exact = Decimal.clone({ precision: 512 });
 function exact(value: unknown) {
@@ -391,6 +402,71 @@ async function frameCheck(
   }
 }
 
+function report(passed: number, failures: Failure[]) {
+  // An inconclusive check takes precedence over any assertion failures.
+  const first = failures.find((f) => f.exitCode === 2) ?? failures[0];
+  if (!first) return { exitCode: 0, passed, failures };
+  const summary = `${passed} passed, ${failures.length} failed or unavailable. ${first.id} (${first.asset}) at ${first.path} — ${first.hint}`;
+  return { exitCode: first.exitCode, passed, failures, summary };
+}
+
+function configuration(
+  path: string,
+  hint: string,
+  id = "suite",
+  asset = "project",
+) {
+  return report(0, [
+    {
+      id,
+      asset,
+      ...mismatch(
+        "TEST_CONFIGURATION",
+        path,
+        "valid test configuration",
+        "missing or invalid",
+        hint,
+        2,
+      ),
+    },
+  ]);
+}
+
+// Only public case identifiers and schema-owned keys may appear in paths.
+// Arbitrary Zod messages and private context keys can contain sensitive input.
+function invalidCase(input: unknown, path: PropertyKey[]) {
+  const [root, index, field] = path;
+  if (root !== "cases" || typeof index !== "number")
+    return configuration(
+      "acceptance.json",
+      "Use version 1 and 1–100 valid cases.",
+    );
+  const raw = z.object({ cases: z.array(z.unknown()) }).safeParse(input).data
+    ?.cases[index];
+  const labels = z
+    .object({
+      id: name.catch("suite"),
+      asset: base.shape.asset.catch("project"),
+    })
+    .safeParse(raw).data;
+  const key =
+    typeof field === "string" &&
+    example.options.some((o) => Object.hasOwn(o.shape, field))
+      ? field
+      : "";
+  const hint = ["expected", "otherExpected", "tolerance"].includes(key)
+    ? "Use a decimal string and a nonnegative tolerance. Preserve the reviewed value."
+    : key === "id"
+      ? "Give each case a unique identifier."
+      : "Check this case against the schema for its kind.";
+  return configuration(
+    "acceptance.json.cases." + index + (key ? "." + key : ""),
+    hint,
+    labels?.id,
+    labels?.asset,
+  );
+}
+
 export async function runAcceptance(
   root = "analytics",
   target?: Target,
@@ -398,67 +474,94 @@ export async function runAcceptance(
 ) {
   const failures: Failure[] = [];
   let passed = 0;
-  const unavailable = (
-    id: string,
-    asset: string,
-    path: string,
-    reason = "TEST_CONFIGURATION",
-    requestId?: string,
-  ) => {
-    failures.push({
-      id,
-      asset,
-      requestId,
-      ...mismatch(
-        reason,
-        path,
-        "comparable test data",
-        "unavailable",
-        "Verify the private test context, snapshot, viewer grant and approved draft.",
-        2,
-      ),
-    });
-  };
+  let setup = "project";
   try {
     const files = reviewedFiles ?? (await readProject(root));
-    const tests = suite.parse(JSON.parse(files.get("acceptance.json") ?? ""));
-    const privatePath = process.env.FLASHBOARD_TEST_CONTEXT!;
-    const config = privateContext.parse(await privateJson(privatePath));
+    setup = "acceptance.json";
+    const input: unknown = JSON.parse(files.get("acceptance.json") ?? "");
+    const parsed = suite.safeParse(input);
+    if (!parsed.success)
+      return invalidCase(input, parsed.error.issues[0]!.path);
+    const tests = parsed.data;
+    setup = "FLASHBOARD_TEST_CONTEXT";
+    const config = privateContext.parse(
+      await privateJson(process.env.FLASHBOARD_TEST_CONTEXT!),
+    );
+    if (target && target.environment !== config.environment)
+      return configuration(
+        "environment",
+        "Use the same test environment as the approved review.",
+      );
+    setup = "map";
     const map = manifest(files, envFile(config.environment));
     const baseUrl =
       process.env.FLASHBOARD_URL ??
       process.env.BASE_URL ??
       "http://localhost:4170";
-    if (target && target.environment !== config.environment) throw new Error();
+
     let draftChecks = 0;
     for (const c of tests.cases) {
       let requestId: string | undefined;
+      let path = "asset";
+      let hint = "Map the dashboard in the selected environment.";
+      let reason = "TEST_UNAVAILABLE";
+      const contextMismatch = (field: string, fix: string): never => {
+        path = field;
+        hint = fix;
+        reason = "CONTEXT_MISMATCH";
+        throw new Error();
+      };
       try {
         const id = map.assets[c.asset]?.id;
         if (!id) throw new Error();
-        const read = async (session: string, context: string) => {
+        const read = async (
+          session: string,
+          context: string,
+          side = "session",
+        ) => {
           const entry = config.sessions[session],
             ref = config.expected[context];
+          if (!Object.hasOwn(config.sessions, session) || !entry)
+            return contextMismatch(
+              side,
+              "Register the named viewer session in the private test context.",
+            );
+          if (!Object.hasOwn(config.expected, context) || !ref)
+            return contextMismatch(
+              side === "session" ? "context" : "otherContext",
+              "Register the independent reference in the private test context.",
+            );
+          for (const field of bound.keyof().options)
+            if (ref[field] !== entry.context[field])
+              return contextMismatch(
+                side + ".context." + field,
+                "Verify this viewer grant against the independent reference before retrying.",
+              );
           if (
-            !entry ||
-            !ref ||
-            Object.keys(ref).some(
-              (k) =>
-                ref[k as keyof typeof ref] !==
-                entry.context[k as keyof typeof ref],
-            ) ||
             ["unknown", "live", "dynamic", "latest"].includes(
               ref.snapshot.toLowerCase(),
             )
           )
-            throw new Error("CONTEXT_MISMATCH");
+            return contextMismatch(
+              side + ".context.snapshot",
+              "Use a shared frozen snapshot for the reference and viewer data.",
+            );
+          path = side + ".sessionFile";
+          hint =
+            "Renew the preview grant and check its absolute path, owner, mode 0600 and token field.";
           const token =
             entry.token ??
             z
               .object({ token: z.string().min(1) })
               .parse(await privateJson(entry.sessionFile!)).token;
           const s = { ...entry, token };
+          path = side + ".origin";
+          hint =
+            "Use the allowed parent origin without a path or trailing slash.";
           const client = viewer(baseUrl, s);
+          path = side + ".dashboard";
+          hint =
+            "Check the service URL, viewer grant, parent origin and access to this dashboard.";
           const board = await client.getDashboard(id);
           if (!board.viewerScope || board.id !== id) throw new Error();
           const draft = board.preview;
@@ -470,13 +573,25 @@ export async function runAcceptance(
                   (draft.draftId !== target.draftId ||
                     draft.draftVersion !== target.version))
           )
-            throw new Error("CONTEXT_MISMATCH");
+            return contextMismatch(
+              side + ".draft",
+              c.kind === "restored"
+                ? "Use a published session after rollback."
+                : "Renew the preview session for the approved draft ID and version.",
+            );
+          path = "chart";
+          hint =
+            "Check the chart ID on the selected dashboard and the viewer grant.";
           const chart = board.charts.find((chart) => chart.id === c.chart);
           if (!chart) throw new Error();
           if (draft) draftChecks++;
           const { filters, ...options } =
             (c.kind === "iframe" ? undefined : c.query) ?? {};
           const query = async () => {
+            requestId = undefined;
+            path = side + ".query";
+            hint =
+              "Check the chart input and viewer permissions. Inspect the query run using the request ID when available.";
             const result = await client.queryChart(
               id,
               c.chart,
@@ -490,6 +605,8 @@ export async function runAcceptance(
         };
         const primary = await read(c.session, c.context);
         if (c.kind === "iframe") {
+          path = "iframe";
+          hint = "Check Chromium and the draft renderer.";
           const issue = await frameCheck(
             baseUrl,
             primary.s,
@@ -504,22 +621,40 @@ export async function runAcceptance(
         const left = primary.s.context;
         const other =
           c.kind === "isolation"
-            ? await read(c.otherSession, c.otherContext)
+            ? await read(c.otherSession, c.otherContext, "otherSession")
             : undefined;
         if (other) {
           const right = other.s.context;
           if (
             other.draft?.draftId !== primary.draft?.draftId ||
-            other.draft?.draftVersion !== primary.draft?.draftVersion ||
-            right.tenant === left.tenant ||
-            right.snapshot !== left.snapshot ||
-            right.window !== left.window ||
-            right.grain !== left.grain ||
-            right.currency !== left.currency ||
-            right.timezone !== left.timezone ||
-            other.s.token === primary.s.token
+            other.draft?.draftVersion !== primary.draft?.draftVersion
           )
-            throw new Error("CONTEXT_MISMATCH");
+            contextMismatch(
+              "otherSession.draft",
+              "Issue both viewers from the same draft ID and version.",
+            );
+          if (right.tenant === left.tenant)
+            contextMismatch(
+              "otherSession.context.tenant",
+              "Use two distinct tenants for the shared business ID.",
+            );
+          for (const field of [
+            "snapshot",
+            "window",
+            "grain",
+            "currency",
+            "timezone",
+          ] as const)
+            if (right[field] !== left[field])
+              contextMismatch(
+                "otherSession.context." + field,
+                "Use matching reference data and reporting settings for both tenants.",
+              );
+          if (other.s.token === primary.s.token)
+            contextMismatch(
+              "otherSession",
+              "Issue independent viewer grants for the two tenants.",
+            );
         }
         const result = await primary.query();
         let issue = checkResult(c, result, left.timezone);
@@ -547,29 +682,55 @@ export async function runAcceptance(
           failures.push({ ...issue, id: c.id, asset: c.asset, requestId });
         else passed++;
       } catch (e) {
-        unavailable(
-          c.id,
-          c.asset,
-          "session",
-          e instanceof Error && e.message === "CONTEXT_MISMATCH"
-            ? "CONTEXT_MISMATCH"
-            : "TEST_UNAVAILABLE",
-          e instanceof ApiError ? e.requestId : requestId,
-        );
+        if (e instanceof ApiError) {
+          requestId = e.requestId;
+          if (e.status === 401 || e.status === 403)
+            hint =
+              "Check the viewer scope and parent origin. Renew the grant for this review if expired.";
+          else if (e.status === 429)
+            hint =
+              "Wait for viewer quota or queue capacity, then retry the unchanged checks.";
+        }
+        failures.push({
+          id: c.id,
+          asset: c.asset,
+          requestId,
+          ...mismatch(
+            reason,
+            path,
+            "comparable test data",
+            reason === "CONTEXT_MISMATCH"
+              ? "missing or inconsistent scope"
+              : "unavailable",
+            hint,
+            2,
+          ),
+        });
       }
     }
     if (target && !draftChecks && !failures.length)
-      unavailable("suite", "project", "cases", "MISSING_DRAFT_TEST");
+      failures.push({
+        id: "suite",
+        asset: "project",
+        ...mismatch(
+          "MISSING_DRAFT_TEST",
+          "cases",
+          "approved draft check",
+          "published checks only",
+          "Add a reviewed case for the draft before applying.",
+          2,
+        ),
+      });
   } catch {
-    unavailable("suite", "project", "acceptance.json");
+    const hints: Record<string, string> = {
+      project: "Check the analytics directory and validate the project.",
+      "acceptance.json":
+        "Add the reviewed acceptance.json file and check its JSON syntax.",
+      FLASHBOARD_TEST_CONTEXT:
+        "Set FLASHBOARD_TEST_CONTEXT to a private JSON file with the current owner, mode 0600, expected references and viewer sessions.",
+      map: "Check the environment and its project map. Run flashboard validate.",
+    };
+    return configuration(setup, hints[setup]!);
   }
-  return {
-    exitCode: failures.some((f) => f.exitCode === 2)
-      ? 2
-      : failures.length
-        ? 1
-        : 0,
-    passed,
-    failures,
-  };
+  return report(passed, failures);
 }

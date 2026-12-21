@@ -212,6 +212,7 @@ test(
       const [failure] = JSON.parse(e.stdout).failures;
       assert.equal(failure.id, "isolation");
       assert.equal(failure.reason, "CONTEXT_MISMATCH");
+      assert.equal(failure.path, "otherSession.draft");
       assert.equal(failure.requestId, undefined);
       return true;
     });

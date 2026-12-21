@@ -177,6 +177,8 @@ On matching development builds, [configure the test tenant and separate publishe
 
 On development builds, create [the reviewed suite and private viewer context](/analytics-tests) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
 
+For a nonzero test result, read `summary` first and use [the failure path](/analytics-tests#find-the-first-fix) to decide whether to correct the model or restore the viewer context. The MCP tool returns the same report under `structuredContent.result`.
+
 Use `flashboard drafts project-preview DRAFT_ID OPTIONS_FILE NEW_SESSION_FILE` to renew the same preview. Include `expectedVersion`, the physical `dashboardId` and any required `validation`. The server controls the policy. The output file is private.
 
 ## Publish a coordinated change
