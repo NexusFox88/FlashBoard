@@ -16,6 +16,7 @@ const baseline =
         await readFile(new URL("./embed-baseline.json", import.meta.url)),
       )
     : null;
+const publicInstall = process.env.TEST_REQUIRE_PUBLIC === "1";
 const tutorial = process.env.TEST_TUTORIAL_SOURCE === "sqlite";
 const localService = process.env.TEST_LOCAL_SERVICE === "1";
 const sqlModel = !tutorial && process.env.TEST_SQL_MODEL === "1";
@@ -52,6 +53,14 @@ if (process.env.TEST_REQUIRE_PUBLIC === "1" && (localService || tarballs))
   throw new Error(
     "Public acceptance forbids local services and package archives",
   );
+if (
+  publicInstall &&
+  (!/^ghcr\.io\/nexusfox88\/flashboard@sha256:[a-f0-9]{64}$/.test(image) ||
+    !/^[a-f0-9]{40}$/.test(process.env.EXPECTED_RELEASE_COMMIT ?? ""))
+)
+  throw new Error(
+    "Public acceptance requires the upstream image digest and exact source revision",
+  );
 const dir = await mkdtemp(
   join(await realpath(tmpdir()), "flashboard-registry-"),
 );
@@ -85,18 +94,19 @@ const freePort = async () => {
 };
 try {
   await writeFile(join(dir, ".npmrc"), "registry=https://registry.npmjs.org\n");
-  if (baseline)
+  if (publicInstall)
     await writeFile(
       join(dir, "package.json"),
       JSON.stringify({ name: "embed-public-baseline", private: true }),
     );
+  const packageNames = ["schema", "client", "react", "cli"].map(
+    (p) => "@flash_board/" + p,
+  );
   const install = tarballs
     ? (await verifyRelease(resolve(tarballs))).packages.map((p) =>
         resolve(tarballs, p.filename),
       )
-    : ["schema", "client", "react", "cli"].map(
-        (p) => `@flash_board/${p}@${version}`,
-      );
+    : packageNames.map((name) => name + "@" + version);
   await run(
     "npm",
     [
@@ -122,27 +132,31 @@ try {
     );
     assert.equal(pkg.version, version);
   }
-  if (baseline) {
+  const packages = {};
+  if (publicInstall) {
     const lock = JSON.parse(
       await readFile(join(dir, "package-lock.json"), "utf8"),
     );
-    for (const [name, integrity] of Object.entries(baseline.packages)) {
+    for (const name of packageNames) {
       const key = "node_modules/" + name;
       const matches = Object.entries(lock.packages).filter(
         ([k]) => k === key || k.endsWith("/" + key),
       );
-      assert.equal(
-        matches.length,
-        1,
-        "G00.1 expected one locked copy of " + name,
-      );
+      assert.equal(matches.length, 1, "Expected one locked copy of " + name);
       const entry = matches[0][1];
       assert.equal(entry.version, version);
-      assert.equal(
-        entry.integrity,
-        integrity,
-        "G00.1 package integrity " + name,
+      assert.ok(
+        entry.resolved?.startsWith("https://registry.npmjs.org/"),
+        "Unexpected package origin",
       );
+      assert.match(entry.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      if (baseline)
+        assert.equal(
+          entry.integrity,
+          baseline.packages[name],
+          "G00.1 package integrity " + name,
+        );
+      packages[name] = entry.integrity;
     }
   }
   // Exercise the distributed Skill runner against published npm packages.
@@ -259,7 +273,15 @@ try {
         "G00.1 image config mismatch",
       );
     }
+    if (publicInstall) {
+      assert.equal(inspected.Os, "linux");
+      assert.equal(
+        inspected.Architecture,
+        process.arch === "x64" ? "amd64" : process.arch,
+      );
+    }
     publishedImage = {
+      architecture: inspected.Architecture,
       id: inspected.Id,
       digests: inspected.RepoDigests,
       sourceCommit:
@@ -975,7 +997,34 @@ try {
       independent: 200,
     });
   }
+  const demos = {};
+  if (tutorial && publicInstall) {
+    // Exercise the very same npm installation and anonymous digest as the receipt.
+    const demosToRun =
+      version === "0.2.2" ? ["onboarding"] : ["onboarding", "demo-controls"];
+    for (const name of demosToRun) {
+      const result = await run(
+        process.execPath,
+        [resolve("scripts/verify-" + name + ".mjs")],
+        {
+          timeout: 360000,
+          env: {
+            ...process.env,
+            TEST_CLI_ENTRY: join(
+              dir,
+              "node_modules/@flash_board/cli/dist/index.js",
+            ),
+            FLASHBOARD_DEMO_IMAGE: image,
+          },
+        },
+      );
+      demos[name] = JSON.parse(result);
+      assert.equal(demos[name].passed, true);
+    }
+  }
   const receipt = {
+    ...(publicInstall ? { packages } : {}),
+    ...(tutorial && publicInstall ? { demos } : {}),
     lifecycle,
     renewals,
     embeddedRelease,

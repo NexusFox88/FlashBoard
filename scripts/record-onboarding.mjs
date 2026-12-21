@@ -10,7 +10,11 @@ import {
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { scoreOnboarding, validateRoster } from "./score-onboarding.mjs";
+import {
+  scoreOnboarding,
+  validateRelease,
+  validateRoster,
+} from "./score-onboarding.mjs";
 
 class Invalid extends Error {}
 function check(ok, message) {
@@ -20,13 +24,110 @@ const keys = (o, fields) =>
   isDeepStrictEqual(Object.keys(o).sort(), fields.split(" ").sort());
 const stamp = (s) => typeof s === "string" && Number.isFinite(Date.parse(s));
 
-export function publication(release, tag, receipt) {
-  const { sourceCommit, publicRegistries: registry, verifiedAt } = receipt;
+// The public SQLite job runs both demos with its installed CLI and pinned image.
+function checkDemo(r, where) {
+  const login = r.demos?.onboarding;
   check(
-    tag.isDraft === false &&
+    login?.passed === true &&
+      login.image === r.image &&
+      Array.isArray(login.checks),
+    where + " missing login checks on this image.",
+  );
+  for (const name of [
+    "no-config-demo",
+    "real-sqlite",
+    "iframe-filter",
+    "oidc-browser-login",
+    "signed-identity",
+    "two-tenants",
+    "same-browser-account-switch",
+    "browser-policy-override-ignored",
+    "authenticated-host-filter",
+    "permission-downgrade-clears-filter-and-orders",
+    "summary-direct-query-denied",
+    "unauthenticated-denied",
+    "unassigned-denied",
+    "renewal-preserves-filter",
+    "grant-removal",
+    "logout",
+    "issued-iframe-session-revocation",
+    "permission-removal-revokes-existing-session",
+  ])
+    check(login.checks.includes(name), where + " missing " + name + ".");
+  const controls = r.demos?.["demo-controls"];
+  check(
+    controls?.passed === true &&
+      Array.isArray(controls.results) &&
+      controls.results.length === 2,
+    where + " missing host controls.",
+  );
+  for (const width of [1340, 390]) {
+    const view = controls.results.find((v) => v?.width === width);
+    check(
+      view?.detailDenied === true && view.oldSessionDenied === true,
+      where + " viewer access at " + width + "px.",
+    );
+    check(
+      view.trendQueriesPerChange === 1 && view.fixedQueriesPerChange === 0,
+      where + " chart request counts at " + width + "px.",
+    );
+    check(
+      isDeepStrictEqual(view.amounts, {
+        "US-1": [120, 100],
+        "US-2": [200, 100],
+        "EU-2": [50, 100],
+        "-1": [170, 200],
+      }),
+      where + " comparison amounts at " + width + "px.",
+    );
+  }
+}
+
+function checkTotals(r, where, tutorial) {
+  check(
+    r.browserViewports === 2 &&
+      r.scopedTotal === (tutorial ? 4000 : 5400) &&
+      isDeepStrictEqual(r.renewals, tutorial ? [2600, 2600] : [3000, 3000]),
+    where + " scoped totals or renewal results.",
+  );
+  if (tutorial) return checkDemo(r, where);
+  const review = r.embeddedRelease;
+  check(
+    r.sqlModel === true &&
+      review?.current === 120 &&
+      review.previous === 100 &&
+      review.restoredTotal === 350,
+    where + " SQL preview or rollback amounts.",
+  );
+  for (const key of [
+    "draftPreview",
+    "previousCsv",
+    "published",
+    "stalePreviewRejected",
+    "rollback",
+  ])
+    check(review[key] === true, where + " missing " + key + ".");
+}
+
+function unique(items, predicate, name) {
+  const matches = Array.isArray(items) ? items.filter(predicate) : [];
+  check(matches.length === 1, "requires one " + name + ".");
+  return matches[0];
+}
+
+export function publication(release, tag, receipt) {
+  validateRelease(release);
+  const {
+    sourceCommit,
+    publicRegistries: registry,
+    verifiedAt,
+  } = receipt ?? {};
+  check(
+    tag?.isDraft === false &&
       tag.tagName === "v" + release &&
       stamp(tag.publishedAt) &&
-      receipt.version === release &&
+      tag.sourceCommit === sourceCommit &&
+      receipt?.version === release &&
       stamp(verifiedAt) &&
       /^[a-f0-9]{40}$/.test(sourceCommit) &&
       receipt.publication?.headSha === sourceCommit &&
@@ -36,94 +137,144 @@ export function publication(release, tag, receipt) {
       registry.anonymousRegistryChecks === true,
     "requires a published release with matching registry evidence.",
   );
-  for (const name of ["schema", "client", "react", "cli"])
+  const packages = {};
+  for (const pkg of ["schema", "client", "react", "cli"]) {
+    const name = "@flash_board/" + pkg;
+    const entry = unique(registry.packages, (p) => p?.name === name, name);
     check(
-      registry.packages.some(
-        (p) => p.name === "@flash_board/" + name && p.version === release,
-      ),
-      "missing npm package.",
+      entry.version === release &&
+        /^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity),
+      "missing version or npm integrity for " + name + ".",
     );
+    packages[name] = entry.integrity;
+  }
+  const digest = /^sha256:[a-f0-9]{64}$/;
   for (const [profile, source] of [
     ["base", "postgres"],
     ["native", "postgres"],
     ["native", "tutorial-sqlite"],
   ]) {
-    const run = receipt.publicAcceptance.find(
-      (r) => r.profile === profile && r.source === source,
+    const scenario = profile + "/" + source;
+    const run = unique(
+      receipt.publicAcceptance,
+      (r) => r?.profile === profile && r.source === source,
+      scenario + " workflow",
     );
-    const digest = registry.images.find(
-      (i) => i.tag === release + (profile === "base" ? "" : "-" + profile),
-    )?.digest;
+    const imageTag = release + (profile === "base" ? "" : "-" + profile);
+    const image = unique(
+      registry.images,
+      (i) => i?.tag === imageTag,
+      imageTag + " image",
+    );
     check(
-      run?.workflow?.conclusion === "success" &&
+      run.workflow?.conclusion === "success" &&
         run.workflow.headSha === sourceCommit &&
-        /^sha256:[a-f0-9]{64}$/.test(digest) &&
-        ["ubuntu-24.04", "ubuntu-24.04-arm"].every((runner) =>
-          run.receipts.some(
-            (r) =>
-              r.runner === runner &&
-              r.passed === true &&
-              r.version === release &&
-              r.profile === profile &&
-              r.source ===
-                (source === "postgres" ? "postgresql-fixture" : source) &&
-              r.packageSource === "npm" &&
-              r.sourceBuildPerformed === false &&
-              r.publishedImage?.sourceCommit === sourceCommit &&
-              Array.isArray(r.publishedImage.digests) &&
-              r.publishedImage.digests.includes(r.image) &&
-              r.image === "ghcr.io/nexusfox88/flashboard@" + digest,
-          ),
-        ),
-      "missing public installation evidence for " +
-        profile +
-        "/" +
-        source +
-        ".",
+        digest.test(image.digest) &&
+        Array.isArray(run.receipts) &&
+        run.receipts.length === 2,
+      scenario + " requires two public installation receipts.",
     );
+    for (const [runner, architecture] of [
+      ["ubuntu-24.04", "amd64"],
+      ["ubuntu-24.04-arm", "arm64"],
+    ]) {
+      const where = scenario + "/" + architecture;
+      const r = unique(
+        run.receipts,
+        (r) => r?.runner === runner,
+        where + " receipt",
+      );
+      const platform = unique(
+        image.platforms,
+        (p) => p?.architecture === architecture,
+        where + " platform",
+      );
+      const installed = r.publishedImage;
+      check(
+        r.passed === true &&
+          r.version === release &&
+          r.profile === profile &&
+          r.source ===
+            (source === "postgres" ? "postgresql-fixture" : source) &&
+          r.packageSource === "npm" &&
+          r.sourceBuildPerformed === false,
+        where + " expected public installation without a source build.",
+      );
+      check(
+        isDeepStrictEqual(r.packages, packages),
+        where +
+          " installed npm packages differ from registry integrity values.",
+      );
+      check(
+        installed?.sourceCommit === sourceCommit &&
+          installed.architecture === architecture &&
+          digest.test(platform.configDigest) &&
+          installed.id === platform.configDigest &&
+          Array.isArray(installed.digests) &&
+          installed.digests.includes(r.image) &&
+          r.image === "ghcr.io/nexusfox88/flashboard@" + image.digest,
+        where + " image revision, architecture or digest mismatch.",
+      );
+      checkTotals(r, where, source === "tutorial-sqlite");
+    }
   }
   return { sourceCommit, verifiedAt, publishedAt: tag.publishedAt };
 }
 
 export function publicRelease(release) {
-  check(/^\d+\.\d+\.\d+$/.test(release), "invalid release.");
-  const gh = (args) =>
-    JSON.parse(
-      execFileSync(
-        "gh",
-        ["release", ...args, "--repo", "NexusFox88/FlashBoard"],
-        {
+  validateRelease(release);
+  const repo = "NexusFox88/FlashBoard";
+  const gh = (label, ...args) => {
+    try {
+      return JSON.parse(
+        execFileSync("gh", args, {
           encoding: "utf8",
           stdio: ["ignore", "pipe", "pipe"],
           timeout: 30000,
-        },
-      ),
-    );
-  try {
-    const tag = gh([
-      "view",
-      "v" + release,
-      "--json",
-      "tagName,publishedAt,isDraft",
-    ]);
-    return publication(
-      release,
-      tag,
-      gh([
-        "download",
-        "v" + release,
-        "--pattern",
-        "release-evidence.json",
-        "--output",
-        "-",
-      ]),
-    );
-  } catch (e) {
-    if (e instanceof Invalid) throw e;
-    throw new Invalid(
-      "U01 could not verify the public GitHub release and its release-evidence.json. Check the tag and gh access.",
-    );
-  }
+        }),
+      );
+    } catch {
+      throw new Invalid(
+        "U01 could not read " +
+          label +
+          " for v" +
+          release +
+          ". Check publication and gh access.",
+      );
+    }
+  };
+  const version = "v" + release;
+  const tag = gh(
+    "public release",
+    "release",
+    "view",
+    version,
+    "--repo",
+    repo,
+    "--json",
+    "tagName,publishedAt,isDraft",
+  );
+  check(tag?.isDraft === false, "requires a public release.");
+  const commit = gh(
+    "tag commit",
+    "api",
+    "repos/" + repo + "/commits/" + version,
+    "--jq",
+    "{sha: .sha}",
+  );
+  const receipt = gh(
+    "release-evidence.json",
+    "release",
+    "download",
+    version,
+    "--repo",
+    repo,
+    "--pattern",
+    "release-evidence.json",
+    "--output",
+    "-",
+  );
+  return publication(release, { ...tag, sourceCommit: commit?.sha }, receipt);
 }
 
 const checkpoints = {
@@ -356,6 +507,13 @@ async function main([command, file, arg, action, ...extra]) {
     !extra.length,
     "unexpected arguments. Do not include any credentials or notes.",
   );
+  if (command === "check-release") {
+    check(
+      arg === undefined && action === undefined,
+      "check-release accepts only a version.",
+    );
+    return { release: file, ...publicRelease(file) };
+  }
   const options = { mode: 0o600, flag: "wx" };
   const time = () => new Date().toISOString();
   if (command === "init" || command === "practice") {

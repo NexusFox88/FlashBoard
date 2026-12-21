@@ -24,12 +24,16 @@ function engine(name) {
   return aliases.get(key) ?? key;
 }
 
-export function validateRoster(release, attempts) {
+export function validateRelease(release) {
   requireField(
     typeof release === "string" &&
       /^(0\.(?:[3-9]|[1-9]\d+)|[1-9]\d*\.\d+)\.\d+$/.test(release),
     "release",
   );
+}
+
+export function validateRoster(release, attempts) {
+  validateRelease(release);
   requireField(Array.isArray(attempts) && attempts.length === 5, "attempts");
   for (const key of ["project", "participant", "evidence"])
     requireField(

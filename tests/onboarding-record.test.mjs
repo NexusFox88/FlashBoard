@@ -194,49 +194,162 @@ test("U01 allows a fresh group after a failed batch and rejects overlapping or s
   assert.equal((await reviewCohort(out)).passed, true);
   await assert.rejects(reviewCohort(previous), /latest/);
 });
-test("U01 refuses drafts, mismatched packages and missing, local or wrong-image acceptance receipts", () => {
-  const tag = { tagName: "v" + release, publishedAt: iso(-1), isDraft: false };
-  const wf = { headSha: sourceCommit, conclusion: "success" };
-  const digest = "sha256:" + "b".repeat(64);
+function syntheticRelease() {
+  const tag = {
+    tagName: "v" + release,
+    publishedAt: iso(-1),
+    isDraft: false,
+    sourceCommit,
+  };
+  const workflow = { headSha: sourceCommit, conclusion: "success" };
+  const packages = Object.fromEntries(
+    ["schema", "client", "react", "cli"].map((name, index) => [
+      "@flash_board/" + name,
+      "sha512-" + Buffer.alloc(64, index + 1).toString("base64"),
+    ]),
+  );
+  const digest = (n) => "sha256:" + String(n).repeat(64);
+  const images = [release, release + "-native"].map((tag, i) => ({
+    tag,
+    digest: digest(i + 1),
+    platforms: ["amd64", "arm64"].map((architecture, j) => ({
+      architecture,
+      configDigest: digest(3 + 2 * i + j),
+    })),
+  }));
   const receipt = {
     version: release,
     sourceCommit,
     verifiedAt: iso(-2),
-    publication: wf,
+    publication: workflow,
     publicRegistries: {
       version: release,
       sourceCommit,
       anonymousRegistryChecks: true,
-      packages: ["schema", "cli", "client", "react"].map((name) => ({
-        name: "@flash_board/" + name,
+      packages: Object.entries(packages).map(([name, integrity]) => ({
+        name,
+        integrity,
         version: release,
       })),
-      images: [release, release + "-native"].map((tag) => ({ tag, digest })),
+      images,
     },
     publicAcceptance: [
       ["base", "postgres"],
       ["native", "postgres"],
       ["native", "tutorial-sqlite"],
-    ].map(([profile, source]) => ({
-      workflow: wf,
-      profile,
-      source,
-      receipts: ["ubuntu-24.04", "ubuntu-24.04-arm"].map((runner) => ({
-        runner,
+    ].map(([profile, source]) => {
+      const tutorial = source === "tutorial-sqlite";
+      const index = images[profile === "base" ? 0 : 1];
+      const image = "ghcr.io/nexusfox88/flashboard@" + index.digest;
+      return {
+        workflow,
         profile,
-        version: release,
-        passed: true,
-        packageSource: "npm",
-        sourceBuildPerformed: false,
-        source: source === "postgres" ? "postgresql-fixture" : source,
-        publishedImage: {
-          sourceCommit,
-          digests: ["ghcr.io/nexusfox88/flashboard@" + digest],
-        },
-        image: "ghcr.io/nexusfox88/flashboard@" + digest,
-      })),
-    })),
+        source,
+        receipts: index.platforms.map(({ architecture, configDigest }, i) => ({
+          runner: i ? "ubuntu-24.04-arm" : "ubuntu-24.04",
+          profile,
+          source: tutorial ? source : "postgresql-fixture",
+          version: release,
+          passed: true,
+          packageSource: "npm",
+          packages: { ...packages },
+          sourceBuildPerformed: false,
+          image,
+          publishedImage: {
+            architecture,
+            sourceCommit,
+            digests: [image],
+            id: configDigest,
+          },
+          sqlModel: !tutorial,
+          scopedTotal: tutorial ? 4000 : 5400,
+          renewals: tutorial ? [2600, 2600] : [3000, 3000],
+          browserViewports: 2,
+          ...(tutorial
+            ? {
+                demos: {
+                  onboarding: {
+                    passed: true,
+                    image,
+                    checks: [
+                      "no-config-demo",
+                      "real-sqlite",
+                      "iframe-filter",
+                      "oidc-browser-login",
+                      "signed-identity",
+                      "two-tenants",
+                      "same-browser-account-switch",
+                      "browser-policy-override-ignored",
+                      "authenticated-host-filter",
+                      "permission-downgrade-clears-filter-and-orders",
+                      "summary-direct-query-denied",
+                      "unauthenticated-denied",
+                      "unassigned-denied",
+                      "renewal-preserves-filter",
+                      "grant-removal",
+                      "logout",
+                      "issued-iframe-session-revocation",
+                      "permission-removal-revokes-existing-session",
+                    ],
+                  },
+                  "demo-controls": {
+                    passed: true,
+                    results: [1340, 390].map((width) => ({
+                      width,
+                      detailDenied: true,
+                      oldSessionDenied: true,
+                      trendQueriesPerChange: 1,
+                      fixedQueriesPerChange: 0,
+                      amounts: {
+                        "US-1": [120, 100],
+                        "US-2": [200, 100],
+                        "EU-2": [50, 100],
+                        "-1": [170, 200],
+                      },
+                    })),
+                  },
+                },
+              }
+            : {
+                embeddedRelease: {
+                  draftPreview: true,
+                  current: 120,
+                  previous: 100,
+                  previousCsv: true,
+                  published: true,
+                  stalePreviewRejected: true,
+                  rollback: true,
+                  restoredTotal: 350,
+                },
+              }),
+        })),
+      };
+    }),
   };
+  return { tag, receipt };
+}
+
+test("U01 verifies both architectures without depending on receipt order", () => {
+  const { tag, receipt } = syntheticRelease();
+  for (const group of receipt.publicAcceptance) group.receipts.reverse();
+  receipt.publicAcceptance.reverse();
+  assert.deepEqual(
+    publication(release, tag, receipt),
+    registration.publication,
+  );
+});
+
+test("U01 rejects an unrelated release tag even when every receipt is green", () => {
+  const { tag, receipt } = syntheticRelease();
+  assert.throws(
+    () =>
+      publication(release, { ...tag, sourceCommit: "f".repeat(40) }, receipt),
+    /U01/,
+  );
+});
+
+test("U01 refuses drafts, mismatched packages and missing, local or wrong-image acceptance receipts", () => {
+  const { tag, receipt } = syntheticRelease();
   assert.deepEqual(
     publication(release, tag, receipt),
     registration.publication,
@@ -255,4 +368,125 @@ test("U01 refuses drafts, mismatched packages and missing, local or wrong-image 
     edit(invalid);
     assert.throws(() => publication(release, tag, invalid), /U01/);
   }
+});
+
+for (const [name, edit] of Object.entries({
+  "mismatched package integrity": (_, pg) => {
+    pg.packages["@flash_board/cli"] = pg.packages["@flash_board/client"];
+  },
+  "missing install lock": (_, pg) => {
+    delete pg.packages;
+  },
+  "missing registry integrity": (r) => {
+    delete r.publicRegistries.packages[1].integrity;
+  },
+  "repeated package": (r) =>
+    r.publicRegistries.packages.push(r.publicRegistries.packages[0]),
+  "duplicate install receipt": (r) =>
+    r.publicAcceptance[0].receipts.push(r.publicAcceptance[0].receipts[0]),
+  "runner mislabelled as ARM": (_, pg) => {
+    pg.publishedImage.architecture = "amd64";
+  },
+  "wrong platform image": (_, pg) => {
+    pg.publishedImage.id = "sha256:" + "d".repeat(64);
+  },
+  "wrong period": (_, pg) => {
+    pg.embeddedRelease.current = 121;
+  },
+  "failed rollback": (_, pg) => {
+    pg.embeddedRelease.rollback = false;
+  },
+  "missing renewal": (_, pg) => pg.renewals.pop(),
+  "missing tutorial": (_, pg, t) => {
+    delete t.demos;
+  },
+  "different login image": (_, pg, t) => {
+    t.demos.onboarding.image = pg.image;
+  },
+  "missing logout": (_, pg, t) => {
+    t.demos.onboarding.checks = t.demos.onboarding.checks.filter(
+      (x) => x !== "logout",
+    );
+  },
+  "missing phone viewport": (_, pg, t) =>
+    t.demos["demo-controls"].results.pop(),
+  "extra KPI query": (_, pg, t) => {
+    t.demos["demo-controls"].results[1].fixedQueriesPerChange = 1;
+  },
+  "wrong comparison total": (_, pg, t) => {
+    t.demos["demo-controls"].results[0].amounts["US-2"][0] = 201;
+  },
+  "detail leak": (_, pg, t) => {
+    t.demos["demo-controls"].results[0].detailDenied = false;
+  },
+  "stale session accepted": (_, pg, t) => {
+    t.demos["demo-controls"].results[1].oldSessionDenied = false;
+  },
+}))
+  test("U01 rejects " + name + " despite a successful workflow", () => {
+    const { tag, receipt } = syntheticRelease();
+    edit(
+      receipt,
+      receipt.publicAcceptance[0].receipts[1],
+      receipt.publicAcceptance[2].receipts[0],
+    );
+    assert.throws(() => publication(release, tag, receipt), /U01/);
+  });
+
+test("U01 release preflight is read-only and init rejects a failed install before writing a journal", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "fb-onboarding-preflight-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const { tag, receipt } = syntheticRelease();
+  const cli = join(process.cwd(), "scripts/record-onboarding.mjs");
+  const call = (...args) =>
+    spawnSync(process.execPath, [cli, ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { PATH: dir + ":" + process.env.PATH },
+    });
+  // A local stub models the three GitHub reads without contacting a remote or exposing a token.
+  await writeFile(
+    join(dir, "gh"),
+    `#!/usr/bin/env node
+const fs=require("node:fs");
+const [action,sub,arg]=process.argv.slice(2);
+const {tag,receipt}=JSON.parse(fs.readFileSync("fixture.json"));
+if(action==="api" && sub==="repos/NexusFox88/FlashBoard/commits/v0.3.0")
+  console.log(JSON.stringify({sha:tag.sourceCommit}));
+else if(action==="release" && arg==="v0.3.0" && ["view","download"].includes(sub))
+  console.log(JSON.stringify(sub==="view"?tag:receipt));
+else process.exit(1);
+`,
+    { mode: 0o700 },
+  );
+  const save = () =>
+    writeFile(join(dir, "fixture.json"), JSON.stringify({ tag, receipt }));
+  await save();
+  await writeFile(
+    join(dir, "roster.json"),
+    JSON.stringify({ release, people }),
+  );
+  const files = await readdir(dir);
+  const ok = call("check-release", release);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout), {
+    release,
+    ...registration.publication,
+  });
+  assert.deepEqual(await readdir(dir), files);
+  assert.equal(call("check-release", "0.2.2").status, 2);
+  receipt.publicAcceptance[2].receipts[1].demos.onboarding.checks = [];
+  await save();
+  for (const args of [
+    ["check-release", release],
+    ["init", "events.jsonl", "roster.json"],
+  ]) {
+    const rejected = call(...args);
+    assert.equal(rejected.status, 2);
+    assert.match(
+      rejected.stderr,
+      /native\/tutorial-sqlite\/arm64 missing no-config-demo/,
+    );
+  }
+  assert.deepEqual(await readdir(dir), files);
 });
