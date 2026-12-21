@@ -374,10 +374,11 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
         await startHost();
       },
-      issueViewer(tenant, permissions, accessKey = tenant) {
+      issueViewer(tenant, permissions, accessKey = tenant, controlOrigin) {
         return admin.createEmbed(dashboard.id, {
           allowedOrigins: [apiOrigin],
           permissions,
+          controlOrigin,
           accessKey,
           ...(sqlDataset
             ? { identity: { [dataset.id]: { tenant } } }
@@ -915,6 +916,40 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           },
           { expectedRevision: updatedAt },
         );
+      },
+      async orderExample() {
+        const { id, createdAt, updatedAt, ...definition } =
+          await sdk.getDashboard(dashboard.id);
+        const cap = { filters: true, details: true, actions: ["openOrder"] };
+        await sdk.updateDashboard(
+          id,
+          {
+            ...definition,
+            permissions: cap,
+            charts: [
+              ...definition.charts.map((c) =>
+                c.id === "records"
+                  ? { ...c, action: { name: "openOrder", field: "id" } }
+                  : c,
+              ),
+              {
+                id: "amount",
+                type: "metric",
+                title: "Total",
+                y: "total",
+                query: { datasetId: dataset.id, ...metricQuery },
+              },
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+        return (allowed) =>
+          this.issueViewer(
+            "alpha",
+            { ...cap, actions: allowed ? cap.actions : [] },
+            "orders",
+            hostOrigin,
+          );
       },
       async controlledExample() {
         const saved = await this.addComparisonCharts();

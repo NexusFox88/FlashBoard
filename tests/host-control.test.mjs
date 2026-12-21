@@ -104,3 +104,34 @@ test("G02 a command queued before ready cannot move to a renewed channel", async
   assert.equal(sent.length, 0);
   sdk.destroy();
 });
+
+test("G04 host ignores malformed, ungranted, duplicate and retired action messages", () => {
+  const { sdk, send } = setup();
+  const actual = [];
+  sdk.on("action", (event) => actual.push(event));
+  const action = {
+    kind: "action",
+    name: "openOrder",
+    sequence: 1,
+    payload: { orderId: "1" },
+  };
+  send(action);
+  send({ actions: ["openOrder"] });
+  send({ ...action, payload: { orderId: "1", total: 500 } });
+  send({ ...action, payload: { orderId: "/orders/6" } });
+  send({ ...action, name: "openUrl" });
+  send(action, { source: {} });
+  send(action, { origin: "https://untrusted.test" });
+  assert.deepEqual(actual, []);
+  send(action);
+  send(action);
+  sdk.navigate(url);
+  send({ ...action, sequence: 2 });
+  assert.deepEqual(actual, [{ name: "openOrder", payload: { orderId: "1" } }]);
+  sdk.destroy();
+  const other = setup();
+  other.sdk.on("action", () => assert.fail("missing action grant"));
+  other.send();
+  other.send(action);
+  other.sdk.destroy();
+});

@@ -87,6 +87,23 @@ export function connectParent(
           send({ kind: "stateChanged", sequence: ++sequence, state }),
         )
       : undefined;
+    const allowOrder =
+      dashboard.permissions?.actions?.includes("openOrder") &&
+      dashboard.charts.some((c) => c.action?.name === "openOrder");
+    const stopActions = allowOrder
+      ? viewer.onAction(({ name, payload }) => {
+          if (
+            name === "openOrder" &&
+            /^[1-9][0-9]{0,18}$/.test(payload.orderId)
+          )
+            send({
+              kind: "action",
+              sequence: ++sequence,
+              name,
+              payload: { orderId: payload.orderId },
+            });
+        })
+      : undefined;
     const controls = dashboard.filters
       ?.filter((f) => dashboard.permissions?.stateControls?.includes(f.field))
       .map(({ field, label, type }) => ({ field, label, type }));
@@ -94,9 +111,11 @@ export function connectParent(
       kind: "ready",
       capabilities,
       ...(controls?.length ? { controls } : {}),
+      ...(allowOrder ? { actions: ["openOrder"] } : {}),
     });
     return () => {
       unsubscribe?.();
+      stopActions?.();
       host.removeEventListener("message", receive);
     };
   };

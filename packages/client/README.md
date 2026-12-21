@@ -110,3 +110,5 @@ await controller.refresh();
 The refresh promise acknowledges the command. Report completion using chart events. On renewal pass the new URL to `controller.navigate(url)`. On unmount call `unsubscribe()` and `controller.destroy()`. Previous renderers support notifications only and a readiness wait rejects with `UNSUPPORTED_PROTOCOL`.
 
 Use `controller.setState({version: 1, filters: {market: "US"}, dates})` for a single undoable update. Use `setFilters`, `setDateRange` or `setComparison` for one change. The signed session must allow the operation. With `stateControls` or `statePaths` explicitly granted, check for `getState` in the ready capabilities, then call `getState()` or subscribe to `stateChanged`. State includes only granted selections.
+
+Use `controller.on("action", handler)` for an explicitly authorized `openOrder` action on development builds. The callback receives the action name and `payload.orderId`. Verify access on your server before routing. Unsubscribe on logout. See the [order example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/order-link).

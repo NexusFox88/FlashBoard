@@ -2227,3 +2227,59 @@ test("G03: generated toolbar exposes only granted controls and synchronizes both
     ),
   ).toBe(true);
 });
+
+test("G04: open exactly one authorized order with mouse or keyboard, then lose the grant", async ({
+  page,
+  runtime,
+}) => {
+  const issue = await runtime.orderExample();
+  await page.goto(runtime.hostOrigin + "/health");
+  await page.evaluate(
+    async (session) => {
+      const { createDashboard } = await import("/embed-events.mjs");
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:100%;height:920px";
+      document.body.replaceChildren(frame);
+      window.actions = [];
+      window.board = createDashboard({ frame, session });
+      board.on("action", (event) => actions.push(event));
+      await board.ready();
+    },
+    await issue(true),
+  );
+  const frame = page.frameLocator("iframe");
+  const open = frame.getByRole("button", { name: "Open order 1", exact: true });
+  await expect(open).toBeVisible();
+  const filter = frame.getByLabel(runtime.filterLabel, { exact: true });
+  const queried = page.waitForResponse(
+    (r) => r.url().endsWith("/records/query") && r.ok(),
+  );
+  await filter.fill("US");
+  await queried;
+  await expect(frame.locator(".fb-metric").first()).toContainText(/3,?000/);
+  await expect(open).toBeEnabled();
+  const requests = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/query")) requests.push(r.method());
+  });
+  await open.click();
+  await page.waitForFunction(() => actions.length === 1);
+  await open.press("Enter");
+  await page.waitForFunction(() => actions.length >= 2);
+  const action = { name: "openOrder", payload: { orderId: "1" } };
+  expect(await page.evaluate(() => actions)).toEqual([action, action]);
+  await expect(filter).toHaveValue("US");
+  expect(requests).toEqual([]);
+  const info = await page.evaluate(
+    (session) => {
+      board.navigate(session.url);
+      return board.ready();
+    },
+    await issue(false),
+  );
+  expect(info.actions).toBeUndefined();
+  await expect(frame.locator(".fb-metric").first()).toContainText(/5,?400/);
+  await expect(frame.getByRole("button", { name: /Open order/ })).toHaveCount(
+    0,
+  );
+});

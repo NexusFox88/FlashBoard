@@ -25,6 +25,7 @@ import type {
 } from "@flash_board/schema";
 export type { ViewerState } from "@flash_board/schema";
 export interface ReadyInfo {
+  actions?: "openOrder"[];
   controls?: { field: string; label: string; type: "text" | "number" }[];
   capabilities: ("refresh" | "getState" | "setState" | "reset")[];
 }
@@ -41,6 +42,10 @@ export interface DashboardController {
     baseline: ComparisonBaseline,
   ): Promise<void>;
   reset(): Promise<void>;
+  on(
+    event: "action",
+    listener: (action: import("@flash_board/schema").ViewerAction) => void,
+  ): () => void;
   on(event: "stateChanged", listener: (state: ViewerState) => void): () => void;
   on(event: "ready", listener: (info: ReadyInfo) => void): () => void;
   on<K extends EmbedNotification["kind"]>(

@@ -38,8 +38,8 @@ export function restrictPermissions(
       (id) => controls.has(id) && (!cap || cap.stateControls?.includes(id)),
     ),
     statePaths: !!grant?.statePaths && (!cap || !!cap.statePaths),
-    actions: [...new Set(grant?.actions ?? [])].filter((name) =>
-      cap?.actions?.includes(name),
+    actions: [...new Set(grant?.actions ?? [])].filter(
+      (name) => permits("details") && cap?.actions?.includes(name),
     ),
   };
 }
@@ -93,6 +93,13 @@ export function viewerDashboard(
     .filter((c) => p.details || !isRaw(c))
     .map((c) => ({
       ...c,
+      action:
+        p.details &&
+        (isRaw(c) || p.drill) &&
+        c.action &&
+        p.actions?.includes(c.action.name)
+          ? c.action
+          : undefined,
       showExplanation: p.explain ? c.showExplanation : undefined,
       drilldown:
         p.drill && c.drilldown

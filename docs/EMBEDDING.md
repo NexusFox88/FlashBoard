@@ -205,6 +205,15 @@ The end dates are exclusive. Bind the two controls to a trend and leave your all
 - On React use a stable `connectViewer` callback on `EmbeddedDashboard`. It receives the current dashboard and a controller with `getState`, `setState`, `subscribe`, `refresh` and `reset`. Return the unsubscribe function to release listeners when the session changes.
 - Call `stopSync()` on unmount. Do not put selection values in a public URL or log where they could expose customer information.
 
+### Open an order from a dashboard row
+
+On matching development builds, show **Open order** next to a visible order ID. The viewer can open that order with a click or Enter without changing the chart's filters. Follow the [complete order example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/order-link) for the chart, signed session and application route.
+
+- Add `action: { name: "openOrder", field: "id" }` to a source table chart or a chart with an `id` detail column.
+- Set `details: true` and `actions: ["openOrder"]` in both dashboard and session permissions. Drill details also need `drill: true`. Sign the application origin as `controlOrigin`.
+- Subscribe with `controller.on("action", handler)`. The handler receives `{ name: "openOrder", payload: { orderId: "1" } }`. Use your authenticated order endpoint to check access before routing. Leave the dashboard open on denial. Repeat authorization on the destination page.
+- Unsubscribe on logout or account change and discard pending responses. Test a different tenant's order ID directly against the order endpoint. It should return 403 or 404.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

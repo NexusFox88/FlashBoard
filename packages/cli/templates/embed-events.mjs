@@ -124,6 +124,9 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
                 .map(({ field, label, type }) => ({ field, label, type }))
             : [];
         const info = {
+          ...(Array.isArray(data.actions) && data.actions.includes("openOrder")
+            ? { actions: ["openOrder"] }
+            : {}),
           capabilities: [...current.capabilities],
           ...(controls.length ? { controls } : {}),
         };
@@ -131,6 +134,21 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
         pending.get("ready")?.resolve(info);
         pending.delete("ready");
         emit("ready", info);
+      } else if (
+        data.kind === "action" &&
+        current.info?.actions?.includes("openOrder") &&
+        data.name === "openOrder" &&
+        Number.isSafeInteger(data.sequence) &&
+        data.sequence > current.stateSequence &&
+        typeof data.payload?.orderId === "string" &&
+        /^[1-9][0-9]{0,18}$/.test(data.payload.orderId) &&
+        Object.keys(data.payload).length === 1
+      ) {
+        current.stateSequence = data.sequence;
+        emit("action", {
+          name: "openOrder",
+          payload: { orderId: data.payload.orderId },
+        });
       } else if (
         data.kind === "stateChanged" &&
         current.capabilities?.includes("getState") &&
