@@ -27,6 +27,10 @@ When the installed CLI lists `pull`, `validate` and `plan`, use them to review c
 
 For development CLIs listing `preview`, use a configured test tenant and a developer credential. Save the session outside the repository with a private filename. Keep the session and URL out of conversation, logs, diffs and artifacts. Show the changed assets, affected dashboards, draft ID and review digest. Git approval and publication belong to the protected host workflow. Never derive a new approval, promote your own credential or retry against a new baseline. If publication lost its response, reuse the same approved input to reconcile the original release.
 
+### Verify a reviewed change
+
+For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, resolve unavailable data or mismatched scope and snapshot first. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.
+
 ## Build the dashboard
 
 1. Identify the source engine and read the bundled [database recipes](references/data-sources.md) for its deployment profile and URI recipe. Do not assume the default image contains every named adapter or use native URI options with an extracted SQLAlchemy route. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.

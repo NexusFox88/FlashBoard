@@ -288,6 +288,16 @@ export function createMcpServer(client: FlashboardClient, version: string) {
     ({ id, input }) =>
       client.rollbackRelease(id, parse(releaseOptionsSchema, input)),
   );
+  tool(
+    "test",
+    "Run the project's approved acceptance cases using separate read-only viewer sessions. Check exitCode before publication.",
+    empty,
+    true,
+    async () => {
+      const { runAcceptance } = await import("./acceptance.js");
+      return runAcceptance();
+    },
+  );
   tool("health", "Check service reachability.", empty, true, () =>
     client.health(),
   );

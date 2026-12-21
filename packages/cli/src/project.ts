@@ -116,6 +116,7 @@ export async function readProject(root: string, create = false) {
     stop("INVALID_PROJECT", "analytics", "$", "Use a real directory.");
   for (const name of (await readdir(root)).sort()) {
     if (
+      name !== "acceptance.json" &&
       !/^(?:map\.[a-z0-9][a-z0-9_-]{0,79}\.json|(?:dataset|semanticView|dashboard)\.[a-z0-9][a-z0-9_-]{0,79}\.json|dataset\.[a-z0-9][a-z0-9_-]{0,79}\.sql)$/.test(
         name,
       )
@@ -201,7 +202,12 @@ export function validate(files: Files) {
     .filter((f) => f.startsWith("map."))
     .map((f) => manifest(files, f));
   for (const file of [...files.keys()].sort()) {
-    if (!file.endsWith(".json") || file.startsWith("map.")) continue;
+    if (
+      file === "acceptance.json" ||
+      !file.endsWith(".json") ||
+      file.startsWith("map.")
+    )
+      continue;
     const key = file.slice(0, -5);
     const raw = parse(files, file);
     safe(file, encode(raw));
@@ -537,7 +543,11 @@ export async function pullProject(
     if (file.startsWith("map.")) manifest(existing, file);
   // Preflight the whole set. Never rewrite an existing file, even if it changed during the pull.
   for (const [file, text] of existing) {
-    if (file.startsWith("map.") && file !== name) continue;
+    if (
+      file === "acceptance.json" ||
+      (file.startsWith("map.") && file !== name)
+    )
+      continue;
     if (files.get(file) !== text)
       stop(
         "LOCAL_CHANGES",
@@ -546,7 +556,7 @@ export async function pullProject(
         "Pull into a fresh directory and compare before replacing files.",
       );
   }
-  if (existing.size) {
+  if ([...existing.keys()].some((file) => file !== "acceptance.json")) {
     for (const file of files.keys()) {
       if (file !== name && !existing.has(file))
         stop(

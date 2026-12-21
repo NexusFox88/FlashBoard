@@ -111,3 +111,7 @@ FlashBoard exposes `flashboard_query_diagnose({input})`: runs an authorized quer
 ### Review an unpublished dashboard
 
 **New in 0.2.2.** If the server advertises `draftEmbed`, use `flashboard_draft_embed` with `{id,input,file}`. Pass the draft ID, [review options](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) and a fresh filename inside the MCP output directory. The tool returns the path and session receipt. Let your trusted host read the private file. Never paste its contents into the conversation.
+
+## Check a draft before handoff
+
+With a development CLI advertising `flashboard_test`, start MCP at the application root with the operator-provided `FLASHBOARD_TEST_CONTEXT` and `FLASHBOARD_URL`. Call `flashboard_test` with `{}`. It reads [the same reviewed suite](ANALYTICS_TESTS.md) from `analytics/acceptance.json` as the CLI. Session data stays in private files. Check `structuredContent.result.exitCode` on every successful tool response. On 1, use the field path and request ID to fix the model and preview again. On 2, resolve the missing or mismatched test context. Only hand off a passing revision to the publisher.

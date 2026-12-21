@@ -312,6 +312,9 @@ export async function projectRelease(
       encode(review.edits.map((e) => e.key))
   )
     conflict("REMOTE_CHANGED", name);
+  const { runAcceptance } = await import("./acceptance.js");
+  const report = await runAcceptance(root, review, local);
+  if (report.exitCode !== 0) return report;
   verifyFiles(await readProject(root), review.files);
   const result = await client.publishDraft(draft.id, {
     expectedVersion: review.version,

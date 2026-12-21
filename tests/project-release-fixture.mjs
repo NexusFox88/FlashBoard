@@ -9,13 +9,16 @@ import Database from "better-sqlite3";
 import { createServer } from "../apps/server/dist/index.js";
 import { createClient } from "@flash_board/client";
 
-export async function releaseFixture(backend = "json") {
+export async function releaseFixture(
+  backend = "json",
+  staticDir = resolve("apps/playground/dist"),
+) {
   const dir = await mkdtemp(join(tmpdir(), "fb-review-")),
     file = join(dir, "sales.db"),
     dataDir = join(dir, "state");
   const db = new Database(file);
   db.exec(
-    "CREATE TABLE sales(id integer,amount integer,tenant text);INSERT INTO sales VALUES(1,120,'alpha'),(2,30,'alpha'),(3,99999,'beta')",
+    "CREATE TABLE sales(id integer,amount integer,tenant text,day text);INSERT INTO sales VALUES(1,120,'alpha','2026-03-10'),(2,30,'alpha','2026-03-09'),(1,99999,'beta','2026-03-10')",
   );
   db.close();
   const secret = () => randomBytes(32).toString("hex");
@@ -25,7 +28,7 @@ export async function releaseFixture(backend = "json") {
     adminToken: secret(),
     tokenSecret: secret(),
     connectionKey: randomBytes(32).toString("base64"),
-    staticDir: resolve("apps/playground/dist"),
+    staticDir,
   };
   let server;
   async function close() {
@@ -53,9 +56,9 @@ export async function releaseFixture(backend = "json") {
     const ds = await admin.createDataset({
       name: "Sales",
       connectionId: conn.id,
-      columns: ["id", "amount", "tenant"],
+      columns: ["id", "amount", "tenant", "day"],
       sql: {
-        text: "SELECT id, amount, tenant FROM sales WHERE tenant=:tenant",
+        text: "SELECT id, amount, tenant, day FROM sales WHERE tenant=:tenant",
         parameters: [{ name: "tenant", type: "string", source: "identity" }],
       },
       validation: { identity: { tenant: "alpha" } },
@@ -108,6 +111,7 @@ export async function releaseFixture(backend = "json") {
         connectionIds: [conn.id],
         expiresIn: 900,
       });
+    const secondary = await grant("releases:write");
     const editor = await grant("releases:write"),
       publisher = await grant("releases:publish");
     const policy = {
@@ -128,6 +132,17 @@ export async function releaseFixture(backend = "json") {
           dashboardId: boards[0].id,
           policy,
         },
+        {
+          credentialId: secondary.credential.id,
+          tenantField: "tenant",
+          connectionIds: [conn.id],
+          dashboardId: boards[0].id,
+          policy: {
+            ...policy,
+            rowFilters: [{ field: "tenant", op: "eq", value: "beta" }],
+            identity: { [ds.id]: { tenant: "beta" } },
+          },
+        },
       ],
     });
     server.listen(port, "127.0.0.1");
@@ -141,6 +156,7 @@ export async function releaseFixture(backend = "json") {
           env: {
             PATH: process.env.PATH,
             FLASHBOARD_URL: baseUrl,
+            FLASHBOARD_TEST_CONTEXT: join(dir, "private-context.json"),
             FLASHBOARD_TOKEN: token,
             FLASHBOARD_PROJECT_VALIDATION: JSON.stringify({
               [ds.id]: { identity: { tenant: "alpha" } },
@@ -161,7 +177,7 @@ export async function releaseFixture(backend = "json") {
     };
     await writeFile(
       local("dataset.sales.sql"),
-      "SELECT id, amount * 2 AS amount, tenant FROM sales WHERE tenant=:tenant",
+      "SELECT id, amount * 2 AS amount, tenant, day FROM sales WHERE tenant=:tenant",
     );
     await rewrite("semanticView.orders", (v) => (v.metrics[0].op = "max"));
     for (const name of ["one", "two"])
@@ -169,14 +185,58 @@ export async function releaseFixture(backend = "json") {
         "dashboard." + name,
         (d) => (d.charts[0].title = "Largest sale"),
       );
-    const preview = () =>
-      cli(editor.token, [
+    await writeFile(
+      local("acceptance.json"),
+      JSON.stringify({
+        version: 1,
+        cases: [
+          {
+            id: "draft-total",
+            asset: "dashboard.one",
+            chart: "total",
+            session: "primary",
+            context: "fixture",
+            kind: "amount",
+            field: "revenue",
+            expected: "240",
+          },
+        ],
+      }),
+    );
+    const preview = async () => {
+      const receipt = await cli(editor.token, [
         "preview",
         "test",
         "dashboard.one",
         "review.json",
         "session.json",
       ]);
+      const context = {
+        snapshot: "sales-v1",
+        tenant: "alpha",
+        identity: "viewer",
+        currency: "USD",
+        timezone: "UTC",
+        window: "all",
+        grain: "total",
+      };
+      await writeFile(
+        join(dir, "private-context.json"),
+        JSON.stringify({
+          environment: "test",
+          expected: { fixture: context },
+          sessions: {
+            primary: {
+              context,
+              origin: baseUrl,
+              token: (await session()).token,
+            },
+          },
+        }),
+        { mode: 0o600 },
+      );
+      return receipt;
+    };
     const session = async () =>
       JSON.parse(await readFile(join(dir, "session.json"), "utf8"));
     const viewer = (token) =>
@@ -196,6 +256,7 @@ export async function releaseFixture(backend = "json") {
       admin,
       dir,
       editor,
+      secondary,
       publisher,
       policy,
       cli,

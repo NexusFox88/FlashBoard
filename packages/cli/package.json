@@ -6,6 +6,7 @@
     "@flash_board/client": "0.2.2",
     "@flash_board/schema": "0.2.2",
     "@modelcontextprotocol/server": "2.5.0",
+    "decimal.js": "10.6.0",
     "zod": "4.6.7"
   },
   "license": "MIT",
@@ -40,5 +41,13 @@
     "type": "git",
     "url": "git+https://github.com/NexusFox88/FlashBoard.git",
     "directory": "packages/cli"
+  },
+  "peerDependencies": {
+    "playwright-core": "1.65.2"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
   }
 }

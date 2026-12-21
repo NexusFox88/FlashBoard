@@ -523,3 +523,7 @@ This capability is included in 0.2.2 extracted images; 0.2.0 extracted images do
 ## Private project previews in the development build
 
 The SDK method `createProjectPreview(draftId, {dashboardId, expectedVersion, validation?})` posts to `/api/drafts/:id/project-preview`. It returns a short-lived draft session. The request schema rejects inline viewer policies. The server matches the service credential and dashboard to an explicit test-only rule in `FLASHBOARD_PROJECT_PREVIEW`. Empty rules deny all access. Draft checks, author queries, preview and publish reject new unreviewed dependencies. See [review and promotion](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build) for the CLI contract and private file handling.
+
+### Project acceptance on development builds
+
+`flashboard test [directory]`, MCP `flashboard_test({})` and project `apply` share [the business checks](ANALYTICS_TESTS.md). Cases are part of the reviewed file set. The private operator context is external. The runner queries existing viewer endpoints without forwarding the author credential. It reports `{exitCode,passed,failures}`, with 2 (unavailable) taking precedence over 1 (assertion failed). Only 0 permits a new project publication, with at least one check bound to the reviewed draft ID and version. Reconciling an already committed operation and rolling back do not require the old preview. This is a CLI workflow rule. The direct draft publication API still authorizes by publisher scope and revision.

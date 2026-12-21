@@ -29,6 +29,7 @@ const commands: readonly Command[] = [
   },
   { path: ["pull"], required: ["environment"], optional: ["directory"] },
   { path: ["plan"], required: ["environment"], optional: ["directory"] },
+  { path: ["test"], required: [], optional: ["directory"] },
   { path: ["validate"], required: [], optional: ["directory"] },
   { path: ["version"], required: [] },
   { path: ["drafts", "list"], required: [] },
@@ -37,6 +38,10 @@ const commands: readonly Command[] = [
   {
     path: ["drafts", "update"],
     required: ["id", "file|-", "expected-version"],
+  },
+  {
+    path: ["drafts", "project-preview"],
+    required: ["id", "options-file|-", "new-session-file"],
   },
   {
     path: ["drafts", "embed"],

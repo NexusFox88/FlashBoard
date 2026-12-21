@@ -48,6 +48,7 @@
           "asset-versions",
           "asset-history",
           "releases",
+          "analytics-tests",
           "query-runtime",
           "troubleshooting",
           "readiness"

@@ -169,6 +169,12 @@ If you see `ENVIRONMENT_MISMATCH` or `REMOTE_CHANGED`, check the target and reco
 
 On matching development builds, [configure the test tenant and separate publisher](/releases#preview-and-promote-a-git-change-development-build). The developer runs `flashboard preview test dashboard.one review.json PRIVATE_SESSION_FILE`. Review the changes and the private iframe. The protected publisher uses `flashboard apply test review.json APPROVED_SHA256` or `flashboard rollback test review.json APPROVED_SHA256`. The approved digest comes from the reviewed preview output. Never upload the session file.
 
+### Run dashboard acceptance tests
+
+On development builds, create [the reviewed suite and private viewer context](/analytics-tests) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
+
+Use `flashboard drafts project-preview DRAFT_ID OPTIONS_FILE NEW_SESSION_FILE` to renew the same preview. Include `expectedVersion`, the physical `dashboardId` and any required `validation`. The server controls the policy. The output file is private.
+
 ## Publish a coordinated change
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.

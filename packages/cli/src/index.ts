@@ -114,6 +114,12 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "test") {
+    const { runAcceptance } = await import("./acceptance.js");
+    const report = await runAcceptance(action);
+    process.exitCode = report.exitCode;
+    return report;
+  }
   if (command === "validate") return validateProject(action);
   if (command === "version") {
     const pkg = JSON.parse(
@@ -192,7 +198,14 @@ async function main() {
     case "apply":
     case "rollback": {
       const { projectRelease } = await import("./project-release.js");
-      return projectRelease(client, baseUrl, command, args.slice(1));
+      const result = await projectRelease(
+        client,
+        baseUrl,
+        command,
+        args.slice(1),
+      );
+      if ("exitCode" in result) process.exitCode = result.exitCode;
+      return result;
     }
     case "pull":
       return pullProject(client, action!, arg);
@@ -214,8 +227,8 @@ async function main() {
           Number(args[4]),
         );
       if (action === "delete") return client.deleteDraft(arg!, Number(extra));
-      if (action === "embed") {
-        const options = draftEmbedSchema.parse(await json(extra));
+      if (action === "embed" || action === "project-preview") {
+        const options = await json(extra);
         const file = required(args[4], "new private session file");
         const handle = await open(file, "wx", 0o600).catch((e) => {
           throw new ApiError(
@@ -226,7 +239,16 @@ async function main() {
         });
         let saved = false;
         try {
-          const session = await client.createDraftEmbed(arg!, options);
+          const session =
+            action === "embed"
+              ? await client.createDraftEmbed(
+                  arg!,
+                  draftEmbedSchema.parse(options),
+                )
+              : await client.createProjectPreview(
+                  arg!,
+                  draftEmbedSchema.omit({ policy: true }).parse(options),
+                );
           await handle.writeFile(JSON.stringify(session) + "\n");
           saved = true;
           const { sessionId, draftVersion, expiresAt } = session;

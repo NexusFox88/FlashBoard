@@ -253,7 +253,7 @@ For parameterized SQL, inject `FLASHBOARD_PROJECT_VALIDATION` privately into the
 
 ### Open the draft in your app
 
-Use [the Git workflow](reference/CLI.md#review-analytics-in-git-development-build) to pull before editing. Set the target URL and developer credential in the shell. From the application root after editing, run the following.
+Use [the Git workflow](reference/CLI.md#review-analytics-in-git-development-build) to pull before editing. Set the target URL and developer credential in the shell. Add [an independent business check](ANALYTICS_TESTS.md#check-one-number) in `analytics/acceptance.json` before preview. The review includes this file. From the application root after editing, run the following.
 
 ```sh
 flashboard validate
@@ -268,9 +268,13 @@ Replace `dashboard.one` with the dashboard file name without `.json`. For a cust
 - Review the Git diff, the dashboard in the private iframe, the affected dashboards and `review.json`. The review records file hashes, target, draft ID and version, logical changes and a digest of the definitions, dependencies and connection pins. It omits SQL, tenant samples and session credentials.
 - Keep the returned `sha256` with the approval in a protected workflow. The hash binds the exact review file. The application repository controls who can approve and run the publishing job. The service does not verify a GitHub review.
 
+### Verify the proposal
+
+[Bind a private test viewer](ANALYTICS_TESTS.md#bind-a-viewer-to-a-known-snapshot) to the session file, set `FLASHBOARD_TEST_CONTEXT` and run `flashboard test`. If the result differs, fix the definition and create a fresh preview. If the session expires, [renew the same preview](ANALYTICS_TESTS.md#keep-release-approval-separate) with the developer credential.
+
 ### Apply once and recover safely
 
-In the protected publisher job, check out the reviewed files, obtain the **approved** digest from the review and supply the publisher credential. Never compute a fresh approval from an untrusted checkout.
+In the protected publisher job, check out the reviewed files, obtain the **approved** digest from the review and supply the publisher credential. Never compute a fresh approval from an untrusted checkout. Provide the private test context for this job too. Before a new publication, `apply` repeats the checks against the reviewed draft. A failed assertion (1), an absent suite or an inconclusive result (2) stops the publication. Keep the publisher credential out of agent jobs. The direct publish API has no access to project checks.
 
 ```sh
 flashboard apply test review.json "$APPROVED_SHA256"

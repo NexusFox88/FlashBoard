@@ -54,6 +54,10 @@ const pages = {
   "mcp-integration": ["docs/MCP.md", "MCP integration"],
   "query-runtime": ["docs/QUERY_RUNTIME.md", "Diagnose query runs"],
   releases: ["docs/RELEASE_WORKFLOW.md", "Publish and roll back"],
+  "analytics-tests": [
+    "docs/ANALYTICS_TESTS.md",
+    "Test a dashboard before publishing",
+  ],
   "asset-history": ["docs/ASSET_HISTORY.md", "Restore an earlier definition"],
   api: ["docs/reference/API.md", "API and SDK"],
   architecture: ["docs/reference/ARCHITECTURE.md", "Architecture"],
