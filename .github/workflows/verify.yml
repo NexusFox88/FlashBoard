@@ -157,6 +157,9 @@ jobs:
       - name: Check PostgreSQL cancellation, tenant isolation and real quota reset
         timeout-minutes: 3
         run: node --test tests/g11/postgres.test.mjs
+      - name: Reconcile uncached query counts with isolated PostgreSQL statistics
+        timeout-minutes: 3
+        run: node --test tests/g11/cost.test.mjs
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
       - name: Install Chromium for browser regression

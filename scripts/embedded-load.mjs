@@ -10,6 +10,17 @@ const expected = [
   5050000, 5050000, 5050000, 5050000, 15050000, 15050000, 15050000, 15050000,
 ];
 const timeout = 10000;
+// Only these errors may be shown to the operator. Never echo untrusted JSON,
+// database exceptions, response bodies or filesystem paths.
+class EvidenceError extends Error {}
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const elapsedFields = ["queueMs", "executionMs", "totalMs"];
+function amountStatus(total, i) {
+  if (total === String(expected[i])) return "ok";
+  if (total === String(expected[7 - i]) || total === "20100000")
+    return "isolation";
+  return "wrong";
+}
 export function classify(body, i) {
   if (
     !Array.isArray(body?.rows) ||
@@ -24,16 +35,12 @@ export function classify(body, i) {
     return "invalid";
   if (!["string", "number"].includes(typeof body.rows[0].total))
     return "invalid";
-  const total = String(body.rows[0].total);
-  if (total === String(expected[i])) return "ok";
-  if (total === String(expected[7 - i]) || total === "20100000")
-    return "isolation";
-  return "wrong";
+  return amountStatus(String(body.rows[0].total), i);
 }
 export function score(samples, seconds) {
   const scheduled = seconds * expected.length;
   if (!Number.isInteger(seconds) || seconds < 1 || samples.length !== scheduled)
-    throw new Error("Incomplete schedule");
+    throw new EvidenceError("Incomplete schedule");
   const counts = {
     ok: 0,
     failed: 0,
@@ -54,7 +61,7 @@ export function score(samples, seconds) {
         ms > timeout ||
         (["missed", "timeout"].includes(status) && ms !== timeout)
       )
-        throw new Error("Invalid sample");
+        throw new EvidenceError("Invalid sample at slot " + i);
       counts[status]++;
       return ms;
     })
@@ -80,13 +87,19 @@ export function score(samples, seconds) {
 }
 // Recalculate every rank from raw slots. Never average rounds or accept a smoke run.
 export function verifyTrial(reports) {
+  return audit(reports, "measure");
+}
+function audit(reports, requiredMode) {
+  const seen = new Set();
   const trialId = reports[0]?.trialId;
   if (
     reports.length !== 3 ||
     typeof trialId !== "string" ||
-    !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(trialId)
+    !uuid.test(trialId)
   )
-    throw new Error("G11 requires three rounds from one measured trial");
+    throw new EvidenceError(
+      "G11 requires three rounds from one measured trial",
+    );
   const rounds = reports.map((report, index) => {
     const {
       mode,
@@ -106,34 +119,76 @@ export function verifyTrial(reports) {
       startMs < (index ? reports[index - 1].endMs : 0) ||
       endMs - startMs < 659000
     )
-      throw new Error("G11 incomplete or overlapping round");
+      throw new EvidenceError("G11 incomplete or overlapping round");
     if (
-      mode !== "measure" ||
+      mode !== requiredMode ||
       id !== trialId ||
       round !== index + 1 ||
       !Array.isArray(warmup) ||
       !Array.isArray(samples)
     )
-      throw new Error("G11 invalid trial sequence");
+      throw new EvidenceError("G11 invalid trial sequence");
     const pre = score(warmup, 60);
     const actual = score(samples, 600);
-    for (const row of [...warmup, ...samples]) {
-      for (const [key, value] of Object.entries(row)) {
-        if (["slot", "status", "ms"].includes(key)) continue;
+    const slots = [...warmup, ...samples];
+    for (const [index, row] of slots.entries()) {
+      const { slot, status, ms, dispatchMs, requestId, observed, ...timing } =
+        row;
+      const location =
+        " in round " +
+        round +
+        (index < warmup.length ? " warmup" : " measurement") +
+        " slot " +
+        slot;
+      // Both phases start on an eight-slot boundary. Even the final batch
+      // must have finished before the recorded end of this round.
+      if (Math.floor(index / 8) * 1000 + ms > endMs - startMs + 1)
+        throw new EvidenceError(
+          "G11 response outside recorded round" + location,
+        );
+      if (
+        status === "missed"
+          ? dispatchMs !== undefined
+          : !Number.isFinite(dispatchMs) || dispatchMs < 0 || dispatchMs > ms
+      )
+        throw new EvidenceError("G11 invalid dispatch timing" + location);
+      if (status !== "ok" && status !== "isolation") {
         if (
-          !["dispatchMs", "queueMs", "executionMs", "totalMs"].includes(key) ||
-          !Number.isFinite(value) ||
-          value < 0
+          requestId !== undefined ||
+          observed !== undefined ||
+          Object.keys(timing).length
         )
-          throw new Error("G11 unexpected sample field or timing");
+          throw new EvidenceError(
+            "G11 unexpected evidence for failed request" + location,
+          );
+        continue;
       }
       if (
-        row.status !== "missed" &&
-        (!Number.isFinite(row.dispatchMs) ||
-          row.dispatchMs < 0 ||
-          row.dispatchMs > row.ms)
+        !["5050000", "15050000", "20100000"].includes(observed) ||
+        amountStatus(observed, slot % 8) !== status
       )
-        throw new Error("G11 invalid dispatch timing");
+        throw new EvidenceError(
+          "G11 total differs from assigned tenant" + location,
+        );
+      if (
+        typeof requestId !== "string" ||
+        !uuid.test(requestId) ||
+        seen.has(requestId)
+      )
+        throw new EvidenceError(
+          "G11 missing or repeated query request ID" + location,
+        );
+      seen.add(requestId);
+      // Server phases are rounded independently to the nearest millisecond.
+      if (
+        Object.keys(timing).length !== 3 ||
+        elapsedFields.some(
+          (k) => !Number.isSafeInteger(timing[k]) || timing[k] < 0,
+        ) ||
+        timing.queueMs + timing.executionMs > timing.totalMs + 1 ||
+        timing.totalMs > ms - dispatchMs + 1
+      )
+        throw new EvidenceError("G11 inconsistent server timings" + location);
     }
     const summary = {
       warmupFailures: pre.failures,
@@ -145,19 +200,133 @@ export function verifyTrial(reports) {
       ...actual,
     };
     if (!isDeepStrictEqual(recorded, summary))
-      throw new Error("G11 summary differs from raw slots in round " + round);
+      throw new EvidenceError(
+        "G11 summary differs from raw slots in round " + round,
+      );
     return { round, ...summary, passed: !pre.failures && actual.withinBudget };
   });
-  return { trialId, rounds, passed: rounds.every((r) => r.passed) };
+  return {
+    mode: requiredMode,
+    trialId,
+    rounds,
+    passed: rounds.every((r) => r.passed),
+  };
 }
 
-export async function verifyTrialFiles(prefix) {
+// Only for this fixture's uncached, one-aggregate-per-dispatch workload.
+// No timestamps are compared across machines. Duration and counter deltas
+// survive different monotonic clock origins.
+export function uncachedCost(reports, snapshots) {
+  const first = snapshots[0],
+    last = snapshots.at(-1);
+  if (
+    snapshots.length < 2 ||
+    typeof first.reset !== "string" ||
+    new Date(first.reset).toISOString() !== first.reset
+  )
+    throw new EvidenceError("G11 missing database counter baseline");
+  const counters = [
+    "elapsedMs",
+    "executions",
+    "executionMs",
+    "rows",
+    "dealloc",
+  ];
+  let prior = first;
+  const boundaries = new Map();
+  for (const row of snapshots) {
+    if (
+      Object.keys(row).length !== 6 ||
+      row.reset !== first.reset ||
+      row.dealloc !== first.dealloc ||
+      counters.some(
+        (k) =>
+          !Number.isFinite(row[k]) ||
+          row[k] < 0 ||
+          (k !== "executionMs" && !Number.isSafeInteger(row[k])) ||
+          row[k] < prior[k],
+      ) ||
+      row.rows - first.rows !== row.executions - first.executions
+    )
+      throw new EvidenceError(
+        "G11 database counters reset, evicted or inconsistent",
+      );
+    boundaries.set(row.executions - first.executions, row.executionMs);
+    prior = row;
+  }
+  const duration = reports.at(-1).endMs - reports[0].startMs;
+  if (last.elapsedMs - first.elapsedMs + 1 < duration)
+    throw new EvidenceError("G11 observation shorter than the load trial");
+  const slots = reports.flatMap((r) => [...r.warmup, ...r.samples]);
+  const executions = last.executions - first.executions;
+  const successes = slots.filter((r) => r.status === "ok").length;
+  const issued = slots.filter((r) => r.status !== "missed").length;
+  if (executions < successes || executions > issued)
+    throw new EvidenceError(
+      "G11 uncached execution count outside request bounds",
+    );
+  const ms = (value) => Math.round(value * 1000) / 1000;
+  // Failed requests can still reach PostgreSQL. Never assign their cost
+  // to an individual phase using only a cumulative counter.
+  let cursor = 0;
+  for (const { warmup, samples } of reports) {
+    cursor += warmup.length;
+    // There may be outstanding warmup requests at the measurement boundary.
+    // In that case a counter crossing cannot identify which phase completed.
+    if (
+      warmup.some(
+        ({ slot, ms }) =>
+          Math.floor(slot / 8) * 1000 + ms > (warmup.length / 8) * 1000,
+      )
+    )
+      boundaries.delete(cursor);
+    cursor += samples.length;
+  }
+  cursor = 0;
+  function phase(rows) {
+    const before = boundaries.get(cursor);
+    cursor += rows.length;
+    const after = boundaries.get(cursor);
+    return {
+      executions: rows.length,
+      executionMs:
+        before === undefined || after === undefined ? null : ms(after - before),
+    };
+  }
+  return {
+    executions,
+    executionMs: ms(last.executionMs - first.executionMs),
+    phases:
+      successes === slots.length
+        ? reports.map((r) => ({
+            round: r.round,
+            warmup: phase(r.warmup),
+            measured: phase(r.samples),
+          }))
+        : null,
+  };
+}
+
+async function auditFiles(prefix, mode, costFile) {
   const reports = await Promise.all(
     [1, 2, 3].map(async (i) =>
       JSON.parse(await readFile(prefix + "-" + i + ".json", "utf8")),
     ),
   );
-  return verifyTrial(reports);
+  const trial = audit(reports, mode);
+  if (!costFile) return trial;
+  const [header, ...snapshots] = (await readFile(costFile, "utf8"))
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  if (!isDeepStrictEqual(header, { trialId: trial.trialId }))
+    throw new EvidenceError(
+      "G11 database observations belong to another trial",
+    );
+  return { ...trial, database: uncachedCost(reports, snapshots) };
+}
+export async function verifyTrialFiles(prefix, costFile) {
+  return auditFiles(prefix, "measure", costFile);
 }
 
 export async function prepare(
@@ -226,7 +395,8 @@ export async function round(config, seconds, warmup) {
     if (delay >= timeout) return { slot, status: "missed", ms: timeout };
     let status = "failed",
       ms;
-    const timing = { dispatchMs: Math.ceil(delay * 1000) / 1000 };
+    const dispatchMs = Math.ceil(delay * 1000) / 1000;
+    let evidence;
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -245,9 +415,27 @@ export async function round(config, seconds, warmup) {
         status = "invalid";
         const body = JSON.parse(text);
         status = classify(body, i);
-        for (const key of ["queueMs", "executionMs", "totalMs"]) {
-          const value = body?.execution?.[key];
-          if (Number.isFinite(value) && value >= 0) timing[key] = value;
+        // Never persist unexpected result values, error bodies or arbitrary IDs.
+        if (status === "ok" || status === "isolation") {
+          const { requestId, queueMs, executionMs, totalMs } =
+            body.execution ?? {};
+          if (
+            typeof requestId !== "string" ||
+            !uuid.test(requestId) ||
+            requestId !== response.headers.get("x-request-id") ||
+            ![queueMs, executionMs, totalMs].every(
+              (n) => Number.isSafeInteger(n) && n >= 0,
+            )
+          )
+            status = "invalid";
+          else
+            evidence = {
+              observed: String(body.rows[0].total),
+              requestId,
+              queueMs,
+              executionMs,
+              totalMs,
+            };
         }
       }
     } catch (e) {
@@ -255,12 +443,13 @@ export async function round(config, seconds, warmup) {
     }
     ms ??= performance.now() - due;
     if (ms >= timeout && !["wrong", "invalid", "isolation"].includes(status))
-      return { slot, status: "timeout", ms: timeout, ...timing };
+      return { slot, status: "timeout", ms: timeout, dispatchMs };
     return {
       slot,
       status,
       ms: Math.min(timeout, Math.ceil(ms * 1000) / 1000),
-      ...timing,
+      dispatchMs,
+      ...evidence,
     };
   }
   const pending = [];
@@ -288,8 +477,16 @@ export async function round(config, seconds, warmup) {
 
 async function main() {
   const [cmd, file, output] = process.argv.slice(2);
-  if (cmd === "verify" && file && !output) {
-    const result = await verifyTrialFiles(file);
+  if (
+    ["verify", "verify-rehearsal"].includes(cmd) &&
+    file &&
+    process.argv.length <= 5
+  ) {
+    const result = await auditFiles(
+      file,
+      cmd === "verify" ? "measure" : "rehearse",
+      output,
+    );
     console.log(JSON.stringify(result));
     if (!result.passed) process.exitCode = 1;
     return;
@@ -313,7 +510,7 @@ async function main() {
     await writeFile(file, JSON.stringify(config), { flag: "wx", mode: 0o600 });
     return;
   }
-  if (!["smoke", "measure"].includes(cmd) || !file || !output)
+  if (!["smoke", "measure", "rehearse"].includes(cmd) || !file || !output)
     throw new Error("Invalid command");
   const info = await lstat(file);
   if (
@@ -324,9 +521,27 @@ async function main() {
     throw new Error("Private grant file required");
   const config = JSON.parse(await readFile(file, "utf8"));
   const smoke = cmd === "smoke";
-  const trialId = randomUUID();
+  const trialId = process.argv[5] ?? (cmd === "measure" ? "" : randomUUID());
+  if (!uuid.test(trialId))
+    throw new EvidenceError(
+      "Supply the trial ID printed by observe-query-cost.mjs as the final argument.",
+    );
   let failed = false;
-  for (let n = 1; n <= (smoke ? 1 : 3); n++) {
+  // Fail before any traffic if one of the output names is already occupied.
+  // The exclusive write below still guards against a concurrent writer.
+  const count = smoke ? 1 : 3;
+  for (let n = 1; n <= count; n++) {
+    try {
+      await lstat(output + "-" + n + ".json");
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
+    throw new EvidenceError(
+      "G11 output already exists for round " + n + ". Use a new prefix.",
+    );
+  }
+  for (let n = 1; n <= count; n++) {
     const startMs = performance.now();
     const result = await round(config, smoke ? 5 : 600, smoke ? 1 : 60);
     const endMs = performance.now();
@@ -356,16 +571,22 @@ async function main() {
     )
       break;
   }
+  if (!failed && !smoke) {
+    // A duplicated request ID or inconsistent duration must also make the
+    // original command fail, even when the aggregate thresholds look green.
+    failed = !(await auditFiles(output, cmd)).passed;
+  }
   if (failed) process.exitCode = 1;
 }
 if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 )
-  main().catch(() => {
-    if (process.argv[2] === "verify")
+  main().catch((error) => {
+    if (error instanceof EvidenceError) console.error(error.message);
+    else if (["verify", "verify-rehearsal"].includes(process.argv[2]))
       console.error(
-        "G11 requires the original three measured reports, in order, with matching raw slots and summaries.",
+        "G11 needs three matching reports in order. Check raw slots, timing, tenant totals, request IDs, summaries and any supplied database counters.",
       );
     else
       console.error(

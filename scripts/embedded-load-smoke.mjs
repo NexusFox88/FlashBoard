@@ -9,6 +9,9 @@ import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 const script = fileURLToPath(new URL("./embedded-load.mjs", import.meta.url));
 const secret = () => randomBytes(32).toString("hex");
+const mode = process.argv[3] ?? "smoke";
+if (!["smoke", "rehearse"].includes(mode))
+  throw new Error("Local checks cannot measure an official trial");
 const prefix = process.argv[2],
   db = process.env.TEST_DATABASE_URL;
 if (!db || !prefix)
@@ -35,10 +38,15 @@ try {
   await once(server, "listening");
   const baseUrl = "http://127.0.0.1:" + server.address().port;
   const file = join(dir, "viewers.json");
-  for (const cmd of ["prepare", "smoke"]) {
+  for (const cmd of ["prepare", mode]) {
     const child = spawn(
       process.execPath,
-      [script, cmd, file, ...(cmd === "smoke" ? [prefix] : [])],
+      [
+        script,
+        cmd,
+        file,
+        ...(cmd === mode ? [prefix, ...process.argv.slice(4)] : []),
+      ],
       {
         env: {
           PATH: process.env.PATH,
