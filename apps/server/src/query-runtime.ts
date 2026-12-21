@@ -17,7 +17,8 @@ type Bucket = { active: number; queued: number; count: number; since: number };
 type Waiter = {
   entry: RunEntry;
   grant: () => void;
-  reject: (error: ApiError) => void;
+  deadline: number;
+  expire: () => void;
 };
 const cancelled = () =>
   new ApiError(
@@ -169,6 +170,10 @@ export class QueryRuntime {
     }
     entry.record.completedAt = new Date().toISOString();
     entry.record.totalMs = Math.round(performance.now() - entry.start);
+    // Keep a freshly completed long request discoverable by its caller, even
+    // when more than a retention window of short requests ran in the meantime.
+    this.records.delete(entry.record.requestId);
+    this.records.set(entry.record.requestId, entry);
     this.trim();
   }
   private bucket(entry: RunEntry) {
@@ -220,6 +225,9 @@ export class QueryRuntime {
       bucket.count++;
       entry.admitted = true;
     }
+    // A busy event loop may deliver timer callbacks after a release or a
+    // new arrival. Reclaim expired queue positions before testing capacity.
+    if (this.queue.length) this.pump();
     const available = () =>
       this.active < this.config.queryConcurrency &&
       bucket.active < this.config.queryIdentityConcurrency;
@@ -238,8 +246,10 @@ export class QueryRuntime {
       entry.record.status = "queued";
       this.phase(entry, "queued");
       bucket.queued++;
+      const deadline = entry.phaseStart + this.config.queryQueueTimeoutMs;
       await new Promise<void>((resolve, reject) => {
         let settled = false;
+        let timer: ReturnType<typeof setTimeout>;
         const done = (error?: ApiError) => {
           if (settled) return;
           settled = true;
@@ -257,23 +267,29 @@ export class QueryRuntime {
             bucket.active++;
             done();
           },
-          reject: (error) => done(error),
+          deadline,
+          expire: () => {
+            entry.record.status = "rejected";
+            done(
+              new ApiError(
+                429,
+                "QUERY_QUEUE_TIMEOUT",
+                "Query expired while waiting for capacity",
+              ),
+            );
+          },
         };
         const abort = () => {
           done(cancelled());
           this.pump();
         };
-        const timer = setTimeout(() => {
-          entry.record.status = "rejected";
-          done(
-            new ApiError(
-              429,
-              "QUERY_QUEUE_TIMEOUT",
-              "Query expired while waiting for capacity",
-            ),
-          );
-          this.pump();
-        }, this.config.queryQueueTimeoutMs);
+        const wake = () => {
+          if (settled) return;
+          const remaining = deadline - performance.now();
+          if (remaining > 0) timer = setTimeout(wake, Math.ceil(remaining));
+          else this.pump();
+        };
+        timer = setTimeout(wake, this.config.queryQueueTimeoutMs);
         this.queue.push(waiter);
         entry.controller.signal.addEventListener("abort", abort, {
           once: true,
@@ -284,11 +300,8 @@ export class QueryRuntime {
       this.active++;
       bucket.active++;
     }
-    entry.record.status = "running";
-    entry.record.startedAt ??= new Date().toISOString();
-    this.phase(entry, "running");
     let released = false;
-    return () => {
+    const release = () => {
       if (released) return;
       released = true;
       this.phase(entry);
@@ -296,10 +309,25 @@ export class QueryRuntime {
       bucket.active--;
       this.pump();
     };
+    // A queued grant reserves capacity before its awaiting caller resumes.
+    if (entry.controller.signal.aborted) {
+      release();
+      throw cancelled();
+    }
+    entry.record.status = "running";
+    entry.record.startedAt ??= new Date().toISOString();
+    this.phase(entry, "running");
+    return release;
   }
   private pump() {
-    for (const waiter of [...this.queue]) {
-      if (this.active >= this.config.queryConcurrency) break;
+    // done() replaces the array. Walk the original FIFO, including expired
+    // waiters behind identities that cannot currently acquire a slot.
+    for (const waiter of this.queue) {
+      if (performance.now() >= waiter.deadline) {
+        waiter.expire();
+        continue;
+      }
+      if (this.active >= this.config.queryConcurrency) continue;
       const b = this.buckets.get(waiter.entry.quota)!;
       if (b.active < this.config.queryIdentityConcurrency) waiter.grant();
     }

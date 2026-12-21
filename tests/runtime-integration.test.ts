@@ -32,6 +32,7 @@ async function fixture(t: import("node:test").TestContext, extra = {}) {
   let blocked = false,
     fail = false,
     entered = 0;
+  let stallAfterResult = 0;
   const gates: (() => void)[] = [];
   const executor: DataExecutor = {
     validateConnection: (...args) => sqlite.validateConnection(...args),
@@ -53,7 +54,19 @@ async function fixture(t: import("node:test").TestContext, extra = {}) {
         });
       databaseSignal()?.throwIfAborted();
       if (fail) throw new Error("private-driver-secret");
-      return sqlite.execute(...args);
+      const result = await sqlite.execute(...args);
+      if (stallAfterResult) {
+        // Simulate synchronous work after the driver settles. The next
+        // admission runs before the overdue timer callback can be delivered.
+        Atomics.wait(
+          new Int32Array(new SharedArrayBuffer(4)),
+          0,
+          0,
+          stallAfterResult,
+        );
+        stallAfterResult = 0;
+      }
+      return result;
     },
   };
   const secret = "runtime-integration-admin-private-token";
@@ -137,6 +150,9 @@ async function fixture(t: import("node:test").TestContext, extra = {}) {
       gates.splice(0).forEach((g) => g());
     },
     entered: () => entered,
+    stallAfterNextResult: (ms: number) => {
+      stallAfterResult = ms;
+    },
   };
 }
 const error = async (promise: Promise<unknown>) => {
@@ -479,4 +495,62 @@ test("G11: the same credential recovers exactly at the minute boundary", async (
   now += 60000;
   assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
   assert.equal((await f.admin.listRuns()).summary?.rateLimited, 1);
+});
+
+test("G11: overdue HTTP chart waits end as a traceable 429 before the next database call", async (t) => {
+  const f = await fixture(t, { queryQueueTimeoutMs: 500 });
+  const origin = f.baseUrl;
+  const { token } = await f.admin.createEmbed(f.dashboard.id, {
+    allowedOrigins: [origin],
+    expiresIn: 300,
+  });
+  const viewer = createClient({
+    baseUrl: f.baseUrl,
+    token,
+    fetch: (url, init) =>
+      fetch(url, {
+        ...init,
+        headers: {
+          ...Object.fromEntries(new Headers(init?.headers)),
+          Origin: origin,
+        },
+      }),
+  });
+  const chart = () => viewer.queryChart(f.dashboard.id, "revenue");
+  const initial = await f.admin.listRuns();
+  f.block();
+  const first = chart();
+  await until(
+    async () => f.entered(),
+    (n) => n > 0,
+  );
+  const calls = f.entered();
+  const result = chart().catch((e) => e);
+  const page = await until(
+    () => viewer.listRuns(f.dashboard.id),
+    (p) => p.runs.some((run) => run.status === "queued"),
+  );
+  const queued = page.runs.find((run) => run.status === "queued")!;
+  f.stallAfterNextResult(550);
+  f.release();
+  await first;
+  const failure = await result;
+  assert.ok(failure instanceof ApiError);
+  assert.equal(failure.status, 429);
+  assert.equal(failure.code, "QUERY_QUEUE_TIMEOUT");
+  assert.equal(failure.requestId, queued.requestId);
+  assert.equal(f.entered(), calls);
+  const run = await viewer.getRun(queued.requestId, f.dashboard.id);
+  assert.equal(run.status, "rejected");
+  assert.equal(run.errorCode, failure.code);
+  assert.ok(run.queueMs >= 500);
+  assert.equal(run.executionMs, 0);
+  assert.equal(run.startedAt, undefined);
+  await viewer.cancelRun(queued.requestId, f.dashboard.id);
+  const { summary } = await f.admin.listRuns();
+  assert.equal(summary!.queueTimeout - initial.summary!.queueTimeout, 1);
+  assert.equal(summary!.rejected - initial.summary!.rejected, 1);
+  assert.equal(summary!.cancelled, initial.summary!.cancelled);
+  assert.equal(summary!.active + summary!.queued, 0);
+  assert.equal((await chart()).rows[0].total, 106);
 });

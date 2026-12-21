@@ -60,6 +60,19 @@ Queued cancellation removes the task before it reaches the executor. Active canc
 
 The React renderer cancels superseded chart requests when filters change, a session/client is replaced or the chart unmounts. Direct SDK callers can pass `{ signal }` to `query` or to `queryChart` options. Closing an HTTP response before completion also requests cancellation. `AbortSignal` cancellation returns SDK `REQUEST_CANCELLED`; server-side cancellation returns `QUERY_CANCELLED`.
 
+### Why did a chart get a 429?
+
+Look up the failed chart's request ID. On development builds, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
+
+| Error code                | What happened                                                | What to do                                                                                        |
+| ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `QUERY_QUEUE_TIMEOUT`     | The query waited too long for a slot.                        | Check slow runs and occupied slots. Retry only if the chart still needs the result.               |
+| `QUERY_QUEUE_FULL`        | The process or this identity had no waiting space.           | Reduce simultaneous refreshes and cancel obsolete work.                                           |
+| `IDENTITY_QUOTA_EXCEEDED` | The identity used its request allowance.                     | Wait for the next 60-second window. Keep the existing quota key on renewal.                       |
+| `IDENTITY_CAPACITY`       | The process reached its limit for distinct quota identities. | Check for a new quota key on every request. Reuse the stable key for the intended tenant or user. |
+
+For a timeout on the first database operation, expect `rejected`, zero `executionMs` and no `startedAt`. A request that already completed another database operation retains that earlier execution time. A cancellation during the handoff can also leave `startedAt` absent. Check the status and cancellation reason before deciding to retry.
+
 ### Find out who stopped a request
 
 On development builds, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
@@ -109,7 +122,7 @@ HTTP 429 errors identify the cause: `IDENTITY_QUOTA_EXCEEDED`, `QUERY_QUEUE_FULL
 
 The existing chart notification `requestId` is a renderer-local value used to pair `loading` with `success`/`error`. Successful and failed requests additionally include `serverRequestId` when available. Use that value to find the server run or its existing `query.execute` audit entries. The generated observer keeps source/origin/channel/sequence validation and forwards only the validated UUID; it does not send SQL, filters, results, credentials or raw errors across windows. Transport failures before the service responds may have no server ID.
 
-Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
+Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. On development builds, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
 
 Restarting clears diagnostic records and quota windows. There is no cross-instance quota enforcement, durable query scheduler, billing meter or external metrics exporter. Keep the supported single-process deployment and use your proxy/observability system for broader operational controls. Existing persisted audit records remain separate from these short-lived diagnostics.
 

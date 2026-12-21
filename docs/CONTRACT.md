@@ -262,6 +262,8 @@ CURRENT_METADATA_VERSION is the single persisted-format constant (currently 26).
 
 Stop the writer for a recovery drill so the snapshot covers every committed change up to cutover. Restore authenticates connection credentials with the original `CONNECTION_KEY` before creating a new destination and revokes snapshot service credentials there. The operator rotates signing and administrator secrets and checks current host membership before reissuing access. See [restore steps](DEPLOYMENT.md#restore-into-a-separate-directory).
 
+Each queue wait uses a monotonic deadline. The scheduler removes expired waits before checking queue capacity and before transferring execution slots. A request that reaches the deadline receives `429 QUERY_QUEUE_TIMEOUT`. Cancellation after reservation but before execution releases the slot once. The diagnostic list orders runs by the most recent registration or completion, without changing `receivedAt` or retaining extra entries.
+
 Administrator run listings add a process-local `summary` with occupied and queued slots, terminal counts and rejection and cancellation categories. Other callers receive only their scoped runs. Cancelled records distinguish manual requests from HTTP disconnects. See [query diagnostics](QUERY_RUNTIME.md#find-out-who-stopped-a-request).
 
 ### Registered joins
