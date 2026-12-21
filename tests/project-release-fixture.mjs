@@ -273,6 +273,8 @@ export async function releaseFixture(
       boards,
       grant,
       dataDir,
+      close,
+      connectionKey: config.connectionKey,
     };
   } catch (e) {
     await dispose();

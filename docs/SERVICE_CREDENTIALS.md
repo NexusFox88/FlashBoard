@@ -76,7 +76,9 @@ Service credential hashes, grant definitions and revocation timestamps were intr
 
 The implementation reuses Node's `crypto.randomBytes`, SHA-256 and constant-time comparison for high-entropy opaque credentials, Zod for schemas, and existing metadata transactions for persistence. It introduces no custom JWT scheme or copied authentication framework. Each request checks expiry/revocation; mutations recheck authorization against current state inside the write transaction. Resource resolution retains the request identity through Node's `AsyncLocalStorage` across asynchronous work.
 
-Already-running database reads are not forcibly cancelled when a credential is revoked. Previously minted embed sessions have their own expiry and dashboard revocation lifecycle; revoke those separately if required. Restoring an old backup also restores that backup's credential/revocation state, so reconcile or revoke credentials before reopening external access. Rotating database encryption keys does not invalidate opaque service credentials.
+Revoking a credential does not forcibly cancel existing database reads. Previously issued embed sessions have their own expiry and dashboard revocation lifecycle. Revoke them separately if required. Rotating the database encryption key leaves service credentials valid.
+
+For a [backup restore](DEPLOYMENT.md#restore-into-a-separate-directory) on development builds after 0.2.2, the restore command disables all service credentials in the recovered copy. Review current grants and issue new credentials. Historical releases, raw directory copies and offline format migrations can retain the earlier credential state. Reconcile those grants in isolation.
 
 ## Verification
 

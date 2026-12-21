@@ -63,6 +63,16 @@ Queued cancellation removes the task before it reaches the executor. Active canc
 
 The React renderer cancels superseded chart requests when filters change, a session/client is replaced or the chart unmounts. Direct SDK callers can pass `{ signal }` to `query` or to `queryChart` options. Closing an HTTP response before completion also requests cancellation. `AbortSignal` cancellation returns SDK `REQUEST_CANCELLED`; server-side cancellation returns `QUERY_CANCELLED`.
 
+### Find out who stopped a request
+
+On development builds, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
+
+With the bootstrap administrator, `flashboard runs list` also returns a process-wide `summary`. Scoped credentials and viewer sessions receive only their own runs. Use `active` for occupied execution slots and `queued` for waiting work. When a tenant reports a slow chart, check whether the queue is growing before raising concurrency.
+
+- Add `completed`, `failed`, `rejected` and `cancelled` to count terminal runs. A slow success counts once as completed.
+- `queueFull`, `queueTimeout` and `rateLimited` break down rejections. `manual` and `disconnect` break down cancellations. Do not add these to the total again.
+- Compare two snapshots from the same process. Counters include other database work such as dataset setup. They survive eviction of individual records and reset at restart.
+
 ## Give each tenant a fair share
 
 Configure the service process. These defaults are intentionally bounded:
@@ -100,7 +110,7 @@ HTTP 429 errors identify the cause: `IDENTITY_QUOTA_EXCEEDED`, `QUERY_QUEUE_FULL
 
 The existing chart notification `requestId` is a renderer-local value used to pair `loading` with `success`/`error`. Successful and failed requests additionally include `serverRequestId` when available. Use that value to find the server run or its existing `query.execute` audit entries. The generated observer keeps source/origin/channel/sequence validation and forwards only the validated UUID; it does not send SQL, filters, results, credentials or raw errors across windows. Transport failures before the service responds may have no server ID.
 
-Run records keep only status, timestamps, cumulative timings, actor kind and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
+Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
 
 Restarting clears diagnostic records and quota windows. There is no cross-instance quota enforcement, durable query scheduler, billing meter or external metrics exporter. Keep the supported single-process deployment and use your proxy/observability system for broader operational controls. Existing persisted audit records remain separate from these short-lived diagnostics.
 

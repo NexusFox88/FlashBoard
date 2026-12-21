@@ -108,12 +108,12 @@ async function fixture(t: import("node:test").TestContext, extra = {}) {
     title: "Runtime",
     charts: [{ id: "revenue", title: "Revenue", type: "metric", query }],
   });
-  const service = async () => {
+  const service = async (expiresIn = 60) => {
     const grant = await admin.createServiceCredential({
       name: "runtime",
       scopes: ["queries:execute"],
       connectionIds: [conn.id],
-      expiresIn: 60,
+      expiresIn,
     });
     return { grant, client: createClient({ baseUrl, token: grant.token }) };
   };
@@ -125,6 +125,9 @@ async function fixture(t: import("node:test").TestContext, extra = {}) {
     service,
     block: () => {
       blocked = true;
+    },
+    allowNewQueries: () => {
+      blocked = false;
     },
     fail: () => {
       fail = true;
@@ -294,10 +297,12 @@ test("SDK AbortSignal disconnect cancels server execution; subsequent work recov
   ).runs[0]!;
   controller.abort();
   assert.equal((await pending).code, "REQUEST_CANCELLED");
-  await until(
+  const cancelled = await until(
     () => a.client.getRun(run.requestId),
     (x) => x.status === "cancelled",
   );
+  assert.equal(cancelled.cancellationReason, "disconnect");
+  assert.equal((await f.admin.listRuns()).summary?.disconnect, 1);
   f.release();
   assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
 });
@@ -376,4 +381,102 @@ test("failed chart controls retain the same actionable code in the response and 
     assert.equal(run.errorCode, failed.code);
   }
   assert.equal(f.entered(), 0, "invalid controls never reach the data source");
+});
+
+test("G11: a saturated embed cannot borrow another identity's capacity", async (t) => {
+  const f = await fixture(t, {
+    queryConcurrency: 8,
+    queryIdentityConcurrency: 4,
+    queryQueueLimit: 32,
+    queryIdentityQueueLimit: 16,
+    queryQueueTimeoutMs: 30000,
+    queryRequestsPerMinute: 200,
+  });
+  const id = f.dashboard.id;
+  const viewer = async (tenant: string) => {
+    const origin = "https://app.test";
+    const session = await f.admin.createEmbed(id, {
+      allowedOrigins: [origin],
+      rowFilters: [{ field: "tenant", op: "eq", value: tenant }],
+      quotaKey: "tenant-" + tenant,
+      expiresIn: 300,
+    });
+    return createClient({
+      baseUrl: f.baseUrl,
+      token: session.token,
+      fetch: (url, init) =>
+        fetch(url, { ...init, headers: { ...init?.headers, Origin: origin } }),
+    });
+  };
+  const a = await viewer("a"),
+    b = await viewer("b");
+  const initial = (await f.admin.listRuns()).summary!;
+  f.block();
+  const blocked = Array.from({ length: 20 }, () =>
+    error(a.queryChart(id, "revenue")),
+  );
+  const page = await until(
+    () => a.listRuns(id),
+    (page) =>
+      page.runs.filter((r) => r.status === "queued").length === 16 &&
+      page.runs.filter((r) => r.status === "running").length === 4,
+  );
+  const rejected = await error(a.queryChart(id, "revenue"));
+  assert.equal(rejected.status, 429);
+  assert.equal(rejected.code, "QUERY_QUEUE_FULL");
+  assert.equal(page.summary, undefined);
+  const summary = (await f.admin.listRuns()).summary!;
+  assert.deepEqual(
+    [summary.active, summary.queued, summary.rejected],
+    [4, 16, 1],
+  );
+  f.allowNewQueries();
+  const results = await Promise.all(
+    Array.from({ length: 4 }, () => b.queryChart(id, "revenue")),
+  );
+  assert.deepEqual(
+    results.map((r) => Number(r.rows[0]!.total)),
+    [99, 99, 99, 99],
+  );
+  assert.equal(
+    (await a.listRuns(id)).runs.filter((r) => r.status === "running").length,
+    4,
+  );
+  for (const state of ["queued", "running"]) {
+    await Promise.all(
+      page.runs
+        .filter((r) => r.status === state)
+        .map((r) => a.cancelRun(r.requestId, id)),
+    );
+  }
+  const errors = await Promise.all(blocked);
+  assert.equal(errors.length, 20);
+  for (const e of errors) assert.equal(e.code, "QUERY_CANCELLED");
+  const drained = (await f.admin.listRuns()).summary!;
+  assert.deepEqual(
+    [
+      drained.active,
+      drained.queued,
+      drained.completed - initial.completed,
+      drained.cancelled,
+      drained.rejected,
+    ],
+    [0, 0, 4, 20, 1],
+  );
+  assert.equal(Number((await a.queryChart(id, "revenue")).rows[0]!.total), 7);
+});
+
+test("G11: the same credential recovers exactly at the minute boundary", async (t) => {
+  const f = await fixture(t, { queryRequestsPerMinute: 2 });
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const a = await f.service(300);
+  await a.client.query(f.query);
+  await a.client.query(f.query);
+  const limited = await error(a.client.query(f.query));
+  assert.equal(limited.code, "IDENTITY_QUOTA_EXCEEDED");
+  assert.equal(limited.status, 429);
+  now += 60000;
+  assert.equal(Number((await a.client.query(f.query)).rows[0]!.total), 106);
+  assert.equal((await f.admin.listRuns()).summary?.rateLimited, 1);
 });

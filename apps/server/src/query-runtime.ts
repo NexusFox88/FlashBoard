@@ -32,6 +32,17 @@ export class QueryRuntime {
   private buckets = new Map<string, Bucket>();
   private queue: Waiter[] = [];
   private active = 0;
+  private readonly totals = {
+    completed: 0,
+    failed: 0,
+    rejected: 0,
+    cancelled: 0,
+    queueFull: 0,
+    queueTimeout: 0,
+    rateLimited: 0,
+    manual: 0,
+    disconnect: 0,
+  };
   readonly retentionLimit = 1000;
   constructor(private config: ServerConfig) {}
   begin(
@@ -98,6 +109,15 @@ export class QueryRuntime {
   }
   list(owner?: string): QueryRunPage {
     return {
+      ...(owner === undefined
+        ? {
+            summary: {
+              ...this.totals,
+              active: this.active,
+              queued: this.queue.length,
+            },
+          }
+        : {}),
       runs: [...this.records.values()]
         .filter((e) => owner === undefined || e.owner === owner)
         .slice(-100)
@@ -117,8 +137,9 @@ export class QueryRuntime {
       );
     return entry;
   }
-  cancel(entry: RunEntry) {
+  cancel(entry: RunEntry, reason: "manual" | "disconnect" = "manual") {
     if (!entry.terminal && !entry.controller.signal.aborted) {
+      entry.record.cancellationReason = reason;
       entry.record.cancelRequestedAt = new Date().toISOString();
       entry.record.status = "cancelling";
       entry.controller.abort();
@@ -138,6 +159,14 @@ export class QueryRuntime {
           : "failed"
         : "completed";
     entry.record.errorCode = wasCancelled ? "QUERY_CANCELLED" : errorCode;
+    this.totals[entry.record.status]++;
+    if (wasCancelled && entry.record.cancellationReason)
+      this.totals[entry.record.cancellationReason]++;
+    else if (entry.record.status === "rejected") {
+      if (errorCode === "QUERY_QUEUE_FULL") this.totals.queueFull++;
+      if (errorCode === "QUERY_QUEUE_TIMEOUT") this.totals.queueTimeout++;
+      if (errorCode === "IDENTITY_QUOTA_EXCEEDED") this.totals.rateLimited++;
+    }
     entry.record.completedAt = new Date().toISOString();
     entry.record.totalMs = Math.round(performance.now() - entry.start);
     this.trim();

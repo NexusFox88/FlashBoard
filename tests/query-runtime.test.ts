@@ -102,6 +102,10 @@ test("diagnostic retention is bounded and excludes owner, quota, SQL, parameters
   assert.throws(() => r.get(first.record.requestId), { code: "NOT_FOUND" });
   assert.equal(r.list().runs.length, 100);
   assert.equal(r.list().retentionLimit, 1000);
+  r.finish(first, "DATABASE_ERROR");
+  assert.equal(r.list().summary?.completed, 1101);
+  assert.equal(r.list().summary?.failed, 0);
+  assert.equal(r.list("a").summary, undefined);
   assert.doesNotMatch(
     JSON.stringify(r.list()),
     /secret|controller|quota|owner|sql|parameters|rows/,

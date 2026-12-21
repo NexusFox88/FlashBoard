@@ -1631,7 +1631,7 @@ export async function createServer(
     res.once("close", () => {
       if (!res.writableFinished) {
         const ctx = requestContext;
-        if (ctx.execution.run) runtime.cancel(ctx.execution.run);
+        if (ctx.execution.run) runtime.cancel(ctx.execution.run, "disconnect");
         else ctx.execution.controller.abort();
       }
       responseEnded();
