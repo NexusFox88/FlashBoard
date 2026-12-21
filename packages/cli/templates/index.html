@@ -47,6 +47,45 @@
         opacity: 0.5;
         cursor: wait;
       }
+      #app-controls:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 16px;
+      }
+      #app-controls label {
+        display: grid;
+        gap: 4px;
+        font-size: 14px;
+      }
+      #app-controls input {
+        border: 1px solid #acbccb;
+        border-radius: 6px;
+        padding: 10px;
+        font: inherit;
+        max-width: 100%;
+        width: 180px;
+      }
+      #refresh,
+      #reset-data {
+        background: white;
+        color: #164e91;
+        border: 1px solid #b5cce6;
+      }
+      @media (max-width: 600px) {
+        main,
+        header {
+          padding: 16px;
+        }
+        header {
+          gap: 10px;
+        }
+        button {
+          font-size: 14px;
+          padding: 10px 12px;
+        }
+      }
       main {
         padding: 20px 28px;
       }
@@ -86,6 +125,10 @@
       <p id="query-status" role="status" aria-live="polite">
         Waiting for dashboard…
       </p>
+      <form id="app-controls" aria-label="Application filters" hidden>
+        <button type="submit">Apply filters</button>
+        <button id="reset-data" type="button">Reset</button>
+      </form>
       <iframe
         id="dashboard"
         title="Embedded analytics dashboard"
@@ -136,9 +179,67 @@
         },
       });
       const refreshData = document.querySelector("#refresh-data");
-      observer.on("ready", () => {
+      const toolbar = document.querySelector("#app-controls");
+      const inputs = new Map();
+      function clearToolbar() {
+        toolbar.hidden = true;
+        for (const input of inputs.values()) input.parentNode.remove();
+        inputs.clear();
+      }
+      const sync = (state) => {
+        for (const [key, input] of inputs) {
+          input.value = state.filters[key] ?? "";
+        }
+      };
+      const report = (error) => {
+        if (error.code !== "SESSION_REPLACED")
+          queryStatus.textContent =
+            "Cannot update filters. Check the selected values and try again.";
+      };
+      observer.on("ready", async ({ controls = [] }) => {
         refreshData.hidden = false;
+        if (!controls.length) return;
+        try {
+          const state = await observer.getState();
+          for (const { field, label, type } of controls) {
+            const caption = document.createElement("label"),
+              input = document.createElement("input");
+            caption.textContent = label;
+            input.type = type;
+            if (type === "number") input.step = "any";
+            input.maxLength = 4096;
+            caption.append(input);
+            toolbar.insertBefore(caption, toolbar.querySelector("button"));
+            inputs.set(field, input);
+          }
+          sync(state);
+          toolbar.hidden = false;
+        } catch (error) {
+          report(error);
+        }
       });
+      observer.on("stateChanged", sync);
+      toolbar.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const filters = Object.fromEntries(
+          Array.from(inputs, ([field, input]) => [
+            field,
+            !input.value.trim()
+              ? null
+              : input.type === "number"
+                ? input.valueAsNumber
+                : input.value,
+          ]),
+        );
+        observer.setFilters(filters).catch(report);
+      });
+      document.querySelector("#reset-data").addEventListener("click", () =>
+        observer
+          .reset()
+          .then(() => observer.getState())
+          .then(sync)
+          .catch(report),
+      );
       refreshData.addEventListener("click", async () => {
         refreshData.disabled = true;
         try {
@@ -166,11 +267,13 @@
           charts.clear();
           queryStatus.textContent = "Waiting for dashboard confirmation…";
           refreshData.hidden = true;
+          clearToolbar();
           observer.navigate(session.url);
         },
         onStatus(event) {
           if (event.clearSession) {
             refreshData.hidden = true;
+            clearToolbar();
             observer.clear();
             charts.clear();
             queryStatus.textContent = "Session cleared";

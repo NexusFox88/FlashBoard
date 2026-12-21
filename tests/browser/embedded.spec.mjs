@@ -1991,3 +1991,239 @@ test("G02: unsigned control origin leaves a v1 host on notifications only", asyn
     await page.evaluate(() => window.notices.every(([v]) => v === 1)),
   ).toBe(true);
 });
+
+const comparisonSelection = (market, n) => ({
+  version: 1,
+  filters: { market },
+  dates: {
+    "comparison-period": {
+      kind: "comparison",
+      range: {
+        kind: "absolute",
+        start: "2026-03-10",
+        end: "2026-03-" + (10 + n),
+      },
+      baseline: {
+        kind: "absolute",
+        start: "2026-02-10",
+        end: "2026-02-" + (10 + n),
+      },
+    },
+  },
+});
+test("G03: app controls update a scoped comparison atomically and never requery the fixed KPI", async ({
+  runtime,
+  page,
+}) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires SQL compiler");
+  const issue = await runtime.controlledExample();
+  await page.goto(runtime.hostOrigin + "/health");
+  const requests = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/query")) requests.push(r.url().split("/").at(-2));
+  });
+  await page.evaluate(
+    async (session) => {
+      const { createDashboard } = await import("/embed-events.mjs");
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:100%;height:920px";
+      document.body.replaceChildren(frame);
+      window.changes = [];
+      window.completions = [];
+      window.board = createDashboard({ frame, session });
+      board.on("stateChanged", (state) => {
+        changes.push(state);
+        void board.setState(state);
+      });
+      board.on("chart", (e) => {
+        if (e.status === "success") completions.push(e.chartId);
+      });
+      await board.ready();
+    },
+    await issue(),
+  );
+  const frame = page.frameLocator("iframe");
+  const metric = frame.locator(".fb-metric");
+  const market = frame.getByLabel("Market", { exact: true });
+  await expect(metric).toContainText("350");
+  await page.waitForFunction(() => completions.length === 2);
+  requests.length = 0;
+  const patch = comparisonSelection;
+  const apply = async (state, amounts) => {
+    const result = page.waitForResponse(
+      (r) => r.url().endsWith("/comparison-trend/query") && r.ok(),
+    );
+    await page.evaluate((s) => board.setState(s), state);
+    const { rows } = await (await result).json();
+    const sums = ["revenue", "revenue__previous"].map((k) =>
+      rows.reduce((sum, row) => sum + Number(row[k] ?? 0), 0),
+    );
+    expect(sums).toEqual(amounts);
+    await expect(market).toHaveValue(state.filters.market);
+    await expect(metric).toContainText("350");
+  };
+  await apply(patch("US", 1), [120, 100]);
+  await apply(patch("US", 2), [200, 100]);
+  await apply(patch("EU", 2), [50, 100]);
+  const result = await page.evaluate(async () => {
+    const before = await board.getState();
+    await board.setState(before);
+    let error;
+    try {
+      await board.setState({
+        version: 1,
+        filters: { market: "US" },
+        dates: { "comparison-period": null },
+      });
+    } catch (e) {
+      error = [e.code, e.field];
+    }
+    return {
+      before,
+      after: await board.getState(),
+      error,
+      count: changes.length,
+    };
+  });
+  expect(result.after).toEqual(result.before);
+  expect(result.error).toEqual(["INVALID_STATE", "dates.comparison-period"]);
+  expect(result.count).toBe(3);
+  expect(requests).toEqual(Array(3).fill("comparison-trend"));
+  await frame.getByRole("button", { name: /Undo/ }).click();
+  await expect(market).toHaveValue("US");
+  await frame.getByRole("button", { name: /Redo/ }).click();
+  await expect(market).toHaveValue("EU");
+  await market.fill("US");
+  await expect
+    .poll(() => page.evaluate(() => changes.at(-1)?.filters.market))
+    .toBe("US");
+  const previous = await page.evaluate(() => board.getState());
+  await page.evaluate(
+    async (url) => {
+      board.navigate(url);
+      await board.ready();
+    },
+    (await issue()).url,
+  );
+  expect(await page.evaluate(() => board.getState())).toEqual(previous);
+  await page.evaluate(() => board.reset());
+  await expect(market).toHaveValue("");
+  await page.evaluate(
+    async (url) => {
+      board.navigate(url);
+      await board.ready();
+      changes.length = 0;
+    },
+    (await issue(false)).url,
+  );
+  const denied = await page.evaluate(async () => {
+    await board.setFilters({ market: "EU" });
+    return board.getState().catch((e) => e.code);
+  });
+  expect(denied).toBe("UNSUPPORTED_OPERATION");
+  await expect(market).toHaveValue("EU");
+  expect(await page.evaluate(() => changes.length)).toBe(0);
+});
+
+test("G03: React host keeps only the latest result after an inverted response order", async ({
+  runtime,
+  page,
+}) => {
+  test.skip(!process.env.SQL_PYTHON, "Requires the SQL compiler");
+  const issue = await runtime.controlledExample();
+  const session = await issue();
+  const { build } = await import("esbuild");
+  const bundle = await build({
+    stdin: {
+      resolveDir: process.cwd(),
+      loader: "jsx",
+      contents: `
+ import React from "react";
+ import {createRoot} from "react-dom/client";
+ import {EmbeddedDashboard} from "@flash_board/react";
+ window.mount=({baseUrl,dashboardId,token})=>{
+   const connectViewer=(_,controller)=>{window.board=controller;return ()=>{window.board=null}};
+   createRoot(document.body.appendChild(document.createElement("main"))).render(<EmbeddedDashboard {...{dashboardId,baseUrl,token,connectViewer}}/>);
+ };
+ `,
+    },
+    bundle: true,
+    write: false,
+    platform: "browser",
+    define: { "process.env.NODE_ENV": '"production"' },
+  });
+  await page.goto(runtime.hostOrigin + "/health");
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await page.evaluate((options) => window.mount(options), {
+    token: session.token,
+    dashboardId: runtime.dashboardId,
+    baseUrl: runtime.apiOrigin,
+  });
+  const trend = page
+    .locator("article")
+    .filter({ hasText: "Revenue trend compared" });
+  await expect(page.locator(".fb-metric")).toContainText("350");
+  await trend.getByRole("button", { name: "View data", exact: true }).click();
+  await expect(trend.locator("tbody")).toBeVisible();
+  const held = [];
+  let count = 0;
+  await page.route("**/comparison-trend/query", async (route) => {
+    const index = count++;
+    const response = await route.fetch();
+    if (index < 2) await new Promise((resolve) => (held[index] = resolve));
+    await route.fulfill({ response }).catch(() => {});
+  });
+  try {
+    for (const [i, state] of [
+      comparisonSelection("US", 2),
+      comparisonSelection("EU", 1),
+      comparisonSelection("US", 1),
+    ].entries()) {
+      await page.evaluate((patch) => board.setState(patch), state);
+      if (i < 2) await expect.poll(() => !!held[i]).toBe(true);
+    }
+    await expect(trend.locator("tbody")).toContainText("120");
+    await expect(trend.locator("tbody")).toContainText("100");
+  } finally {
+    held[1]?.();
+    held[0]?.();
+    await page.unrouteAll({ behavior: "wait" });
+  }
+  expect(count).toBe(3);
+  await expect(trend.locator("tbody tr")).toHaveCount(1);
+  await expect(trend.locator("tbody")).toContainText("120");
+  expect((await page.evaluate(() => board.getState())).filters.market).toBe(
+    "US",
+  );
+});
+
+test("G03: generated toolbar exposes only granted controls and synchronizes both directions", async ({
+  runtime,
+  page,
+}) => {
+  await runtime.enableHostFilters();
+  const { frame } = await openDashboard(page, runtime);
+  const toolbar = page.getByRole("form", { name: "Application filters" });
+  const control = toolbar.getByLabel(runtime.filterLabel, { exact: true });
+  await expect(toolbar.locator("input")).toHaveCount(1);
+  await control.fill("US");
+  await toolbar.getByRole("button", { name: "Apply filters" }).click();
+  const filter = frame.getByLabel(runtime.filterLabel, { exact: true });
+  await expect(filter).toHaveValue("US");
+  await filter.fill("CN");
+  await expect(control).toHaveValue("CN");
+  await toolbar.getByRole("button", { name: "Reset" }).click();
+  await expect(filter).toHaveValue("");
+  await expect(control).toHaveValue("");
+  await expect(
+    frame.getByRole("heading", { name: "Sales records" }),
+  ).toHaveCount(0);
+  await expect(
+    frame.getByRole("button", { name: /Download .*CSV/ }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

@@ -822,7 +822,10 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
     () => createEmbedNotifier(session.target, dashboardId),
     [session, dashboardId],
   );
-  const connectViewer = useMemo(() => connectParent(session.target), [session]);
+  const connectViewer = useMemo(
+    () => (session.target ? connectParent(session.target) : undefined),
+    [session],
+  );
   const notifyDates = useMemo(
     () => (values: import("@flash_board/schema").DateFilterValues) => {
       if (!Object.keys(values).length) return;

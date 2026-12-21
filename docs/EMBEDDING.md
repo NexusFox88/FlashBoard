@@ -163,6 +163,48 @@ if (capabilities.includes("refresh")) {
 
 Provide the button, status display and error handler in your application. Refresh keeps the current filters. Its promise acknowledges the command. Use chart success or error notifications to report actual query completion. Call `controller.navigate(nextSession.url)` on renewal and `off()` plus `controller.destroy()` on unmount. A five-second `UNSUPPORTED_PROTOCOL` error means the toolbar should stay disabled. The original chart notifications keep working. In the generated starter, **Refresh data** reruns queries and **Refresh session** asks your application for new access.
 
+### Drive a comparison from your application
+
+On matching development builds, give the signed session `controlOrigin` as described above. Start with the exact filter field and date control ID in your saved dashboard. Keep tenant restrictions in the backend. For the sample below the dashboard has a text field named `market` and a comparison control named `comparison-period`.
+
+```js
+// Trusted backend, inside createEmbed's policy
+const permissions = {
+  filters: true,
+  comparison: true,
+  stateControls: ["market", "comparison-period"],
+};
+```
+
+Attach those permissions to the backend grant. In the generated local starter the equivalent private setting is `FLASHBOARD_VIEWER_PERMISSIONS='{"filters":true,"comparison":true,"stateControls":["market","comparison-period"]}'`. An authorized dimension appears in the application's toolbar. The comparison dates can come directly from your own date picker.
+
+```js
+// Browser, after controller.ready()
+await controller.setState({
+  version: 1,
+  filters: { market: "US" },
+  dates: {
+    "comparison-period": {
+      kind: "comparison",
+      range: { kind: "absolute", start: "2026-03-10", end: "2026-03-12" },
+      baseline: { kind: "absolute", start: "2026-02-10", end: "2026-02-12" },
+    },
+  },
+});
+
+const current = await controller.getState();
+const stopSync = controller.on("stateChanged", (next) => {
+  updateApplicationFilters(next.filters);
+});
+```
+
+The end dates are exclusive. Bind the two controls to a trend and leave your all-time KPI unbound. Changing both controls in one call reruns the trend once and leaves the KPI alone. Invalid input rejects the whole patch. Show feedback next to the control indicated by `error.field`. Use chart notifications to check the query itself.
+
+- To change one selection call `setFilters({market: "EU"})`, `setDateRange(id, range)` or `setComparison(id, range, baseline)`. Pass `null` to clear a dimension or ordinary date. `reset()` restores author defaults.
+- Read-back requires explicit `stateControls` or `statePaths`. Check for `getState` in the negotiated capabilities before reading. Without it the iframe can accept authorized changes without returning selections. Only enable path sharing when the host is allowed to receive dimension values.
+- On React use a stable `connectViewer` callback on `EmbeddedDashboard`. It receives the current dashboard and a controller with `getState`, `setState`, `subscribe`, `refresh` and `reset`. Return the unsubscribe function to release listeners when the session changes.
+- Call `stopSync()` on unmount. Do not put selection values in a public URL or log where they could expose customer information.
+
 ## 4. Mount the iframe and renew its session
 
 Copy `session.mjs` and `embed-events.mjs` into your frontend's served modules. Add the frame and a status element:

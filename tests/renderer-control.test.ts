@@ -20,6 +20,15 @@ test("G02 renderer requires server authority and only processes a command once",
   const dashboard = { id: "orders" } as Dashboard;
   let refreshes = 0;
   const api = {
+    getState: () => ({
+      version: 1 as const,
+      filters: {},
+      dates: {},
+      drills: {},
+    }),
+    subscribe: () => () => {},
+    setState: () => {},
+    reset: () => {},
     refresh: () => {
       refreshes++;
     },

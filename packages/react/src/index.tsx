@@ -6,6 +6,12 @@ import {
   drillDisplayQuery,
   sourceDetailQuery,
 } from "@flash_board/schema";
+import {
+  applySelection,
+  readSelection,
+  type ViewerState,
+} from "./controlled-state.js";
+export { StateFieldError, type ViewerState } from "./controlled-state.js";
 import { useSelectionHistory } from "./selection-history.js";
 import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DrillNavigation } from "./drill-navigation.js";
@@ -636,7 +642,13 @@ function ChartPanel({
     </article>
   );
 }
-export type ViewerController = { refresh: () => void };
+export type ViewerController = {
+  refresh: () => void;
+  getState: () => ViewerState;
+  setState: (patch: Partial<ViewerState> & { version: 1 }) => void;
+  reset: () => void;
+  subscribe: (listener: (state: ViewerState) => void) => () => void;
+};
 export type ConnectViewer = (
   dashboard: Dashboard,
   controller: ViewerController,
@@ -669,10 +681,44 @@ export function DashboardView({
     (previous: number) => previous + 1,
     0,
   );
-  useEffect(
-    () => connectViewer?.(dashboard, { refresh }),
-    [connectViewer, dashboard],
+  const latest = useRef(history.snapshot);
+  const listeners = useMemo(
+    () => new Set<(state: ViewerState) => void>(),
+    [dashboard],
   );
+  const publicState = useRef<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    latest.current = history.snapshot;
+    const state = readSelection(dashboard, history.snapshot);
+    const fingerprint = JSON.stringify(state);
+    if (publicState.current !== fingerprint) {
+      publicState.current = fingerprint;
+      for (const fn of listeners) fn(state);
+    }
+  }, [history.snapshot, dashboard, listeners]);
+  React.useLayoutEffect(() => {
+    if (!connectViewer) return;
+    const commit = (next: typeof history.snapshot, label: string) => {
+      latest.current = next;
+      history.commit(() => next, label);
+    };
+    return connectViewer(dashboard, {
+      refresh,
+      getState: () => readSelection(dashboard, latest.current),
+      setState: (patch) =>
+        commit(
+          applySelection(dashboard, latest.current, patch),
+          "Application filters",
+        ),
+      reset: () => commit({ values: {}, dates: {} }, "Reset all filters"),
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    });
+  }, [dashboard, selectionKey, listeners, connectViewer]);
   const { values, dates } = history.snapshot;
   const drills = useMemo(
     () => history.snapshot.drills ?? {},

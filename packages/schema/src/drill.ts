@@ -78,6 +78,42 @@ export function drillDisplayQuery(chart: Chart, selection: ChartDrill): Query {
       selection.values.length || selection.details ? 0 : chart.query.offset,
   });
 }
+/** Structural validation shared with hosts. The server resolves real calendar
+ * buckets with its reporting clock, time zone and semantic view. */
+export function validateDrillPath(
+  chart: Chart,
+  selection: ChartDrill,
+  base: Query = chart.query,
+  view?: SemanticView,
+) {
+  const definition = chart.drilldown,
+    stages = drillStages(chart, view),
+    fields = stages.map((s) => s.output);
+  if (
+    !definition ||
+    selection.values.length > fields.length ||
+    (selection.details
+      ? !definition.details
+      : selection.values.length >= fields.length)
+  )
+    throw new DrillError("Drill path is not declared by this chart");
+  const stage = stages[Math.min(selection.values.length, stages.length - 1)];
+  if (selection.period && (!selection.details || !base.comparison))
+    throw new DrillError("Select a comparison period only for source rows");
+  const previous = new Set(selection.previousBuckets);
+  if (
+    previous.size !== (selection.previousBuckets?.length ?? 0) ||
+    [...previous].some(
+      (i) =>
+        !base.comparison || !stages[i]?.time || i >= selection.values.length,
+    )
+  )
+    throw new DrillError(
+      "Previous bucket must identify a selected comparison time stage",
+    );
+
+  return { definition, stages, fields, stage, previous };
+}
 /** Resolve a viewer path using saved fields only. Source restrictions are always retained. */
 export function resolveChartDrill(
   chart: Chart,
@@ -106,31 +142,12 @@ export function resolveChartDrill(
       "Time drill and saved controls exceed the ten-range query limit",
     );
   if (!selection) return { query: base };
-  const definition = chart.drilldown,
-    stages = drillStages(chart, view),
-    fields = stages.map((s) => s.output);
-  if (
-    !definition ||
-    selection.values.length > fields.length ||
-    (selection.details
-      ? !definition.details
-      : selection.values.length >= fields.length)
-  )
-    throw new DrillError("Drill path is not declared by this chart");
-  const stage = stages[Math.min(selection.values.length, stages.length - 1)];
-  if (selection.period && (!selection.details || !base.comparison))
-    throw new DrillError("Select a comparison period only for source rows");
-  const previous = new Set(selection.previousBuckets);
-  if (
-    previous.size !== (selection.previousBuckets?.length ?? 0) ||
-    [...previous].some(
-      (i) =>
-        !base.comparison || !stages[i]?.time || i >= selection.values.length,
-    )
-  )
-    throw new DrillError(
-      "Previous bucket must identify a selected comparison time stage",
-    );
+  const { definition, stages, fields, stage, previous } = validateDrillPath(
+    chart,
+    selection,
+    base,
+    view,
+  );
   let onlyPeriod: "current" | "previous" | undefined;
   let comparison = base.comparison;
   if (comparison && view?.time)

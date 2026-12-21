@@ -21,7 +21,7 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
     if (stopped) return Promise.reject(failure("DESTROYED"));
     if (!current) return Promise.reject(failure("NO_SESSION"));
     if (current.capabilities)
-      return Promise.resolve({ capabilities: [...current.capabilities] });
+      return Promise.resolve(structuredClone(current.info));
     if (current.unsupported)
       return Promise.reject(failure("UNSUPPORTED_PROTOCOL"));
     if (!current.waiting) {
@@ -100,15 +100,46 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
         data.kind === "ready" &&
         !current.capabilities &&
         Array.isArray(data.capabilities) &&
-        data.capabilities.length === 1 &&
-        data.capabilities[0] === "refresh"
+        data.capabilities.length <= 4 &&
+        data.capabilities.includes("refresh") &&
+        data.capabilities.every((name) =>
+          ["refresh", "reset", "getState", "setState"].includes(name),
+        )
       ) {
         clearTimeout(current.timer);
-        current.capabilities = ["refresh"];
-        const info = { capabilities: ["refresh"] };
+        current.capabilities = [...data.capabilities];
+        current.stateSequence = 0;
+        const controls =
+          current.capabilities.includes("getState") &&
+          Array.isArray(data.controls)
+            ? data.controls
+                .slice(0, 20)
+                .filter(
+                  (c) =>
+                    c &&
+                    typeof c.field === "string" &&
+                    typeof c.label === "string" &&
+                    ["text", "number"].includes(c.type),
+                )
+                .map(({ field, label, type }) => ({ field, label, type }))
+            : [];
+        const info = {
+          capabilities: [...current.capabilities],
+          ...(controls.length ? { controls } : {}),
+        };
+        current.info = structuredClone(info);
         pending.get("ready")?.resolve(info);
         pending.delete("ready");
         emit("ready", info);
+      } else if (
+        data.kind === "stateChanged" &&
+        current.capabilities?.includes("getState") &&
+        Number.isSafeInteger(data.sequence) &&
+        data.sequence > current.stateSequence &&
+        data.state?.version === 1
+      ) {
+        current.stateSequence = data.sequence;
+        emit("stateChanged", data.state);
       } else if (
         data.kind === "ack" &&
         current.capabilities &&
@@ -119,7 +150,16 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
         if (!item) return;
         clearTimeout(item.timer);
         pending.delete(data.requestId);
-        if (data.ok) item.resolve();
+        if (data.ok && item.name === "getState" && data.state?.version !== 1)
+          item.reject(failure("INVALID_STATE"));
+        else if (data.ok)
+          item.resolve(item.name === "getState" ? data.state : undefined);
+        else if (typeof data.field === "string")
+          item.reject(
+            Object.assign(failure("INVALID_STATE"), {
+              field: data.field.slice(0, 160),
+            }),
+          );
         else item.reject(failure("COMMAND_REJECTED"));
       }
       return;
@@ -187,6 +227,17 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
   const api = {
     ready,
     refresh: () => command("refresh"),
+    getState: () => command("getState"),
+    setState: (patch) => command("setState", patch),
+    setFilters: (filters) => command("setState", { version: 1, filters }),
+    setDateRange: (id, range) =>
+      command("setState", { version: 1, dates: { [id]: range } }),
+    setComparison: (id, range, baseline) =>
+      command("setState", {
+        version: 1,
+        dates: { [id]: { kind: "comparison", range, baseline } },
+      }),
+    reset: () => command("reset"),
     on(kind, callback) {
       if (stopped) throw failure("DESTROYED");
       if (typeof callback !== "function")

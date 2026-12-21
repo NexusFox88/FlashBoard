@@ -365,6 +365,15 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
       capabilities,
       hostOrigin,
       filterLabel,
+      async enableHostFilters() {
+        await stopChild(host);
+        await writeFile(
+          join(hostDir, ".env"),
+          '\nFLASHBOARD_VIEWER_PERMISSIONS={"filters":true,"stateControls":["market"]}\n',
+          { flag: "a" },
+        );
+        await startHost();
+      },
       issueViewer(tenant, permissions, accessKey = tenant) {
         return admin.createEmbed(dashboard.id, {
           allowedOrigins: [apiOrigin],
@@ -906,6 +915,66 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           },
           { expectedRevision: updatedAt },
         );
+      },
+      async controlledExample() {
+        const saved = await this.addComparisonCharts();
+        const trend = saved.charts.find((c) => c.id === "comparison-trend");
+        const period = saved.dateFilters.find(
+          (f) => f.id === "comparison-period",
+        );
+        const { datasetId, semantic } = trend.query;
+        const fixed = {
+          id: "fixed",
+          title: "All US revenue",
+          type: "metric",
+          y: "revenue",
+          query: {
+            datasetId,
+            semantic,
+            filters: [{ field: "market", op: "eq", value: "US" }],
+          },
+        };
+        const { id } = await admin.updateDashboard(
+          dashboard.id,
+          {
+            title: "Embedded controls",
+            filters: [
+              {
+                field: "market",
+                type: "text",
+                label: "Market",
+                targets: [{ chartId: trend.id, field: "market" }],
+              },
+            ],
+            dateFilters: [
+              {
+                ...period,
+                targets: period.targets.filter((t) => t.chartId === trend.id),
+              },
+            ],
+            charts: [trend, fixed],
+          },
+          { expectedRevision: saved.updatedAt },
+        );
+        return (read = true) =>
+          admin.createEmbed(id, {
+            allowedOrigins: [apiOrigin, hostOrigin],
+            controlOrigin: hostOrigin,
+            accessKey: "synthetic-control-user",
+            permissions: {
+              filters: true,
+              drill: true,
+              details: true,
+              comparison: true,
+              ...(read
+                ? {
+                    stateControls: ["market", "comparison-period"],
+                    statePaths: true,
+                  }
+                : {}),
+            },
+            identity: { [datasetId]: { tenant: "alpha" } },
+          });
       },
       addComparisonCharts: async () => {
         queryTime = Date.parse("2026-04-15T12:00:00Z");

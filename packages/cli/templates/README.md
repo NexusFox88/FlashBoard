@@ -132,3 +132,7 @@ Charts can opt into result explanations with `showExplanation: true`; the render
 ### Limit viewer operations
 
 Set `FLASHBOARD_VIEWER_PERMISSIONS='{"filters":true}'` in the private local environment for filterable summaries. An empty object fixes the view. For signed-in users derive `permissions` in the backend and forward the grant when issuing the embed. Omit it only when you intend to retain the existing dashboard policy. Restrict sensitive data in the dataset and tenant policy even when export is disabled.
+
+### Let your application control the iframe
+
+The generated server signs the configured host origin. **Refresh data** reruns chart queries and **Refresh session** renews access. To show a text filter named `market` in the host toolbar, include `{"filters":true,"stateControls":["market"]}` in your private viewer policy. Replace `market` with a declared field. Filter read-back is disabled unless explicitly granted. Use the observer's `setState({version:1,filters,dates})` for a single undoable update from an existing toolbar.

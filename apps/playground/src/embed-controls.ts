@@ -1,3 +1,4 @@
+import { StateFieldError } from "@flash_board/react";
 import type { ConnectViewer } from "@flash_board/react";
 import type { readNotificationTarget } from "./embed-notifications.js";
 
@@ -22,6 +23,16 @@ export function connectParent(
       channel: target.channel,
     };
     const seen = new Set<string>();
+    const canRead =
+      !!dashboard.permissions?.stateControls?.length ||
+      !!dashboard.permissions?.statePaths;
+    const capabilities = [
+      "refresh",
+      "setState",
+      "reset",
+      ...(canRead ? ["getState"] : []),
+    ];
+    let sequence = 0;
     const send = (message: Record<string, unknown>) =>
       host.parent.postMessage({ ...base, ...message }, origin);
     function receive(event: MessageEvent) {
@@ -39,8 +50,10 @@ export function connectParent(
         typeof m.requestId !== "string" ||
         !uuid.test(m.requestId) ||
         seen.has(m.requestId) ||
-        m.command !== "refresh" ||
-        Object.keys(m).length !== 7
+        !capabilities.includes(m.command) ||
+        (m.command === "setState"
+          ? !Object.hasOwn(m, "payload") || Object.keys(m).length !== 8
+          : Object.keys(m).length !== 7)
       )
         return;
       if (seen.size >= 4096) {
@@ -48,11 +61,43 @@ export function connectParent(
         return;
       }
       seen.add(m.requestId);
-      viewer.refresh();
-      send({ kind: "ack", requestId: m.requestId, ok: true });
+      const ack = { kind: "ack", requestId: m.requestId };
+      try {
+        if (m.command === "refresh") viewer.refresh();
+        if (m.command === "reset") viewer.reset();
+        if (m.command === "setState") viewer.setState(m.payload);
+        send({
+          ...ack,
+          ok: true,
+          ...(m.command === "getState" ? { state: viewer.getState() } : {}),
+        });
+      } catch (error) {
+        send({
+          ...ack,
+          ok: false,
+          ...(error instanceof StateFieldError
+            ? { field: error.message.slice(0, 160) }
+            : {}),
+        });
+      }
     }
     host.addEventListener("message", receive);
-    send({ kind: "ready", capabilities: ["refresh"] });
-    return () => host.removeEventListener("message", receive);
+    const unsubscribe = canRead
+      ? viewer.subscribe((state) =>
+          send({ kind: "stateChanged", sequence: ++sequence, state }),
+        )
+      : undefined;
+    const controls = dashboard.filters
+      ?.filter((f) => dashboard.permissions?.stateControls?.includes(f.field))
+      .map(({ field, label, type }) => ({ field, label, type }));
+    send({
+      kind: "ready",
+      capabilities,
+      ...(controls?.length ? { controls } : {}),
+    });
+    return () => {
+      unsubscribe?.();
+      host.removeEventListener("message", receive);
+    };
   };
 }

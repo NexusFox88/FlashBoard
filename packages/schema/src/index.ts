@@ -218,6 +218,7 @@ export const comparisonBaselineSchema = z.union([
   comparisonModeSchema,
   dateRangeSpecSchema,
 ]);
+export type ComparisonBaseline = z.infer<typeof comparisonBaselineSchema>;
 export const comparisonSelectionSchema = z
   .object({
     kind: z.literal("comparison"),
@@ -774,6 +775,12 @@ export const chartDrillInputSchema = z
   })
   .strict();
 export type ChartDrill = z.infer<typeof chartDrillInputSchema>;
+export type ViewerState = {
+  version: 1;
+  filters: Record<string, string | number | null>;
+  dates: DateFilterValues;
+  drills: Record<string, ChartDrill | null>;
+};
 export const chartDrilldownSchema = z
   .object({
     dimensions: z.array(identifier).max(5),

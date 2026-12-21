@@ -18,12 +18,30 @@ export type EmbedNotification =
       requestId: string;
       serverRequestId?: string;
     };
+import type {
+  ViewerState,
+  DateRangeSpec,
+  ComparisonBaseline,
+} from "@flash_board/schema";
+export type { ViewerState } from "@flash_board/schema";
 export interface ReadyInfo {
-  capabilities: "refresh"[];
+  controls?: { field: string; label: string; type: "text" | "number" }[];
+  capabilities: ("refresh" | "getState" | "setState" | "reset")[];
 }
 export interface DashboardController {
   ready(): Promise<ReadyInfo>;
   refresh(): Promise<void>;
+  getState(): Promise<ViewerState>;
+  setState(patch: Partial<ViewerState> & { version: 1 }): Promise<void>;
+  setFilters(filters: ViewerState["filters"]): Promise<void>;
+  setDateRange(id: string, range: DateRangeSpec | null): Promise<void>;
+  setComparison(
+    id: string,
+    range: DateRangeSpec,
+    baseline: ComparisonBaseline,
+  ): Promise<void>;
+  reset(): Promise<void>;
+  on(event: "stateChanged", listener: (state: ViewerState) => void): () => void;
   on(event: "ready", listener: (info: ReadyInfo) => void): () => void;
   on<K extends EmbedNotification["kind"]>(
     event: K,
