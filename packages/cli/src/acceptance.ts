@@ -67,6 +67,8 @@ const numeric = base.extend({
   expected: number,
   tolerance: number.refine((v) => new Decimal(v).gte(0)).optional(),
 });
+const marker = z.string().regex(/^[a-zA-Z0-9_-]{43}$/);
+const tenantScope = z.object({ dimension: marker, member: marker });
 const period = z.object({ start: key, end: key }).strict();
 const example = z.discriminatedUnion("kind", [
   numeric.extend({ kind: z.enum(["amount", "distinct", "restored"]) }),
@@ -623,7 +625,7 @@ export async function runAcceptance(
           c.kind === "isolation"
             ? await read(c.otherSession, c.otherContext, "otherSession")
             : undefined;
-        if (other) {
+        if (c.kind === "isolation" && other) {
           const right = other.s.context;
           if (
             other.draft?.draftId !== primary.draft?.draftId ||
@@ -654,6 +656,32 @@ export async function runAcceptance(
             contextMismatch(
               "otherSession",
               "Issue independent viewer grants for the two tenants.",
+            );
+          const a = tenantScope.safeParse(primary.draft?.tenantScope);
+          const b = tenantScope.safeParse(other.draft?.tenantScope);
+          if (!a.success || !b.success)
+            contextMismatch(
+              !a.success ? "session.tenantScope" : "otherSession.tenantScope",
+              "Use a matching test service and a project preview with one equality on the configured tenant field.",
+            );
+          else if (
+            a.data.dimension !== b.data.dimension ||
+            a.data.member === b.data.member
+          )
+            contextMismatch(
+              "otherSession.tenantScope",
+              "Issue both project previews with the same tenant field and value type, and distinct tenant values.",
+            );
+          // Both sessions could return the same amount at the touching boundary.
+          if (
+            new Exact(c.expected)
+              .minus(c.otherExpected)
+              .abs()
+              .lte(new Exact(c.tolerance ?? 0).times(2))
+          )
+            contextMismatch(
+              "tolerance",
+              "Use a shared business ID with independently verified totals whose allowed ranges do not overlap.",
             );
         }
         const result = await primary.query();

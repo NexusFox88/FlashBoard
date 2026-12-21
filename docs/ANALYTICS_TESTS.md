@@ -129,6 +129,41 @@ Use 1–100 cases with unique IDs. Every case has `id`, `asset`, `chart`, `sessi
 | `iframe`     | `visible`                                                                        | Chromium sees the unpublished preview marker and the exact displayed metric, comparison value or table cell in the requested chart. Uses the default view. |
 | `restored`   | `field`, `expected`                                                              | A fresh live viewer sees the expected value after rollback.                                                                                                |
 
+### Prove two tenants see their own numbers
+
+Use a business ID that exists in both tenants. For example, order 42 is worth 120.00 in Alpha and 30.00 in Beta. If both test credentials accidentally point at Alpha, two valid sessions alone could hide the configuration mistake.
+
+1. Configure a [project preview rule](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build) for each test credential. Both rules must use the same `tenantField` with one equality each, the same value type and different tenant values. Confirm the SQL identity mapping independently.
+2. Issue both project previews for the **same dashboard, draft ID and version**. In the private context, map `primary` and `secondary` to those two grants. Give each a corresponding reference under `expected`. Match the snapshot, time window, grain, currency and timezone.
+3. Use a chart that returns one row per viewer for order 42. Include the order ID and amount. Add a case like this to the reviewed suite, adapting the IDs and field names to the project.
+
+```json
+{
+  "kind": "isolation",
+  "id": "same-order-two-tenants",
+  "asset": "dashboard.orders",
+  "chart": "order_amount",
+  "session": "primary",
+  "context": "alphaFixture",
+  "otherSession": "secondary",
+  "otherContext": "betaFixture",
+  "sharedId": "order_id",
+  "field": "amount",
+  "expected": "120.00",
+  "otherExpected": "30.00"
+}
+```
+
+The check compares the two returned IDs and verifies each amount against its own reference. Use exact values by default. If an approved tolerance applies, choose a test order whose acceptable amounts cannot overlap. With a tolerance of 45.00 in the example, both viewers could return 75.00. The runner stops before either chart query.
+
+| Exit 2 path                                         | How to recover                                                                                                                                                                                                  |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `otherSession.draft`                                | Renew the second session for the original approved draft version.                                                                                                                                               |
+| `session.tenantScope` or `otherSession.tenantScope` | Check the server rules and issue fresh project previews on a matching development build. Ordinary draft embeds and older builds lack the required scope evidence. Do not relabel a session in the context file. |
+| `tolerance`                                         | Choose a more discriminating fixture and obtain fresh approval. Keep the approved accounting precision.                                                                                                         |
+
+The scope check compares the configured tenant filters. You still need independently verified data and effective permissions. A passing case covers only its selected chart, shared ID and grants.
+
 ### Trace a failed iframe check
 
 The browser loads the full dashboard. FlashBoard compares the target chart's live `X-Request-Id` with **Query details** on the rendered tile. The CLI does not issue an extra chart query. Budget for all charts that the dashboard loads.
@@ -141,8 +176,6 @@ The browser loads the full dashboard. FlashBoard compares the target chart's liv
 | `request ID mismatch`        | Check that your proxy forwards `X-Request-Id` and the renderer is on the matching version. A page containing the right number alone cannot pass. |
 
 `apply` checks SQL dependencies before it starts browser tests. If it stops with `DATABASE_ERROR`, look up the preflight request and restore the source first. Run `flashboard test` again with a valid preview before retrying the approved change.
-
-For `isolation`, issue both tenant sessions from the same draft ID and version. Recreating a preview for just one tenant can leave two correct totals that belong to different edits. In that case the CLI returns `CONTEXT_MISMATCH` with exit code 2 before querying either tenant.
 
 For `iframe`, install the browser in the job that runs the CLI. The check opens an isolated parent page at the configured origin and loads the real FlashBoard renderer. Test your application's own login and routing separately.
 

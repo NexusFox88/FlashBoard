@@ -8,8 +8,47 @@ import { once } from "node:events";
 import Database from "better-sqlite3";
 import { createClient, ApiError } from "@flash_board/client";
 import { embedInputSchema, type DashboardInput } from "@flash_board/schema";
+import { previewTenantScope } from "../apps/server/src/viewer-permissions.js";
 import { createServer } from "../apps/server/src/index.js";
 import { SQLiteExecutor } from "../apps/server/src/data/sqlite.js";
+
+test("G10: tenant markers are local to a dashboard revision and require one unambiguous equality", () => {
+  const secret = randomBytes(32).toString("hex");
+  const draft = { draftId: "first", draftVersion: 1 };
+  const policy = {
+    allowedOrigins: ["https://app.example"],
+    rowFilters: [{ field: "tenant", op: "eq" as const, value: 7 }],
+  };
+  const scope = (revision = draft, board = "board") =>
+    previewTenantScope(secret, revision, board, "tenant", policy)!;
+  const a = scope();
+  assert.deepEqual(a, scope());
+  for (const b of [
+    scope({ ...draft, draftId: "second" }),
+    scope({ ...draft, draftVersion: 2 }),
+    scope(draft, "other"),
+  ]) {
+    assert.notEqual(a.dimension, b.dimension);
+    assert.notEqual(a.member, b.member);
+  }
+  const [filter] = policy.rowFilters;
+  for (const key of ["region", "tenant"]) {
+    const b = previewTenantScope(secret, draft, "board", key, {
+      ...policy,
+      rowFilters: [
+        { ...filter, field: key, value: key === "region" ? 7 : "7" },
+      ],
+    })!;
+    assert.notEqual(a.dimension, b.dimension);
+  }
+  assert.equal(
+    previewTenantScope(secret, draft, "board", "tenant", {
+      ...policy,
+      rowFilters: [filter, filter],
+    }),
+    undefined,
+  );
+});
 
 test("G01: permissions are closed by default only after explicit opt-in", () => {
   assert.equal(

@@ -1273,7 +1273,12 @@ export type Dashboard = DashboardInput & {
   bookmarkFingerprint?: string;
   viewerScope?: string;
   controlOrigin?: string;
-  preview?: { draftId: string; draftVersion: number };
+  preview?: {
+    draftId: string;
+    draftVersion: number;
+    /** Draft-local equality markers for operator-managed isolation tests only. */
+    tenantScope?: { dimension: string; member: string };
+  };
   id: string;
   createdAt: string;
   updatedAt: string;

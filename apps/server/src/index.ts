@@ -9,6 +9,7 @@ import {
   authorizeChart,
   viewerDashboard,
   viewerScope,
+  previewTenantScope,
 } from "./viewer-permissions.js";
 import { authorTrace, type AuthorTrace } from "./data/author-diagnostics.js";
 import {
@@ -2039,6 +2040,17 @@ export async function createServer(
               draftId: draft!.id,
               draftVersion: draft!.version,
             };
+            // Bind evidence to the ephemeral dashboard read, never to the
+            // published dashboard, review file or caller-supplied embed policy.
+            const tenantScope =
+              rule &&
+              previewTenantScope(
+                config.tokenSecret,
+                preview,
+                dashboardId,
+                rule.tenantField,
+                policy,
+              );
             const state: State = {
               schemaVersion: candidate.schemaVersion,
               connections: [],
@@ -2050,7 +2062,10 @@ export async function createServer(
               ),
               dashboards: candidate.dashboards
                 .filter((d) => d.id === dashboardId)
-                .map((d) => ({ ...d, preview })),
+                .map((d) => ({
+                  ...d,
+                  preview: tenantScope ? { ...preview, tenantScope } : preview,
+                })),
               assetRevisions: candidate.assetRevisions?.filter((a) =>
                 refs.some((r) => r.kind === a.kind && r.id === a.id),
               ),

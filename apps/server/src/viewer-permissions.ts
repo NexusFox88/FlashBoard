@@ -50,6 +50,38 @@ export function restrictPermissions(
   };
 }
 
+// Compare the operator's tenant equality, independent of the issuing credential,
+// without exposing a globally linkable ID. Never use this to authorize a query.
+export function previewTenantScope(
+  secret: string,
+  draft: NonNullable<Dashboard["preview"]>,
+  dashboardId: string,
+  tenantField: string,
+  policy: EmbedInput,
+) {
+  const equalities = policy.rowFilters?.filter(
+    (f) => f.field === tenantField && f.op === "eq",
+  );
+  if (equalities?.length !== 1) return;
+  const value = equalities[0].value;
+  if (typeof value !== "string" && typeof value !== "number") return;
+  const marker = (...parts: unknown[]) =>
+    createHmac("sha256", secret)
+      .update("preview-tenant-v1\0")
+      .update(
+        JSON.stringify([
+          draft.draftId,
+          draft.draftVersion,
+          dashboardId,
+          tenantField,
+          typeof value,
+          ...parts,
+        ]),
+      )
+      .digest("base64url");
+  return { dimension: marker("dimension"), member: marker("member", value) };
+}
+
 // A renderer may reuse selections across renewed tokens only within this scope.
 // No timestamps or session IDs. Login grouping and row restrictions stay private.
 export function viewerScope(

@@ -12,6 +12,7 @@ import { createClient } from "@flash_board/client";
 export async function releaseFixture(
   backend = "json",
   staticDir = resolve("apps/playground/dist"),
+  secondaryTenant = "beta",
 ) {
   const dir = await mkdtemp(join(tmpdir(), "fb-review-")),
     file = join(dir, "sales.db"),
@@ -139,8 +140,8 @@ export async function releaseFixture(
           dashboardId: boards[0].id,
           policy: {
             ...policy,
-            rowFilters: [{ field: "tenant", op: "eq", value: "beta" }],
-            identity: { [ds.id]: { tenant: "beta" } },
+            rowFilters: [{ field: "tenant", op: "eq", value: secondaryTenant }],
+            identity: { [ds.id]: { tenant: secondaryTenant } },
           },
         },
       ],

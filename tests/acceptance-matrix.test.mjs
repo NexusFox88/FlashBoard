@@ -44,8 +44,12 @@ const suite = [
 const json = async (path) => JSON.parse(await readFile(path, "utf8"));
 const save = async (path, data) => writeFile(path, JSON.stringify(data));
 const options = { skip: !process.env.SQL_PYTHON, timeout: 120000 };
-async function candidate(t, fault) {
-  const f = await releaseFixture();
+async function candidate(
+  t,
+  fault,
+  { secondaryTenant = "beta", checks = suite } = {},
+) {
+  const f = await releaseFixture(undefined, undefined, secondaryTenant);
   t.after(f.dispose);
   const boardPath = f.local("dashboard.one.json");
   const d = await json(boardPath);
@@ -105,7 +109,7 @@ async function candidate(t, fault) {
         : "SELECT a.id,b.amount*2 AS amount,a.tenant,a.day FROM sales a JOIN sales b ON a.id=b.id AND a.tenant<>b.tenant WHERE a.tenant=:tenant";
     await writeFile(f.local("dataset.sales.sql"), sql);
   }
-  await save(f.local("acceptance.json"), { version: 1, cases: suite });
+  await save(f.local("acceptance.json"), { version: 1, cases: checks });
   const review = await f.preview();
   const beta = await createClient({
     baseUrl: f.baseUrl,
@@ -113,7 +117,7 @@ async function candidate(t, fault) {
   }).createProjectPreview(review.draftId, {
     expectedVersion: 1,
     dashboardId: f.boards[0].id,
-    validation: { [f.ds.id]: { identity: { tenant: "beta" } } },
+    validation: { [f.ds.id]: { identity: { tenant: secondaryTenant } } },
   });
   const path = join(f.dir, "private-context.json"),
     config = await json(path);
@@ -184,6 +188,95 @@ test(
       (e) =>
         e.code === 1 && JSON.parse(e.stdout).failures[0].reason === "RESTORED",
     );
+  },
+);
+const isolation = suite.find((c) => c.kind === "isolation");
+for (const [label, secondaryTenant, overrides, field] of [
+  [
+    "two issuers mapped to one tenant",
+    "alpha",
+    { otherExpected: "240" },
+    "otherSession.tenantScope",
+  ],
+  [
+    "overlapping decimal ranges",
+    "beta",
+    { tolerance: "99879.0000000000000000" },
+    "tolerance",
+  ],
+])
+  test(
+    "G10: isolation refuses " + label + " before querying or publishing",
+    options,
+    async (t) => {
+      const { f, config, review } = await candidate(t, undefined, {
+        secondaryTenant,
+        checks: [{ ...isolation, ...overrides }],
+      });
+      const read = (s) => f.viewer(s.token).getDashboard(f.boards[0].id);
+      const a = await read(config.sessions.primary);
+      const b = await read(config.sessions.secondary);
+      assert.notEqual(a.viewerScope, b.viewerScope);
+      const left = a.preview.tenantScope,
+        right = b.preview.tenantScope;
+      assert.equal(left.dimension, right.dimension);
+      assert.equal(left.member === right.member, secondaryTenant === "alpha");
+      assert.doesNotMatch(JSON.stringify(left), /"alpha"|"tenant"/);
+      const queries = async () =>
+        (await f.admin.listRuns()).runs.filter((r) => r.actor === "embed")
+          .length;
+      const before = await queries();
+      for (const [token, command] of [
+        [f.editor.token, ["test"]],
+        [f.publisher.token, ["apply", "test", "review.json", review.sha256]],
+      ])
+        await assert.rejects(f.cli(token, command), (e) => {
+          assert.equal(e.code, 2);
+          const [failure] = JSON.parse(e.stdout).failures;
+          assert.equal(failure.path, field);
+          assert.equal(failure.id, "isolation");
+          assert.equal(failure.requestId, undefined);
+          for (const marker of [left.dimension, left.member, right.member])
+            assert.ok(!e.stdout.includes(marker));
+          assert.doesNotMatch(e.stdout, /alpha|beta|199998|99879/);
+          return true;
+        });
+      assert.equal(await queries(), before);
+      assert.equal((await f.admin.listReleases()).length, 0);
+    },
+  );
+
+test(
+  "G10: disjoint decimal ranges pass, while an ordinary draft grant cannot establish tenant isolation",
+  options,
+  async (t) => {
+    const { f, config, review, path } = await candidate(t, undefined, {
+      checks: [
+        {
+          ...isolation,
+          tolerance: "99878.9999999999999999",
+        },
+      ],
+    });
+    assert.equal((await f.cli(f.editor.token, ["test"])).passed, 1);
+    const dashboardId = f.boards[0].id;
+    const ordinary = await f.admin.createDraftEmbed(review.draftId, {
+      expectedVersion: 1,
+      dashboardId,
+      policy: f.policy,
+      validation: { [f.ds.id]: { identity: { tenant: "alpha" } } },
+    });
+    const board = await f.viewer(ordinary.token).getDashboard(dashboardId);
+    assert.equal(board.preview.tenantScope, undefined);
+    assert.equal((await f.admin.getDashboard(dashboardId)).preview, undefined);
+    config.sessions.primary.token = ordinary.token;
+    await save(path, config);
+    await assert.rejects(f.cli(f.editor.token, ["test"]), (e) => {
+      assert.equal(e.code, 2);
+      const [failure] = JSON.parse(e.stdout).failures;
+      assert.equal(failure.path, "session.tenantScope");
+      return true;
+    });
   },
 );
 test(
