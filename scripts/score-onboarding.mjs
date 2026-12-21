@@ -9,10 +9,22 @@ function requireField(condition, field) {
   if (!condition) throw new Error("Invalid U01 report at " + field);
 }
 
-// Evidence is reviewed separately. This function only checks cohort structure,
-// release consistency, time limits, blockers and the end-to-end numerator.
-export function scoreOnboarding(report) {
-  const { release, attempts } = report;
+const aliases = new Map([
+  ["pg", "postgresql"],
+  ["postgres", "postgresql"],
+  ["sqlite3", "sqlite"],
+  ["mssql", "sqlserver"],
+  ["microsoftsqlserver", "sqlserver"],
+  ["googlebigquery", "bigquery"],
+  ["amazonredshift", "redshift"],
+]);
+function engine(name) {
+  const key = name.toLowerCase().replaceAll(/[-_]/g, "");
+  requireField(key.length > 0, "database");
+  return aliases.get(key) ?? key;
+}
+
+export function validateRoster(release, attempts) {
   requireField(
     typeof release === "string" &&
       /^(0\.(?:[3-9]|[1-9]\d+)|[1-9]\d*\.\d+)\.\d+$/.test(release),
@@ -20,11 +32,10 @@ export function scoreOnboarding(report) {
   );
   requireField(Array.isArray(attempts) && attempts.length === 5, "attempts");
   for (const key of ["project", "participant", "evidence"])
-    requireField(new Set(attempts.map((a) => a?.[key])).size === 5, key);
-  const milestones = [0, 0, 0],
-    blockers = new Map();
-  let completed = 0,
-    critical = 0;
+    requireField(
+      new Set(attempts.map((a) => String(a?.[key]).toLowerCase())).size === 5,
+      key,
+    );
   for (const [index, a] of attempts.entries()) {
     const check = (condition, key) =>
       requireField(condition, "attempts[" + index + "]." + key);
@@ -41,6 +52,27 @@ export function scoreOnboarding(report) {
         /^[a-z0-9._-]{1,48}$/i.test(a.databaseVersion),
       "databaseVersion",
     );
+  }
+  for (const agent of ["codex", "claude-code"])
+    requireField(
+      attempts.filter((a) => a.agent === agent).length >= 2,
+      "agent mix",
+    );
+  requireField(
+    new Set(attempts.map((a) => engine(a.database))).size >= 2,
+    "database mix",
+  );
+}
+
+export function scoreOnboarding({ release, attempts, journal }) {
+  validateRoster(release, attempts);
+  const milestones = [0, 0, 0],
+    blockers = new Map();
+  let completed = 0,
+    critical = 0;
+  for (const [index, a] of attempts.entries()) {
+    const check = (condition, key) =>
+      requireField(condition, "attempts[" + index + "]." + key);
     check(a.release === release, "release");
     check(Number.isInteger(a.sequence) && a.sequence === index + 1, "sequence");
     for (const key of [
@@ -52,8 +84,16 @@ export function scoreOnboarding(report) {
       "dataLoss",
     ])
       check(typeof a[key] === "boolean", key);
-    const eligible = a.firstAttempt && a.publicOnly && a.unassisted;
-    if (a.unauthorized || a.undetectedMismatch || a.dataLoss) critical++;
+    const incident = a.unauthorized || a.undetectedMismatch || a.dataLoss;
+    if (incident) critical++;
+    if (a.missingEvidence !== undefined)
+      check(typeof a.missingEvidence === "boolean", "missingEvidence");
+    const eligible =
+      a.firstAttempt &&
+      a.publicOnly &&
+      a.unassisted &&
+      !a.missingEvidence &&
+      !incident;
     let previous = 0,
       all = eligible;
     for (const [i, key] of stages.entries()) {
@@ -69,30 +109,38 @@ export function scoreOnboarding(report) {
     }
     if (all) completed++;
     check(a.blocker === null || id(a.blocker), "blocker");
-    if (a.blocker) blockers.set(a.blocker, (blockers.get(a.blocker) ?? 0) + 1);
-  }
-  for (const agent of ["codex", "claude-code"])
-    requireField(
-      attempts.filter((a) => a.agent === agent).length >= 2,
-      "agent mix",
+    const issues = a.blockers === undefined ? [] : a.blockers;
+    check(Array.isArray(issues) && issues.every(id), "blockers");
+    const steps = new Set(
+      [...issues, ...(a.blocker ? [a.blocker] : [])].map((s) =>
+        s.toLowerCase(),
+      ),
     );
-  requireField(
-    new Set(attempts.map((a) => a.database.toLowerCase())).size >= 2,
-    "database mix",
-  );
+    if (!steps.size) {
+      const missed = stages.find(
+        (key, i) => a[key] === null || a[key] > limits[i],
+      );
+      if (missed) steps.add(missed);
+    }
+    for (const step of steps) blockers.set(step, (blockers.get(step) ?? 0) + 1);
+  }
   const fixFirst = [...blockers]
     .filter(([, n]) => n >= 2)
     .map(([key]) => key)
     .sort();
+  const practice = journal?.[0]?.publication === null;
+  const meetsCriteria =
+    completed >= 4 && critical === 0 && fixFirst.length === 0;
   return {
     release,
+    ...(practice ? { practice: true, wouldPass: meetsCriteria } : {}),
     milestones: Object.fromEntries(
       stages.map((key, i) => [key, milestones[i]]),
     ),
     completed,
     critical,
     fixFirst,
-    passed: completed >= 4 && critical === 0 && fixFirst.length === 0,
+    passed: !practice && meetsCriteria,
   };
 }
 if (

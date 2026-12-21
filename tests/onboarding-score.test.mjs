@@ -61,3 +61,32 @@ test("U01 blocks critical outcomes and repeated friction and rejects substituted
     assert.throws(() => scoreOnboarding(changed), /Invalid U01 report/);
   }
 });
+
+test("U01 detects aliases, case-only substitutions and multiple blockers per person", () => {
+  for (const [one, two] of [
+    ["Postgres", "PostgreSQL"],
+    ["sqlite", "SQLITE3"],
+    ["MS-SQL", "sqlserver"],
+  ]) {
+    const r = fixture();
+    r.attempts.forEach((a, i) => (a.database = i ? one : two));
+    assert.throws(() => scoreOnboarding(r), /database mix/);
+  }
+  for (const key of ["project", "participant", "evidence"]) {
+    const r = fixture();
+    r.attempts[1][key] = r.attempts[0][key].toUpperCase();
+    assert.throws(() => scoreOnboarding(r), /Invalid U01 report/);
+  }
+  const r = fixture();
+  r.attempts[0].blockers = ["login", "login", "image"];
+  assert.equal(scoreOnboarding(r).passed, true);
+  r.attempts[3].blocker = "Login";
+  assert.deepEqual(scoreOnboarding(r).fixFirst, ["login"]);
+  r.attempts[3].blocker = null;
+  r.attempts[2].missingEvidence = true;
+  r.attempts[1].source = 901;
+  r.attempts[3].source = 902;
+  const score = scoreOnboarding(r);
+  assert.equal(score.completed, 2);
+  assert.deepEqual(score.fixFirst, ["source"]);
+});
