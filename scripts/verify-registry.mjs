@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rm, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,18 +10,26 @@ import { pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
 import { verifyRelease } from "./release-manifest.mjs";
 const exec = promisify(execFile);
+const baseline =
+  process.env.TEST_EMBED_BASELINE === "1"
+    ? JSON.parse(
+        await readFile(new URL("./embed-baseline.json", import.meta.url)),
+      )
+    : null;
 const tutorial = process.env.TEST_TUTORIAL_SOURCE === "sqlite";
 const localService = process.env.TEST_LOCAL_SERVICE === "1";
 const sqlModel = !tutorial && process.env.TEST_SQL_MODEL === "1";
 if (
   !tutorial &&
-  ((!localService && process.platform !== "linux") ||
+  ((!localService && !["linux", "darwin"].includes(process.platform)) ||
     !process.env.TEST_DATABASE_URL)
 )
   throw new Error(
-    "Use Linux with a dedicated initialized read-only PostgreSQL fixture",
+    "Use Linux or Docker Desktop on macOS with a dedicated initialized read-only PostgreSQL fixture",
   );
-const version = JSON.parse(await readFile("package.json", "utf8")).version;
+const version =
+  baseline?.version ??
+  JSON.parse(await readFile("package.json", "utf8")).version;
 const profile = tutorial
   ? "native"
   : process.env.TEST_REGISTRY_PROFILE || "base";
@@ -30,11 +39,22 @@ const image =
   process.env.TEST_REGISTRY_IMAGE ??
   `ghcr.io/nexusfox88/flashboard:${version}${profile === "native" ? "-native" : ""}`;
 const tarballs = process.env.TEST_REGISTRY_TARBALLS;
+if (
+  baseline &&
+  (process.env.TEST_REQUIRE_PUBLIC !== "1" ||
+    profile !== "native" ||
+    image !== baseline.image ||
+    process.env.EXPECTED_RELEASE_COMMIT !== baseline.sourceCommit ||
+    !sqlModel)
+)
+  throw new Error("G00 requires the pinned public release and SQL fixture");
 if (process.env.TEST_REQUIRE_PUBLIC === "1" && (localService || tarballs))
   throw new Error(
     "Public acceptance forbids local services and package archives",
   );
-const dir = await mkdtemp(join(tmpdir(), "flashboard-registry-"));
+const dir = await mkdtemp(
+  join(await realpath(tmpdir()), "flashboard-registry-"),
+);
 let host, browser, deployment, compose, localApi;
 let publishedImage;
 const run = async (program, args, options = {}) => {
@@ -65,6 +85,11 @@ const freePort = async () => {
 };
 try {
   await writeFile(join(dir, ".npmrc"), "registry=https://registry.npmjs.org\n");
+  if (baseline)
+    await writeFile(
+      join(dir, "package.json"),
+      JSON.stringify({ name: "embed-public-baseline", private: true }),
+    );
   const install = tarballs
     ? (await verifyRelease(resolve(tarballs))).packages.map((p) =>
         resolve(tarballs, p.filename),
@@ -72,18 +97,22 @@ try {
     : ["schema", "client", "react", "cli"].map(
         (p) => `@flash_board/${p}@${version}`,
       );
-  await run("npm", [
-    "install",
-    "--prefix",
-    dir,
-    "--userconfig",
-    join(dir, ".npmrc"),
-    "--registry=https://registry.npmjs.org",
-    "--ignore-scripts",
-    "--prefer-online",
-    ...(tarballs ? [] : ["--cache", join(dir, "npm-cache")]),
-    ...install,
-  ]);
+  await run(
+    "npm",
+    [
+      "install",
+      "--prefix",
+      dir,
+      "--userconfig",
+      join(dir, ".npmrc"),
+      "--registry=https://registry.npmjs.org",
+      "--ignore-scripts",
+      "--prefer-online",
+      ...(tarballs ? [] : ["--cache", join(dir, "npm-cache")]),
+      ...install,
+    ],
+    { cwd: dir },
+  );
   for (const name of ["schema", "client", "react", "cli"]) {
     const pkg = JSON.parse(
       await readFile(
@@ -92,6 +121,29 @@ try {
       ),
     );
     assert.equal(pkg.version, version);
+  }
+  if (baseline) {
+    const lock = JSON.parse(
+      await readFile(join(dir, "package-lock.json"), "utf8"),
+    );
+    for (const [name, integrity] of Object.entries(baseline.packages)) {
+      const key = "node_modules/" + name;
+      const matches = Object.entries(lock.packages).filter(
+        ([k]) => k === key || k.endsWith("/" + key),
+      );
+      assert.equal(
+        matches.length,
+        1,
+        "G00.1 expected one locked copy of " + name,
+      );
+      const entry = matches[0][1];
+      assert.equal(entry.version, version);
+      assert.equal(
+        entry.integrity,
+        integrity,
+        "G00.1 package integrity " + name,
+      );
+    }
   }
   // Exercise the distributed Skill runner against published npm packages.
   const cliPath = join(dir, "flashboard-skill.mjs");
@@ -196,6 +248,17 @@ try {
     const [inspected] = JSON.parse(
       await run("docker", ["image", "inspect", imageId]),
     );
+    if (baseline) {
+      const platform = baseline.platforms.find(
+        (p) => p.architecture === inspected.Architecture,
+      );
+      assert.ok(platform, "G00.1 unknown image architecture");
+      assert.equal(
+        inspected.Id,
+        platform.configDigest,
+        "G00.1 image config mismatch",
+      );
+    }
     publishedImage = {
       id: inspected.Id,
       digests: inspected.RepoDigests,
@@ -719,6 +782,7 @@ try {
     await new Promise((r) => setTimeout(r, 200));
   }
   if (!hostReady) throw new Error("Generated host did not start");
+  const renewals = [];
   const { chromium, expect } = await import("@playwright/test");
   browser = await chromium.launch({ headless: true });
   for (const viewport of [
@@ -782,13 +846,36 @@ try {
       )
         throw new Error("Tutorial CSV tenant leak");
     }
+    const renewal = page.waitForResponse(
+      (r) => r.url() === hostOrigin + "/api/session" && r.ok(),
+    );
     await page.getByRole("button", { name: "Refresh session" }).click();
+    const newSession = await (await renewal).json();
+    await page.waitForFunction((url) => {
+      const frame = document.querySelector("#dashboard");
+      return (
+        frame?.src &&
+        new URLSearchParams(new URL(frame.src).hash.slice(1)).get("token") ===
+          new URLSearchParams(new URL(url).hash.slice(1)).get("token")
+      );
+    }, newSession.url);
     await expect(page.locator("#query-status")).toContainText(
       `${definition.charts.length} complete · 0 running · 0 failed`,
     );
     await expect(
       frame.getByRole("textbox", { name: "Country", exact: true }),
     ).toHaveValue("US");
+    await expect(frame.locator(".fb-metric").first()).toHaveText(
+      tutorial ? /^2,?600(?:\.00)?$/ : /^3,?000(?:\.00)?$/,
+    );
+    renewals.push(
+      Number(
+        (await frame.locator(".fb-metric").first().innerText()).replaceAll(
+          ",",
+          "",
+        ),
+      ),
+    );
     const download = page.waitForEvent("download");
     await frame
       .getByRole("button", { name: "Download CSV for Revenue", exact: true })
@@ -814,7 +901,52 @@ try {
         connectionId: connected.connection.id,
       })
     : undefined;
+  let lifecycle;
+  if (baseline) {
+    const endpoint = origin + "/api/dashboards/" + dashboard.id;
+    const read = async (token) =>
+      (
+        await fetch(endpoint, {
+          headers: { Origin: origin, Authorization: "Bearer " + token },
+        })
+      ).status;
+    const grant = {
+      allowedOrigins: [origin],
+      identity: { [dataset.id]: validation.identity },
+      accessKey: "g00-synthetic-login",
+    };
+    const first = await adminClient.createEmbed(dashboard.id, grant);
+    const renewed = await adminClient.createEmbed(dashboard.id, grant);
+    assert.equal(await read(first.token), 200);
+    assert.equal(await read(renewed.token), 200);
+    const { revoked } = await adminClient.revokeEmbedSessions(dashboard.id, {
+      accessKey: grant.accessKey,
+    });
+    assert.equal(revoked, 2);
+    const expired = await adminClient.createEmbed(dashboard.id, {
+      ...grant,
+      expiresIn: 2,
+    });
+    assert.equal(await read(expired.token), 200);
+    await expect
+      .poll(() => read(expired.token), { timeout: 6000 })
+      .toEqual(403);
+    lifecycle = {
+      revoked,
+      logout: [await read(first.token), await read(renewed.token)],
+      expired: await read(expired.token),
+      independent: await read(session.token),
+    };
+    assert.deepEqual(lifecycle, {
+      revoked: 2,
+      logout: [403, 403],
+      expired: 403,
+      independent: 200,
+    });
+  }
   const receipt = {
+    lifecycle,
+    renewals,
     embeddedRelease,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",
@@ -825,7 +957,7 @@ try {
     sourceBuildPerformed: localService,
     source: tutorial ? "tutorial-sqlite" : "postgresql-fixture",
     sqlModel,
-    scopedTotal: tutorial ? 4000 : 5400,
+    scopedTotal: Number(total.rows[0].total),
     browserViewports: 2,
     checks: [
       "install",

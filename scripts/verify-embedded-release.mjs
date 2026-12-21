@@ -157,12 +157,14 @@ export async function verifyEmbeddedRelease({
       frame.getByRole("heading", { name: original.title, exact: true }),
     ).toBeVisible();
     await expect(frame.locator(".fb-metric")).toHaveText(/^350(?:\.00)?$/);
+    return Number(await frame.locator(".fb-metric").innerText());
   };
   const inspect = async (frame) => {
     await expect(
       frame.getByRole("heading", { name: candidate.title, exact: true }),
     ).toBeVisible();
     const trend = frame.locator("article");
+    await expect(frame.locator("body")).not.toContainText(/99,?999/);
     await trend
       .locator('[data-series="revenue__previous"] [role="button"]')
       .first()
@@ -170,6 +172,18 @@ export async function verifyEmbeddedRelease({
     await trend.getByRole("button", { name: "View data", exact: true }).click();
     await expect(trend.locator("tbody")).toContainText("120");
     await expect(trend.locator("tbody")).toContainText("100");
+    const numbers = await trend
+      .locator("tbody tr")
+      .first()
+      .locator("td")
+      .allTextContents();
+    const [current, previous] = numbers.slice(-4, -2).map(Number);
+    assert.equal(
+      Number(numbers.at(-2)),
+      current - previous,
+      "G00.2 absolute change",
+    );
+    assert.deepEqual([current, previous], [120, 100], "G00.2 comparison cells");
     await trend.getByRole("button", { name: "US", exact: true }).click();
     await expect(trend.locator("tbody")).toContainText("120");
     await trend.getByRole("button", { name: "Previous rows" }).click();
@@ -181,13 +195,18 @@ export async function verifyEmbeddedRelease({
     const csv = await readFile(await (await download).path(), "utf8");
     assert.match(csv, /2026-02-10/);
     assert.match(csv, /100/);
-    assert.doesNotMatch(csv, /99999|2026-03-10/);
+    assert.doesNotMatch(csv, /99,?999|2026-03-10/);
+    const lines = csv.trim().split(/\r?\n/);
+    assert.equal(lines.length, 2);
+    assert.match(lines[1], /(?:^|,)"?US"?(?:,|$)/);
+    assert.match(lines[1], /(?:^|,)"?100(?:\.00)?"?(?:,|$)/);
+    return { current, previous };
   };
   const production = await load("live", await live());
   await originalFrame(production);
   const preview = await load("review", review);
   await expect(preview.getByText(/Draft preview.*Unpublished/)).toBeVisible();
-  await inspect(preview);
+  const comparison = await inspect(preview);
   await originalFrame(production);
   const published = await cli(["drafts", "publish", draft.id, optionsFile]);
   assert.equal(published.operation, "publish");
@@ -200,7 +219,7 @@ export async function verifyEmbeddedRelease({
   await expect(preview.getByText("Dashboard unavailable")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await load("live", await live());
-  await inspect(production);
+  assert.deepEqual(await inspect(production), comparison);
   const rollback = await cli([
     "releases",
     "rollback",
@@ -212,17 +231,16 @@ export async function verifyEmbeddedRelease({
   ]);
   assert.equal(rollback.rollbackOf, published.id);
   await load("live", await live());
-  await originalFrame(production);
+  const restoredTotal = await originalFrame(production);
   await expect(production.getByText("Daily comparison")).toHaveCount(0);
   await page.close();
   return {
     draftPreview: true,
-    previous: 100,
-    current: 120,
+    ...comparison,
     previousCsv: true,
     published: true,
     stalePreviewRejected: true,
     rollback: true,
-    restoredTotal: 350,
+    restoredTotal,
   };
 }

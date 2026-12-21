@@ -35,6 +35,7 @@
     "test:showcase": "playwright test --config playwright.showcase.config.mjs",
     "docs:site": "node scripts/build-docs-site.mjs",
     "docs:site:check": "node scripts/build-docs-site.mjs --check",
+    "test:embed-baseline": "node scripts/verify-embed-baseline.mjs",
     "test:onboarding": "node scripts/verify-onboarding.mjs"
   },
   "devDependencies": {
