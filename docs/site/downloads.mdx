@@ -27,6 +27,19 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
+Use [the 0.3.0 release page](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0) to check availability. The [portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz) contains the matching CLI, browser client, schema and React packages. Download the [checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz.sha256) into the same directory.
+
+```sh
+sha256sum -c flashboard-preview-0.3.0.tar.gz.sha256
+mkdir received-0.3.0
+tar -xzf flashboard-preview-0.3.0.tar.gz -C received-0.3.0
+node received-0.3.0/verify-release.mjs received-0.3.0
+```
+
+Compare the reported commit with the release evidence. For a running example use the [host controls tutorial](/first-dashboard#compare-from-the-host-toolbar). Read the [upgrade instructions](/upgrade) before changing an existing service.
+
+## Previous preview 0.2.2
+
 [Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](/drilldown#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](/releases#review-the-draft-in-your-app) before publishing. See [how to upgrade](/upgrade).
 
 - [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz)

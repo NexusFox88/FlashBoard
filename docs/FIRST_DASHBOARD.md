@@ -11,7 +11,7 @@ The example uses synthetic orders for two tenants. Acme has **4,000** in revenue
 You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image.
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.0 demo analytics-demo
 ```
 
 The command chooses available local ports, creates private credentials, mounts the sample database read-only and saves a four-chart dashboard. It prints the application URL and a start command. Existing directories are never overwritten.
@@ -38,7 +38,7 @@ Select **Refresh session**. Your filter should remain selected. The host also re
 From the `analytics-demo` directory, install the CLI for your agent and the FlashBoard Skill:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
@@ -53,6 +53,33 @@ The generated `.flashboard.env` contains the service connection for the Skill. T
 For an application with existing login, follow [Embed in your app](EMBEDDING.md). The runnable OIDC example includes sign-in, callback validation, server-side tenant permissions, renewal and sign-out.
 
 For your own data, choose a [database connector](CONNECTORS.md), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
+
+## Compare from the host toolbar
+
+Try this second example if you already have filters in your app. With Docker running, create a new directory from the command line. The CLI starts the matching native image, creates synthetic orders and connects a new iframe to a separate host.
+
+```sh
+npx --yes @flash_board/cli@0.3.0 demo-controls comparison-demo
+cd comparison-demo/host
+npm start
+```
+
+Open the printed URL. As **Finance**, select **US**, keep **10th only** and click **Apply to dashboard**. Now choose **10th and 11th** and apply again. Check the bars against **Source totals**, calculated separately from the synthetic orders in SQLite.
+
+![US sales in March total 200 against 100 in February. Only daily revenue ran three times.](brand/comparison-demo.png)
+
+| Selection         | March | February | Daily revenue queries since opening |
+| ----------------- | ----: | -------: | ----------------------------------: |
+| All markets, 10th |  $170 |     $200 |                                   1 |
+| US, 10th          |  $120 |     $100 |                                   2 |
+| US, 10th and 11th |  $200 |     $100 |                                   3 |
+| EU, 10th and 11th |   $50 |     $100 |                                   4 |
+
+**US revenue · all dates** stays at 350. It and **Order details** each run once. Expand **Dashboard controls** inside the iframe and change Market to US. The outer filter follows. For a custom range outside the presets, the host hides the reference amounts.
+
+Switch **View as** to **Visitor**. The host clears the previous view, resets the totals and checks that the server returns HTTP 403 for order details. The visitor sees summaries without order rows or CSV downloads. The role selector simulates access on localhost. Never deploy it. For real users, [derive permissions from verified login](EMBEDDING.md).
+
+Stop the host with Ctrl+C. From `comparison-demo/service` run `docker compose down`. Keep the generated credentials private.
 
 ## Stop and resume
 

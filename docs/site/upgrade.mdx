@@ -1,9 +1,9 @@
 ---
-title: "Upgrade to 0.2.2"
+title: "Upgrade to 0.3.0"
 ---
 
 
-0.2.2 adds [comparison drill](/drilldown#compare-the-rows-behind-two-periods) and [short-lived draft iframe sessions](/releases#review-the-draft-in-your-app). Upgrade the service, renderer and author tools together. New installations can start with [your first dashboard](/first-dashboard).
+0.3.0 adds [viewer permissions and host controls](/embedding#give-customers-summaries-and-finance-teams-order-details). Back up the service and upgrade the server, renderer and author tools together. Keep the original 0.2.2 host until you have tested a second host against the new service.
 
 ## Before changing an existing service
 
@@ -15,11 +15,11 @@ Stop authoring and the single service writer during the cutover. Metadata remain
 
 In your existing deployment directory, update only the image tag in `compose.yaml`:
 
-| Existing profile                                             | 0.2.2 image                                  |
+| Existing profile                                             | 0.3.0 image                                  |
 | ------------------------------------------------------------ | -------------------------------------------- |
-| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.2.2`        |
-| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.2.2-native` |
-| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.2.2-trino`  |
+| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.3.0`        |
+| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.3.0-native` |
+| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.3.0-trino`  |
 
 Preserve your profile, private `.env`, volume and connector options. Switching profiles is a separate migration because connection URI options and feature capabilities differ. SQL authoring now works on extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. Other extracted routes and native SQL Server remain unsupported for SQL authoring.
 
@@ -34,10 +34,10 @@ docker compose stop flashboard
 
 ```sh
 docker compose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data --verify-key
-docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.2.2
+docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.3.0
 ```
 
-The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.2.2` in the deployment's private `.env`, keeping the original volume and keys, then restart:
+The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.3.0` in the deployment's private `.env`, keeping the original volume and keys, then restart:
 
 ```sh
 docker compose up -d --no-build flashboard
@@ -50,9 +50,9 @@ Copy upgrade writes the validated current envelope in JSON form; SQLite operator
 Install only the packages your project uses, at matching versions:
 
 ```sh
-npm install @flash_board/cli@0.2.2 @flash_board/client@0.2.2
+npm install @flash_board/cli@0.3.0 @flash_board/client@0.3.0
 # For direct React rendering:
-npm install @flash_board/react@0.2.2
+npm install @flash_board/react@0.3.0
 ```
 
 The packages pin their internal schema/client dependencies. Keep your application lockfile. Restart an already running MCP process after updating its CLI. Refresh the installed Skill through the same installation method you used originally. Existing generated hosts are not overwritten or migrated by `init`; generate a new host in a separate directory and review changes to the session adapter, renewal modules and OIDC logout handler before applying them to your authenticated application.
@@ -72,6 +72,10 @@ flashboard dashboard update DASHBOARD_ID edited-dashboard.json --if-version 7
 The numbers above are examples: use the version you actually inspected. With the SDK, pass `{expectedVersion: version}` or, for a dashboard, `{expectedRevision: loaded.updatedAt}` as the options object. Raw HTTP uses `If-Match: "v7"`. On conflict, read the current definition and merge the intended change; fetching a new version just to resend stale JSON defeats the protection. See [asset versions](/asset-versions).
 
 ## 4. Verify before reopening authoring
+
+- Generate a new host in an empty directory. Copy the matching browser controller into your app. Keep existing login and backend row filters. Sign `controlOrigin` with the application origin and `allowedOrigins` with the renderer origin. Never accept either from a viewer.
+- Start with the legacy policy. Enable explicit permissions one role at a time. With a summary-only role, confirm that detail requests return 403. Change market and dates together and confirm the unrelated chart does not reload.
+- To roll back, stop issuing new grants and remove the new toolbar. Stop writes and restore the pre-upgrade metadata, keys, matching service image and packages. Retire issued sessions before reopening access and verify a denied detail request again.
 
 - Check `flashboard schema draftEmbed` and `flashboard schema chartQuery`. A reviewer needs the draft check scopes plus `embeds:write`. Keep publisher access separate.
 - In a test workspace, issue a draft session, compare both periods, publish, renew the live iframe and verify the old preview is rejected. Roll back and verify a fresh session shows the original chart. Preview sessions are process-local and expire within five minutes.

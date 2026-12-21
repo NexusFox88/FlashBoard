@@ -11,6 +11,25 @@ import { embedInputSchema, type DashboardInput } from "@flash_board/schema";
 import { createServer } from "../apps/server/src/index.js";
 import { SQLiteExecutor } from "../apps/server/src/data/sqlite.js";
 
+test("G03: toolbar presentation cannot add viewer operations or inject styling", () => {
+  const input = { allowedOrigins: ["https://frame.example"], permissions: {} };
+  for (const controls of ["expanded", "collapsed"]) {
+    const signed = embedInputSchema.parse({ ...input, theme: { controls } });
+    assert.deepEqual(signed.permissions, {});
+    assert.deepEqual(signed.theme, { controls });
+  }
+  for (const theme of [
+    { controls: "hidden" },
+    { controls: "collapsed", details: true },
+    { css: "display:none" },
+  ]) {
+    assert.equal(
+      embedInputSchema.safeParse({ ...input, theme }).success,
+      false,
+    );
+  }
+});
+
 test("G01: permissions are closed by default only after explicit opt-in", () => {
   assert.equal(
     embedInputSchema.safeParse({

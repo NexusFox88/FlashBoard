@@ -35,6 +35,7 @@ for (const name of ["schema", "client", "react", "cli"]) {
   if (name === "react")
     await cp("packages/react/src/styles.css", "packages/react/dist/styles.css");
   if (name === "cli") {
+    await cp("apps/playground/public/logo.svg", "packages/cli/dist/logo.svg");
     await chmod("packages/cli/dist/index.js", 0o755);
     const examples = "packages/cli/dist/authoring";
     await rm(examples, { recursive: true, force: true });

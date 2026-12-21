@@ -2,7 +2,7 @@
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.2.2. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.3.0. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 ## 1. Build a draft from the versions you inspected
 

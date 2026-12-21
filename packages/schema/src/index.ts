@@ -1151,6 +1151,10 @@ export const embedInputSchema = z
     accessKey: z.string().min(1).max(128).optional(),
     quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
+    theme: z
+      .object({ controls: z.enum(["expanded", "collapsed"]).optional() })
+      .strict()
+      .optional(),
     controlOrigin: embedOrigin.optional(),
     allowedOrigins: z.array(embedOrigin).min(1).max(20),
     rowFilters: z.array(filterSchema).max(30).optional(),
@@ -1166,6 +1170,7 @@ export type Query = z.infer<typeof querySchema>;
 export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
+  theme?: EmbedInput["theme"];
   viewerScope?: string;
   controlOrigin?: string;
   preview?: { draftId: string; draftVersion: number };

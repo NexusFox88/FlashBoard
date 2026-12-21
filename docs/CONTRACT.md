@@ -157,7 +157,7 @@ Trusted custom adapters can throw DataSourceFailure from apps/server/src/data/fa
 
 ServerConfig.embedParentOrigins?: string[] and EMBED_PARENT_ORIGINS (JSON array) configure deployment-wide frame-ancestors headers on built `/embed/:id` GET/HEAD responses. An omitted list preserves unrestricted framing; an empty list denies all frames. Studio `/` denies framing regardless of the embed list. Config validation rejects wildcard/directive injection and non-origin URLs before opening the metadata store. Request Origin/Referer headers never select or broaden the policy. This does not change signed claims, CORS, database permissions or renderer authorization, and is enforced by browsers rather than API clients. Separate frontend hosts must supply their own matching HTTP policy.
 
-## Viewer operations in the development build
+## Viewer operations in 0.3.0
 
 Dashboard definitions and live or draft embed policies accept a strict `permissions` object. [Viewer operations](EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) lists the boolean grants. Unknown keys fail validation. The server intersects supplied policies, filters both dashboard read routes and checks direct chart requests before executing SQL. A saved comparison still runs with its authored defaults. `details: false` excludes every query without aggregate or semantic metrics, regardless of chart type. Restricted dashboards may return an empty chart list. Author reads retain the full definition.
 
@@ -368,13 +368,15 @@ There is no automatic retry. Aborting HTTP waiting does not establish that serve
 
 JSON files and standard input are streamed with a 1 MiB UTF-8 byte limit per document. INPUT_TOO_LARGE stops reading before JSON parsing or API submission; diagnostics do not echo input or paths. Files and stdin have the same bound. Exactly 1 MiB reaches normal JSON/schema validation. Missing/unreadable inputs remain INPUT_ERROR and malformed JSON remains INVALID_JSON. This bounds the CLI reader, not arbitrary upstream producer processes; the API independently checks its serialized request-body size.
 
-### Iframe commands in the development build
+### Iframe commands in 0.3.0
 
 A server-signed `controlOrigin` authorizes one exact HTTP(S) parent. The iframe validates it against the supplied parent, then verifies the sender window, origin, protocol, channel, dashboard, version and unique request ID on every v2 command. Each session receives a fresh channel. Requests are bounded to 64 outstanding in the client and 4096 accepted per channel by the renderer. Renew before exhausting a channel. Readiness and acknowledgements are independent of v1 dashboard and query completion notices.
 
 The browser entry `@flash_board/client/embed` and CLI starter ship the same standalone module. The controller exposes `ready()`, `on()`, `refresh()`, `navigate()`, `clear()` and `destroy()`. The handshake deadline is five seconds from the first wait. An earlier renderer retains v1 notifications and returns `UNSUPPORTED_PROTOCOL` to the waiting client. Acknowledgement timeout is five seconds. A timeout is inconclusive and commands are never replayed automatically. Navigation cancels outstanding requests with `SESSION_REPLACED`. Destruction removes listeners and the frame source and rejects requests with `DESTROYED`.
 
-### Host selections in the development build
+### Host selections in 0.3.0
+
+The optional signed `theme.controls` setting accepts `"collapsed"` or `"expanded"` (default). It only changes the initial layout of permitted controls. Unknown theme keys fail validation in 0.3.0.
 
 The v2 controller accepts a versioned patch `{version: 1, filters?, dates?, drills?}`. Filters use declared logical field names and typed values. Dates use saved control IDs and date or comparison selections. Drills use chart IDs and chart drill inputs. A changed filter clears only affected drill paths unless a replacement path is part of that patch. Unknown keys, undeclared fields, type mismatches and invalid path shapes reject with `INVALID_STATE` and a field path before committing. The server remains authoritative for data-dependent bucket membership and its reporting clock. Host commands share the renderer history. Duplicate state creates no history entry, event or query.
 

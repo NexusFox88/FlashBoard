@@ -1,6 +1,6 @@
 # @flash_board/client
 
-Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.2.2`.
+Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.3.0`.
 
 ## Trusted backend: issue an embed session
 
@@ -96,7 +96,7 @@ Use `client.createDraftEmbed(draftId, options)` from an authenticated backend. S
 
 ## Control an embedded dashboard from a browser
 
-The development build exposes a browser-only entry. Issue the session on your backend with the host's exact `controlOrigin` and the renderer's `allowedOrigins`. Keep the session URL in memory.
+Version 0.3.0 exposes a browser-only entry. Issue the session on your backend with the host's exact `controlOrigin` and the renderer's `allowedOrigins`. Keep the session URL in memory.
 
 ```js
 import { createDashboard } from "@flash_board/client/embed";

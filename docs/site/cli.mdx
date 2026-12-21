@@ -6,7 +6,7 @@ title: "CLI"
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
 npx --no-install flashboard help
 ```
 
@@ -96,6 +96,10 @@ flashboard demo analytics-demo
 ```
 
 Requires Node 22.20+ and running Docker Compose. Generates isolated service/host directories, private credentials, a read-only synthetic SQLite source, an Acme-scoped dashboard and agent configuration. Prints the host URL and start command. Existing directories are rejected; failed setup retains files for diagnosis and attempts to stop its containers. `FLASHBOARD_DEMO_IMAGE` optionally selects a trusted native-compatible image for controlled testing; ordinary users should use the default published image.
+
+### Compare from a host toolbar
+
+Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](/first-dashboard#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.3.0 packages and image.
 
 ## Generate an OIDC application
 

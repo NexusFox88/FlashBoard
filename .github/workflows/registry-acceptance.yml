@@ -65,7 +65,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Wait for public npm availability after publish-time scanning
         run: node scripts/wait-registry.mjs
-      - name: Install public packages and pull published service without credentials or source build
+      - name: Verify public packages, anonymous image, controls and login with no source build
         env:
           TEST_DATABASE_URL: postgresql://fixture_reader:fixture-reader-ci-only@127.0.0.1:5432/flashboard_test
           TEST_REGISTRY_PROFILE: ${{ inputs.profile }}
@@ -83,14 +83,6 @@ jobs:
           digest=$(docker buildx imagetools inspect "$image:$tag" | awk '$1 == "Digest:" {print $2}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           TEST_REGISTRY_IMAGE="$image@$digest" node scripts/verify-registry.mjs
-      - name: Verify public CLI demo and OIDC onboarding without source builds
-        if: inputs.source == 'tutorial-sqlite'
-        run: |
-          export DOCKER_CONFIG="$(mktemp -d)"
-          installation="$(mktemp -d)"
-          version="$(node -p 'require("./package.json").version')"
-          npm install --prefix "$installation" --registry=https://registry.npmjs.org "@flash_board/cli@$version"
-          TEST_CLI_ENTRY="$installation/node_modules/@flash_board/cli/dist/index.js" node scripts/verify-onboarding.mjs
       - name: Save public installation evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

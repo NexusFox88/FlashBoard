@@ -23,6 +23,23 @@ jobs:
         env:
           FLASHBOARD_DEMO_IMAGE: flashboard-onboarding:ci
 
+      - name: Check the packaged controls demo on desktop and mobile
+        env:
+          FLASHBOARD_DEMO_IMAGE: flashboard-onboarding:ci
+        run: |
+          node scripts/pack.mjs
+          version=$(node -p 'require("./release/manifest.json").version')
+          work=$(mktemp -d)
+          npm install --prefix "$work" --ignore-scripts --no-audit --no-fund \
+            "$PWD"/release/flash_board-{schema,client,cli}-"$version".tgz
+          TEST_CLI_ENTRY="$work/node_modules/@flash_board/cli/dist/index.js" node scripts/verify-demo-controls.mjs > controls.json
+          cat controls.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packaged-controls
+          path: controls.json
+          if-no-files-found: error
+
   public-embed-baseline:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

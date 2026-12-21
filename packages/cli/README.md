@@ -4,7 +4,7 @@ JSON command-line interface for agent-authored embedded analytics. Requires Node
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.2.2`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.3.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -13,6 +13,8 @@ npx --no-install flashboard init analytics-host
 ```
 
 version/--version returns the installed CLI and Node/platform versions without credentials or a service connection. help returns JSON command syntax. init creates a new host directory containing a dependency-free Node backend, iframe frontend, configuration template, AGENTS.md and editable authoring examples. Existing destinations are never overwritten. It does not deploy Flashboard, create source tables or authenticate users.
+
+Run `flashboard demo analytics-demo` for a local sample. To [compare from a host toolbar](https://flashboard.mintlify.site/first-dashboard#compare-from-the-host-toolbar), run `flashboard demo-controls comparison-demo` and then `cd comparison-demo/host && npm start`. Both require Node 22.20+ and Docker Compose. Keep the simulated role selector local.
 
 ## Execution environment
 

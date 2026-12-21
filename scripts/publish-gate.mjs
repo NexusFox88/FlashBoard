@@ -9,7 +9,12 @@ const head = execFileSync("git", ["rev-parse", "HEAD"], {
 }).trim();
 if (head !== sha || process.env.GITHUB_REPOSITORY !== "NexusFox88/FlashBoard")
   throw new Error("Unexpected publication source");
-for (const workflow of ["verify.yml", "upstream.yml", "onboarding.yml"]) {
+for (const workflow of [
+  "verify.yml",
+  "upstream.yml",
+  "onboarding.yml",
+  "docs.yml",
+]) {
   const response = JSON.parse(
     execFileSync(
       "gh",

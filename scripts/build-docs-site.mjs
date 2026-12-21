@@ -18,7 +18,7 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
-  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.2.2"],
+  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.3.0"],
   downloads: ["docs/RELEASING.md", "Downloads and releases"],
   sql: ["docs/SQL_AUTHORING.md", "Build a SQL dataset"],
   "semantic-views": ["docs/SEMANTIC_VIEWS.md", "Define reusable metrics"],
@@ -79,6 +79,10 @@ routes.set(
   resolve("docs/brand/tutorial-dashboard.png"),
   "images/tutorial-dashboard.png",
 );
+routes.set(
+  resolve("docs/brand/comparison-demo.png"),
+  "images/comparison-demo.png",
+);
 // Keep installed Skills usable without a checkout or a documentation fetch.
 const skillSources = resolve("skills/flashboard/references/data-sources.md");
 routes.set(skillSources, "data-sources");
@@ -136,6 +140,7 @@ for (const [source, target] of [
   ["docs/brand/logo-transparent.svg", "logo.svg"],
   ["docs/brand/architecture.svg", "architecture.svg"],
   ["docs/brand/tutorial-dashboard.png", "tutorial-dashboard.png"],
+  ["docs/brand/comparison-demo.png", "comparison-demo.png"],
   ["apps/playground/public/favicon.svg", "favicon.svg"],
   ["docs/dashboard-demo.gif", "dashboard-demo.gif"],
 ])

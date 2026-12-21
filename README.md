@@ -11,14 +11,14 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0)
 
 </div>
 
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -67,7 +67,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
-**On the development branch** you can [limit viewer operations](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) by login and [drive the iframe from your app's own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application). This requires matching development builds and is unavailable in 0.2.2.
+**Use your own application toolbar.** [Try the comparison demo](docs/FIRST_DASHBOARD.md#compare-from-the-host-toolbar), change markets, reconcile the totals against SQLite and switch to a summary-only visitor. Your backend [sets viewer permissions](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) for each login.
 
 ## Where FlashBoard fits
 
@@ -83,9 +83,9 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.2.2** · [Inspect both periods behind a change](docs/DRILLDOWN.md#compare-the-rows-behind-two-periods) · [Review a draft in your iframe before publishing](docs/RELEASE_WORKFLOW.md#review-the-draft-in-your-app)
+**New in 0.3.0** · [Drive the iframe from your app](docs/EMBEDDING.md#drive-a-comparison-from-your-application) · [Upgrade an existing host](docs/UPGRADE.md)
 
-**Developer preview · 0.2.2.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.3.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

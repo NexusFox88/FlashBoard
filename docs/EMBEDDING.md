@@ -5,7 +5,7 @@
 If you want a runnable application instead of assembling callbacks, generate the OIDC host:
 
 ```sh
-npx --yes @flash_board/cli@0.2.2 init-oidc analytics-app
+npx --yes @flash_board/cli@0.3.0 init-oidc analytics-app
 ```
 
 The generated `README.md` walks through your identity provider, callback URL, private credentials and tenant grants. The host implements authorization-code login with PKCE, verified ID tokens, HttpOnly application sessions, permission checks on every renewal, and sign-out. It uses the same iframe integration described below.
@@ -29,7 +29,7 @@ Use an iframe when you want a separate analytics view that works in any web fram
 In your application project:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.2.2
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
 npx --no-install flashboard init analytics-host
 ```
 
@@ -59,7 +59,7 @@ The parent is your app; the renderer is the page inside the iframe. The backend'
 
 ## 3. Add an authenticated session endpoint
 
-Install `@flash_board/client@0.2.2` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
+Install `@flash_board/client@0.3.0` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
 
 ```js
 import { createClient } from "@flash_board/client";
@@ -99,7 +99,7 @@ For Express-style Node requests, use your framework's supported Web Request/Resp
 
 ### Give customers summaries and finance teams order details
 
-> Development build. Use matching server, client, renderer and generated host from this branch. Public 0.2.2 does not accept `permissions`.
+> Use matching 0.3.0 server, client and renderer packages. Version 0.2.2 does not accept `permissions`.
 
 A customer can see revenue by market without seeing individual orders. Keep the tenant restriction in the backend and derive the allowed operations from the verified login. This example assumes the dashboard author has enabled drill paths and explanations where appropriate.
 
@@ -141,7 +141,7 @@ Test the same dashboard with two logins. A summaries-only user should see no sou
 
 ### Refresh data from your own toolbar
 
-> Development build. Use the matching service and client. The published 0.2.2 iframe still supports the notification example below.
+> Requires a matching 0.3.0 service and client. A 0.2.2 iframe continues to send notifications. Disable the toolbar if the capability handshake fails.
 
 Add `controlOrigin: "https://app.example.com"` to the session policy on your backend. Set it to the origin hosting your toolbar. Keep the iframe's origin in `allowedOrigins` and allow the host in your deployment's framing policy. A fragment alone cannot authorize commands.
 
@@ -165,7 +165,9 @@ Provide the button, status display and error handler in your application. Refres
 
 ### Drive a comparison from your application
 
-On matching development builds, give the signed session `controlOrigin` as described above. Start with the exact filter field and date control ID in your saved dashboard. Keep tenant restrictions in the backend. For the sample below the dashboard has a text field named `market` and a comparison control named `comparison-period`.
+[Try the sample toolbar](FIRST_DASHBOARD.md#compare-from-the-host-toolbar). If the host already provides filters, issue the signed session with `theme: { controls: "collapsed" }`. Authorized users can still expand **Dashboard controls**. Omitted or `"expanded"` keeps the original layout. Only the signed permissions determine access.
+
+Give the signed session `controlOrigin` as described above. Start with the exact filter field and date control ID in your saved dashboard. Keep tenant restrictions in the backend. For the sample below the dashboard has a text field named `market` and a comparison control named `comparison-period`.
 
 ```js
 // Trusted backend, inside createEmbed's policy
@@ -294,7 +296,7 @@ For field definitions and response formats, use [API and SDK](reference/API.md).
 
 ## End access immediately
 
-Available in **0.2.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.3.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Deleting your application's cookie does not invalidate an iframe bearer token. Give each application login a stable, opaque `accessKey` when issuing its embed sessions. Derive it in your backend from the verified login session ID, not a user ID, tenant ID, browser parameter or cookie value forwarded without verification. Renewals of that login reuse the key. A second login receives a different key, even for the same user.
 

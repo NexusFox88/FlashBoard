@@ -1,6 +1,6 @@
 # Transactional metadata storage
 
-Available in 0.2.2. This changes metadata persistence, not the available analytics database connectors.
+Available in 0.3.0. This changes metadata persistence, not the available analytics database connectors.
 
 ## Reuse and scope
 

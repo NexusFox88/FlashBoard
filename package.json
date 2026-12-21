@@ -36,6 +36,7 @@
     "docs:site": "node scripts/build-docs-site.mjs",
     "docs:site:check": "node scripts/build-docs-site.mjs --check",
     "test:embed-baseline": "node scripts/verify-embed-baseline.mjs",
+    "test:demo-controls": "node scripts/verify-demo-controls.mjs",
     "test:onboarding": "node scripts/verify-onboarding.mjs"
   },
   "devDependencies": {
@@ -69,5 +70,5 @@
   "engines": {
     "node": ">=22"
   },
-  "version": "0.2.2"
+  "version": "0.3.0"
 }

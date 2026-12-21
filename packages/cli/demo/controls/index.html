@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Market comparison · FlashBoard</title>
+    <link rel="stylesheet" href="/controls.css" />
+    <script type="module" src="/controls.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <img src="/logo.svg" width="134" alt="FlashBoard" /><span
+          >Embedded demo</span
+        ><span class="sample">Synthetic data</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>What changed in March?</h1>
+          <p>
+            Compare daily sales with February. Switch to Visitor to see which
+            data stays private.
+          </p>
+        </div>
+        <label
+          >View as<select id="role" disabled>
+            <option value="finance">Finance</option>
+            <option value="visitor">Visitor</option>
+          </select></label
+        >
+      </div>
+      <form id="filters" aria-label="Application filters">
+        <label
+          >Market<select id="market">
+            <option value="">All markets</option>
+            <option>US</option>
+            <option>EU</option>
+          </select></label
+        >
+        <label
+          >Dates in both months<select id="days">
+            <option value="1">10th only</option>
+            <option value="2">10th and 11th</option>
+          </select></label
+        >
+        <button type="submit" disabled>Apply to dashboard</button>
+      </form>
+      <p id="access" role="status">Opening the dashboard…</p>
+      <div class="workspace">
+        <section class="embed">
+          <iframe
+            id="dashboard"
+            title="Sales dashboard"
+            referrerpolicy="no-referrer"
+          ></iframe>
+        </section>
+        <aside aria-label="Source reconciliation">
+          <div class="ledger">
+            <h2>Source totals</h2>
+            <p id="selection"></p>
+            <dl id="totals">
+              <div>
+                <dt>March</dt>
+                <dd id="current">—</dd>
+              </div>
+              <div>
+                <dt>February</dt>
+                <dd id="previous">—</dd>
+              </div>
+              <div class="change">
+                <dt>Change</dt>
+                <dd id="delta">—</dd>
+              </div>
+            </dl>
+            <p class="note">
+              Calculated directly from SQLite, independently of the dashboard.
+            </p>
+          </div>
+          <div class="trace">
+            <h2>Chart queries</h2>
+            <p>Completed since switching roles</p>
+            <dl>
+              <div>
+                <dt>Daily revenue</dt>
+                <dd id="trend">0</dd>
+              </div>
+              <div>
+                <dt>US revenue</dt>
+                <dd id="fixed">0</dd>
+              </div>
+              <div id="detail-count">
+                <dt>Order details</dt>
+                <dd id="orders">0</dd>
+              </div>
+            </dl>
+            <p id="hint" class="note"></p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

@@ -78,6 +78,7 @@ export function viewerDashboard(
   claims: {
     permissions?: ViewerPermissions;
     viewerScope?: string;
+    theme?: EmbedInput["theme"];
     controlOrigin?: string;
   } | null,
 ): Dashboard {
@@ -86,6 +87,7 @@ export function viewerDashboard(
   const scoped = {
     ...dashboard,
     viewerScope: claims.viewerScope,
+    theme: claims.theme,
     controlOrigin: claims.controlOrigin,
   };
   if (!p) return scoped;
