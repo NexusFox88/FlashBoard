@@ -2,6 +2,7 @@
 import { readFile, writeFile, lstat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -46,6 +47,7 @@ export function score(samples, seconds) {
     .map(({ status, ms, slot }, i) => {
       if (
         slot !== i ||
+        typeof status !== "string" ||
         !Object.hasOwn(counts, status) ||
         !Number.isFinite(ms) ||
         ms < 0 ||
@@ -76,6 +78,88 @@ export function score(samples, seconds) {
       !counts.isolation,
   };
 }
+// Recalculate every rank from raw slots. Never average rounds or accept a smoke run.
+export function verifyTrial(reports) {
+  const trialId = reports[0]?.trialId;
+  if (
+    reports.length !== 3 ||
+    typeof trialId !== "string" ||
+    !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(trialId)
+  )
+    throw new Error("G11 requires three rounds from one measured trial");
+  const rounds = reports.map((report, index) => {
+    const {
+      mode,
+      trialId: id,
+      round,
+      startMs,
+      endMs,
+      warmup,
+      samples,
+      ...recorded
+    } = report;
+    // Eight requests at t=0 and every second through t=659. All rounds
+    // share a monotonic clock, including time spent draining the last batch.
+    if (
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      startMs < (index ? reports[index - 1].endMs : 0) ||
+      endMs - startMs < 659000
+    )
+      throw new Error("G11 incomplete or overlapping round");
+    if (
+      mode !== "measure" ||
+      id !== trialId ||
+      round !== index + 1 ||
+      !Array.isArray(warmup) ||
+      !Array.isArray(samples)
+    )
+      throw new Error("G11 invalid trial sequence");
+    const pre = score(warmup, 60);
+    const actual = score(samples, 600);
+    for (const row of [...warmup, ...samples]) {
+      for (const [key, value] of Object.entries(row)) {
+        if (["slot", "status", "ms"].includes(key)) continue;
+        if (
+          !["dispatchMs", "queueMs", "executionMs", "totalMs"].includes(key) ||
+          !Number.isFinite(value) ||
+          value < 0
+        )
+          throw new Error("G11 unexpected sample field or timing");
+      }
+      if (
+        row.status !== "missed" &&
+        (!Number.isFinite(row.dispatchMs) ||
+          row.dispatchMs < 0 ||
+          row.dispatchMs > row.ms)
+      )
+        throw new Error("G11 invalid dispatch timing");
+    }
+    const summary = {
+      warmupFailures: pre.failures,
+      warmupInvalid: !!(
+        pre.counts.wrong ||
+        pre.counts.invalid ||
+        pre.counts.isolation
+      ),
+      ...actual,
+    };
+    if (!isDeepStrictEqual(recorded, summary))
+      throw new Error("G11 summary differs from raw slots in round " + round);
+    return { round, ...summary, passed: !pre.failures && actual.withinBudget };
+  });
+  return { trialId, rounds, passed: rounds.every((r) => r.passed) };
+}
+
+export async function verifyTrialFiles(prefix) {
+  const reports = await Promise.all(
+    [1, 2, 3].map(async (i) =>
+      JSON.parse(await readFile(prefix + "-" + i + ".json", "utf8")),
+    ),
+  );
+  return verifyTrial(reports);
+}
+
 export async function prepare(admin, connectionString, baseUrl) {
   const connection = await admin.createConnection({
     name: "G11 synthetic fixture",
@@ -188,11 +272,23 @@ export async function round(config, seconds, warmup) {
     ["wrong", "invalid", "isolation"].includes(r.status),
   );
   const samples = values.slice(warmup * 8).map((v, slot) => ({ ...v, slot }));
-  return { warmupFailures, warmupInvalid, ...score(samples, seconds), samples };
+  return {
+    warmupFailures,
+    warmupInvalid,
+    ...score(samples, seconds),
+    samples,
+    warmup: pre,
+  };
 }
 
 async function main() {
   const [cmd, file, output] = process.argv.slice(2);
+  if (cmd === "verify" && file && !output) {
+    const result = await verifyTrialFiles(file);
+    console.log(JSON.stringify(result));
+    if (!result.passed) process.exitCode = 1;
+    return;
+  }
   if (cmd === "prepare" && file && !output) {
     const {
       FLASHBOARD_URL: baseUrl,
@@ -223,19 +319,29 @@ async function main() {
     throw new Error("Private grant file required");
   const config = JSON.parse(await readFile(file, "utf8"));
   const smoke = cmd === "smoke";
+  const trialId = randomUUID();
   let failed = false;
   for (let n = 1; n <= (smoke ? 1 : 3); n++) {
+    const startMs = performance.now();
     const result = await round(config, smoke ? 5 : 600, smoke ? 1 : 60);
-    const { samples, ...summary } = result;
+    const endMs = performance.now();
+    const { samples, warmup, ...summary } = result;
     const passed = smoke
       ? !result.failures && !result.warmupFailures
       : result.withinBudget && !result.warmupFailures;
     await writeFile(
       output + "-" + n + ".json",
-      JSON.stringify({ mode: cmd, round: n, ...result }) + "\n",
+      JSON.stringify({
+        mode: cmd,
+        trialId,
+        round: n,
+        startMs,
+        endMs,
+        ...result,
+      }) + "\n",
       { flag: "wx", mode: 0o600 },
     );
-    console.log(JSON.stringify({ mode: cmd, round: n, ...summary }));
+    console.log(JSON.stringify({ mode: cmd, trialId, round: n, ...summary }));
     failed ||= !passed;
     if (
       result.warmupInvalid ||
@@ -252,8 +358,13 @@ if (
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 )
   main().catch(() => {
-    console.error(
-      "Load check unavailable. Check isolated fixture, endpoint, private grants and unused output paths.",
-    );
+    if (process.argv[2] === "verify")
+      console.error(
+        "G11 requires the original three measured reports, in order, with matching raw slots and summaries.",
+      );
+    else
+      console.error(
+        "Load check unavailable. Check isolated fixture, endpoint, private grants and unused output paths.",
+      );
     process.exitCode = 2;
   });

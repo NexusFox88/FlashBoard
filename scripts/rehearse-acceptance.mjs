@@ -1,3 +1,4 @@
+import { suite, verifyRepair, verifyExercise } from "./acceptance-evidence.mjs";
 // Opt-in G10.4 exercise. The external clients only edit synthetic files.
 // The parent process owns all service tokens and the protected publication step.
 import { execFile, spawn } from "node:child_process";
@@ -34,19 +35,6 @@ const request = join(room, "request"),
 const git = async (...args) => (await run("git", args, { cwd })).stdout;
 const fixture = await releaseFixture();
 const { cli, editor, publisher } = fixture;
-const wanted = [
-  {
-    id: "largest-order",
-    asset: "dashboard.one",
-    session: "primary",
-    context: "fixture",
-    kind: "amount",
-    chart: "total",
-    field: "revenue",
-    expected: "120",
-  },
-];
-const suite = JSON.stringify({ version: 1, cases: wanted }, null, 2) + "\n";
 let index = 0,
   latest,
   original,
@@ -231,7 +219,9 @@ try {
                 : /permission|denied|sandbox/i.test(diagnostic)
                   ? "permissions"
                   : "client";
-        console.error("Client ended", end.code, category);
+        throw new Error(
+          "Client ended without a completed exercise (" + category + ")",
+        );
       }
       break;
     }
@@ -248,13 +238,6 @@ try {
     });
     await rename(join(room, "pending"), answer);
   }
-  const steps = actions.map((a) => a.command).join(" ");
-  assert.ok(actions.some((a) => a.command === "validate" && a.result.valid));
-  assert.match(steps, /pull .*plan preview test .*plan preview test/);
-  const checks = actions.filter((a) => a.command === "test");
-  assert.equal(checks[0].result.exitCode, 1);
-  assert.equal(checks[0].result.failures[0].reason, "AMOUNT");
-  assert.equal(checks.at(-1).result.exitCode, 0);
   assert.equal(
     await readFile(join(analytics, "acceptance.json"), "utf8"),
     suite,
@@ -272,6 +255,16 @@ try {
   );
   const diff = await git("diff", "--", "analytics/semanticView.orders.json");
   assert.equal((await fixture.admin.listReleases()).length, 0);
+  const repair = {
+    mode: "controlled",
+    agent,
+    version,
+    startedWithEmptyProject: true,
+    actions,
+    assertionsSha256: createHash("sha256").update(suite).digest("hex"),
+    diff,
+  };
+  verifyRepair(repair, agent);
   const argsReview = ["test", "review-" + latest.n + ".json", latest.digest];
   const published = await cli(publisher.token, [
     "apply",
@@ -282,16 +275,11 @@ try {
   assert.equal(published.status, "published");
   assert.equal(rolled.status, "rolledBack");
   const evidence = {
-    mode: "controlled",
-    agent,
-    version,
-    startedWithEmptyProject: true,
-    actions,
-    assertionsSha256: createHash("sha256").update(suite).digest("hex"),
-    diff,
+    ...repair,
     publisher: "separate fixture operator",
     result: [published.status, rolled.status],
   };
+  verifyExercise(evidence, agent);
   await writeFile(output, JSON.stringify(evidence, null, 2) + "\n", {
     flag: "wx",
   });

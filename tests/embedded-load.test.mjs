@@ -54,3 +54,59 @@ test("G11: reject a swapped tenant total, mixed data and unexpected result shape
     "invalid",
   );
 });
+
+test("G11: recompute three complete rounds, reject mixed trials, short tests and forged summaries", async () => {
+  const { verifyTrial } = await import("../scripts/embedded-load.mjs");
+  const samples = (n) =>
+    Array.from({ length: n }, (_, slot) => ({
+      slot,
+      status: "ok",
+      ms: 20,
+      dispatchMs: 1,
+    }));
+  const make = () =>
+    [1, 2, 3].map((round) => {
+      const rows = samples(4800);
+      return {
+        mode: "measure",
+        trialId: "cab09556-1ead-420e-b7a4-46ec98c42ce7",
+        round,
+        startMs: (round - 1) * 660000,
+        endMs: round * 660000,
+        warmup: samples(480),
+        warmupFailures: 0,
+        warmupInvalid: false,
+        ...score(rows, 600),
+        samples: rows,
+      };
+    });
+  assert.equal(verifyTrial(make()).passed, true);
+  for (const edit of [
+    (r) => r.pop(),
+    (r) => r.reverse(),
+    (r) => (r[1].startMs = 0),
+    (r) => (r[0].endMs = 5000),
+    (r) => (r[1].trialId = "changed"),
+    (r) => (r[0].mode = "smoke"),
+    (r) => r[1].samples.pop(),
+    (r) => (r[0].p99 = 0),
+    (r) => r[2].warmup.pop(),
+    (r) => (r[1].samples[4].status = "isolation"),
+    (r) => (r[0].warmup[1].status = "wrong"),
+    (r) => (r[2].samples[40].dispatchMs = 21),
+    (r) => (r[1].samples[3].extra = "unexpected"),
+    (r) => (r[0].samples[5].status = ["ok"]),
+  ]) {
+    const rounds = make();
+    edit(rounds);
+    assert.throws(() => verifyTrial(rounds));
+  }
+  const rounds = make();
+  rounds[1].samples[1].status = "isolation";
+  Object.assign(rounds[1], score(rounds[1].samples, 600));
+  assert.equal(verifyTrial(rounds).passed, false);
+  const pre = make();
+  pre[0].warmup[0].status = "failed";
+  pre[0].warmupFailures++;
+  assert.equal(verifyTrial(pre).passed, false);
+});
