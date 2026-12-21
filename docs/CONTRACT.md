@@ -157,6 +157,12 @@ Trusted custom adapters can throw DataSourceFailure from apps/server/src/data/fa
 
 ServerConfig.embedParentOrigins?: string[] and EMBED_PARENT_ORIGINS (JSON array) configure deployment-wide frame-ancestors headers on built `/embed/:id` GET/HEAD responses. An omitted list preserves unrestricted framing; an empty list denies all frames. Studio `/` denies framing regardless of the embed list. Config validation rejects wildcard/directive injection and non-origin URLs before opening the metadata store. Request Origin/Referer headers never select or broaden the policy. This does not change signed claims, CORS, database permissions or renderer authorization, and is enforced by browsers rather than API clients. Separate frontend hosts must supply their own matching HTTP policy.
 
+## Offline recovery in 0.3.0
+
+`backup restore` requires the snapshot's original `CONNECTION_KEY`. It checks saved connection credentials before creating the destination. Missing or malformed keys return `INVALID_KEY`. A failed credential check returns `CREDENTIAL_VERIFICATION_FAILED`. The restore report includes `credentialsVerified`, `disabledServiceCredentials` (newly revoked grants) and `discardedEmbedSessions` (stored session records removed). The source remains unchanged.
+
+Before reconnecting the host, rotate `ADMIN_TOKEN` and `TOKEN_SECRET`, set `PREVIOUS_TOKEN_SECRETS` to `[]` and authorize fresh grants using current membership. See the [recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory).
+
 ## Viewer operations in 0.3.0
 
 Dashboard definitions and live or draft embed policies accept a strict `permissions` object. [Viewer operations](EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) lists the boolean grants. Unknown keys fail validation. The server intersects supplied policies, filters both dashboard read routes and checks direct chart requests before executing SQL. A saved comparison still runs with its authored defaults. `details: false` excludes every query without aggregate or semantic metrics, regardless of chart type. Restricted dashboards may return an empty chart list. Author reads retain the full definition.

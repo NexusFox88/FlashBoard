@@ -37,7 +37,7 @@ If your process manager injects environment variables, run `node apps/server/dis
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.
 
-For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET without retaining a previous verification key invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
+For a planned recovery, stop the writer and [create a portable backup](#compose-backup-and-restore-runbook). Store the original `CONNECTION_KEY` separately. Without it, you cannot decrypt the saved database credentials. A raw directory copy preserves access records as they were at backup time. Keep it isolated until you have reviewed access and rotated the administrator and signing secrets.
 
 ## Integration with a host application
 
@@ -49,9 +49,11 @@ Shared admin credential, single-process file storage, no HA or built-in applicat
 
 ## Verified metadata snapshots
 
-After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Restore with `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations. Backups are private files containing encrypted connection records and dashboard metadata; the encryption key is deliberately excluded and must be backed up separately. Restored directories are private and require the original CONNECTION_KEY. Point DATA_DIR at the restored directory when starting the instance.
+Stop the writer. After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Keep the snapshot private and store the original `CONNECTION_KEY` separately. Load that key into the maintenance environment and run `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations.
 
-Snapshots use a versioned format and SHA-256 integrity check; this detects accidental damage, not malicious modification. Metadata structure and resource references are validated before restore. The API now validates metadata on startup and writes schemaVersion 2; previous version-1/unversioned single-table metadata is accepted and upgraded on its next write. Unknown versions and inconsistent references are rejected without overwriting the source. A snapshot reads the atomically replaced metadata file, so it sees a complete committed state, but does not include writes committed afterwards. Stop the instance when making an operational cutover. Source database contents are not included.
+FlashBoard 0.3.0 supports a snapshot while the service runs. Stop the writer for cutover so that the backup includes the last write. Restore checks each saved connection with the original key before creating the directory. A missing or invalid key stops recovery. See [how to read the restore report](#restore-into-a-separate-directory) before starting the recovered service.
+
+The checksum detects accidental damage. Recover only from a trusted backup. The service validates metadata structure and references and rejects unsupported versions. The snapshot covers definitions and asset history. Back up source databases separately.
 
 ## Single-writer directory protection
 
@@ -94,7 +96,7 @@ Databases are not included in this Compose stack. Create connections through the
 
 For an operator-managed environment without Compose, build with `docker build -t flashboard:local .`, then supply ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY and PUBLIC_APP_URL at runtime and mount writable durable storage at /data. Never pass those secrets as build arguments or bake .env into an image. Keep third-party licenses in installed dependencies and the bundled font license with assets.
 
-A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
+Use the stopped-service procedure below. Copy the private snapshot off the service volume and store the connection key separately.
 
 ## Compose backup and restore runbook
 
@@ -133,13 +135,29 @@ fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/
 
 The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
 
-After success, set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private .env and retain that snapshot's CONNECTION_KEY. Start exactly one writer:
+**In 0.3.0**, check the restore report before you restart. Only the new directory changes. The backup and original data directory stay intact.
+
+| Field                        | What it counts                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `disabledServiceCredentials` | Service credentials newly revoked during restore. Previously revoked credentials stay revoked.             |
+| `discardedEmbedSessions`     | Saved viewer session records removed from the recovered copy, including any expired records still present. |
+
+Both counts can be zero. Older builds, raw copies and metadata migrations do not guarantee this cleanup. Review and revoke old grants in isolation before you open traffic.
+
+Keep traffic closed through the following checks.
+
+1. Set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private environment file. Retain that snapshot's `CONNECTION_KEY`. For SQLite, [migrate the restored JSON copy](METADATA_STORAGE.md#backup-restore-and-rotation) and select the migrated directory.
+2. Replace `ADMIN_TOKEN` and `TOKEN_SECRET`. Set `PREVIOUS_TOKEN_SECRETS` to `[]` even if all saved sessions were discarded. Older signed tokens may have no stored session record.
+3. Start exactly one writer with the new configuration.
 
 ```sh
 fbcompose up -d --force-recreate flashboard
 ```
 
-Verify health, connection tests, a known dashboard result, tenant isolation and the actual iframe before reopening traffic. Keep the original directory and its matching configuration for rollback. A rollback after new writes discards those later changes; there is no automatic merge. Do not run `down -v`. For full host/volume loss, provision a new writable volume for UID 1000, transfer the snapshot and matching keys securely, then perform the same restore and verification before starting the API.
+4. Check health, test each source connection and verify saved dashboard definitions. Confirm the previous admin token, service credentials and viewer sessions fail. Issue a fresh host credential with `embeds:write` limited to the required connections.
+5. Test a controlled account whose membership was removed after backup. The host must check current membership and deny the session. For two authorized tenants, request new sessions through the host and compare each iframe with an independent source query.
+
+Reopen traffic only when both totals and access checks pass. Keep the original directory and its matching configuration isolated until verification finishes. Once the new writer accepts changes, switching back loses those writes. Never run `docker compose down -v`. To recover from complete volume loss, provision a volume writable by UID 1000, transfer the snapshot and matching key securely and follow the same checks.
 
 The backup CLI accepts exactly `create SOURCE TARGET` or `restore SOURCE TARGET`. It has no dry-run, force or overwrite flags; unknown/surplus arguments fail before creating anything. A running snapshot is a committed point-in-time view; a stopped snapshot is required for the operational cutover above.
 

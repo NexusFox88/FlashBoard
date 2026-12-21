@@ -109,9 +109,13 @@ test("backup restores encrypted credentials, refuses overwrite and rejects damag
       run(process.execPath, [script, "create", dataDir, backup]),
     );
     assert.equal(await readFile(backup, "utf8"), bytes);
-    await run(process.execPath, [script, "restore", backup, destination]);
+    await run(process.execPath, [script, "restore", backup, destination], {
+      env: { CONNECTION_KEY: config.connectionKey },
+    });
     await assert.rejects(
-      run(process.execPath, [script, "restore", backup, destination]),
+      run(process.execPath, [script, "restore", backup, destination], {
+        env: { CONNECTION_KEY: config.connectionKey },
+      }),
     );
     await new Promise<void>((r) => server.close(() => r()));
     server = await createServer(

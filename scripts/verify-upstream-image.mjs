@@ -8,8 +8,8 @@ const credential = fixture.credential;
 if (!credential) throw new Error("Selected dedicated fixture URL required");
 const image = process.env.UPSTREAM_TEST_IMAGE ?? "flashboard-upstream:test";
 const name = "flashboard-upstream-" + randomBytes(6).toString("hex");
-const admin = randomBytes(32).toString("hex");
-const tokenSecret = randomBytes(32).toString("hex");
+let admin = randomBytes(32).toString("hex");
+let tokenSecret = randomBytes(32).toString("hex");
 const connectionKey = randomBytes(32).toString("base64");
 const volume = name + "-metadata";
 const base = "http://127.0.0.1:4179";
@@ -194,12 +194,17 @@ try {
     "/data",
     "/data/snapshot.json",
   ]);
-  await maintenance([
-    "scripts/backup.mjs",
-    "restore",
-    "/data/snapshot.json",
-    "/data/restored",
-  ]);
+  const restored = JSON.parse(
+    await maintenance([
+      "scripts/backup.mjs",
+      "restore",
+      "/data/snapshot.json",
+      "/data/restored",
+    ]),
+  );
+  assert.equal(restored.credentialsVerified, true);
+  assert.equal(restored.discardedEmbedSessions, 1);
+  assert.equal(restored.disabledServiceCredentials, 0);
   const inspected = JSON.parse(
     await maintenance([
       "scripts/metadata.mjs",
@@ -216,10 +221,29 @@ try {
     dashboards: 1,
   });
   await docker(["rm", name]);
+  tokenSecret = randomBytes(32).toString("hex");
+  admin = randomBytes(32).toString("hex");
   await start("/data/restored");
   await api(`/api/connections/${connection.id}/test`, {});
+  const denied = await fetch(base + scopedPath, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session.token}`,
+      Origin: base,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+    signal: AbortSignal.timeout(10000),
+  });
+  assert.ok([401, 403].includes(denied.status));
+  await denied.arrayBuffer();
+  const renewed = await api(`/api/dashboards/${dashboard.id}/embed`, {
+    allowedOrigins: [base],
+    rowFilters: [{ field: fixture.tenant, op: "eq", value: "alpha" }],
+    expiresIn: 900,
+  });
   assert.equal(
-    (await api(scopedPath, {}, session.token)).rows[0].total,
+    (await api(scopedPath, {}, renewed.token)).rows[0].total,
     fixture.total,
   );
 
@@ -234,7 +258,7 @@ try {
           ? ["compiled SQL preview with bound user and identity parameters"]
           : []),
         "offline volume snapshot and restore with credential verification",
-        "restored saved dashboard and original scoped session query",
+        "restored saved dashboard rejects the old session and accepts a newly authorized viewer",
       ],
       published: false,
     }),

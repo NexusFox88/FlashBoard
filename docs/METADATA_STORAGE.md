@@ -31,13 +31,17 @@ Switch `DATA_DIR` to the new directory and retain the original key. Use `auto` o
 
 ## Backup, restore and rotation
 
+Stop the writer and load the original `CONNECTION_KEY` into the maintenance environment before restoration. [Follow the recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) for session rotation, new grants and two-tenant verification.
+
 ```bash
 npm run backup -- create /path/to/sqlite-data /path/to/new-backup.json
 npm run backup -- restore /path/to/backup.json /path/to/new-restored-data
 npm run rotate:key -- /path/to/stopped-sqlite-data /path/to/new-rotated-data
 ```
 
-Backup reads a consistent logical SQLite snapshot including committed WAL state. The existing checksummed portable backup format remains unchanged and contains encrypted connection records, not their encryption key. Keep it private. Restore writes JSON to a new directory; to use SQLite, migrate that restored directory before starting with explicit SQLite mode. Key rotation also produces a new JSON directory and requires `CONNECTION_KEY` plus `NEW_CONNECTION_KEY`; migrate the result with the new key if SQLite is desired. Offline inspection/upgrade/rotation still require exclusive directory ownership.
+Backup reads a consistent logical SQLite snapshot including committed WAL state. The existing checksummed portable backup format remains unchanged and contains encrypted connection records, not their encryption key. Keep it private. Restore writes JSON to a new directory; to use SQLite, migrate that restored directory before starting with explicit SQLite mode. Key rotation also produces a new JSON directory and requires `CONNECTION_KEY` plus `NEW_CONNECTION_KEY`; migrate the result with the new key if SQLite is desired. Offline inspection, upgrade and rotation require exclusive directory ownership.
+
+In 0.3.0, `backup restore` revokes service credentials and drops saved embed sessions in the destination. Migrating that restored directory to SQLite preserves the cleanup. A migration on its own preserves access records. Follow the [recovery checks](DEPLOYMENT.md#restore-into-a-separate-directory) before you reconnect the host.
 
 ## Verification
 

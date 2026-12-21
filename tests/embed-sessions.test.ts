@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -27,11 +27,12 @@ for (const metadataBackend of ["json", "sqlite"] as const)
     let server: Awaited<ReturnType<typeof createServer>>;
     let baseUrl = "";
     const start = async (overrides = {}) => {
-      server = await createServer({ ...config, ...overrides });
+      const settings = { ...config, ...overrides };
+      server = await createServer(settings);
       server.listen(0, "127.0.0.1");
       await once(server, "listening");
       baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-      return createClient({ baseUrl, token: config.adminToken });
+      return createClient({ baseUrl, token: settings.adminToken });
     };
     const stop = () =>
       new Promise<void>((resolve) => {
@@ -209,21 +210,106 @@ for (const metadataBackend of ["json", "sqlite"] as const)
       assert.equal((await query(other.token)).rows[0].total, 7);
       await assert.rejects(query(one.token), denied);
       await stop();
-      // Portable backup recovery in a new directory + a fresh signing key, without overlap.
-      const recovery = join(dir, "recovered");
-      await import("node:fs/promises").then((fs) => fs.mkdir(recovery));
-      await writeFile(
-        join(recovery, "metadata.json"),
-        JSON.stringify(snapshot),
-      );
-      admin = await start({
-        dataDir: recovery,
-        metadataBackend: "json",
-        tokenSecret: newSecret,
+      // Snapshot an active viewer and host, then withdraw both grants at the source.
+      admin = await start();
+      const active = await admin.createServiceCredential({
+        name: "Active host",
+        scopes: ["embeds:write"],
+        connectionIds: [c.id],
+        expiresIn: 600,
+      });
+      const issue = (token: string) =>
+        createClient({ baseUrl, token }).createEmbed(dashboard.id, policy);
+      const hosted = await issue(active.token);
+      assert.equal((await query(hosted.token)).rows[0].total, 7);
+      await stop();
+      const backup = join(dir, "backup.json");
+      const portable = join(dir, "portable");
+      const command = (
+        name: string,
+        args: string[],
+        key = config.connectionKey,
+      ) =>
+        promisify(execFile)(
+          process.execPath,
+          [`scripts/${name}.mjs`, ...args],
+          {
+            env: { PATH: process.env.PATH, CONNECTION_KEY: key },
+          },
+        );
+      await command("backup", ["create", config.dataDir, backup]);
+      const saved = await readMetadataSnapshot(config.dataDir);
+      admin = await start();
+      await admin.revokeServiceCredential(active.credential.id);
+      await admin.revokeEmbedSessions(dashboard.id, {
+        sessionId: other.sessionId!,
       });
       await assert.rejects(query(other.token), denied);
+      await assert.rejects(issue(active.token), denied);
+      await stop();
+      const revoked = await readMetadataSnapshot(config.dataDir);
+      const report = JSON.parse(
+        (await command("backup", ["restore", backup, portable])).stdout,
+      );
+      const recovery =
+        metadataBackend === "sqlite" ? join(dir, "sqlite") : portable;
+      if (metadataBackend === "sqlite")
+        await command("metadata", ["migrate-sqlite", portable, recovery]);
+      // Retain the old verifier only in this negative control.
+      await start({
+        dataDir: recovery,
+        tokenSecret: newSecret,
+        previousTokenSecrets: [
+          {
+            secret: config.tokenSecret,
+            expiresAt: Math.floor(Date.now() / 1000) + 60,
+          },
+        ],
+      });
+      await assert.rejects(query(other.token), denied);
+      await assert.rejects(query(hosted.token), denied);
+      await assert.rejects(issue(active.token), denied);
+      await stop();
+      assert.equal(report.credentialsVerified, true);
+      assert.equal(report.discardedEmbedSessions, saved.embedSessions!.length);
+      assert.ok(report.discardedEmbedSessions >= 2);
+      assert.equal(report.disabledServiceCredentials, 1);
+      const cleaned = await readMetadataSnapshot(recovery);
+      assert.deepEqual(cleaned.embedSessions, []);
+      assert.ok(cleaned.serviceCredentials!.every((g) => g.revokedAt));
+      assert.deepEqual(cleaned.dashboards, saved.dashboards);
+      assert.deepEqual(await readMetadataSnapshot(config.dataDir), revoked);
+      for (const [key, code] of [
+        ["", "INVALID_KEY"],
+        [
+          Buffer.alloc(32, 7).toString("base64"),
+          "CREDENTIAL_VERIFICATION_FAILED",
+        ],
+      ]) {
+        const target = join(dir, code);
+        await assert.rejects(
+          command("backup", ["restore", backup, target], key),
+          (e: any) => JSON.parse(e.stderr).error.code === code,
+        );
+        await assert.rejects(stat(target), { code: "ENOENT" });
+      }
+      admin = await start({
+        dataDir: recovery,
+        tokenSecret: newSecret,
+        previousTokenSecrets: [],
+        adminToken: "rotated-session-test-admin-token-32",
+      });
+      await assert.rejects(issue(config.adminToken), denied);
+      await assert.rejects(issue(active.token), denied);
+      await assert.rejects(query(other.token), denied);
       await assert.rejects(query(legacy), denied);
-      const fresh = await admin.createEmbed(dashboard.id, policy);
+      const replacement = await admin.createServiceCredential({
+        name: "Recovered host",
+        scopes: ["embeds:write"],
+        connectionIds: [c.id],
+        expiresIn: 300,
+      });
+      const fresh = await issue(replacement.token);
       assert.equal((await query(fresh.token)).rows[0].total, 7);
       await admin.revokeEmbeds(dashboard.id);
       await assert.rejects(query(fresh.token), denied);

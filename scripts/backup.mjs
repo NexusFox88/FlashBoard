@@ -1,8 +1,19 @@
-import { readFile, writeFile, mkdir, rm, open } from "node:fs/promises";
+import { readFile, mkdir, rm, open } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { createHash } from "node:crypto";
 import { parseMetadata } from "../apps/server/dist/metadata.js";
 import { readMetadataSnapshot } from "../apps/server/dist/metadata-snapshot.js";
+import { acquireDirectoryLease } from "../apps/server/dist/directory-lease.js";
+import { decryptCredential } from "../apps/server/dist/credential-crypto.js";
+const errors = {
+  INVALID_KEY:
+    "Set CONNECTION_KEY to the original key for this backup in the maintenance environment.",
+  CREDENTIAL_VERIFICATION_FAILED:
+    "A saved connection failed verification. Check the original key and backup before restoring.",
+};
+function reject(code) {
+  throw Object.assign(new Error(errors[code]), { code });
+}
 const hash = (content) => createHash("sha256").update(content).digest("hex");
 async function persist(path, content) {
   const file = await open(path, "wx", 0o600);
@@ -58,16 +69,46 @@ async function main() {
   )
     throw new Error("Backup format or checksum is invalid");
   const state = parseMetadata(JSON.parse(backup.metadata));
+  const value = process.env.CONNECTION_KEY ?? "";
+  const key = Buffer.from(value, "base64");
+  if (key.length !== 32 || key.toString("base64") !== value)
+    reject("INVALID_KEY");
+  try {
+    for (const connection of state.connections)
+      decryptCredential(connection.secret, key);
+  } catch {
+    reject("CREDENTIAL_VERIFICATION_FAILED");
+  }
+  // A backup cannot know about revocations after the snapshot. Do not
+  // reactivate signed sessions, even during a verification-key overlap.
+  const discardedEmbedSessions = state.embedSessions?.length ?? 0;
+  if (discardedEmbedSessions > 0) state.embedSessions = [];
+  const restoredAt = new Date().toISOString();
+  let disabledServiceCredentials = 0;
+  for (const credential of state.serviceCredentials ?? []) {
+    if (!credential.revokedAt) {
+      credential.revokedAt = restoredAt;
+      disabledServiceCredentials++;
+    }
+  }
   const directory = resolve(target);
   await mkdir(directory, { mode: 0o700 });
+  const release = acquireDirectoryLease(directory);
   try {
     await persist(join(directory, "metadata.json"), JSON.stringify(state));
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
     throw error;
+  } finally {
+    release();
   }
   return {
     restored: true,
+    credentialsVerified: true,
+    disabledServiceCredentials,
+    discardedEmbedSessions,
+    nextAction:
+      "Rotate ADMIN_TOKEN and TOKEN_SECRET without previous verification keys. Reauthorize identities before issuing new grants.",
     directory,
     schemaVersion: state.schemaVersion,
     requiresOriginalConnectionKey: true,
@@ -76,8 +117,9 @@ async function main() {
 main()
   .then((r) => console.log(JSON.stringify(r)))
   .catch((error) => {
-    const code =
-      error.code === "EEXIST"
+    const code = Object.hasOwn(errors, error.code)
+      ? error.code
+      : error.code === "EEXIST"
         ? "TARGET_EXISTS"
         : error.code === "INVALID_USAGE"
           ? "INVALID_USAGE"
@@ -87,11 +129,12 @@ main()
         error: {
           code,
           message:
-            code === "INVALID_USAGE"
+            errors[code] ??
+            (code === "INVALID_USAGE"
               ? "Usage: backup.mjs create DATA_DIR NEW_BACKUP_FILE | restore BACKUP_FILE NEW_DATA_DIR. Exactly three arguments are required; no flags are supported."
               : code === "TARGET_EXISTS"
                 ? "Destination exists; nothing was overwritten."
-                : "Backup or restore failed. Check source integrity, format, paths and permissions. Build the project before using this command.",
+                : "Backup or restore failed. Check source integrity, format, paths and permissions. Build the project before using this command."),
         },
       }),
     );

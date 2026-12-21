@@ -24,6 +24,8 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
+**Upgrading from 0.2.2** — Load the original `CONNECTION_KEY` into the maintenance process before restoring a backup. In 0.3.0 restored copies start with service credentials disabled and saved viewer sessions removed. Follow the [recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and authorize the host again. Ordinary restarts and metadata migrations preserve the existing grants.
+
 Use [the 0.3.0 release page](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0) to check availability. The [portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz) contains the matching CLI, browser client, schema and React packages. Download the [checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz.sha256) into the same directory.
 
 ```sh
