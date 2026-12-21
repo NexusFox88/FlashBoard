@@ -148,6 +148,15 @@ jobs:
           TEST_TIDB_ADMIN_URL: tidb://root@127.0.0.1:4000/mysql
         run: node tests/setup-tidb.mjs
       - run: npm test
+      - name: Seed disposable G11 saturation fixture
+        env:
+          PGPASSWORD: fixture-owner-ci-only
+        run: |
+          psql -X -h 127.0.0.1 -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 \
+            -f docs/acceptance/g11-workload.sql -f tests/g11/contention.sql
+      - name: Check PostgreSQL cancellation, tenant isolation and real quota reset
+        timeout-minutes: 3
+        run: node --test tests/g11/postgres.test.mjs
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
       - name: Install Chromium for browser regression

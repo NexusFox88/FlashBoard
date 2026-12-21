@@ -160,7 +160,12 @@ export async function verifyTrialFiles(prefix) {
   return verifyTrial(reports);
 }
 
-export async function prepare(admin, connectionString, baseUrl) {
+export async function prepare(
+  admin,
+  connectionString,
+  baseUrl,
+  table = "g11_sales",
+) {
   const connection = await admin.createConnection({
     name: "G11 synthetic fixture",
     connectionString,
@@ -169,7 +174,7 @@ export async function prepare(admin, connectionString, baseUrl) {
     connectionId: connection.id,
     name: "G11 sales",
     schema: "public",
-    table: "g11_sales",
+    table,
     columns: ["tenant", "amount"],
   });
   const dashboard = await admin.createDashboard({

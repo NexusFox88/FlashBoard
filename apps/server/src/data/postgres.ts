@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { recordStatement } from "./author-diagnostics.js";
 import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
 import type { BoundStatement } from "./sql-authoring.js";
@@ -14,6 +15,39 @@ import type {
 import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
+
+// Disconnecting a pg socket alone can leave a blocked statement running.
+// Match the transaction-local marker as well as the PID so a late cancel
+// cannot target a reused backend. No additional role grants are required.
+async function cancelStatement(
+  credential: string,
+  pid: number,
+  marker: string,
+) {
+  const control = new pg.Client({
+    connectionString: credential,
+    application_name: "flashboard-cancel",
+    connectionTimeoutMillis: 500,
+    statement_timeout: 500,
+    query_timeout: 500,
+  });
+  control.on("error", () => {});
+  try {
+    await control.connect();
+    await control.query(
+      `SELECT pg_catalog.pg_cancel_backend(pid)
+         FROM pg_catalog.pg_stat_activity
+        WHERE pid = $1 AND application_name = $2 AND state = 'active'
+          AND datname = current_database() AND usename = current_user`,
+      [pid, marker],
+    );
+  } catch {
+    // A restricted role or a saturated database can deny the extra connection.
+    // Socket shutdown and the original statement timeout still apply.
+  } finally {
+    await control.end().catch(() => {});
+  }
+}
 
 export class PostgresExecutor implements DataExecutor {
   readonly sqlDialect = "postgres" as const;
@@ -51,7 +85,12 @@ export class PostgresExecutor implements DataExecutor {
       rejectAbort = reject;
     });
     void aborted.catch(() => {});
+    const marker = "flashboard-" + randomUUID();
+    let pid: number | undefined;
+    let cancellation: Promise<void> | undefined;
     const detachAbort = onDatabaseAbort(() => {
+      if (pid !== undefined)
+        cancellation = cancelStatement(credential, pid, marker);
       void close();
       rejectAbort(new DataSourceFailure("cancelled"));
     });
@@ -61,8 +100,15 @@ export class PostgresExecutor implements DataExecutor {
       databaseSignal()?.throwIfAborted();
       const work = async () => {
         await client.query("BEGIN READ ONLY");
-        await client.query("SET LOCAL TIME ZONE 'UTC'");
-        await client.query("SET LOCAL statement_timeout = '5s'");
+        const setup = await client.query<{ pid: number }>(
+          `SELECT pg_catalog.pg_backend_pid() AS pid,
+                  pg_catalog.set_config('application_name', $1, true),
+                  pg_catalog.set_config('TimeZone', 'UTC', true),
+                  pg_catalog.set_config('statement_timeout', '5s', true)`,
+          [marker],
+        );
+        databaseSignal()?.throwIfAborted();
+        pid = setup.rows[0]!.pid;
         const result = await run(client);
         await client.query("COMMIT");
         return result;
@@ -80,7 +126,7 @@ export class PostgresExecutor implements DataExecutor {
     } finally {
       detachAbort();
       clearTimeout(timer);
-      await close();
+      await Promise.all([close(), cancellation]);
     }
   }
   private collect(client: pg.Client, text: string, values: unknown[] = []) {
