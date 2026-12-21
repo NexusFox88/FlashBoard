@@ -31,6 +31,8 @@ For development CLIs listing `preview`, use a configured test tenant and a devel
 
 For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, resolve unavailable data or mismatched scope and snapshot first. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.
 
+For tenant isolation, issue both grants for the same draft ID and version. For an iframe failure, use the reported browser request ID when present. If no chart response arrived, check the parent origin, renderer and chart ID before changing the data model.
+
 ## Build the dashboard
 
 1. Identify the source engine and read the bundled [database recipes](references/data-sources.md) for its deployment profile and URI recipe. Do not assume the default image contains every named adapter or use native URI options with an extracted SQLAlchemy route. Run doctor and connectors. Use the user's configured read-only source. Use connections list to find an existing connection and reuse its ID; otherwise connect once, save the returned ID, then inspect catalog. On CONNECTION_SETUP_INCOMPLETE resume its saved ID rather than registering again.

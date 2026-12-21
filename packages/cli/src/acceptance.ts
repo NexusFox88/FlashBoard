@@ -284,6 +284,9 @@ async function frameCheck(
     )
     .catch(() => undefined);
   if (!browser) return unavailable;
+  let requestId: string | undefined;
+  let successful: boolean | undefined;
+  let visibleValue = false;
   try {
     const page = await browser.newPage({ serviceWorkers: "block" });
     const host = s.origin + "/__flashboard_acceptance__";
@@ -294,6 +297,25 @@ async function frameCheck(
       "#token=" +
       encodeURIComponent(s.token);
     const allowed = new URL(baseUrl).origin;
+    const endpoint =
+      baseUrl.replace(/\/+$/, "") +
+      "/api/dashboards/" +
+      encodeURIComponent(id) +
+      "/charts/" +
+      encodeURIComponent(chartId) +
+      "/query";
+    // Use only the target tile's network response. A separate CLI query
+    // consumes quota and gives the operator an unrelated request ID.
+    page.on("response", (response) => {
+      if (
+        response.url() !== endpoint ||
+        response.request().method() !== "POST" ||
+        response.frame().parentFrame() !== page.mainFrame()
+      )
+        return;
+      requestId = z.uuid().safeParse(response.headers()["x-request-id"]).data;
+      successful = response.ok();
+    });
     await page.route("**/*", (route) => {
       const req = route.request();
       if (req.url() === host && req.frame() === page.mainFrame())
@@ -320,13 +342,49 @@ async function frameCheck(
       .and(frame.getByText(visible, { exact: true }))
       .first()
       .waitFor({ timeout: 8000 });
+    visibleValue = true;
+    // The text alone could come from a cached HTML shell. Require the
+    // renderer to associate that tile with this browser's live request.
+    if (
+      !successful ||
+      !requestId ||
+      (await tile
+        .locator('details[aria-label="Query diagnostics"] code')
+        .textContent({ timeout: 2000 })) !== requestId
+    ) {
+      throw new Error("Unconfirmed chart response");
+    }
   } catch {
-    return mismatch(
-      "IFRAME",
-      "iframe",
-      "visible draft tile",
-      "missing or failed",
-      "Verify the renderer, allowed parent origin, chart ID and displayed value.",
+    const failure = (actual: string, hint: string, exit: 1 | 2 = 1) => ({
+      ...mismatch(
+        "IFRAME",
+        "iframe",
+        "visible draft tile with a matching query",
+        actual,
+        hint,
+        exit,
+      ),
+      requestId,
+    });
+    if (successful === undefined)
+      return failure(
+        "no chart response",
+        "Check the preview renderer, parent origin and chart ID.",
+      );
+    if (!successful)
+      return failure(
+        "chart query failed",
+        "Inspect the chart request and verify the preview grant.",
+        2,
+      );
+    if (!visibleValue)
+      return failure(
+        "expected value not visible",
+        "Compare the chart result, formatter and default filters.",
+      );
+    return failure(
+      "request ID mismatch",
+      "Check the X-Request-Id response header and the tile's Query details.",
     );
   } finally {
     await browser.close();
@@ -418,39 +476,64 @@ export async function runAcceptance(
           if (draft) draftChecks++;
           const { filters, ...options } =
             (c.kind === "iframe" ? undefined : c.query) ?? {};
-          const result = await client.queryChart(id, c.chart, filters, options);
-          requestId = result.execution?.requestId;
-          return { s, chart, result };
+          const query = async () => {
+            const result = await client.queryChart(
+              id,
+              c.chart,
+              filters,
+              options,
+            );
+            requestId = result.execution?.requestId;
+            return result;
+          };
+          return { s, draft, query };
         };
-        const { s, chart, result } = await read(c.session, c.context);
-        let issue =
-          c.kind === "iframe"
-            ? await frameCheck(baseUrl, s, id, chart.id, c.visible)
-            : checkResult(c, result, s.context.timezone);
-        if (!issue && c.kind === "isolation") {
-          const other = await read(c.otherSession, c.otherContext);
-          const right = other.s.context,
-            left = s.context;
+        const primary = await read(c.session, c.context);
+        if (c.kind === "iframe") {
+          const issue = await frameCheck(
+            baseUrl,
+            primary.s,
+            id,
+            c.chart,
+            c.visible,
+          );
+          if (issue) failures.push({ ...issue, id: c.id, asset: c.asset });
+          else passed++;
+          continue;
+        }
+        const left = primary.s.context;
+        const other =
+          c.kind === "isolation"
+            ? await read(c.otherSession, c.otherContext)
+            : undefined;
+        if (other) {
+          const right = other.s.context;
           if (
+            other.draft?.draftId !== primary.draft?.draftId ||
+            other.draft?.draftVersion !== primary.draft?.draftVersion ||
             right.tenant === left.tenant ||
-            other.chart.id !== chart.id ||
             right.snapshot !== left.snapshot ||
             right.window !== left.window ||
             right.grain !== left.grain ||
             right.currency !== left.currency ||
             right.timezone !== left.timezone ||
-            other.s.token === s.token
+            other.s.token === primary.s.token
           )
             throw new Error("CONTEXT_MISMATCH");
+        }
+        const result = await primary.query();
+        let issue = checkResult(c, result, left.timezone);
+        if (!issue && c.kind === "isolation" && other) {
+          const otherResult = await other.query();
           issue = checkResult(
             { ...c, expected: c.otherExpected },
-            other.result,
-            right.timezone,
+            otherResult,
+            other.s.context.timezone,
           );
           const common = result.rows[0]?.[c.sharedId];
           if (
             !issue &&
-            (common == null || common !== other.result.rows[0]?.[c.sharedId])
+            (common == null || common !== otherResult.rows[0]?.[c.sharedId])
           )
             issue = mismatch(
               "SHARED_ID",

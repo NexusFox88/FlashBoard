@@ -186,6 +186,38 @@ test(
     );
   },
 );
+test(
+  "G10: two correct tenant totals from different previews cannot prove isolation",
+  options,
+  async (t) => {
+    const { f, review, config, path } = await candidate(t);
+    const second = await f.cli(f.editor.token, [
+      "preview",
+      "test",
+      "dashboard.one",
+      "another-review.json",
+      "another-session.json",
+    ]);
+    assert.notEqual(second.draftId, review.draftId);
+    config.sessions.primary.token = (
+      await json(join(f.dir, "another-session.json"))
+    ).token;
+    await save(path, config);
+    await save(f.local("acceptance.json"), {
+      version: 1,
+      cases: suite.filter((c) => c.kind === "isolation"),
+    });
+    await assert.rejects(f.cli(f.editor.token, ["test"]), (e) => {
+      assert.equal(e.code, 2);
+      const [failure] = JSON.parse(e.stdout).failures;
+      assert.equal(failure.id, "isolation");
+      assert.equal(failure.reason, "CONTEXT_MISMATCH");
+      assert.equal(failure.requestId, undefined);
+      return true;
+    });
+    assert.equal((await f.admin.listReleases()).length, 0);
+  },
+);
 for (const [fault, id] of Object.entries({
   formula: "ratio",
   join: "isolation",

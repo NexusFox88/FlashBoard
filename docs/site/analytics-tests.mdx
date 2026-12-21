@@ -110,9 +110,24 @@ Use 1–100 cases with unique IDs. Every case has `id`, `asset`, `chart`, `sessi
 | `null`       | `field`                                                                          | The value is explicitly null. Use this for zero denominators.                                                                                              |
 | `comparison` | `field`, `expected`, `current`, `previous`                                       | Both half-open windows and timezones match, along with the selected value. Use objects like `{"start":"2026-03-10","end":"2026-03-11"}`.                   |
 | `columns`    | `columns`                                                                        | The authorized aliases match in order, for example `["id","amount"]`.                                                                                      |
-| `isolation`  | `field`, `expected`, `otherSession`, `otherContext`, `otherExpected`, `sharedId` | Two separately issued tenant grants see the same business ID and only their own expected amounts.                                                          |
+| `isolation`  | `field`, `expected`, `otherSession`, `otherContext`, `otherExpected`, `sharedId` | Two grants for the same draft and version see the same business ID and their own tenant's expected amount.                                                 |
 | `iframe`     | `visible`                                                                        | Chromium sees the unpublished preview marker and the exact displayed metric, comparison value or table cell in the requested chart. Uses the default view. |
 | `restored`   | `field`, `expected`                                                              | A fresh live viewer sees the expected value after rollback.                                                                                                |
+
+### Trace a failed iframe check
+
+The browser loads the full dashboard. FlashBoard compares the target chart's live `X-Request-Id` with **Query details** on the rendered tile. The CLI does not issue an extra chart query. Budget for all charts that the dashboard loads.
+
+| Reported `actual`            | Next step                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `no chart response`          | Verify the renderer URL, allowed origin and chart ID. There is no chart request ID to look up.                                                   |
+| `chart query failed`         | Exit 2. Inspect the failing request with `flashboard runs get REQUEST_ID` using an authorized operator credential.                               |
+| `expected value not visible` | Check the default filters and number formatting against the reviewed value. The report identifies the browser query.                             |
+| `request ID mismatch`        | Check that your proxy forwards `X-Request-Id` and the renderer is on the matching version. A page containing the right number alone cannot pass. |
+
+`apply` checks SQL dependencies before it starts browser tests. If it stops with `DATABASE_ERROR`, look up the preflight request and restore the source first. Run `flashboard test` again with a valid preview before retrying the approved change.
+
+For `isolation`, issue both tenant sessions from the same draft ID and version. Recreating a preview for just one tenant can leave two correct totals that belong to different edits. In that case the CLI returns `CONTEXT_MISMATCH` with exit code 2 before querying either tenant.
 
 For `iframe`, install the browser in the job that runs the CLI. The check opens an isolated parent page at the configured origin and loads the real FlashBoard renderer. Test your application's own login and routing separately.
 
