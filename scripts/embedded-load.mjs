@@ -111,13 +111,13 @@ function audit(reports, requiredMode) {
       samples,
       ...recorded
     } = report;
-    // Eight requests at t=0 and every second through t=659. All rounds
-    // share a monotonic clock, including time spent draining the last batch.
+    // The last batch starts at t=659. Its slot runs through t=660, or
+    // longer if there are still outstanding responses to drain.
     if (
       !Number.isFinite(startMs) ||
       !Number.isFinite(endMs) ||
       startMs < (index ? reports[index - 1].endMs : 0) ||
-      endMs - startMs < 659000
+      endMs - startMs < 660000
     )
       throw new EvidenceError("G11 incomplete or overlapping round");
     if (
@@ -453,10 +453,14 @@ export async function round(config, seconds, warmup) {
     };
   }
   const pending = [];
-  for (let second = 0; second < warmup + seconds; second++) {
+  const duration = warmup + seconds;
+  for (let second = 0; second <= duration; second++) {
     const due = start + 1000 * second;
     while (performance.now() < due)
       await wait(Math.ceil(due - performance.now()));
+    // Finish the last one-second window without sending an extra batch
+    // at the boundary or counting the idle interval as request latency.
+    if (second === duration) break;
     for (let i = 0; i < 8; i++) pending.push(request(second * 8 + i, due));
   }
   const values = await Promise.all(pending);

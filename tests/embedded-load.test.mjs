@@ -96,6 +96,10 @@ test("G11: recompute three complete rounds, reject mixed trials, short tests and
     (r) => (r[1].startMs = 0),
     (r) => (r[0].endMs = 5000),
     (r) => (r[0].endMs = 659005),
+    // All responses fit, but starting the next round immediately doubles
+    // the offered rate during the last second.
+    (r) => (r[0].endMs = 659220),
+    (r) => (r[2].samples.at(-1).ms = 1500),
     (r) => (r[2].samples[0].requestId = r[0].warmup[0].requestId),
     (r) => (r[0].samples[0].observed = "15050000"),
     (r) => (r[0].samples[4].observed = "5050000"),
@@ -224,6 +228,7 @@ test("G11: never persist arbitrary data or accept a request ID unrelated to the 
       { headers: { "x-request-id": n === 3 ? randomUUID() : requestId } },
     );
   });
+  const start = performance.now();
   const result = await round(
     {
       tokens: Array.from({ length: 8 }, () => randomUUID()),
@@ -233,6 +238,10 @@ test("G11: never persist arbitrary data or accept a request ID unrelated to the 
     },
     1,
     0,
+  );
+  assert.ok(
+    performance.now() - start >= 1000,
+    "Hold the full final scheduling interval",
   );
   assert.equal(result.counts.ok, 4);
   assert.equal(result.counts.invalid, 2);
