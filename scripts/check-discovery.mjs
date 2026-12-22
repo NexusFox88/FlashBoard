@@ -7,6 +7,9 @@ const live = process.argv.includes("--live");
 const site = "https://nexusfox88.github.io/FlashBoard/";
 const docs = "https://flashboard.mintlify.app/";
 const skill = "https://www.skills.sh/nexusfox88/flashboard/flashboard";
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const releaseUrl =
+  "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version;
 const report = {
   at: new Date().toISOString(),
   live,
@@ -81,10 +84,9 @@ await check("product", async () => {
     const d = html(await product(url.slice(site.length)), url);
     canonical(d, url);
     assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
-    const { version } = JSON.parse(await readFile("package.json", "utf8"));
     assert.equal(
       d.querySelector('footer a[href*="/releases/tag/"]')?.href,
-      "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version,
+      releaseUrl,
     );
     assert.equal(d.querySelectorAll("h1").length, 1);
     assert(d.querySelector("main").textContent.trim().length > 420);
@@ -241,17 +243,17 @@ if (!live) {
       const d = html(await remote(url), url);
       canonical(d, url);
       assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
-      const { version } = JSON.parse(await readFile("package.json", "utf8"));
-      assert.equal(
-        d.querySelector('footer a[href*="/releases/tag/"]')?.href,
-        "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version,
-      );
-      if (!path)
+      if (!path) {
+        assert(
+          [...d.links].some((a) => a.href === releaseUrl),
+          "missing current release on docs home",
+        );
         assert.equal(
           d.querySelector('meta[name="google-site-verification"]')?.content,
           JSON.parse(await readFile("docs/site/docs.json", "utf8")).seo
             .metatags["google-site-verification"],
         );
+      }
       report.documents.push(url);
     }
   });
@@ -266,6 +268,17 @@ if (!live) {
       ),
     );
     report.external.stars = r.stargazers_count;
+    const latest = JSON.parse(
+      await remote(
+        "https://api.github.com/repos/NexusFox88/FlashBoard/releases/latest",
+      ),
+    );
+    report.external.latestRelease = latest.html_url;
+    assert.equal(latest.html_url, releaseUrl);
+    assert.equal(latest.prerelease, false);
+    assert(
+      latest.assets.some((asset) => asset.name === "release-evidence.json"),
+    );
   });
   await check("Skills.sh", async () => {
     const d = html(await remote(skill), skill);
