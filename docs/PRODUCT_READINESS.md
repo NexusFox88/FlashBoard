@@ -1,8 +1,10 @@
 # Preview limitations
 
-FlashBoard 0.3.0 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
+FlashBoard 0.3.1 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
 
 ## What you can use
+
+- [Order actions and private return links](EMBEDDING.md#open-an-order-from-a-dashboard-row) with application-owned authorization and bookmark storage. An opaque reference alone never grants access.
 
 - Versioned CLI, schema, client and React packages, plus base/native/Trino container profiles for AMD64 and ARM64.
 - Skill, CLI, API and stdio MCP authoring; scoped, expiring service credentials separate modeling, querying, embedding and publication permissions.

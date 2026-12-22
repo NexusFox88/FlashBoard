@@ -4,7 +4,7 @@ JSON command-line interface for agent-authored embedded analytics. Requires Node
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.3.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.3.1`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -72,3 +72,7 @@ This deploys the BI service. Use init separately inside your application to crea
 ## New in 0.2.2
 
 Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_PRIVATE_FILE`. Keep the signed URL on the review path. Reissue after edits. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+
+## Order actions and private links in 0.3.1
+
+Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

@@ -83,6 +83,27 @@ function checkDemo(r, where) {
   }
 }
 
+function checkOrderReturn(report, where) {
+  check(
+    report?.foreignOrderDenied === true &&
+      report.privateViewDenied === true &&
+      Array.isArray(report.results) &&
+      report.results.length === 2,
+    where + " missing private order return checks.",
+  );
+  for (const width of [390, 1340]) {
+    const result = report.results.find((r) => r?.width === width);
+    check(
+      result?.order === 1 &&
+        result.restoredTotal === 3000 &&
+        result.deepLinkReload === true &&
+        result.unfilteredQueries === 0 &&
+        result.downgradeQueries === 0,
+      where + " invalid order return at " + width + "px.",
+    );
+  }
+}
+
 function checkTotals(r, where, tutorial) {
   check(
     r.browserViewports === 2 &&
@@ -91,6 +112,8 @@ function checkTotals(r, where, tutorial) {
     where + " scoped totals or renewal results.",
   );
   if (tutorial) return checkDemo(r, where);
+  // The first public cohort (0.3.0) predates actions and bookmarks.
+  if (r.version !== "0.3.0") checkOrderReturn(r.orderReturn, where);
   const review = r.embeddedRelease;
   check(
     r.sqlModel === true &&

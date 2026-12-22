@@ -372,3 +372,45 @@ test("U01 checks installation evidence before a tag exists but still requires pu
     /arm64 missing no-config-demo/,
   );
 });
+
+test("U01 0.3.1 checks order returns in both PostgreSQL profiles, architectures and widths", () => {
+  const version = "0.3.1";
+  const { receipt } = syntheticRelease(version, sourceCommit);
+  const rows = receipt.publicAcceptance
+    .filter((group) => group.source === "postgres")
+    .flatMap((group) => group.receipts);
+  assert.equal(rows.length, 4);
+  const verify = () => installationEvidence(version, receipt);
+  assert.throws(verify, /order return/);
+  for (const row of rows)
+    row.orderReturn = {
+      foreignOrderDenied: true,
+      privateViewDenied: true,
+      results: [390, 1340].map((width) => ({
+        width,
+        order: 1,
+        restoredTotal: 3000,
+        deepLinkReload: true,
+        unfilteredQueries: 0,
+        downgradeQueries: 0,
+      })),
+    };
+  assert.doesNotThrow(verify);
+  for (const row of rows) {
+    const original = structuredClone(row.orderReturn);
+    for (const corrupt of [
+      (r) => delete r.privateViewDenied,
+      (r) => (r.foreignOrderDenied = false),
+      (r) => (r.results[0].width = 1340),
+      (r) => (r.results[0].unfilteredQueries = 1),
+      (r) => (r.results[1].downgradeQueries = 1),
+      (r) => (r.results[1].deepLinkReload = false),
+      (r) => (r.results[1].order = 6),
+      (r) => (r.results[0].restoredTotal = 5400),
+    ]) {
+      corrupt(row.orderReturn);
+      assert.throws(verify, /order return/);
+      row.orderReturn = structuredClone(original);
+    }
+  }
+});

@@ -1,9 +1,11 @@
 # React embedding
 
+For an iframe mounted from React, follow the [controller integration](../EMBEDDING.md#open-an-order-from-a-dashboard-row). Remove action listeners and destroy the controller in effect cleanup.
+
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.0 @flash_board/client@0.3.0 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.1 @flash_board/client@0.3.1 react@19 react-dom@19
 ```
 
 ```tsx

@@ -8,7 +8,7 @@ title: "Embed with iframe"
 If you want a runnable application instead of assembling callbacks, generate the OIDC host:
 
 ```sh
-npx --yes @flash_board/cli@0.3.0 init-oidc analytics-app
+npx --yes @flash_board/cli@0.3.1 init-oidc analytics-app
 ```
 
 The generated `README.md` walks through your identity provider, callback URL, private credentials and tenant grants. The host implements authorization-code login with PKCE, verified ID tokens, HttpOnly application sessions, permission checks on every renewal, and sign-out. It uses the same iframe integration described below.
@@ -19,7 +19,7 @@ The application maps verified **issuer + subject** to `tenant_id` in its private
 
 ### Verify access in one browser
 
-Use the 0.3.0 host and service for this test. With the sample orders, give Acme `"permissions": {"filters": true, "stateControls": ["country"], "details": true, "exportCsv": true}` and Beta `"permissions": {}` in their private grants.
+Use the 0.3.1 host and service for this test. With the sample orders, give Acme `"permissions": {"filters": true, "stateControls": ["country"], "details": true, "exportCsv": true}` and Beta `"permissions": {}` in their private grants.
 
 1. Sign in as Acme. Use the application toolbar to apply **Country → US**. Revenue should change from 4,000 to 2,600 and stay there after renewal.
 2. Replace Acme's permissions with `{}` on the server. Refresh the session. Revenue returns to 4,000. Confirm that the toolbar, orders and CSV controls disappear. A direct request for orders must return 403.
@@ -40,7 +40,7 @@ Use an iframe when you want a separate analytics view that works in any web fram
 In your application project:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.1
 npx --no-install flashboard init analytics-host
 ```
 
@@ -70,7 +70,7 @@ The parent is your app; the renderer is the page inside the iframe. The backend'
 
 ## 3. Add an authenticated session endpoint
 
-Install `@flash_board/client@0.3.0` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
+Install `@flash_board/client@0.3.1` in your backend and copy `authenticated-session.mjs` there. Mount the following handler at `/api/analytics/session` using a framework that accepts Web `Request` and `Response` objects:
 
 ```js
 import { createClient } from "@flash_board/client";
@@ -110,7 +110,7 @@ For Express-style Node requests, use your framework's supported Web Request/Resp
 
 ### Give customers summaries and finance teams order details
 
-> Use matching 0.3.0 server, client and renderer packages. Version 0.2.2 does not accept `permissions`.
+> Use matching 0.3.1 server, client and renderer packages. Version 0.2.2 does not accept `permissions`.
 
 A customer can see revenue by market without seeing individual orders. Keep the tenant restriction in the backend and derive the allowed operations from the verified login. This example assumes the dashboard author has enabled drill paths and explanations where appropriate.
 
@@ -152,7 +152,7 @@ Test the same dashboard with two logins. A summaries-only user should see no sou
 
 ### Refresh data from your own toolbar
 
-> Requires a matching 0.3.0 service and client. A 0.2.2 iframe continues to send notifications. Disable the toolbar if the capability handshake fails.
+> Requires a matching 0.3.1 service and client. A 0.2.2 iframe continues to send notifications. Disable the toolbar if the capability handshake fails.
 
 Add `controlOrigin: "https://app.example.com"` to the session policy on your backend. Set it to the origin hosting your toolbar. Keep the iframe's origin in `allowedOrigins` and allow the host in your deployment's framing policy. A fragment alone cannot authorize commands.
 
@@ -220,21 +220,56 @@ The end dates are exclusive. Bind the two controls to a trend and leave your all
 
 ### Open an order from a dashboard row
 
-On matching development builds, show **Open order** next to a visible order ID. The viewer can open that order with a click or Enter without changing the chart's filters. Follow the [complete order example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/order-link) for the chart, signed session and application route.
+With 0.3.1, show **Open order** next to a visible order ID. The viewer can open that order with a click or Enter without changing the chart's filters. Follow the [complete order example](https://github.com/NexusFox88/FlashBoard/tree/v0.3.1/examples/order-link) for the chart, signed session and application route.
 
 - Add `action: { name: "openOrder", field: "id" }` to a source table chart or a chart with an `id` detail column.
 - Set `details: true` and `actions: ["openOrder"]` in both dashboard and session permissions. Drill details also need `drill: true`. Sign the application origin as `controlOrigin`.
 - Subscribe with `controller.on("action", handler)`. The handler receives `{ name: "openOrder", payload: { orderId: "1" } }`. Use your authenticated order endpoint to check access before routing. Leave the dashboard open on denial. Repeat authorization on the destination page.
 - Unsubscribe on logout or account change and discard pending responses. Test a different tenant's order ID directly against the order endpoint. It should return 403 or 404.
 
+For example, the host can pair a signed session with the [order handler](https://github.com/NexusFox88/FlashBoard/blob/v0.3.1/examples/order-link/host.mjs). Provide your own router, API helper and notice component.
+
+```js
+import { attachOrderLink } from "./host.mjs";
+
+const detach = attachOrderLink(controller, {
+  readOrder: (id) => api.get("/api/orders/" + encodeURIComponent(id)),
+  navigate: (path) => router.push(path),
+  onDenied: () => showNotice("Order unavailable"),
+});
+```
+
+Return a verified order object with an `id` from `readOrder`. The action grants no access to the destination. Call `detach()` before switching accounts or unmounting.
+
 ### Return to the same view after closing an order
 
-Use [private bookmarks](https://github.com/NexusFox88/FlashBoard/tree/main/examples/bookmarks) on matching development builds. This keeps the user's market, date range and drill position when your router unmounts the iframe.
+Use [private bookmarks](https://github.com/NexusFox88/FlashBoard/tree/v0.3.1/examples/bookmarks) with 0.3.1. This keeps the user's market, date range and drill position when your router unmounts the iframe.
 
 1. Offer **Save view** when `(await controller.ready()).bookmarkFingerprint` is present. The session must allow reading all visible controls and any drill paths. Keep the save action hidden when a selection would be omitted.
 2. Send `await controller.getBookmark()` to your authenticated server. Store it under the current user, tenant and dashboard. The example uses SQLite and returns a random reference. Put only that reference in the link.
 3. When the user returns, verify login and dashboard access again. Load their private record and issue a fresh session. Pass both to `createDashboard({ frame, session, bookmark })` before the first chart query.
 4. If the record is missing or `ready()` rejects with `BOOKMARK_INVALID`, explain that the saved view is unavailable. Offer **Open default view** as a separate action. Do not automatically retry without the original conditions.
+
+For a return link, save the selection **before** leaving the dashboard route. The host must implement these authenticated endpoints and reject failed reads. Store only the returned reference in browser history.
+
+```js
+const { ref } = await api.post("/api/views", await controller.getBookmark());
+history.replaceState(null, "", "/analytics?view=" + encodeURIComponent(ref));
+```
+
+On the return route, request the private record and a new session. In this example, `api` rejects non-2xx responses and the route handles errors by showing **Saved view unavailable**. Mount the dashboard only after a successful read.
+
+```js
+const ref = new URL(location.href).searchParams.get("view");
+if (!ref) throw new Error("Missing view reference");
+const bookmark = await api.get("/api/views/" + encodeURIComponent(ref));
+if (!bookmark) throw new Error("Saved view unavailable");
+const session = await api.post("/api/analytics/session");
+const restored = createDashboard({ frame, session, bookmark });
+await restored.ready();
+```
+
+**Verify the first request.** Filter a test account to US, save the view and open an order. Return, then reload the link. The first query on each visit must already be filtered to US. Another account must be unable to load the reference. Remove the original viewer’s filter permission and retry. No unfiltered query should run.
 
 A saved “previous month” moves with the reporting calendar. A saved March 10–11 comparison keeps those exact days. A bookmark stores selections, so it can show new data when the source changes.
 
@@ -290,7 +325,7 @@ const theme = {
 
 Use six-digit hex colors. Supply one to eight palette entries. Explicit series colors take precedence over the palette. Font choices are `system`, `serif` and `mono`. Radius accepts 0–32 pixels and card padding accepts 4–36 pixels. Check contrast when overriding the defaults.
 
-When your app already has a filter bar, use `theme: { controls: "collapsed" }` in 0.3.0. Viewers can expand **Dashboard controls** for permitted selections. Omit this setting or use `"expanded"` for the usual layout. Authorization stays on the server. [Run the comparison demo](/first-dashboard#compare-from-the-host-toolbar) to check both directions.
+When your app already has a filter bar, use `theme: { controls: "collapsed" }` in 0.3.1. Viewers can expand **Dashboard controls** for permitted selections. Omit this setting or use `"expanded"` for the usual layout. Authorization stays on the server. [Run the comparison demo](/first-dashboard#compare-from-the-host-toolbar) to check both directions.
 
 ## 4. Mount the iframe and renew its session
 
@@ -381,7 +416,7 @@ For field definitions and response formats, use [API and SDK](/api). For HTTPS a
 
 ## End access immediately
 
-Available in **0.3.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.3.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Deleting your application's cookie does not invalidate an iframe bearer token. Give each application login a stable, opaque `accessKey` when issuing its embed sessions. Derive it in your backend from the verified login session ID, not a user ID, tenant ID, browser parameter or cookie value forwarded without verification. Renewals of that login reuse the key. A second login receives a different key, even for the same user.
 

@@ -112,6 +112,12 @@ Optional FLASHBOARD_TIMEOUT_MS sets a per-request deadline from 1 to 300000 mill
 
 The generated embed-events.mjs observes dashboard and chart-query lifecycle messages. Preserve its source/origin/version/channel/sequence validation when integrating into another app; use observer.navigate(session.url) for every issued session, clear on logout and stop on teardown. Session issuance success does not mean chart queries succeeded. Validate loading→success/error notifications in a real browser and do not use notifications to authorize users. Messages intentionally omit filters, result data and credentials.
 
-With matching 0.3.0 server/client builds, chart success/error notifications include a serverRequestId when available; the original requestId still pairs renderer loading/completion. Use the server ID with runs get for diagnostics. Cancel superseded direct SDK queries with AbortSignal. A trusted authenticated grant may include a stable quotaKey; never derive it from browser input or randomize it on renewal.
+With matching 0.3.1 server/client builds, chart success/error notifications include a serverRequestId when available; the original requestId still pairs renderer loading/completion. Use the server ID with runs get for diagnostics. Cancel superseded direct SDK queries with AbortSignal. A trusted authenticated grant may include a stable quotaKey; never derive it from browser input or randomize it on renewal.
 
 Updates require observed conditions for dataset/view/dashboard updates. Keep the baseline from before editing; never auto-read a fresh version to overwrite a stale definition. Use `query diagnose query.json` for author SQL and request diagnostics, checking `outcome` and `requestId`. Reports are private author data and must not be forwarded to embedded viewers.
+
+## Open orders and restore private views
+
+For FlashBoard 0.3.1, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+
+Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

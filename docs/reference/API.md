@@ -1,11 +1,13 @@
 # API and SDK
 
+For the 0.3.1 browser SDK see [order actions](../EMBEDDING.md#open-an-order-from-a-dashboard-row) and [private return links](../EMBEDDING.md#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
+
 Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
 
 ## Create a client
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/client@0.3.0
+npm install --registry=https://registry.npmjs.org @flash_board/client@0.3.1
 ```
 
 ```ts

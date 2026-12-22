@@ -24,7 +24,7 @@ The published containers support AMD64 and ARM64. Use a [read-only database acco
 Run inside your application's project directory:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.0
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.1
 npx --no-install flashboard deploy analytics-service
 ```
 
@@ -34,7 +34,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](/data-sources), edit `analytics-service/compose.yaml`:
 
-- Set the service image to `ghcr.io/nexusfox88/flashboard:0.3.0-native`.
+- Set the service image to `ghcr.io/nexusfox88/flashboard:0.3.1-native`.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
@@ -44,7 +44,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.3.0`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.3.0-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](/deployment#independent-connector-compose) and [connector reference](/connector-reference).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.3.1`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.3.1-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](/deployment#independent-connector-compose) and [connector reference](/connector-reference).
 
 ## 4. Start and check the service
 
@@ -77,11 +77,17 @@ Back up metadata and instance keys before upgrading. See [deployment](/deploymen
 
 ## Packages and upgrades
 
-This guide targets **0.3.0**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.3.0` and React in your application.
+This guide targets **0.3.1**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.3.1` and React in your application.
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 
 ### Public installation checks
+
+[Download 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1) and inspect the [public installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/release-evidence.json). Both PostgreSQL profiles test an authorized order, a private deep link and restoration before the first query.
+
+[PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50936991940) · [PostgreSQL with native drivers](https://github.com/NexusFox88/FlashBoard/actions/runs/50936999475) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50937005826)
+
+### Previous release checks
 
 [Download 0.3.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0) or inspect the [package integrity values and image digests](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/release-evidence.json). Each public check uses a fresh installation on Linux AMD64 and ARM64.
 
@@ -89,8 +95,6 @@ If upgrading from the old `@flashboard` archive packages, replace those dependen
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [PostgreSQL, default image](https://github.com/NexusFox88/FlashBoard/actions/runs/50850934973) and [native image](https://github.com/NexusFox88/FlashBoard/actions/runs/50850943508) | Register a SQL dataset, verify the tenant total and filter an iframe. Review both periods and export the previous rows. Publish, check the old draft is rejected, then roll back.                                                    |
 | [SQLite tutorial and OIDC](https://github.com/NexusFox88/FlashBoard/actions/runs/50850950386)                                                                                        | [Filter from the application toolbar](/first-dashboard#compare-from-the-host-toolbar). Check that only the trend runs again. [Switch accounts](/embedding#verify-access-in-one-browser) and verify old details are inaccessible. |
-
-### Previous release checks
 
 See [0.2.2 public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json) for the tested image digests, source commit and per-architecture checks. To verify your deployment, [compare two periods](/drilldown#compare-the-rows-behind-two-periods) inside a [draft iframe](/releases#review-the-draft-in-your-app), then publish and roll back in a test workspace. See [tested versions and limits](/connector-reference) for database coverage.
 

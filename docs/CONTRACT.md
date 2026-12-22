@@ -394,13 +394,15 @@ The v2 controller accepts a versioned patch `{version: 1, filters?, dates?, dril
 
 `stateControls` and `statePaths` restrict the state returned by `getState()` and `stateChanged`. No selection values are included in v1 messages. A controller may write only through the controls enabled by the signed grant. Use [application filters](EMBEDDING.md#drive-a-comparison-from-your-application) for a complete example.
 
-### Actions, bookmarks and chart hooks on development builds
+### Order actions and bookmarks in 0.3.1
 
 When both policies permit details and `openOrder`, an authorized chart can advertise `actions: ["openOrder"]` at v2 readiness. An action uses the same channel and increasing sequence as state notifications. The public listener receives only `{name: "openOrder", payload: {orderId: string}}`. The ID is a positive decimal string of up to 19 digits with no leading zero. Reject unregistered names and fields outside the projected source or detail columns at authoring time. The signed host must authorize each destination independently. See [order navigation](EMBEDDING.md#open-an-order-from-a-dashboard-row).
 
 For [private bookmarks](EMBEDDING.md#return-to-the-same-view-after-closing-an-order), `getBookmark()` returns `{version: 1, dashboardId, fingerprint, state}` when the server exposes a complete interaction scope. Otherwise it rejects with `BOOKMARK_UNAVAILABLE`. The fingerprint covers the visible chart queries, filters, paths and interaction grants. It does not authorize access. Never trust it as proof of identity.
 
 Pass the saved record at creation or as the second argument of `navigate(session.url, bookmark)`. The fragment carries a restore flag. The actual selection travels once over the origin-bound channel after `requestBookmark`. The renderer validates the signed origin, record shape, dashboard, interaction fingerprint and complete selection before mounting charts. Incompatible records reject readiness with `BOOKMARK_INVALID` and a field such as `bookmark.permissions` or `bookmark.fingerprint`. Use matching builds. An old renderer cannot enforce this pre-query check.
+
+### Single-chart hooks on development builds
 
 [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
 

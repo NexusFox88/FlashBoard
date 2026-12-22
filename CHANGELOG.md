@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — Open an order and return to the same view
+
+- [Open an order](docs/EMBEDDING.md#open-an-order-from-a-dashboard-row) by mouse or keyboard. Both the dashboard and the signed session must allow the action. The host authorizes each destination.
+- [Save a private view](examples/bookmarks/README.md) and restore filters, comparison periods and drill position before the first chart query. Keep the record on your server and use an opaque reference in the URL.
+- Renew access before restoring. A stale bookmark leaves the view closed until the viewer explicitly chooses a default. [Upgrade the renderer and controller together](docs/UPGRADE.md).
+
 ## 0.3.0 — Drive embedded analytics from your application
 
 - Issue per-viewer grants for live and draft dashboards. Reduce access on the server and retire the previous login scope on downgrade.

@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.1 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -44,7 +44,7 @@ For tenant isolation, use two operator-configured project previews on the same d
 
 ### Verify the embedded result in the host
 
-With 0.3.0, use [the application toolbar guide](https://flashboard.mintlify.site/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
+With 0.3.1, use [the application toolbar guide](https://flashboard.mintlify.site/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
 
 Verify a second account with fewer permissions. While the new session loads, clear the previous iframe and any totals kept by the host. Check the old session is denied and that a restricted detail request returns 403. If a test identity is unavailable, report that check as unverified. Keep the operator's credentials and raw results private.
 
@@ -61,8 +61,6 @@ When a command fails, read [recovery](references/recovery.md). Fix the failing s
 - Inspect the deployed embed schema before requesting operation grants. When supported, derive `permissions` on the server and test a denied raw-row request as well as a successful summary. If the required restrictions are unsupported, report the missing capability and stop deployment. Hiding buttons cannot protect data already sent to the browser.
 - For custom charts on builds supporting `analyticsCatalog`, use a signed, explicitly limited semantic view and `queryAnalytics`. Check the catalog first. A separate analytics scope allows regrouping and does not inherit fixed chart filters. Require tenant policy in the model or signed session, reject hidden fields, and compare raw numbers across renderers before presenting results.
 - For one card or trend on matching React builds, use the saved chart ID with `MetricCard`, `DataTable` or `Chart` and the application browser origin. Confirm only one chart data request. Use a dashboard with the right audience. Selecting a component does not narrow the session. Check the theme at phone and desktop widths.
-- For private return links on builds supporting `getBookmark()`, save only when readiness includes a bookmark fingerprint. Store the record on the host under the authenticated tenant, user and dashboard. Put only a random reference in URLs. Restore before the first query with a fresh session. Test stale grants and never drop failed conditions silently.
-- To open an order, verify support for `openOrder`, map a projected ID and require explicit detail and action grants on the dashboard and signed session. Check resource access on the host server and remove listeners on logout. Test a denied order from another tenant.
 - When the deployed schema supports `controlOrigin`, sign the exact application origin separately from the renderer's `allowedOrigins`. Apply related controls in one versioned `setState` call. Request only the state fields the application must read. Verify the actual chart response and unaffected charts after a change. An acknowledged command alone cannot prove the query completed.
 - The generic host is loopback-only with a fixed policy and no application login. It is useful for local verification, not a replacement for the application's authentication.
 - Connector inventory is not proof that a query works. Use connectors and live preflight/queries; do not narrow the product to PostgreSQL or promise support for an untested backend.
@@ -77,3 +75,9 @@ When the user explicitly wants a sample, run `flashboard demo <new-directory>` w
 If the user asks for a synthetic host-controls demo, check that `flashboard help` lists `demo-controls` and a matching native image is available. Follow [the host controls tutorial](https://flashboard.mintlify.site/first-dashboard#compare-from-the-host-toolbar). Verify US 120/100 then 200/100, one new trend query per change, fixed KPI 350 and visitor detail denial. Keep simulated roles local. Version 0.2.2 supports the basic demo only.
 
 For a complete existing-login integration, use `flashboard init-oidc <new-directory>` and follow its generated README. Obtain the user's OIDC issuer/client configuration privately; map verified issuer and subject to trusted tenant permissions. Never invent credentials, select a tenant from browser input, or present the fixed-policy demo as authenticated. Do not print `.env`, tokens or provider secrets.
+
+## Open orders and restore private views
+
+For FlashBoard 0.3.1, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+
+Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

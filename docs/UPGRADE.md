@@ -1,6 +1,10 @@
-# Upgrade to FlashBoard 0.3.0
+# Upgrade to FlashBoard 0.3.1
 
-0.3.0 adds [viewer permissions and host controls](EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details). Back up the service and upgrade the server, renderer and author tools together. Keep the original 0.2.2 host until you have tested a second host against the new service.
+From 0.3.0, upgrade the browser controller as well as the service. If you copied `embed-events.mjs`, generate a new host in an empty directory and update the copy your app serves. Keep your existing login code and private configuration.
+
+[Order actions](EMBEDDING.md#open-an-order-from-a-dashboard-row) require explicit grants. [Return links](EMBEDDING.md#return-to-the-same-view-after-closing-an-order) require a host store and a fresh session on restore. Enable these features only after checking the controller handshake. Disable the buttons and links before rolling back to 0.3.0.
+
+Back up the service and upgrade the server, renderer and author tools together. Keep your original host until you have tested a second host against the new service.
 
 ## Before changing an existing service
 
@@ -8,17 +12,17 @@ Record the current image tag/digest, package lockfile and metadata directory. Ba
 
 Stop authoring and the single service writer during the cutover. Metadata remains **26**, unchanged from 0.2.0; older formats are normalized through the shared parser, while unknown future formats are rejected. Once new-format state is written, an older binary must not open that directory. Keep a stopped original copy for rollback. Source reporting data stays in its database.
 
-**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.3.0 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
+**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.3.1 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
 
 ## 1. Pull the matching profile
 
 In your existing deployment directory, update only the image tag in `compose.yaml`:
 
-| Existing profile                                             | 0.3.0 image                                  |
+| Existing profile                                             | 0.3.1 image                                  |
 | ------------------------------------------------------------ | -------------------------------------------- |
-| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.3.0`        |
-| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.3.0-native` |
-| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.3.0-trino`  |
+| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.3.1`        |
+| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.3.1-native` |
+| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.3.1-trino`  |
 
 Preserve your profile, private `.env`, volume and connector options. Switching profiles is a separate migration because connection URI options and feature capabilities differ. SQL authoring now works on extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. Other extracted routes and native SQL Server remain unsupported for SQL authoring.
 
@@ -33,10 +37,10 @@ docker compose stop flashboard
 
 ```sh
 docker compose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data --verify-key
-docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.3.0
+docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.3.1
 ```
 
-The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.3.0` in the deployment's private `.env`, keeping the original volume and keys, then restart:
+The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.3.1` in the deployment's private `.env`, keeping the original volume and keys, then restart:
 
 ```sh
 docker compose up -d --no-build flashboard
@@ -49,9 +53,9 @@ Copy upgrade writes the validated current envelope in JSON form; SQLite operator
 Install only the packages your project uses, at matching versions:
 
 ```sh
-npm install @flash_board/cli@0.3.0 @flash_board/client@0.3.0
+npm install @flash_board/cli@0.3.1 @flash_board/client@0.3.1
 # For direct React rendering:
-npm install @flash_board/react@0.3.0
+npm install @flash_board/react@0.3.1
 ```
 
 The packages pin their internal schema/client dependencies. Keep your application lockfile. Restart an already running MCP process after updating its CLI. Refresh the installed Skill through the same installation method you used originally. Existing generated hosts are not overwritten or migrated by `init`; generate a new host in a separate directory and review changes to the session adapter, renewal modules and OIDC logout handler before applying them to your authenticated application.

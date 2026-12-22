@@ -8,7 +8,7 @@ title: "Downloads and releases"
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.3.0 demo analytics-demo
+npx --yes @flash_board/cli@0.3.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -20,6 +20,25 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Already running FlashBoard?** Review the [upgrade steps](/upgrade) before switching versions.
 
 ## Download the public preview
+
+[FlashBoard 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1) adds [order actions and private deep links](/embedding#open-an-order-from-a-dashboard-row). Use the matching [packages and service](/installation) and [upgrade the browser controller](/upgrade).
+
+[Download the integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/flashboard-preview-0.3.1.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/flashboard-preview-0.3.1.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/release-evidence.json)
+
+Download the archive and checksum into an empty directory. On macOS use `shasum -a 256 -c` for the first step.
+
+```sh
+sha256sum -c flashboard-preview-0.3.1.tar.gz.sha256
+mkdir received-0.3.1
+tar -xzf flashboard-preview-0.3.1.tar.gz -C received-0.3.1
+node received-0.3.1/verify-release.mjs received-0.3.1
+```
+
+Expected SHA-256 is `3349136700719a018804571de7ca4a9fe867ef187478fda850f0fc2e101e83a9`.
+
+[Source `v0.3.1`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.1) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50935209598) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50936991940) · [PostgreSQL with native drivers](https://github.com/NexusFox88/FlashBoard/actions/runs/50936999475) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50937005826)
+
+## Previous preview 0.3.0
 
 **Upgrading from 0.2.2** — Load the original `CONNECTION_KEY` into the maintenance process before restoring a backup. In 0.3.0 restored copies start with service credentials disabled and saved viewer sessions removed. Follow the [recovery checklist](/deployment#restore-into-a-separate-directory) to rotate secrets and authorize the host again. Ordinary restarts and metadata migrations preserve the existing grants.
 
@@ -167,7 +186,7 @@ node scripts/collect-release.mjs "$UPSTREAM_ID" "$work/release" \
 
 For 0.3.0 onward, the collector reads npm and GHCR anonymously, checks package bytes against CI, verifies the three image indexes and their platform manifests, and checks the six installation receipts. It never publishes or runs downloaded helpers. If any input is missing or inconsistent, preserve the failed run and repeat the affected check. Never substitute a local build.
 
-**Before opening onboarding**, review the archive, its `.sha256` and `release-evidence.json` in `$work/release`. Attach all three to the GitHub Release for that exact commit. After publication run `node scripts/record-onboarding.mjs check-release 0.3.0` with the actual version. A draft, an unpublished candidate or a mismatched tag cannot start formal onboarding.
+**Before opening onboarding**, review the archive, its `.sha256` and `release-evidence.json` in `$work/release`. Attach all three to the GitHub Release for that exact commit. After publication run `node scripts/record-onboarding.mjs check-release 0.3.1` with the actual version. A draft, an unpublished candidate or a mismatched tag cannot start formal onboarding.
 
 ## Create a portable preview archive
 
