@@ -23,7 +23,7 @@ Build customer-facing dashboards with Claude Code or Codex. Keep your login and 
 
 **From a dashboard row to your order page and back.** Let a customer filter US orders, open an authorized order, then return to the same total. With [private bookmarks](docs/EMBEDDING.md#return-to-the-same-view-after-closing-an-order), the first query already includes their filters. Your app owns the link, access checks and storage.
 
-[Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) · [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Run the SQLite example](examples/embedded-orders/)
+[Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) · [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Run the SQLite example](examples/embedded-orders/)
 
 ## Try an embedded dashboard
 

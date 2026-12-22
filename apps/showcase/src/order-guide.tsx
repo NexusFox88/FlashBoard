@@ -174,7 +174,9 @@ npm run stop`}</code>
             compares SQLite totals, checks the filtered CSV, counts React
             queries and confirms the service rejects revoked access.{" "}
             <a href={docs + "readiness"}>Review deployment limits</a> before
-            using customer data.
+            using customer data. When you change the dashboard,{" "}
+            <a href="../analytics-as-code/">review the diff in Git</a> and
+            repeat these checks against the draft before publishing.
           </p>
           <div className="case-links">
             <a href={"../" + other.slug + "/"}>{other.name} →</a>

@@ -108,6 +108,28 @@ test("config-status exposes only presence flags without a CLI, network or secret
     );
     await probe({}, true, true);
     await probe({ FLASHBOARD_URL: "https://other.invalid" }, false, true);
+    await writeFile(
+      join(dir, ".flashboard.env"),
+      "FLASHBOARD_URL=https://project.invalid\nFLASHBOARD_TOKEN=" +
+        token +
+        "\n",
+      { mode: 0o600 },
+    );
+    await probe({ FLASHBOARD_URL: "https://project.invalid:443" }, true, false);
+    for (const env of [
+      { FLASHBOARD_URL: "https://other.invalid" },
+      { FLASHBOARD_URL: "http://project.invalid" },
+      { FLASHBOARD_TOKEN: "", ADMIN_TOKEN: token },
+      { FLASHBOARD_TOKEN: "  ", FLASHBOARD_ADMIN_TOKEN: token },
+    ]) {
+      await assert.rejects(
+        run(process.execPath, [command, "config-status"], { cwd: dir, env }),
+        (e) =>
+          !e.stdout &&
+          !e.stderr.includes(token) &&
+          JSON.parse(e.stderr).error.code === "CONFIG_ERROR",
+      );
+    }
     await assert.rejects(
       run(process.execPath, [command, "config-status"], {
         cwd: dir,

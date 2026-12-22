@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { JSDOM } from "jsdom";
+import { verifyAudit } from "./discovery-audit.mjs";
 const live = process.argv.includes("--live");
 const site = "https://nexusfox88.github.io/FlashBoard/";
 const docs = "https://flashboard.mintlify.app/";
@@ -122,6 +123,10 @@ await check("product", async () => {
         ),
       );
       assert(d.querySelectorAll("pre code").length >= 3);
+      assert(
+        [...d.links].some((a) => a.href === expected[3]),
+        "missing Git guide",
+      );
     }
     for (const a of d.links) {
       if (a.origin === new URL(site).origin)
@@ -156,6 +161,8 @@ if (!live) {
       "skills/flashboard/SKILL.md",
     ]) {
       const text = await readFile(file, "utf8");
+      if (!file.endsWith("SKILL.md"))
+        assert(text.includes(site + "analytics-as-code/"), file);
       for (const slug of ["multi-tenant-analytics", "react-embedded-analytics"])
         assert(text.includes(site + slug + "/"), file);
     }
@@ -179,6 +186,19 @@ if (!live) {
     );
   });
 } else {
+  await check("root discovery", async () => {
+    const root = new URL("/", site).href;
+    const robots = await remote(root + "robots.txt");
+    const map = site + "sitemap.xml";
+    assert(robots.split(/\r?\n/).includes("Sitemap: " + map));
+    assert(!/^Disallow:\s*\//im.test(robots));
+    const d = html(await remote(root), root);
+    canonical(d, root);
+    const links = new Set([...d.links].map((a) => a.href));
+    for (const url of report.pages)
+      assert(links.has(url), "missing root link " + url);
+    report.external.rootSitemap = map;
+  });
   await check("documentation", async () => {
     const urls = locs(await remote(docs + "sitemap.xml"));
     const index = await remote(docs + "llms.txt");
@@ -254,12 +274,30 @@ if (!live) {
     report.external.snykFindings = [
       ...new Set(audit.body.textContent.match(/\bW\d{3}\b/g) ?? []),
     ];
-    assert(
-      ["agent-trust-hub", "socket", "snyk"].every(
-        (k) => statuses[k] === "Pass",
-      ),
-      "missing or non-passing external audit",
+    d.querySelectorAll("script,style").forEach((el) => el.remove());
+    report.external.listingHasConfigStatus =
+      d.body.textContent.includes("config-status");
+    const [commit, changedAt] = execFileSync(
+      "git",
+      ["log", "-1", "--format=%H %cI", "--", "skills/flashboard"],
+      { encoding: "utf8" },
+    )
+      .trim()
+      .split(" ");
+    report.external.skillRevision = { commit, changedAt };
+    const id = "nexusfox88/flashboard/flashboard";
+    const data = JSON.parse(
+      await remote("https://www.skills.sh/api/v1/skills/audit/" + id),
     );
+    assert.equal(data.id, id);
+    const snyk = data.audits.find((a) => a.slug === "snyk");
+    report.external.snyk = {
+      status: snyk?.status,
+      auditedAt: snyk?.auditedAt,
+      riskLevel: snyk?.riskLevel,
+      predatesSkill: Date.parse(snyk?.auditedAt) < Date.parse(changedAt),
+    };
+    verifyAudit(statuses, snyk, changedAt);
   });
 }
 await mkdir(".test-runtime", { recursive: true });
