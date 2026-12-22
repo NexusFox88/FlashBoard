@@ -74,3 +74,51 @@ test("skill runner connects using private config, ignores executable env injecti
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("config-status exposes only presence flags without a CLI, network or secret output", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "flashboard-presence-"));
+  const command = resolve("skills/flashboard/scripts/flashboard.mjs");
+  const token = randomBytes(32).toString("hex");
+  const probe = async (env, serviceCredential, connectionString) => {
+    const result = await run(process.execPath, [command, "config-status"], {
+      cwd: dir,
+      env,
+    });
+    assert.equal(
+      result.stdout,
+      JSON.stringify({ serviceCredential, connectionString }) + "\n",
+    );
+    assert.equal(result.stderr, "");
+  };
+  try {
+    await probe({}, false, false);
+    await probe({ FLASHBOARD_TOKEN: token }, true, false);
+    await mkdir(join(dir, "analytics-service"));
+    await writeFile(
+      join(dir, "analytics-service/.env"),
+      "ADMIN_TOKEN=" + token + "\n",
+      { mode: 0o600 },
+    );
+    await writeFile(
+      join(dir, ".flashboard.env"),
+      "FLASHBOARD_CONNECTION_STRING=postgres://user:" +
+        token +
+        "@localhost/orders\n",
+      { mode: 0o600 },
+    );
+    await probe({}, true, true);
+    await probe({ FLASHBOARD_URL: "https://other.invalid" }, false, true);
+    await assert.rejects(
+      run(process.execPath, [command, "config-status"], {
+        cwd: dir,
+        env: { FLASHBOARD_CONFIG: "missing-" + token },
+      }),
+      (e) =>
+        !e.stdout &&
+        !e.stderr.includes(token) &&
+        JSON.parse(e.stderr).error.code === "CONFIG_ERROR",
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

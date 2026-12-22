@@ -53,7 +53,9 @@ try {
     )
   )
     throw Error();
-  const token = env.FLASHBOARD_ADMIN_TOKEN ?? env.ADMIN_TOKEN;
+  // Match CLI precedence. A scoped author must never silently become the instance admin.
+  const token =
+    env.FLASHBOARD_TOKEN ?? env.FLASHBOARD_ADMIN_TOKEN ?? env.ADMIN_TOKEN;
   if (!token) throw Error();
   const port = env.FLASHBOARD_PREVIEW_PORT ?? "4175";
   if (!/^\d+$/.test(port)) throw Error();

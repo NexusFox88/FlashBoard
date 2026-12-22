@@ -75,11 +75,18 @@ test(
       await mkdir(join(dir, "analytics-service"));
       await writeFile(
         join(dir, "analytics-service/.env"),
-        "ADMIN_TOKEN=" + token + "\nPUBLIC_APP_URL=" + origin + "\n",
+        "ADMIN_TOKEN=" +
+          randomBytes(32).toString("hex") +
+          "\nPUBLIC_APP_URL=" +
+          origin +
+          "\n",
         { mode: 0o600 },
       );
       await writeFile(join(dir, "policy.json"), JSON.stringify(policy));
-      host = spawn(process.execPath, args, options);
+      host = spawn(process.execPath, args, {
+        ...options,
+        env: { ...options.env, FLASHBOARD_TOKEN: token },
+      });
       for (const stream of [host.stdout, host.stderr])
         stream.on("data", (chunk) => {
           log += chunk;

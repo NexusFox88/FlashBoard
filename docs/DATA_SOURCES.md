@@ -6,18 +6,13 @@ Start here before installing a driver. These are the 11 named adapters with real
 
 | Published image tag | Included route families                      | When to use                                          |
 | ------------------- | -------------------------------------------- | ---------------------------------------------------- |
-| 0.4.0               | Extracted PostgreSQL, SQLite, DuckDB drivers | Default Skill deployment                             |
+| 0.4.0               | Extracted PostgreSQL, SQLite, DuckDB drivers | Default service profile                              |
 | 0.4.0-trino         | Default extracted drivers plus Trino         | Existing extracted-runtime deployments needing Trino |
 | 0.4.0-native        | The 11 native adapters listed below          | The explicit URI recipes on this page                |
 
 **The recipes below target the native profile.** Extracted SQLAlchemy routes and options differ; do not mix these URI options with an extracted-runtime connection. For an existing deployment, inspect connectors and connections connector ID before changing anything. Never switch profiles underneath saved connections without validating migration compatibility.
 
-For a **new** service, let your agent run flashboard deploy analytics-service. Before starting it, edit analytics-service/compose.yaml: set image to ghcr.io/nexusfox88/flashboard:0.4.0-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS from the service environment. Keep the generated instance keys, metadata volume and all security settings. Then run:
-
-```sh
-docker compose --project-directory analytics-service pull
-docker compose --project-directory analytics-service up -d
-```
+For a **new** service, choose the source first and follow the [installation guide](https://flashboard.mintlify.app/installation#3-choose-the-image-before-starting). It includes the exact native image digest, profile settings and checks. Return here once the selected engine appears in the connector inventory.
 
 ## Need a SQL dataset?
 
@@ -41,7 +36,7 @@ The **default 0.4.0 image** supports SQL datasets on extracted PostgreSQL, SQLit
 
 ## Keep credentials private
 
-Save the selected URI as FLASHBOARD_CONNECTION_STRING in your application's .flashboard.env, restricted to the owner and excluded from Git. Replace all example hosts, database names and credential placeholders locally. Percent-encode username/password components; do not encode the whole URI or paste it into chat.
+The application operator supplies the connection URI privately as FLASHBOARD_CONNECTION_STRING through the project environment. Keep the file owner-only and outside version control. Replace example hosts and database names locally. Percent-encode individual username and password components only. The runner resolves the value internally. Never put credentials in a prompt or a command argument.
 
 The service resolves database hostnames. In Docker Desktop, a database on your laptop typically needs host.docker.internal, not localhost. Linux requires a reachable hostname or an explicit host-gateway mapping. A remote database may need a firewall/IP allowlist for the service's egress address.
 

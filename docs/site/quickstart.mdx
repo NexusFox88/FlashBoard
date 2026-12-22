@@ -35,7 +35,7 @@ FLASHBOARD_CONNECTION_STRING=your-read-only-connector-uri
 
 Add .flashboard.env to .gitignore and restrict its permissions (chmod 600 .flashboard.env). Never paste credentials into a prompt. You can instead provide the variable through your agent's execution environment. Tell the agent the configuration path, not the secret.
 
-For a new local service, have Docker Engine with Compose running. The agent installs the published CLI and generates a version-pinned container deployment. If you already have FlashBoard, supply FLASHBOARD_URL and FLASHBOARD_ADMIN_TOKEN in that private configuration; the agent should reuse it. [Direct installation instructions](/installation) are available if you prefer to provision the service yourself.
+For a new local service, explicitly request [service installation](/installation) with Docker Compose in your application project. The native profile is pinned by digest. If you already have FlashBoard, configure the origin and a [scoped service credential](/service-credentials) privately. The Skill runner’s `config-status` command checks credential presence without displaying any values.
 
 Database addresses are resolved by the service, not the browser. A container cannot reach your laptop's database through localhost; file databases need service-side mounts. The Skill guides the agent through these checks. See [connector coverage](/connectors) for profiles and tested capabilities.
 

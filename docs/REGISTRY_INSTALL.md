@@ -33,7 +33,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](DATA_SOURCES.md), edit `analytics-service/compose.yaml`:
 
-- Set the service image to `ghcr.io/nexusfox88/flashboard:0.4.0-native`.
+- Pin the published `0.4.0-native` multi-platform image using `ghcr.io/nexusfox88/flashboard@sha256:8dbbe610b9aad6b7dfad42f08015da211d2470559b40aca9e78584ca2224fa59`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) uses the same image.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
