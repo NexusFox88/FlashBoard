@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { repo, docs, pages } from "./content";
+import { Connections } from "./connections";
 import { Market } from "./market";
 import { identifiers } from "./sample";
 import { Figure } from "./figures";
@@ -21,7 +22,7 @@ export function Header({ base = "./" }: { base?: string }) {
   return (
     <nav className="site-nav" aria-label="Main navigation">
       <a className="logo" href={base} aria-label="FlashBoard home">
-        <img src={base + "logo.svg"} width="149" height="24" alt="FlashBoard" />
+        <img src={base + "logo.svg"} width="134" height="22" alt="FlashBoard" />
       </a>
       <div className="nav-center">
         <a href={base + "#try"}>Live demo</a>
@@ -34,9 +35,6 @@ export function Header({ base = "./" }: { base?: string }) {
       <div className="nav-right">
         <a className="github" href={repo}>
           <Github /> GitHub
-        </a>
-        <a className="button primary" href={base + "#start"}>
-          Get started <Icon name="arrow" />
         </a>
         <details
           className="menu"
@@ -58,6 +56,7 @@ export function Header({ base = "./" }: { base?: string }) {
             }}
           >
             <a href={base + "#try"}>Live demo</a>
+            <a href={base + "#start"}>Get started</a>
             <a href={base + "#guides"}>Guides</a>
             <a href={docs + "data-sources"}>Connectors</a>
             <a href={docs}>
@@ -74,7 +73,7 @@ export function Header({ base = "./" }: { base?: string }) {
 }
 export function Footer({ base = "./" }: { base?: string }) {
   return (
-    <footer>
+    <footer className="site-footer">
       <a href={base}>
         <img width="120" height="20" alt="FlashBoard" src={base + "logo.svg"} />
       </a>
@@ -225,6 +224,7 @@ export function Showcase() {
         <Header />
         <main>
           <section className="hero">
+            <Connections />
             <h1>
               Embedded analytics,
               <br />
@@ -232,16 +232,9 @@ export function Showcase() {
             </h1>
             <div>
               <p>
-                Use{" "}
-                <span>
-                  <img src="./claude.svg" alt="" /> Claude Code
-                </span>{" "}
-                or{" "}
-                <span>
-                  <img src="./openai.svg" alt="" /> Codex
-                </span>{" "}
-                to build dashboards on your data. Embed with React or an iframe
-                and keep your existing login.
+                Build dashboards with <span>Claude Code or Codex.</span> <br />
+                Embed <span className="detail">them in your app </span>with
+                React or an iframe.
               </p>
               <div className="actions">
                 <a
@@ -313,14 +306,14 @@ export function Showcase() {
             <div>
               <span className="eyebrow">Open-source embedded BI</span>
               <h2>
-                Your data.
+                Keep your login.
                 <br />
-                Your permissions.
+                Set the permissions.
               </h2>
               <p>
-                Start in your project with the FlashBoard Skill. Your agent can
-                inspect a read-only schema, check the numbers and embed a
-                dashboard behind your existing login.
+                Your agent reads your schema, checks the numbers and embeds the
+                dashboard. Your backend decides which rows each customer can
+                see.
               </p>
               <a className="text-link" href={docs + "quickstart"}>
                 Follow the quickstart <Icon name="arrow" />

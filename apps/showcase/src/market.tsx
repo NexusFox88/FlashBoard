@@ -33,9 +33,8 @@ const series = identifiers.map((country, index) =>
         allocated = next;
         return {
           month,
-          period: ["1–7", "8–14", "15–21", "22–" + [31, 28, 31, 30, 31, 30][m]][
-            j
-          ],
+          firstDay: 1 + j * 7,
+          lastDay: j === 3 ? [31, 28, 31, 30, 31, 30][m] : (j + 1) * 7,
           value,
         };
       });
@@ -129,31 +128,48 @@ export function Market({
   const start = range === 2 ? 12 : 0,
     end = range === 1 ? 12 : 24;
   const visible = series.map((m) => m.slice(start, end));
-  const dates = visible[0];
+  // Six months use half-month bars. Keep the original periods for CSV
+  // and for the more detailed quarter view.
+  const stride = range === 0 ? 2 : 1;
+  const dates = visible[0].filter((_, i) => i % stride === 0);
   const entries = visible
-    .map((v, i) => ({
-      index: i,
-      values: v.map((o) => o.value),
-      total: sum(v.map((o) => o.value)),
-    }))
+    .map((periods, index) => {
+      const values = dates.map((_, j) => {
+        const i = j * stride;
+        return stride === 2
+          ? periods[i].value + periods[i + 1].value
+          : periods[i].value;
+      });
+      return { index, values, total: sum(values) };
+    })
     .sort((a, b) => b.total - a.total);
   const active = entries.filter((e) => selected === -1 || selected === e.index);
   const totals = dates.map((_, j) => sum(active.map((e) => e.values[j])));
-  const growth = 100 * (sum(totals.slice(-4)) / sum(totals.slice(0, 4)) - 1);
+  const perMonth = 4 / stride;
+  const growth =
+    100 * (sum(totals.slice(-perMonth)) / sum(totals.slice(0, perMonth)) - 1);
   const limit = Math.ceil(Math.max(...totals) / 4000) * 4000;
   const labels = months.slice(start / 4, end / 4);
   const csv =
     [
       "month,days,country,revenue_usd",
-      ...dates.flatMap((date, i) =>
-        active.map(({ index, values }) =>
-          [date.month, date.period, identifiers[index], values[i]].join(","),
+      ...visible[0].flatMap((date, i) =>
+        active.map(({ index }) =>
+          [
+            date.month,
+            date.firstDay + "–" + date.lastDay,
+            identifiers[index],
+            visible[index][i].value,
+          ].join(","),
         ),
       ),
     ].join("\r\n") + "\r\n";
-  const label = (i: number) =>
-    labels[Math.floor(i / 4)] + " " + dates[i].period;
-  const colors = ["#155cd4", "#549cf2", "#29b3ad", "#a6dedb"];
+  const label = (i: number) => {
+    const month = labels[Math.floor(i / perMonth)];
+    const last = visible[0][(i + 1) * stride - 1];
+    return month + " " + dates[i].firstDay + "–" + last.lastDay;
+  };
+  const colors = ["#1465e2", "#71aeff", "#16afa9", "#abe4df"];
   return (
     <aside className="market" aria-label="Sample revenue by market">
       <div className="board-bar">
@@ -242,8 +258,9 @@ export function Market({
                       return (
                         <rect
                           key={index}
-                          x={j * 24 + 3.5}
-                          width="17"
+                          x={j * 24 + 4.5}
+                          width="15"
+                          rx={index === active[0].index ? 1 : 0}
                           y={y}
                           height={Math.max(0, (values[j] / limit) * 100 - 0.25)}
                           fill={colors[index]}

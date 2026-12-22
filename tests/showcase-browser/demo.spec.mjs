@@ -13,6 +13,10 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
     has: frame.getByRole("heading", { name: "Revenue · USD", exact: true }),
   });
   await expect(revenue).toContainText("280,200");
+  const footer = revenue.locator("footer");
+  await expect(footer).toHaveCSS("padding-bottom", "0px");
+  const csvButton = footer.getByRole("button", { name: /Download CSV/ });
+  await expect(csvButton).toHaveCSS("white-space", "nowrap");
   await frame.getByRole("textbox", { name: "Country · try US" }).fill("US");
   await expect(revenue).toContainText("105,900");
   const chart = frame.locator("article").filter({
@@ -91,11 +95,34 @@ test("the selected quarter and market match the chart, CSV, iframe and return tr
   const preview = page.getByRole("complementary", {
     name: "Sample revenue by market",
   });
+  const graph = page.getByRole("slider", { name: "Inspect revenue by date" });
+  await expect(graph).toHaveAttribute("max", "11");
+  const href = await page
+    .getByRole("link", { name: "Export revenue CSV" })
+    .getAttribute("href");
+  const periods = decodeURIComponent(href.slice(href.indexOf(",") + 1))
+    .trim()
+    .split("\r\n")
+    .slice(1);
+  expect(periods).toHaveLength(6 * 4 * 4);
+  // The overview groups two periods for four markets per bar. Match both
+  // ends of the year-to-date series and February against the detailed CSV.
+  await graph.focus();
+  for (let i = 0; i < 12; i++) {
+    if (i) await graph.press("ArrowRight");
+    const amount = periods
+      .slice(i * 8, i * 8 + 8)
+      .reduce((total, row) => total + Number(row.split(",")[3]), 0);
+    const label = await graph.getAttribute("aria-valuetext");
+    expect(label).toMatch(i % 2 ? / 15–(28|30|31) / : / 1–14 /);
+    expect(label).toContain("$" + amount.toLocaleString("en-US"));
+    if (i === 3) expect(label).toContain("Feb 15–28");
+  }
+  await expect(preview).toContainText("90.1%");
   const range = page.getByRole("combobox", { name: "Date range" });
   await range.selectOption({ label: "Apr – Jun 2026" });
   await preview.getByRole("button", { name: "US", exact: true }).click();
   await expect(preview).toContainText("$62,400");
-  const graph = page.getByRole("slider", { name: "Inspect revenue by date" });
   await graph.focus();
   await graph.press("End");
   await expect(graph).toHaveAttribute("aria-valuetext", /^Jun 22–30 \$/);
