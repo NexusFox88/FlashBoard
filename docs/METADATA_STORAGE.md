@@ -1,6 +1,6 @@
 # Transactional metadata storage
 
-Available in 0.3.2. This changes metadata persistence, not the available analytics database connectors.
+Available in 0.3.3. This changes metadata persistence, not the available analytics database connectors.
 
 ## Reuse and scope
 
@@ -41,7 +41,7 @@ npm run rotate:key -- /path/to/stopped-sqlite-data /path/to/new-rotated-data
 
 Backup reads a consistent logical SQLite snapshot including committed WAL state. The existing checksummed portable backup format remains unchanged and contains encrypted connection records, not their encryption key. Keep it private. Restore writes JSON to a new directory; to use SQLite, migrate that restored directory before starting with explicit SQLite mode. Key rotation also produces a new JSON directory and requires `CONNECTION_KEY` plus `NEW_CONNECTION_KEY`; migrate the result with the new key if SQLite is desired. Offline inspection, upgrade and rotation require exclusive directory ownership.
 
-In 0.3.2, `backup restore` revokes service credentials and drops saved embed sessions in the destination. Migrating that restored directory to SQLite preserves the cleanup. A migration on its own preserves access records. Follow the [recovery checks](DEPLOYMENT.md#restore-into-a-separate-directory) before you reconnect the host.
+In 0.3.3, `backup restore` revokes service credentials and drops saved embed sessions in the destination. Migrating that restored directory to SQLite preserves the cleanup. A migration on its own preserves access records. Follow the [recovery checks](DEPLOYMENT.md#restore-into-a-separate-directory) before you reconnect the host.
 
 ## Verification
 

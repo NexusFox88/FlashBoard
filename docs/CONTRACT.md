@@ -406,7 +406,7 @@ Pass the saved record at creation or as the second argument of `navigate(session
 
 [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
 
-### Viewer analytics queries on development builds
+### Viewer analytics queries in 0.3.3
 
 `POST /api/dashboards/:id/analytics/catalog` accepts an empty JSON object. `POST /api/dashboards/:id/analytics/query` accepts `viewId`, nonempty `metrics` and optional `dimensions`, `filters`, `grain`, `range`, `baseline`, `orderBy`, `limit` and `explain`. Both routes require a viewer session with an explicit `permissions.analytics` grant inside the dashboard's declared ceiling. The model must be used by that dashboard. SQL text, dataset IDs, parameters, identity, raw rows and relationships are not accepted as input.
 
@@ -551,3 +551,7 @@ When a project preview rule specifies one equality on its tenant field, a viewer
 ## 0.3.2 · Embed one chart in a React page
 
 For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.
+
+## 0.3.3 · Use your own charts with governed metrics
+
+Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.

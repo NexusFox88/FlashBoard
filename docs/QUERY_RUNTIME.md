@@ -2,7 +2,7 @@
 
 A chart can be waiting for capacity, executing against the database, or already finished with an error. FlashBoard gives each request a server-generated ID so your application, agent and operator can refer to the same run.
 
-Available in **0.3.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.3.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 ## Find the request
 

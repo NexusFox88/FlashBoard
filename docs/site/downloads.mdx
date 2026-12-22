@@ -8,7 +8,7 @@ title: "Downloads and releases"
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.3.2 demo analytics-demo
+npx --yes @flash_board/cli@0.3.3 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -20,6 +20,25 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Already running FlashBoard?** Review the [upgrade steps](/upgrade) before switching versions.
 
 ## Download the public preview
+
+[FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+
+Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.3/flashboard-preview-0.3.3.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.3/flashboard-preview-0.3.3.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.3/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.3.3.tar.gz.sha256
+mkdir received-0.3.3
+tar -xzf flashboard-preview-0.3.3.tar.gz -C received-0.3.3
+node received-0.3.3/verify-release.mjs received-0.3.3
+```
+
+Expected SHA-256 is `d186a0369e6ca3f63b09e125f7d254a53c001d37c3810aad9e3071bc61ae9bc9`.
+
+[Source `v0.3.3`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.3) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50949127154) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50951349248) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/50951356040) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50951364577)
+
+## Previous preview 0.3.2
 
 [FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
 

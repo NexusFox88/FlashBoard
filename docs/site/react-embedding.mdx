@@ -12,7 +12,7 @@ For an iframe mounted from React, follow the [controller integration](/embedding
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.2 @flash_board/client@0.3.2 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.3 @flash_board/client@0.3.3 react@19 react-dom@19
 ```
 
 ```tsx
@@ -49,3 +49,7 @@ Your host owns fetching and renewing the token. Replace the token prop after ren
 The generated authenticated handler intentionally returns only an iframe URL and expiry. For direct React integration, implement an equivalent authenticated backend route returning the scoped token, dashboard ID, service origin and expiry. Keep the same server-side permission checks; do not parse credentials into logs or accept browser-supplied row policies.
 
 Use [iframe embedding](/embedding) if you prefer the ready-made session and event integration. For lower-level renderer and client options, see the [React package reference](https://github.com/NexusFox88/FlashBoard/blob/main/packages/react/README.md).
+
+## Custom charts
+
+[Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library) · Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.

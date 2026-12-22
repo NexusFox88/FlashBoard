@@ -119,7 +119,16 @@ try {
       "--ignore-scripts",
       "--prefer-online",
       ...(tarballs ? [] : ["--cache", join(dir, "npm-cache")]),
-      ...(sqlModel && !baseline ? ["react-dom@19", "@types/react@19"] : []),
+      ...(sqlModel && !baseline
+        ? [
+            "react-dom@19",
+            "@types/react@19",
+            "echarts@" +
+              JSON.parse(
+                await readFile("examples/analytics/package-lock.json", "utf8"),
+              ).packages["node_modules/echarts"].version,
+          ]
+        : []),
       ...install,
     ],
     { cwd: dir },
@@ -909,6 +918,21 @@ try {
       throw new Error("Scoped CSV mismatch");
     await page.close();
   }
+  const analyticsInstall =
+    sqlModel && !baseline
+      ? await (
+          await import("./verify-analytics-install.mjs")
+        ).verifyAnalyticsInstall({
+          dir,
+          browser,
+          expect,
+          admin: adminClient,
+          connectionId: connected.connection.id,
+          origin,
+          hostOrigin,
+          createClient: clientModule.createClient,
+        })
+      : undefined;
   const reactInstall =
     sqlModel && !baseline
       ? await (
@@ -1062,6 +1086,7 @@ try {
     embeddedRelease,
     orderReturn,
     reactInstall,
+    analyticsInstall,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",
     version,
