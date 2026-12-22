@@ -1,6 +1,6 @@
 # From a sales row to your order page
 
-Use matching 0.3.3 versions of the server, renderer and browser client. Sign in as a user who can read orders. Keep the dashboard's tenant policy in force. Use the existing order ID, never a row number or a displayed amount.
+Use matching 0.4.0 versions of the server, renderer and browser client. Sign in as a user who can read orders. Keep the dashboard's tenant policy in force. Use the existing order ID, never a row number or a displayed amount.
 
 1. Add the following dashboard permissions and chart to your definition. Replace `sales` with the registered dataset ID. If your source uses bigint IDs, project the ID as decimal text to avoid browser rounding. Each ID must contain 1 to 19 digits and start with a nonzero digit.
 

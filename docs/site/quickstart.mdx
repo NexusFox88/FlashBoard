@@ -57,9 +57,27 @@ The agent should hand back:
 
 A dashboard definition alone is not completion. Open the embedded view and try changing a filter. If the agent stops early, ask it to continue the Skill's verification steps.
 
+## Extend your existing app
+
+Choose the smallest integration that gives your customers the controls they need. You can paste one of these requests into your coding agent after the first dashboard works.
+
+### Add one revenue card
+
+> Put the [saved revenue card](/embedding#put-one-chart-in-a-react-page) on our customer page. Use the current login, match our theme and show that only the selected chart runs. Verify with a second account.
+
+### Keep our chart library
+
+> Render the same metric with [our existing chart library](/embedding#use-your-own-chart-library). Check the authorized catalog. Compare the total and two groups with known results. Reject an unapproved grouping. Switch to a table without another query.
+
+### Review a change before shipping
+
+> [Pull definitions](/cli#review-analytics-in-git) from our test service into a clean directory. Show which dashboards would change if we updated this metric. Validate locally, run a read-only plan and open a [private preview](/releases#preview-and-promote-a-git-change). Keep the session out of Git and stop before applying.
+
+A private preview needs a server rule, test-only data and a scoped developer credential. Your publisher should compare the live and draft numbers against the same source before approving the review digest.
+
 ## What gets installed?
 
-The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.3.3. It does not bundle a model or a database service.
+The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.4.0. It does not bundle a model or a database service.
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 

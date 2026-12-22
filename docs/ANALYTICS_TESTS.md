@@ -2,13 +2,13 @@
 
 A chart can render successfully and still overstate revenue. Give your coding agent an independent answer to check before it hands a change to the publisher.
 
-**Development builds only.** Use a matching CLI, renderer and service with `test` in `flashboard help`. The public 0.3.3 release does not include this workflow.
+**Development builds only.** Use a matching CLI, renderer and service with `test` in `flashboard help`. The public 0.4.0 release does not include this workflow.
 
 ## Check one number
 
 Suppose the largest order in your frozen test data is $240. The draft dashboard should show $240 for tenant Alpha. If the agent accidentally sums all orders, the chart still loads. This check catches that mistake.
 
-1. [Configure the test tenant and pull the project](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build). Use a disposable test database. Confirm the expected value independently against that snapshot.
+1. [Configure the test tenant and pull the project](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a disposable test database. Confirm the expected value independently against that snapshot.
 2. Before creating a preview, commit the following file as `analytics/acceptance.json` alongside your proposed edit. Replace `dashboard.one` with the dashboard filename without `.json`, `total` with the chart ID, and `revenue` with the query result alias. Keep sensitive values out of Git.
 3. Have someone review the business rule and reference value separately from the proposed model change.
 
@@ -133,7 +133,7 @@ Use 1–100 cases with unique IDs. Every case has `id`, `asset`, `chart`, `sessi
 
 Use a business ID that exists in both tenants. For example, order 42 is worth 120.00 in Alpha and 30.00 in Beta. If both test credentials accidentally point at Alpha, two valid sessions alone could hide the configuration mistake.
 
-1. Configure a [project preview rule](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build) for each test credential. Both rules must use the same `tenantField` with one equality each, the same value type and different tenant values. Confirm the SQL identity mapping independently.
+1. Configure a [project preview rule](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change) for each test credential. Both rules must use the same `tenantField` with one equality each, the same value type and different tenant values. Confirm the SQL identity mapping independently.
 2. Issue both project previews for the **same dashboard, draft ID and version**. In the private context, map `primary` and `secondary` to those two grants. Give each a corresponding reference under `expected`. Match the snapshot, time window, grain, currency and timezone.
 3. Use a chart that returns one row per viewer for order 42. Include the order ID and amount. Add a case like this to the reviewed suite, adapting the IDs and field names to the project.
 

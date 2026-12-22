@@ -5,7 +5,7 @@
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.3.3 demo analytics-demo
+npx --yes @flash_board/cli@0.4.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -17,6 +17,25 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Already running FlashBoard?** Review the [upgrade steps](UPGRADE.md) before switching versions.
 
 ## Download the public preview
+
+[FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.4.0.tar.gz.sha256
+mkdir received-0.4.0
+tar -xzf flashboard-preview-0.4.0.tar.gz -C received-0.4.0
+node received-0.4.0/verify-release.mjs received-0.4.0
+```
+
+Expected SHA-256 is `78c542ef214d1f7b890975fa31786a9ad6e672f7c69be50301cd258dab979e52`.
+
+[Source `v0.4.0`](https://github.com/NexusFox88/FlashBoard/tree/v0.4.0) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50952184997) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50953749173) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/50953755866) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50953762226)
+
+## Previous preview 0.3.3
 
 [FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
 

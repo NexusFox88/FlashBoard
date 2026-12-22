@@ -5,9 +5,9 @@ description: "Open-source embedded BI for your own Claude, Codex or coding agent
 
 Turn a question about your data into an interactive dashboard inside your app.
 
-**New in [0.3.3](/downloads)** · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+**New in [0.4.0](/downloads)** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
 
-Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
 FlashBoard gives your coding agent the tools to inspect a real data source, verify queries, create charts and embed the result. Your application keeps control of identity and permissions.
 
@@ -31,14 +31,14 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
 With Node 22.20+ and Docker Compose running:
 
 ```sh
-npx --yes @flash_board/cli@0.3.3 demo analytics-demo
+npx --yes @flash_board/cli@0.4.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.3.3 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3).
+[Download the 0.4.0 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0).
 
 ## Build with your agent
 
@@ -66,6 +66,10 @@ When a customer asks why revenue rose from $100 to $120, let them open **Current
 Have your agent prepare the new chart in a draft. Open the [signed preview](/releases#review-the-draft-in-your-app) next to the live iframe, check the totals as a test tenant, then publish and renew the live session. If you need to undo the change, [roll back the release](/releases#5-roll-back-the-whole-release).
 
 [Model SQL datasets](/sql) · [Connect through MCP](/mcp-integration) · [Upgrade an existing installation](/upgrade)
+
+## Review dashboard changes with your code
+
+[Pull existing definitions and check a plan](/cli#review-analytics-in-git) to see which dashboards depend on a metric. [Preview the change in your own app](/releases#preview-and-promote-a-git-change) under a test login. The publisher can deploy the reviewed change and restore all affected definitions together.
 
 ## Where FlashBoard fits
 
@@ -101,7 +105,7 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
 </Note>
 
 <Warning>
-  FlashBoard 0.3.3 is a developer preview. Use scoped service credentials for
+  FlashBoard 0.4.0 is a developer preview. Use scoped service credentials for
   agents. Metadata still has a single writer. The fixed-policy demo has no
   login; `init-oidc` adds an existing-provider login example. Read [preview
   limitations](/readiness) before production deployment.

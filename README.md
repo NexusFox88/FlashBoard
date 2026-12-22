@@ -11,7 +11,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
 
 </div>
 
@@ -20,7 +20,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.3.3 demo analytics-demo
+npx --yes @flash_board/cli@0.4.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -72,7 +72,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.3.3 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.4.0 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -82,6 +82,18 @@ Choose **US** and apply **10th only**, then **10th and 11th**. March revenue cha
 [Check the results against SQLite](docs/FIRST_DASHBOARD.md#compare-from-the-host-toolbar) · [Set permissions from your login](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) · [Connect your own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application)
 
 **Need only a revenue tile?** [Embed a single React chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) with your app’s theme. The dashboard still defines the audience. [Use your own chart library](examples/analytics/README.md) when viewers can regroup the metric.
+
+## Review a dashboard change in Git
+
+Use a credential scoped to test data in an existing installation. Pull the definitions into a clean directory and inspect SQL and filter values before committing them.
+
+```sh
+npx --no-install flashboard pull test
+npx --no-install flashboard validate
+npx --no-install flashboard plan test
+```
+
+If one metric changes, the plan lists every affected dashboard. [Open the private draft](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change) beside the live view. Your publisher applies the approved digest once and can roll back the whole change. [CLI commands](https://flashboard.mintlify.site/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
 
 ## Where FlashBoard fits
 
@@ -97,11 +109,11 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.3.3** · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+**New in 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
 
-Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Developer preview · 0.3.3.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**Developer preview · 0.4.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

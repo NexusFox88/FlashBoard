@@ -538,9 +538,9 @@ Supported installed routes are PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. 
 
 This capability is included in 0.2.2 extracted images; 0.2.0 extracted images do not support it. No public endpoint, metadata migration, new dependency or runtime service is added.
 
-## Private project previews in the development build
+## Private project previews in 0.4.0
 
-The SDK method `createProjectPreview(draftId, {dashboardId, expectedVersion, validation?})` posts to `/api/drafts/:id/project-preview`. It returns a short-lived draft session. The request schema rejects inline viewer policies. The server matches the service credential and dashboard to an explicit test-only rule in `FLASHBOARD_PROJECT_PREVIEW`. Empty rules deny all access. Draft checks, author queries, preview and publish reject new unreviewed dependencies. See [review and promotion](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build) for the CLI contract and private file handling.
+The SDK method `createProjectPreview(draftId, {dashboardId, expectedVersion, validation?})` posts to `/api/drafts/:id/project-preview`. It returns a short-lived draft session. The request schema rejects inline viewer policies. The server matches the service credential and dashboard to an explicit test-only rule in `FLASHBOARD_PROJECT_PREVIEW`. Empty rules deny all access. Draft checks, author queries, preview and publish reject new unreviewed dependencies. See [review and promotion](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change) for the CLI contract and private file handling.
 
 When a project preview rule specifies one equality on its tenant field, a viewer dashboard read includes `preview.tenantScope`. Its opaque `dimension` compares the field and value type. Its `member` compares the configured tenant value. Both are scoped to the dashboard, draft and version. They are independent of the issuing credential and omitted from ordinary draft embeds and published dashboards. They support the [isolation check](ANALYTICS_TESTS.md#prove-two-tenants-see-their-own-numbers) only. Never use them for authorization or persist them as identity keys.
 
@@ -555,3 +555,7 @@ For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_bo
 ## 0.3.3 · Use your own charts with governed metrics
 
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
+
+## 0.4.0 · Review and deploy analytics from Git
+
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.

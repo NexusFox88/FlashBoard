@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.3 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.4.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -25,9 +25,11 @@ For an explicitly requested sample-data tutorial, use [Your first embedded dashb
 
 When the installed CLI lists `pull`, `validate` and `plan`, use them to review changes to an existing analytics project. Confirm the intended environment before pulling all visible definitions into a private directory. Reuse existing files, keep SQL and literals out of logs, and never overwrite local changes. Run offline validation, then a read-only plan against the matching environment. Show affected dashboards and proposed deletions. A plan does not test SQL or authorize publishing. Stop on drift and reconcile the differences.
 
-For development CLIs listing `preview`, use a configured test tenant and a developer credential. Save the session outside the repository with a private filename. Keep the session and URL out of conversation, logs, diffs and artifacts. Show the changed assets, affected dashboards, draft ID and review digest. Git approval and publication belong to the protected host workflow. Never derive a new approval, promote your own credential or retry against a new baseline. If publication lost its response, reuse the same approved input to reconcile the original release.
+For 0.4.0 and newer CLIs listing `preview`, use a configured test tenant and a developer credential. Save the session outside the repository with a private filename. Keep the session and URL out of conversation, logs, diffs and artifacts. Show the changed assets, affected dashboards, draft ID and review digest. Git approval and publication belong to the protected host workflow. Never derive a new approval, promote your own credential or retry against a new baseline. If publication lost its response, reuse the same approved input to reconcile the original release.
 
 ### Verify a reviewed change
+
+On 0.4.0, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Do not add `acceptance.json` to a 0.4.0 project.
 
 For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, read `summary` and each `failures[].path`. For `session.context.snapshot`, ask the test operator to verify the frozen source. For `otherSession.draft`, renew the second viewer on the same approved draft version. Keep private file paths and values out of your report. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.
 
@@ -44,7 +46,7 @@ For tenant isolation, use two operator-configured project previews on the same d
 
 ### Verify the embedded result in the host
 
-With 0.3.3, use [the application toolbar guide](https://flashboard.mintlify.site/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
+With 0.4.0, use [the application toolbar guide](https://flashboard.mintlify.site/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
 
 Verify a second account with fewer permissions. While the new session loads, clear the previous iframe and any totals kept by the host. Check the old session is denied and that a restricted detail request returns 403. If a test identity is unavailable, report that check as unverified. Keep the operator's credentials and raw results private.
 
@@ -59,8 +61,8 @@ When a command fails, read [recovery](references/recovery.md). Fix the failing s
 - Keep database/admin credentials in private backend configuration. Never echo them, return bearer URLs in chat, commit them or put them in browser bundles. The runner protects configuration loading, not arbitrary agent shell commands.
 - Use the existing application's verified identity to derive dashboard permissions and row filters on its backend. Never accept browser-provided restrictions as authorization. Do not guess a tenant ID or remove a failing restriction.
 - Inspect the deployed embed schema before requesting operation grants. When supported, derive `permissions` on the server and test a denied raw-row request as well as a successful summary. If the required restrictions are unsupported, report the missing capability and stop deployment. Hiding buttons cannot protect data already sent to the browser.
-- For custom charts in 0.3.3 or newer, use a signed, explicitly limited semantic view and `queryAnalytics`. Check the catalog first. A separate analytics scope allows regrouping and does not inherit fixed chart filters. Require tenant policy in the model or signed session, reject hidden fields, and compare raw numbers across renderers before presenting results.
-- For one card or trend with React 0.3.3 or newer, use the saved chart ID with `MetricCard`, `DataTable` or `Chart` and the application browser origin. Confirm only one chart data request. Use a dashboard with the right audience. Selecting a component does not narrow the session. Check the theme at phone and desktop widths.
+- For custom charts in 0.4.0 or newer, use a signed, explicitly limited semantic view and `queryAnalytics`. Check the catalog first. A separate analytics scope allows regrouping and does not inherit fixed chart filters. Require tenant policy in the model or signed session, reject hidden fields, and compare raw numbers across renderers before presenting results.
+- For one card or trend with React 0.4.0 or newer, use the saved chart ID with `MetricCard`, `DataTable` or `Chart` and the application browser origin. Confirm only one chart data request. Use a dashboard with the right audience. Selecting a component does not narrow the session. Check the theme at phone and desktop widths.
 - When the deployed schema supports `controlOrigin`, sign the exact application origin separately from the renderer's `allowedOrigins`. Apply related controls in one versioned `setState` call. Request only the state fields the application must read. Verify the actual chart response and unaffected charts after a change. An acknowledged command alone cannot prove the query completed.
 - The generic host is loopback-only with a fixed policy and no application login. It is useful for local verification, not a replacement for the application's authentication.
 - Connector inventory is not proof that a query works. Use connectors and live preflight/queries; do not narrow the product to PostgreSQL or promise support for an untested backend.
@@ -78,6 +80,6 @@ For a complete existing-login integration, use `flashboard init-oidc <new-direct
 
 ## Open orders and restore private views
 
-For FlashBoard 0.3.3, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.4.0, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

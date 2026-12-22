@@ -4,7 +4,7 @@ JSON command-line interface for agent-authored embedded analytics. Requires Node
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.3.3`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.4.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -39,9 +39,9 @@ Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes pe
 
 On matching development builds, [test your dashboard](https://github.com/NexusFox88/FlashBoard/blob/main/docs/ANALYTICS_TESTS.md) with `flashboard test` or MCP `flashboard_test`. A new project `apply` requires the reviewed assertions to pass with private viewer grants.
 
-Development builds support `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md) for environment mapping and drift handling.
+Version 0.4.0 supports `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md) for environment mapping and drift handling.
 
-Development builds also support a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change-development-build). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
+Version 0.4.0 also supports a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
 
 ## Recovery and maintenance
 
