@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DashboardView, type DashboardClient } from "@flash_board/react";
 import type { Dashboard } from "@flash_board/schema";
 
@@ -32,6 +32,9 @@ const dashboard: Dashboard = {
   ],
 };
 export function OrderSample({ single }: { single: boolean }) {
+  // SSR arrives before the interactive chunk on slow connections.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [tenant, pick] = useState("acme");
   const [us, filter] = useState(false);
   const rows = useMemo(
@@ -69,6 +72,7 @@ export function OrderSample({ single }: { single: boolean }) {
             <button
               type="button"
               key={t}
+              disabled={!ready}
               aria-pressed={tenant === t}
               onClick={() => {
                 pick(t);
@@ -82,6 +86,7 @@ export function OrderSample({ single }: { single: boolean }) {
         <label>
           <input
             type="checkbox"
+            disabled={!ready}
             checked={us}
             onChange={(e) => filter(e.target.checked)}
           />{" "}

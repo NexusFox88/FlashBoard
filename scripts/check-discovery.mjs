@@ -73,6 +73,7 @@ await check("product", async () => {
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
+  assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), expected);
   const index = await product("llms.txt");
   const titles = new Set();
   for (const url of expected) {

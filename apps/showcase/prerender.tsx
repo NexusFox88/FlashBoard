@@ -225,6 +225,8 @@ await writeFile(
     map.map((url) => "<url><loc>" + url + "</loc></url>").join("\n") +
     "\n</urlset>\n",
 );
+// A plain-text sitemap lets Search Console test retrieval separately from XML parsing.
+await writeFile(resolve(out, "sitemap.txt"), map.join("\n") + "\n");
 await writeFile(
   resolve(out, "llms.txt"),
   [

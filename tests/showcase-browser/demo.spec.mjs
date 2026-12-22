@@ -304,3 +304,26 @@ for (const mode of ["multi-tenant", "react-embedded"]) {
     },
   );
 }
+
+test("tenant controls only accept changes once the sample script is ready", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const gate = Promise.withResolvers();
+  await page.route(/\/order-sample-[^/]+\.js$/, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.locator('#guides a[href*="multi-tenant"]').click();
+  const sample = page.locator("#order-sample");
+  const filter = sample.getByLabel("US only");
+  try {
+    await expect(sample.getByRole("table")).toContainText("#1");
+    await expect(filter).toBeDisabled();
+    await expect(sample.getByRole("button", { name: "Beta" })).toBeDisabled();
+  } finally {
+    gate.resolve();
+  }
+  await filter.check();
+  await expect(sample).toContainText("$2,600");
+});
