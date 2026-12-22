@@ -5,6 +5,7 @@ on:
     paths:
       [
         "apps/showcase/**",
+        "examples/embedded-orders/**",
         "scripts/check-discovery.mjs",
         "packages/react/**",
         "packages/client/**",
@@ -37,6 +38,15 @@ jobs:
       - run: npm run discovery:check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:showcase
+      - name: Test the downloadable app against the published service
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/embedded-orders.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          trap 'if [[ -d .demo/service ]]; then (cd .demo/service && docker compose down -v); fi' EXIT
+          npm run setup
+          npm test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/showcase/dist

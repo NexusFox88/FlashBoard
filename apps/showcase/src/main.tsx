@@ -4,7 +4,15 @@ import "@flash_board/react/styles.css";
 import "./style.css";
 import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
-if (
+const sample = document.getElementById("order-sample");
+if (sample) {
+  void import("./order-sample").then(({ OrderSample }) =>
+    hydrateRoot(
+      sample,
+      <OrderSample single={sample.dataset.mode === "chart"} />,
+    ),
+  );
+} else if (
   location.pathname.endsWith("/sample.html") ||
   new URLSearchParams(location.search).get("embed") === "1"
 ) {

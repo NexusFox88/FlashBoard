@@ -1,5 +1,7 @@
 # Embed in your application
 
+[Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) using local sample logins. Filter Acme to US, check the two exported rows, then revoke detail access and verify the service returns 403.
+
 ## Start with a complete login example
 
 If you want a runnable application instead of assembling callbacks, generate the OIDC host:

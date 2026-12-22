@@ -7,6 +7,8 @@ title: "Connect your agent"
 
 Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required. If a MCP connection is already available, use the same workflow through its tools; read [MCP workflow](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/references/mcp.md) for schema discovery, private artifacts and conflict recovery. Do not reconfigure a working CLI integration just to use MCP.
 
+For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
+
 ## Start from what exists
 
 Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.4.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.

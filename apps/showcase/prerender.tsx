@@ -1,4 +1,6 @@
 import React from "react";
+import { execFileSync } from "node:child_process";
+import { OrderGuide } from "./src/order-guide";
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -52,6 +54,27 @@ for (const key of [
     await copyFile(source, resolve(out, file));
   }
 }
+// Only package the public source files, even when a local .demo is running.
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "embedded-orders.tar.gz"),
+    "-C",
+    "examples/embedded-orders",
+    "README.md",
+    ".gitignore",
+    "package.json",
+    "package-lock.json",
+    "setup.mjs",
+    "app.jsx",
+    "app.css",
+    "server.mjs",
+    "verify.mjs",
+    "index.html",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -67,6 +90,11 @@ async function page(
     ? {
         "@type": "TechArticle",
         headline: name,
+        mainEntityOfPage: url,
+        author: { "@type": "Organization", name: "FlashBoard", url: site },
+        ...(interactive && !sample
+          ? { relatedLink: repo + "/tree/main/examples/embedded-orders" }
+          : {}),
         description: summary,
         url,
         about: { "@id": site + "#app" },
@@ -75,13 +103,19 @@ async function page(
         "@type": "SoftwareApplication",
         "@id": site + "#app",
         name: "FlashBoard",
+        identifier: "NexusFox88/FlashBoard",
         url,
         description,
         softwareVersion: version,
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Cross-platform",
         license: repo + "/blob/main/LICENSE",
-        sameAs: [repo, docs, "https://www.npmjs.com/package/@flash_board/cli"],
+        sameAs: [
+          repo,
+          docs,
+          "https://www.skills.sh/nexusfox88/flashboard/flashboard",
+          "https://www.npmjs.com/package/@flash_board/cli",
+        ],
       };
   const head = renderToStaticMarkup(
     <>
@@ -146,6 +180,18 @@ await page(
   true,
 );
 for (const p of pages) {
+  if (!p.steps) {
+    await page(
+      p.slug + "/",
+      p.headline + " | FlashBoard",
+      p.intro,
+      renderToString(
+        <OrderGuide single={p.slug === "react-embedded-analytics"} />,
+      ),
+      true,
+    );
+    continue;
+  }
   const body = renderToStaticMarkup(
     <>
       <Header base="../" />
@@ -191,6 +237,9 @@ await writeFile(
     ...pages.map((p) => "- [" + p.name + "](" + site + p.slug + "/)"),
     "",
     "## Resources",
+    "- [SQLite, tenant policies and a single React chart](" +
+      repo +
+      "/tree/main/examples/embedded-orders)",
     "",
     "- [Documentation index](" + docs + "llms.txt)",
     "- [Skill](" + repo + "/tree/main/skills/flashboard)",

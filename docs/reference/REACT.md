@@ -1,5 +1,7 @@
 # React embedding
 
+[Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) and verify the first render sends one chart query. The downloadable example includes a SQLite database and a browser test.
+
 [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
 
 For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.

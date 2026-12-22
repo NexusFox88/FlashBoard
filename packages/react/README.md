@@ -1,6 +1,8 @@
 # @flash_board/react
 
-React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
+[FlashBoard](https://nexusfox88.github.io/FlashBoard/) · [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/)
+
+React 19 components for saved FlashBoard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
 Install @flash_board/react@0.4.0 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
 
@@ -31,7 +33,7 @@ export function Analytics({
 
 Import the stylesheet once in your application entry point or the location required by your framework. In a framework with server and client components, place this interactive component behind its client boundary. Data loading runs in browser effects; the initial render shows loading state. These instructions do not certify every framework or SSR configuration.
 
-Your authenticated backend requests a short-lived dashboard session from Flashboard with the correct row filters. Give this component only the resulting session.token, never the admin token or database credentials. For direct React rendering, allowedOrigins must include the consuming application's browser origin, because that document calls the API. For an iframe, it must include the renderer document's origin instead. Configure API/proxy access accordingly; a browser supplies Origin itself.
+Your authenticated backend requests a short-lived dashboard session from FlashBoard with the correct row filters. Give this component only the resulting session.token, never the admin token or database credentials. For direct React rendering, allowedOrigins must include the consuming application's browser origin, because that document calls the API. For an iframe, it must include the renderer document's origin instead. Configure API/proxy access accordingly; a browser supplies Origin itself.
 
 ## Session renewal and interaction
 

@@ -1565,3 +1565,181 @@ img {
     margin-top: 0;
   }
 }
+
+.field-guide {
+  margin: 70px auto 100px;
+  width: min(88%, 790px);
+  line-height: 1.63;
+}
+.field-guide h1 {
+  font-size: clamp(34px, 4.4vw, 55px);
+  font-weight: 500;
+  letter-spacing: -0.038em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.field-guide .lede {
+  font-size: clamp(17px, 1.6vw, 20px);
+  margin: 22px 0 26px;
+  color: var(--muted);
+  max-width: 670px;
+}
+.case-links {
+  display: flex;
+  gap: 14px 28px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.field-guide > section {
+  border-top: 1px solid var(--line);
+  margin-top: 48px;
+  padding-top: 36px;
+}
+.field-guide > section > h2 {
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.field-guide > section > p + h2 {
+  margin-top: 32px;
+}
+.field-guide > section > p {
+  font-size: 17px;
+  margin: 14px 0;
+  color: #384b62;
+  text-wrap: pretty;
+}
+.field-guide > section > p.case-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.field-guide a:not(.button) {
+  color: var(--blue);
+}
+.field-guide p a,
+.field-guide a:not(.button):hover {
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.field-guide pre {
+  font:
+    14px/1.75 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f6f9fc;
+  padding: 22px;
+  margin: 22px 0;
+}
+.order-sample {
+  --fb-muted: #51637a;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 5px 20px #0c244906;
+}
+.order-controls,
+.order-controls label,
+.order-amount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.order-controls {
+  font-size: 15px;
+  gap: 14px 20px;
+}
+.order-controls [role="group"] {
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 9px;
+  display: flex;
+}
+.order-controls button {
+  border-radius: 6px;
+  min-height: 36px;
+  padding: 4px 16px;
+}
+.order-controls button[aria-pressed="true"] {
+  color: var(--blue);
+  background: #fff;
+  box-shadow: 0 1px 5px #18345822;
+}
+.order-controls label {
+  cursor: pointer;
+  gap: 7px;
+}
+.order-controls input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--blue);
+  margin: 0;
+}
+.order-controls a {
+  margin-left: auto;
+}
+.order-amount {
+  margin: 20px 0 14px;
+  color: var(--muted);
+  font-size: 15px;
+  align-items: baseline;
+}
+.order-amount strong {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-size: 38px;
+  color: var(--ink);
+}
+.order-sample table {
+  border-collapse: collapse;
+  font-size: 15px;
+  text-align: left;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.order-sample th,
+.order-sample td {
+  padding: 10px 0;
+  border-top: 1px solid #e8ecf2;
+}
+.order-sample th {
+  font-weight: 450;
+  color: var(--muted);
+}
+.order-sample tr > :last-child {
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .field-guide {
+    margin-top: 40px;
+  }
+  .field-guide > section {
+    margin-top: 34px;
+    padding-top: 28px;
+  }
+  .order-sample,
+  .field-guide pre {
+    padding: 12px;
+  }
+  .order-controls,
+  .order-sample table,
+  .field-guide pre {
+    font-size: 13px;
+  }
+  .order-controls {
+    gap: 10px;
+  }
+  .order-controls button {
+    padding: 4px 10px;
+  }
+  .order-controls a {
+    margin-left: 0;
+  }
+}

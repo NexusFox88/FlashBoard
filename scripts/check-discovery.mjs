@@ -100,10 +100,36 @@ await check("product", async () => {
         );
       assert(d.querySelector("main").textContent.includes("npx skills add"));
     }
+    if (url === site) {
+      assert.equal(entity.identifier, "NexusFox88/FlashBoard");
+      assert(entity.sameAs.includes(docs) && entity.sameAs.includes(skill));
+    } else if (expected.slice(1, 3).includes(url)) {
+      assert.equal(
+        d.querySelector("#order-sample")?.dataset.mode,
+        url === expected[1] ? "tenant" : "chart",
+      );
+      assert(
+        d.querySelector('a[download][href$=".tar.gz"]')?.href ===
+          site + "embedded-orders.tar.gz",
+      );
+      assert(d.querySelector("main").textContent.includes("$2,600"));
+      assert(
+        [...d.links].some(
+          (a) =>
+            a.href === entity.relatedLink &&
+            a.href.endsWith("/examples/embedded-orders"),
+        ),
+      );
+      assert(d.querySelectorAll("pre code").length >= 3);
+    }
     for (const a of d.links) {
       if (a.origin === new URL(site).origin)
         assert(
-          [...expected, site + "sample.html"].includes(a.href.split("#")[0]),
+          [
+            ...expected,
+            site + "sample.html",
+            site + "embedded-orders.tar.gz",
+          ].includes(a.href.split("#")[0]),
           a.href,
         );
       if (a.hostname.endsWith(".mintlify.app")) assert(a.href.startsWith(docs));
@@ -122,6 +148,23 @@ await check("product", async () => {
   );
 });
 if (!live) {
+  await check("case entrances", async () => {
+    for (const file of [
+      "README.md",
+      "docs/site/index.mdx",
+      "skills/flashboard/SKILL.md",
+    ]) {
+      const text = await readFile(file, "utf8");
+      for (const slug of ["multi-tenant-analytics", "react-embedded-analytics"])
+        assert(text.includes(site + slug + "/"), file);
+    }
+    for (const name of ["cli", "client", "schema", "react"])
+      assert.equal(
+        JSON.parse(await readFile("packages/" + name + "/package.json", "utf8"))
+          .homepage,
+        site,
+      );
+  });
   await check("legacy link", () => {
     const old = ["flashboard", "mintlify", "site"].join(".");
     const listed = execFileSync("git", ["ls-files", "-z"])

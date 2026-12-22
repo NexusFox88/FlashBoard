@@ -31,6 +31,7 @@ for (const path of [
   "docs",
   "skills/flashboard",
   "examples/workflow",
+  "examples/embedded-orders/README.md",
   "examples/analytics/README.md",
   "examples/bookmarks",
   "examples/order-link",

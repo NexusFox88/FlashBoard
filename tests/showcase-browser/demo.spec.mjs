@@ -170,7 +170,7 @@ test("menu, guides and installation remain usable at narrow widths", async ({
   await page.getByRole("link", { name: "Guides", exact: true }).click();
   await page.locator("#guides a").first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Multi-tenant dashboards",
+    "Multi-tenant dashboards without a second login",
   );
   await page.getByLabel("Menu", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Live demo" })).toBeVisible();
@@ -262,3 +262,45 @@ test("a failed MP4 request falls back to WebM", async ({ page }) => {
   expect(await video.evaluate((v) => v.currentSrc)).toMatch(/codex\.webm$/);
   await expect(film.getByRole("status")).toHaveCount(0);
 });
+
+for (const mode of ["multi-tenant", "react-embedded"]) {
+  test(
+    mode + " case filters orders and resets on tenant switch",
+    async ({ page }) => {
+      await page.goto("/");
+      await page.locator('#guides a[href*="' + mode + '"]').click();
+      const sample = page.locator("#order-sample");
+      await expect(sample).toContainText("$4,000");
+      const chart = mode === "react-embedded";
+      if (chart) {
+        await expect(sample.locator("article")).toHaveCount(1);
+        await expect(page.locator("iframe")).toHaveCount(0);
+        await expect(sample).toContainText("2 rows returned");
+      }
+      await sample.getByLabel("US only").check();
+      await expect(sample).toContainText("$2,600");
+      if (chart) {
+        await expect(sample).toContainText("1 row returned");
+        await sample.getByRole("button", { name: "View data" }).click();
+        await expect(sample.getByRole("table")).toContainText("US");
+      } else {
+        const wait = page.waitForEvent("download");
+        await sample.getByRole("link", { name: /Export CSV/ }).click();
+        expect(await readFile(await (await wait).path(), "utf8")).toBe(
+          "id,tenant_id,country,revenue\r\n1,acme,US,1200\r\n3,acme,US,1400\r\n",
+        );
+      }
+      await sample.getByRole("button", { name: "Beta", exact: true }).click();
+      await expect(sample).toContainText("$9,000");
+      await expect(sample.getByLabel("US only")).not.toBeChecked();
+      if (chart) await expect(sample).toContainText("1 row returned");
+      else await expect(sample.getByRole("table")).toContainText("#5");
+      await expect(sample).not.toContainText("$2,600");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    },
+  );
+}

@@ -1,11 +1,13 @@
 ---
 name: flashboard
-description: Build and embed interactive BI dashboards from a user's real data source with FlashBoard. Use for customer-facing analytics, revenue or usage dashboards, scoped iframe integration, and updating existing FlashBoard charts through the CLI. This is data analytics, not task or project management.
+description: Build and embed interactive BI dashboards from a user's real data source with FlashBoard. Use for customer-facing analytics, revenue or usage dashboards, multi-tenant iframe or single React chart integration, and updating existing FlashBoard charts through the CLI. This is data analytics, not task or project management.
 ---
 
 # FlashBoard
 
 Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required. If a MCP connection is already available, use the same workflow through its tools; read [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Do not reconfigure a working CLI integration just to use MCP.
+
+For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
 ## Start from what exists
 

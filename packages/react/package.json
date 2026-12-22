@@ -1,5 +1,6 @@
 {
   "name": "@flash_board/react",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/",
   "version": "0.4.0",
   "type": "module",
   "exports": {
