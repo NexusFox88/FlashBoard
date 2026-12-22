@@ -374,10 +374,11 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
         await startHost();
       },
-      issueViewer(tenant, permissions, accessKey = tenant) {
+      issueViewer(tenant, permissions, accessKey = tenant, controlOrigin) {
         return admin.createEmbed(dashboard.id, {
           allowedOrigins: [apiOrigin],
           permissions,
+          controlOrigin,
           accessKey,
           ...(sqlDataset
             ? { identity: { [dataset.id]: { tenant } } }
@@ -916,6 +917,45 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           { expectedRevision: updatedAt },
         );
       },
+      async orderExample() {
+        const { id, createdAt, updatedAt, ...definition } =
+          await sdk.getDashboard(dashboard.id);
+        const cap = {
+          filters: true,
+          stateControls: ["market"],
+          details: true,
+          actions: ["openOrder"],
+        };
+        await sdk.updateDashboard(
+          id,
+          {
+            ...definition,
+            permissions: cap,
+            charts: [
+              ...definition.charts.map((c) =>
+                c.id === "records"
+                  ? { ...c, action: { name: "openOrder", field: "id" } }
+                  : c,
+              ),
+              {
+                id: "amount",
+                type: "metric",
+                title: "Total",
+                y: "total",
+                query: { datasetId: dataset.id, ...metricQuery },
+              },
+            ],
+          },
+          { expectedRevision: updatedAt },
+        );
+        return (allowed) =>
+          this.issueViewer(
+            "alpha",
+            { ...cap, actions: allowed ? cap.actions : [] },
+            "orders",
+            hostOrigin,
+          );
+      },
       async controlledExample() {
         const saved = await this.addComparisonCharts();
         const trend = saved.charts.find((c) => c.id === "comparison-trend");
@@ -956,11 +996,11 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           },
           { expectedRevision: saved.updatedAt },
         );
-        return (read = true) =>
+        return (read = true, accessKey = "synthetic-control-user") =>
           admin.createEmbed(id, {
             allowedOrigins: [apiOrigin, hostOrigin],
             controlOrigin: hostOrigin,
-            accessKey: "synthetic-control-user",
+            accessKey,
             permissions: {
               filters: true,
               drill: true,
@@ -1165,6 +1205,8 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
         );
       },
       revoke: () => admin.revokeEmbeds(dashboard.id),
+      revokeLogin: (accessKey) =>
+        admin.revokeEmbedSessions(dashboard.id, { accessKey }),
       revokeSession: (sessionId) =>
         admin.revokeEmbedSessions(dashboard.id, { sessionId }),
       setQueryTime: (iso) => {

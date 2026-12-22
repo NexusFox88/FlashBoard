@@ -27,6 +27,21 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
+[FlashBoard 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1) adds [order actions and private deep links](/embedding#open-an-order-from-a-dashboard-row). Use the matching [packages and service](/installation) and [upgrade the browser controller](/upgrade).
+
+[Download the integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/flashboard-preview-0.3.1.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/flashboard-preview-0.3.1.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.1/release-evidence.json)
+
+Download the archive and checksum into an empty directory. On macOS use `shasum -a 256 -c` for the first step.
+
+```sh
+sha256sum -c flashboard-preview-0.3.1.tar.gz.sha256
+mkdir received-0.3.1
+tar -xzf flashboard-preview-0.3.1.tar.gz -C received-0.3.1
+node received-0.3.1/verify-release.mjs received-0.3.1
+```
+
+## Previous preview 0.3.0
+
 **Upgrading from 0.2.2** — Load the original `CONNECTION_KEY` into the maintenance process before restoring a backup. In 0.3.0 restored copies start with service credentials disabled and saved viewer sessions removed. Follow the [recovery checklist](/deployment#restore-into-a-separate-directory) to rotate secrets and authorize the host again. Ordinary restarts and metadata migrations preserve the existing grants.
 
 Use [the 0.3.0 release page](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0) to check availability. The [portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz) contains the matching CLI, browser client, schema and React packages. Download the [checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/flashboard-preview-0.3.0.tar.gz.sha256) into the same directory.

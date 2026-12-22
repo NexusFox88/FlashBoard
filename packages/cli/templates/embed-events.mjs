@@ -20,6 +20,7 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
   function ready() {
     if (stopped) return Promise.reject(failure("DESTROYED"));
     if (!current) return Promise.reject(failure("NO_SESSION"));
+    if (current.restoreError) return Promise.reject(current.restoreError);
     if (current.capabilities)
       return Promise.resolve(structuredClone(current.info));
     if (current.unsupported)
@@ -96,6 +97,41 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
         current.unsupported
       )
         return;
+      if (current.restoreError) return;
+      if (current.restoring && !current.capabilities) {
+        if (data.kind === "requestBookmark" && current.bookmark) {
+          frame.contentWindow.postMessage(
+            {
+              protocol: "flashboard.embed",
+              version: 2,
+              channel: current.channel,
+              dashboardId: current.dashboardId,
+              kind: "restoreBookmark",
+              bookmark: current.bookmark,
+            },
+            current.origin,
+          );
+          delete current.bookmark;
+          return;
+        }
+        if (
+          data.kind === "bookmarkRejected" ||
+          (data.kind === "ready" &&
+            (current.bookmark || !data.bookmarkFingerprint))
+        ) {
+          clearTimeout(current.timer);
+          current.restoreError = Object.assign(failure("BOOKMARK_INVALID"), {
+            field:
+              typeof data.field === "string"
+                ? data.field.slice(0, 160)
+                : "bookmark.protocol",
+          });
+          pending.get("ready")?.reject(current.restoreError);
+          pending.delete("ready");
+          delete current.bookmark;
+          return;
+        }
+      }
       if (
         data.kind === "ready" &&
         !current.capabilities &&
@@ -124,6 +160,14 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
                 .map(({ field, label, type }) => ({ field, label, type }))
             : [];
         const info = {
+          ...(current.capabilities.includes("getState") &&
+          typeof data.bookmarkFingerprint === "string" &&
+          /^[a-f0-9]{64}$/.test(data.bookmarkFingerprint)
+            ? { bookmarkFingerprint: data.bookmarkFingerprint }
+            : {}),
+          ...(Array.isArray(data.actions) && data.actions.includes("openOrder")
+            ? { actions: ["openOrder"] }
+            : {}),
           capabilities: [...current.capabilities],
           ...(controls.length ? { controls } : {}),
         };
@@ -131,6 +175,21 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
         pending.get("ready")?.resolve(info);
         pending.delete("ready");
         emit("ready", info);
+      } else if (
+        data.kind === "action" &&
+        current.info?.actions?.includes("openOrder") &&
+        data.name === "openOrder" &&
+        Number.isSafeInteger(data.sequence) &&
+        data.sequence > current.stateSequence &&
+        typeof data.payload?.orderId === "string" &&
+        /^[1-9][0-9]{0,18}$/.test(data.payload.orderId) &&
+        Object.keys(data.payload).length === 1
+      ) {
+        current.stateSequence = data.sequence;
+        emit("action", {
+          name: "openOrder",
+          payload: { orderId: data.payload.orderId },
+        });
       } else if (
         data.kind === "stateChanged" &&
         current.capabilities?.includes("getState") &&
@@ -228,6 +287,20 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
     ready,
     refresh: () => command("refresh"),
     getState: () => command("getState"),
+    async getBookmark() {
+      const session = current;
+      const { bookmarkFingerprint: fingerprint } = await ready();
+      if (!fingerprint) throw failure("BOOKMARK_UNAVAILABLE");
+      if (session !== current) throw failure("SESSION_REPLACED");
+      const state = await command("getState");
+      if (session !== current) throw failure("SESSION_REPLACED");
+      return {
+        version: 1,
+        dashboardId: session.dashboardId,
+        fingerprint,
+        state,
+      };
+    },
     setState: (patch) => command("setState", patch),
     setFilters: (filters) => command("setState", { version: 1, filters }),
     setDateRange: (id, range) =>
@@ -252,7 +325,7 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
       api.stop();
       frame.removeAttribute("src");
     },
-    navigate(sessionUrl) {
+    navigate(sessionUrl, bookmark) {
       if (stopped) throw new Error("Embed observer is stopped");
       const url = new URL(sessionUrl);
       const match = url.pathname.match(/^\/embed\/([^/]+)$/);
@@ -272,9 +345,25 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
       if (!hash.get("token")) throw new Error("Missing embed credential");
       hash.set("parentOrigin", parentOrigin.origin);
       hash.set("channel", channel);
+      if (bookmark !== undefined) {
+        if (
+          !bookmark ||
+          bookmark.dashboardId !== dashboardId ||
+          bookmark.version !== 1
+        )
+          throw failure("BOOKMARK_INVALID");
+        hash.set("restore", "1");
+      } else hash.delete("restore");
       url.hash = hash.toString();
       reset("SESSION_REPLACED");
-      current = { origin: url.origin, dashboardId, channel, sequence: 0 };
+      current = {
+        origin: url.origin,
+        dashboardId,
+        channel,
+        sequence: 0,
+        restoring: bookmark !== undefined,
+        bookmark: structuredClone(bookmark),
+      };
       frame.src = url.href;
     },
     clear() {
@@ -290,10 +379,10 @@ export function observeEmbed({ frame, onEvent = () => {}, target = window }) {
   };
   return api;
 }
-export function createDashboard({ frame, session, onEvent }) {
+export function createDashboard({ frame, session, onEvent, bookmark }) {
   const controller = observeEmbed({ frame, onEvent });
   try {
-    controller.navigate(session.url);
+    controller.navigate(session.url, bookmark);
     return controller;
   } catch (error) {
     controller.stop();

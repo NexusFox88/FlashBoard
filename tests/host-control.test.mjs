@@ -104,3 +104,70 @@ test("G02 a command queued before ready cannot move to a renewed channel", async
   assert.equal(sent.length, 0);
   sdk.destroy();
 });
+
+test("G04 host ignores malformed, ungranted, duplicate and retired action messages", () => {
+  const { sdk, send } = setup();
+  const actual = [];
+  sdk.on("action", (event) => actual.push(event));
+  const action = {
+    kind: "action",
+    name: "openOrder",
+    sequence: 1,
+    payload: { orderId: "1" },
+  };
+  send(action);
+  send({ actions: ["openOrder"] });
+  send({ ...action, payload: { orderId: "1", total: 500 } });
+  send({ ...action, payload: { orderId: "/orders/6" } });
+  send({ ...action, name: "openUrl" });
+  send(action, { source: {} });
+  send(action, { origin: "https://untrusted.test" });
+  assert.deepEqual(actual, []);
+  send(action);
+  send(action);
+  sdk.navigate(url);
+  send({ ...action, sequence: 2 });
+  assert.deepEqual(actual, [{ name: "openOrder", payload: { orderId: "1" } }]);
+  sdk.destroy();
+  const other = setup();
+  other.sdk.on("action", () => assert.fail("missing action grant"));
+  other.send();
+  other.send(action);
+  other.sdk.destroy();
+});
+
+test("G05 saved state is delivered once on the new channel, never in history or to another origin", async () => {
+  const { sdk, send, frame, sent } = setup();
+  const bookmark = {
+    version: 1,
+    dashboardId: "orders",
+    fingerprint: "1".repeat(64),
+    state: {
+      version: 1,
+      filters: { market: "private-value" },
+      dates: {},
+      drills: {},
+    },
+  };
+  sdk.navigate(url, bookmark);
+  const channel = new URLSearchParams(new URL(frame.src).hash.slice(1)).get(
+    "channel",
+  );
+  assert.equal(frame.src.includes("private-value"), false);
+  const request = { kind: "requestBookmark", channel };
+  send({ kind: "requestBookmark" });
+  send(request, { source: {} });
+  send(request, { origin: "https://invalid.test" });
+  assert.equal(sent.length, 0);
+  send(request);
+  send(request);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].origin, "https://charts.test");
+  assert.deepEqual(sent[0].data.bookmark, bookmark);
+  send({ kind: "bookmarkRejected", field: "bookmark.fingerprint", channel });
+  await assert.rejects(sdk.ready(), {
+    code: "BOOKMARK_INVALID",
+    field: "bookmark.fingerprint",
+  });
+  sdk.destroy();
+});

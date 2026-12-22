@@ -388,6 +388,14 @@ The v2 controller accepts a versioned patch `{version: 1, filters?, dates?, dril
 
 `stateControls` and `statePaths` restrict the state returned by `getState()` and `stateChanged`. No selection values are included in v1 messages. A controller may write only through the controls enabled by the signed grant. Use [application filters](EMBEDDING.md#drive-a-comparison-from-your-application) for a complete example.
 
+### Order actions and bookmarks in 0.3.1
+
+When both policies permit details and `openOrder`, an authorized chart can advertise `actions: ["openOrder"]` at v2 readiness. An action uses the same channel and increasing sequence as state notifications. The public listener receives only `{name: "openOrder", payload: {orderId: string}}`. The ID is a positive decimal string of up to 19 digits with no leading zero. Reject unregistered names and fields outside the projected source or detail columns at authoring time. The signed host must authorize each destination independently. See [order navigation](EMBEDDING.md#open-an-order-from-a-dashboard-row).
+
+For [private bookmarks](EMBEDDING.md#return-to-the-same-view-after-closing-an-order), `getBookmark()` returns `{version: 1, dashboardId, fingerprint, state}` when the server exposes a complete interaction scope. Otherwise it rejects with `BOOKMARK_UNAVAILABLE`. The fingerprint covers the visible chart queries, filters, paths and interaction grants. It does not authorize access. Never trust it as proof of identity.
+
+Pass the saved record at creation or as the second argument of `navigate(session.url, bookmark)`. The fragment carries a restore flag. The actual selection travels once over the origin-bound channel after `requestBookmark`. The renderer validates the signed origin, record shape, dashboard, interaction fingerprint and complete selection before mounting charts. Incompatible records reject readiness with `BOOKMARK_INVALID` and a field such as `bookmark.permissions` or `bookmark.fingerprint`. Use matching builds. An old renderer cannot enforce this pre-query check.
+
 ### Iframe notifications
 
 The generated host uses embed-events.mjs `observeEmbed({frame,onEvent})`. Call navigate(session.url) on each backend-issued session; it appends parentOrigin and a fresh random channel to the token fragment, then updates the same iframe. The renderer consumes and clears the entire fragment. Legacy URLs without these fields still render normally with notifications disabled. Use HTTPS in deployment (or localhost for development); the host uses browser crypto.randomUUID.

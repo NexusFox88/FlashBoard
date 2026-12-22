@@ -103,7 +103,7 @@ This example intentionally uses bounded in-memory sessions (1,000 active logins 
 
 See https://flashboard.mintlify.site/embedding for the integration contract and https://flashboard.mintlify.site/react-embedding for direct React embedding.
 
-With matching 0.3.0 builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization.
+With matching 0.3.1 builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization.
 
 ### Limit what a login can do
 

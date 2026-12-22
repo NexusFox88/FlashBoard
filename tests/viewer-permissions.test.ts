@@ -340,6 +340,13 @@ test("G01: two tenants × live/draft × three policies, client, export and direc
     await restricted.queryChart(id, "sales");
     await other.queryChart(id, "rows");
   }
+  assert.equal(
+    embedInputSchema.safeParse({
+      allowedOrigins: [origin],
+      permissions: { actions: ["unregistered"] },
+    }).success,
+    false,
+  );
   const constrained = await admin.createDashboard({
     ...definition,
     permissions: {
@@ -357,7 +364,7 @@ test("G01: two tenants × live/draft × three policies, client, export and direc
           details: true,
           stateControls: ["country", "window", "unknown"],
           statePaths: true,
-          actions: ["openOrder", "unregistered"],
+          actions: ["openOrder"],
         },
       })
     ).token,
@@ -365,7 +372,7 @@ test("G01: two tenants × live/draft × three policies, client, export and direc
   const visible = await allowed.getDashboard(constrained.id);
   assert.deepEqual(visible.permissions?.stateControls, ["country"]);
   assert.equal(visible.permissions?.statePaths, false);
-  assert.deepEqual(visible.permissions?.actions, ["openOrder"]);
+  assert.deepEqual(visible.permissions?.actions, []);
   assert.equal(visible.permissions?.details, false);
   const limited = viewer(
     (await admin.createEmbed(constrained.id, { allowedOrigins: [origin] }))

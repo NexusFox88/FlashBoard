@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, stat, rm } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdtemp, readFile, stat, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -14,7 +16,7 @@ import { createServer } from "../apps/server/dist/index.js";
 test(
   "MCP stdio: real source → semantic metric → dashboard → scoped private artifacts",
   { timeout: 60000 },
-  async () => {
+  async (t) => {
     const dir = await mkdtemp(join(tmpdir(), "fb-mcp-"));
     const source = join(dir, "orders.sqlite");
     const db = new Database(source);
@@ -126,6 +128,72 @@ test(
           columns: ["id", "tenant", "country", "amount"],
         },
       });
+      await t.test(
+        "G04 CLI and MCP enforce the same order action mapping",
+        async () => {
+          const file = join(dir, "order.json");
+          const save = async (field) => {
+            const input = {
+              title: "Order link",
+              permissions: { details: true, actions: ["openOrder"] },
+              charts: [
+                {
+                  id: "records",
+                  title: "Orders",
+                  type: "table",
+                  query: {
+                    datasetId: dataset.id,
+                    dimensions: ["id", "amount"],
+                  },
+                  action: { name: "openOrder", field },
+                },
+              ],
+            };
+            await writeFile(file, JSON.stringify(input));
+            const cli = () =>
+              promisify(execFile)(
+                process.execPath,
+                [
+                  resolve("packages/cli/dist/index.js"),
+                  "dashboard",
+                  "create",
+                  file,
+                ],
+                {
+                  cwd: dir,
+                  env: {
+                    PATH: process.env.PATH,
+                    FLASHBOARD_URL: baseUrl,
+                    FLASHBOARD_TOKEN: secret,
+                  },
+                },
+              );
+            if (field === "id") {
+              const fromCli = JSON.parse((await cli()).stdout);
+              const fromMcp = await author.ok("dashboard_create", { input });
+              assert.deepEqual(fromCli.charts, fromMcp.charts);
+              assert.deepEqual(fromCli.permissions, fromMcp.permissions);
+              assert.deepEqual(
+                fromMcp.charts[0].action,
+                input.charts[0].action,
+              );
+            } else {
+              await assert.rejects(
+                cli(),
+                (err) =>
+                  JSON.parse(err.stderr).error.code === "VALIDATION_ERROR",
+              );
+              assert.equal(
+                (await author.call("dashboard_create", { input })).response
+                  .isError,
+                true,
+              );
+            }
+          };
+          await save("id");
+          await save("tenant");
+        },
+      );
       const view = await author.ok("view_create", {
         input: {
           name: "Sales",

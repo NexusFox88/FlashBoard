@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.1 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -57,3 +57,9 @@ When the user explicitly wants a sample, run `flashboard demo <new-directory>` w
 If the user asks for a synthetic host-controls demo, check that `flashboard help` lists `demo-controls` and a matching native image is available. Follow [the host controls tutorial](https://flashboard.mintlify.site/first-dashboard#compare-from-the-host-toolbar). Verify US 120/100 then 200/100, one new trend query per change, fixed KPI 350 and visitor detail denial. Keep simulated roles local. Version 0.2.2 supports the basic demo only.
 
 For a complete existing-login integration, use `flashboard init-oidc <new-directory>` and follow its generated README. Obtain the user's OIDC issuer/client configuration privately; map verified issuer and subject to trusted tenant permissions. Never invent credentials, select a tenant from browser input, or present the fixed-policy demo as authenticated. Do not print `.env`, tokens or provider secrets.
+
+## Open orders and restore private views
+
+For FlashBoard 0.3.1, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+
+Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

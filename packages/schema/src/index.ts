@@ -781,6 +781,25 @@ export type ViewerState = {
   dates: DateFilterValues;
   drills: Record<string, ChartDrill | null>;
 };
+export const viewerBookmarkSchema = z
+  .object({
+    version: z.literal(1),
+    dashboardId: identifier,
+    fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+    state: z
+      .object({
+        version: z.literal(1),
+        filters: z.record(
+          identifier,
+          z.union([z.string().max(4096), z.number().finite(), z.null()]),
+        ),
+        dates: dateFilterValuesSchema,
+        drills: z.record(identifier, chartDrillInputSchema.nullable()),
+      })
+      .strict(),
+  })
+  .strict();
+export type ViewerBookmark = z.infer<typeof viewerBookmarkSchema>;
 export const chartDrilldownSchema = z
   .object({
     dimensions: z.array(identifier).max(5),
@@ -837,6 +856,10 @@ export const chartLayoutSchema = z
     newRow: z.boolean().optional(),
   })
   .strict();
+export const chartActionSchema = z
+  .object({ name: z.literal("openOrder"), field: identifier })
+  .strict();
+export type ViewerAction = { name: "openOrder"; payload: { orderId: string } };
 export const chartSchema = z
   .object({
     id: identifier,
@@ -848,10 +871,26 @@ export const chartSchema = z
     series: z.array(chartSeriesSchema).min(1).max(8).optional(),
     layout: chartLayoutSchema.optional(),
     drilldown: chartDrilldownSchema.optional(),
+    action: chartActionSchema.optional(),
     showExplanation: z.boolean().optional(),
   })
   .strict()
   .superRefine((chart, context) => {
+    if (chart.action) {
+      const columns =
+        chart.type === "table" &&
+        !chart.query.metrics?.length &&
+        !chart.query.semantic
+          ? chart.query.dimensions
+          : chart.drilldown?.details?.columns;
+      if (!columns?.includes(chart.action.field))
+        context.addIssue({
+          code: "custom",
+          path: ["action", "field"],
+          message:
+            "Select a visible identifier column from a source table or drill detail.",
+        });
+    }
     if (chart.drilldown) {
       const query = chart.query,
         drill = chart.drilldown;
@@ -981,7 +1020,7 @@ export const viewerPermissionsSchema = z
     exportCsv: z.boolean().optional(),
     stateControls: z.array(identifier).max(25).optional(),
     statePaths: z.boolean().optional(),
-    actions: z.array(identifier).max(20).optional(),
+    actions: z.array(z.literal("openOrder")).max(1).optional(),
   })
   .strict();
 export type ViewerPermissions = z.infer<typeof viewerPermissionsSchema>;
@@ -1171,6 +1210,7 @@ export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
   theme?: EmbedInput["theme"];
+  bookmarkFingerprint?: string;
   viewerScope?: string;
   controlOrigin?: string;
   preview?: { draftId: string; draftVersion: number };

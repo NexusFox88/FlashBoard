@@ -12,7 +12,11 @@ import {
   type ViewerState,
 } from "./controlled-state.js";
 export { StateFieldError, type ViewerState } from "./controlled-state.js";
-import { useSelectionHistory } from "./selection-history.js";
+export { restoreSelection } from "./controlled-state.js";
+import {
+  useSelectionHistory,
+  type SelectionSnapshot,
+} from "./selection-history.js";
 import { FilterHistory, dateSelectionLabel } from "./filter-history.js";
 import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
@@ -31,6 +35,7 @@ import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
   Chart,
   ChartDrill,
+  ViewerAction,
   Dashboard,
   Filter,
   DateFilterValues,
@@ -40,13 +45,22 @@ export type DashboardClient = Pick<
   ReturnType<typeof createClient>,
   "queryChart"
 >;
+function orderKey(value: unknown) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
+    return String(value);
+  return typeof value === "string" && /^[1-9][0-9]{0,18}$/.test(value)
+    ? value
+    : undefined;
+}
 function DataTable({
   data,
+  orderAction,
   paginated = false,
   selectField,
   onSelect,
 }: {
   data: QueryResult;
+  orderAction?: { field: string; open: (id: string) => void };
   paginated?: boolean;
   selectField?: string;
   onSelect?: (field: string, value: unknown) => void;
@@ -59,43 +73,64 @@ function DataTable({
             {data.columns.map((c) => (
               <th key={c}>{c}</th>
             ))}
+            {orderAction && <th scope="col">Order</th>}
           </tr>
         </thead>
         <tbody>
-          {data.rows.map((r, i) => (
-            <tr key={i}>
-              {data.columns.map((c) => (
-                <td
-                  key={c}
-                  className={
-                    data.timeSeries?.field === c ||
-                    data.comparison?.series?.field === c ||
-                    data.comparison?.series?.previousField === c
-                      ? "fb-time-cell"
-                      : undefined
-                  }
-                  title={resultFormat(data, c) ? valueText(r[c]) : undefined}
-                >
-                  {selectField &&
-                  (c === selectField ||
-                    (selectField === data.comparison?.series?.field &&
-                      c === data.comparison.series.previousField)) &&
-                  onSelect &&
-                  !(data.comparison?.series && r[c] == null) ? (
-                    <button
-                      type="button"
-                      className="fb-drill-value"
-                      onClick={() => onSelect(c, r[c])}
-                    >
-                      {resultText(data, c, r[c]) || "Missing"}
-                    </button>
-                  ) : (
-                    resultText(data, c, r[c])
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {data.rows.map((r, i) => {
+            const key =
+              orderAction && data.columns.includes(orderAction.field)
+                ? orderKey(r[orderAction.field])
+                : undefined;
+            return (
+              <tr key={i}>
+                {data.columns.map((c) => (
+                  <td
+                    key={c}
+                    className={
+                      data.timeSeries?.field === c ||
+                      data.comparison?.series?.field === c ||
+                      data.comparison?.series?.previousField === c
+                        ? "fb-time-cell"
+                        : undefined
+                    }
+                    title={resultFormat(data, c) ? valueText(r[c]) : undefined}
+                  >
+                    {selectField &&
+                    (c === selectField ||
+                      (selectField === data.comparison?.series?.field &&
+                        c === data.comparison.series.previousField)) &&
+                    onSelect &&
+                    !(data.comparison?.series && r[c] == null) ? (
+                      <button
+                        type="button"
+                        className="fb-drill-value"
+                        onClick={() => onSelect(c, r[c])}
+                      >
+                        {resultText(data, c, r[c]) || "Missing"}
+                      </button>
+                    ) : (
+                      resultText(data, c, r[c])
+                    )}
+                  </td>
+                ))}
+                {orderAction && (
+                  <td>
+                    {key && (
+                      <button
+                        type="button"
+                        className="fb-small-button"
+                        aria-label={"Open order " + key}
+                        onClick={() => orderAction.open(key)}
+                      >
+                        Open order
+                      </button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       {data.truncated && (
@@ -118,6 +153,7 @@ export type ChartQueryStatus = {
 };
 function ChartPanel({
   chart: definition,
+  onAction,
   refreshEpoch,
   drill,
   onDrill,
@@ -129,6 +165,7 @@ function ChartPanel({
   onQueryStatus,
 }: {
   chart: Chart;
+  onAction?: (event: ViewerAction) => void;
   refreshEpoch: number;
   drill?: ChartDrill;
   onDrill: (value: ChartDrill | undefined) => void;
@@ -538,6 +575,20 @@ function ChartPanel({
             (definition.query.comparison && !state.data.comparison) ? (
             <DataTable
               data={state.data}
+              orderAction={
+                chart.type === "table" &&
+                (activeDrill?.details ||
+                  (!definition.query.metrics?.length &&
+                    !definition.query.semantic)) &&
+                definition.action &&
+                onAction
+                  ? {
+                      field: definition.action.field,
+                      open: (orderId) =>
+                        onAction({ name: "openOrder", payload: { orderId } }),
+                    }
+                  : undefined
+              }
               paginated={paginated && canAdvance}
               selectField={canDrill ? fields[depth] : undefined}
               onSelect={select}
@@ -643,6 +694,7 @@ function ChartPanel({
   );
 }
 export type ViewerController = {
+  onAction: (fn: (action: ViewerAction) => void) => () => void;
   refresh: () => void;
   getState: () => ViewerState;
   setState: (patch: Partial<ViewerState> & { version: 1 }) => void;
@@ -654,6 +706,7 @@ export type ConnectViewer = (
   controller: ViewerController,
 ) => void | (() => void);
 export function DashboardView({
+  start,
   connectViewer,
   dashboard,
   client,
@@ -663,6 +716,7 @@ export function DashboardView({
   onQueryStatus,
 }: {
   dashboard: Dashboard;
+  start?: SelectionSnapshot;
   connectViewer?: ConnectViewer;
   client: DashboardClient;
   onFilterChange?: (filters: Filter[]) => void;
@@ -676,11 +730,15 @@ export function DashboardView({
     dashboard.dateFilters,
     dashboard.charts.map((c) => [c.id, c.query, c.drilldown]),
   ]);
-  const history = useSelectionHistory(selectionKey);
+  const history = useSelectionHistory(selectionKey, start);
   const [refreshEpoch, refresh] = React.useReducer(
     (previous: number) => previous + 1,
     0,
   );
+  const [actions, setActions] = useState<{
+    dashboard: Dashboard;
+    handler: (event: ViewerAction) => void;
+  }>();
   const latest = useRef(history.snapshot);
   const listeners = useMemo(
     () => new Set<(state: ViewerState) => void>(),
@@ -711,6 +769,11 @@ export function DashboardView({
           "Application filters",
         ),
       reset: () => commit({ values: {}, dates: {} }, "Reset all filters"),
+      onAction(handler) {
+        setActions({ dashboard, handler });
+        return () =>
+          setActions((old) => (old?.handler === handler ? undefined : old));
+      },
       subscribe(listener) {
         listeners.add(listener);
         return () => {
@@ -915,6 +978,12 @@ export function DashboardView({
             refreshEpoch={refreshEpoch}
             key={chart.id}
             chart={chart}
+            onAction={
+              actions?.dashboard === dashboard &&
+              dashboard.permissions?.actions?.includes("openOrder")
+                ? actions.handler
+                : undefined
+            }
             drill={
               Object.hasOwn(drills, chart.id) ? drills[chart.id] : undefined
             }
@@ -978,6 +1047,7 @@ export type EmbedStatus =
     };
 
 export function EmbeddedDashboard({
+  prepareSelection,
   connectViewer,
   dashboardId,
   baseUrl,
@@ -993,6 +1063,10 @@ export function EmbeddedDashboard({
   baseUrl: string;
   token: string;
   refreshKey?: string;
+  prepareSelection?: (
+    dashboard: Dashboard,
+    signal: AbortSignal,
+  ) => Promise<SelectionSnapshot>;
   connectViewer?: ConnectViewer;
   onStatusChange?: (event: EmbedStatus) => void;
   onFilterChange?: (filters: Filter[]) => void;
@@ -1013,6 +1087,8 @@ export function EmbeddedDashboard({
     [baseUrl, token, refreshKey],
   );
   const [loaded, setLoaded] = useState<{
+    start?: SelectionSnapshot;
+    restoreKey?: string;
     dashboard: Dashboard;
     client: ReturnType<typeof createClient>;
     dashboardId: string;
@@ -1025,18 +1101,31 @@ export function EmbeddedDashboard({
   }>();
   useEffect(() => {
     let active = true;
+    const abort = new AbortController();
     setStatus({ status: "loading", dashboardId });
     client
       .getDashboard(dashboardId)
-      .then((dashboard) => {
+      .then(async (dashboard) => {
+        if (!active) return;
+        const start = await prepareSelection?.(dashboard, abort.signal);
         if (active) {
           setFailure(undefined);
-          setLoaded({ dashboard, client, dashboardId, baseUrl });
+          setLoaded((previous) => ({
+            dashboard,
+            client,
+            dashboardId,
+            baseUrl,
+            start,
+            restoreKey: start ? refreshKey : previous?.restoreKey,
+          }));
           setStatus({ status: "loaded", dashboardId });
         }
       })
       .catch((e) => {
         if (active) {
+          // Explicit navigation must never fall back to a previous bookmark.
+          // A failed ordinary renewal keeps same-scope selections hidden for retry.
+          if (prepareSelection) setLoaded(undefined);
           setFailure({
             client,
             dashboardId,
@@ -1054,8 +1143,9 @@ export function EmbeddedDashboard({
       });
     return () => {
       active = false;
+      abort.abort();
     };
-  }, [client, dashboardId, baseUrl]);
+  }, [client, dashboardId, baseUrl, prepareSelection, refreshKey]);
   const ready =
     loaded?.client === client &&
     loaded.dashboardId === dashboardId &&
@@ -1087,7 +1177,9 @@ export function EmbeddedDashboard({
               loaded.baseUrl,
               loaded.dashboardId,
               loaded.dashboard.viewerScope,
+              loaded.restoreKey,
             ])}
+            start={loaded.start}
             dashboard={loaded.dashboard}
             connectViewer={ready && !error ? connectViewer : undefined}
             client={loaded.client}

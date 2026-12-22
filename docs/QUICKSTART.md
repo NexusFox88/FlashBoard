@@ -6,6 +6,8 @@ Want to see the result first? [Open the interactive demo](https://nexusfox88.git
 
 Want a guided example before using your own data? Follow [Your first embedded dashboard](FIRST_DASHBOARD.md), using a real SQLite database with synthetic orders.
 
+For an existing order page, ask the agent to [connect an order action and private return link](EMBEDDING.md#open-an-order-from-a-dashboard-row). Include one allowed order and a different tenant’s order in the acceptance test.
+
 ## 1. Install the Skill
 
 In your application's project directory, with Node 22.20+:
@@ -52,7 +54,7 @@ A dashboard definition alone is not completion. Open the embedded view and try c
 
 ## What gets installed?
 
-The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.3.0. It does not bundle a model or a database service.
+The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.3.1. It does not bundle a model or a database service.
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 

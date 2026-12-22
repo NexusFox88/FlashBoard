@@ -908,6 +908,21 @@ try {
       throw new Error("Scoped CSV mismatch");
     await page.close();
   }
+  const orderReturn =
+    sqlModel && !baseline
+      ? await (
+          await import("./verify-order-return.mjs")
+        ).verifyOrderReturn({
+          admin: adminClient,
+          browser,
+          expect,
+          dir,
+          origin,
+          hostOrigin,
+          dataset,
+          validation,
+        })
+      : undefined;
   const embeddedRelease = sqlModel
     ? await (
         await import("./verify-embedded-release.mjs")
@@ -1026,6 +1041,7 @@ try {
     lifecycle,
     renewals,
     embeddedRelease,
+    orderReturn,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",
     version,

@@ -5,7 +5,7 @@ description: "Open-source embedded BI for your own Claude, Codex or coding agent
 
 Turn a question about your data into an interactive dashboard inside your app.
 
-**New in [0.3.0](/downloads)** · [Try host filters](/first-dashboard#compare-from-the-host-toolbar) · [Give visitors summaries and finance teams order details](/embedding#give-customers-summaries-and-finance-teams-order-details)
+**New in [0.3.1](/downloads)** · [Open an order from a dashboard row](/embedding#open-an-order-from-a-dashboard-row) · [Save a private view and return to it](/embedding#return-to-the-same-view-after-closing-an-order)
 
 FlashBoard gives your coding agent the tools to inspect a real data source, verify queries, create charts and embed the result. Your application keeps control of identity and permissions.
 
@@ -29,14 +29,14 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
 With Node 22.20+ and Docker Compose running:
 
 ```sh
-npx --yes @flash_board/cli@0.3.0 demo analytics-demo
+npx --yes @flash_board/cli@0.3.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.3.0 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.0).
+[Download the 0.3.1 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1).
 
 ## Build with your agent
 
@@ -99,7 +99,7 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
 </Note>
 
 <Warning>
-  FlashBoard 0.3.0 is a developer preview. Use scoped service credentials for
+  FlashBoard 0.3.1 is a developer preview. Use scoped service credentials for
   agents. Metadata still has a single writer. The fixed-policy demo has no
   login; `init-oidc` adds an existing-provider login example. Read [preview
   limitations](/readiness) before production deployment.

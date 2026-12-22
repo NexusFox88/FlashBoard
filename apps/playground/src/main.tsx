@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@flash_board/client";
-import { connectParent } from "./embed-controls.js";
+import { connectParent, prepareBookmark } from "./embed-controls.js";
 import { DashboardView, EmbeddedDashboard } from "@flash_board/react";
 import {
   dashboardInputSchema,
@@ -811,11 +811,11 @@ function consumeEmbedToken() {
     "",
     window.location.pathname + window.location.search,
   );
-  return { token, target };
+  return { token, target, restore: params.has("restore") };
 }
 const initialEmbedToken = embedMatch
   ? consumeEmbedToken()
-  : { token: "", target: undefined };
+  : { token: "", target: undefined, restore: false };
 function EmbedPage({ dashboardId }: { dashboardId: string }) {
   const [session, setToken] = useState(initialEmbedToken);
   const notify = useMemo(
@@ -824,6 +824,10 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
   );
   const connectViewer = useMemo(
     () => (session.target ? connectParent(session.target) : undefined),
+    [session],
+  );
+  const prepareSelection = useMemo(
+    () => (session.restore ? prepareBookmark(session.target) : undefined),
     [session],
   );
   const notifyDates = useMemo(
@@ -850,6 +854,7 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
         token={session.token}
         refreshKey={session.target?.channel}
         connectViewer={connectViewer}
+        prepareSelection={prepareSelection}
         onStatusChange={notify}
         onQueryStatus={notify}
         onDateFilterChange={notifyDates}
