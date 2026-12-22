@@ -22,6 +22,13 @@ await copyFile(
   "docs/brand/tutorial-dashboard.png",
   resolve(out, "dashboard.png"),
 );
+// WebKit can ignore CSS filters on an SVG <image>. Set the mark color
+// at build time and keep the original vendor path data unchanged.
+const markColors: Record<string, string> = {
+  claude: "#D96B46",
+  postgresql: "#336791",
+  clickhouse: "#F4BD00",
+};
 for (const key of [
   "postgresql",
   "mysql",
@@ -32,10 +39,18 @@ for (const key of [
   "claude",
   "openai",
 ]) {
-  await copyFile(
-    "docs/brand/vendors/" + key + ".svg",
-    resolve(out, key + ".svg"),
-  );
+  const file = key + ".svg";
+  const source = "docs/brand/vendors/" + file;
+  const color = markColors[key];
+  if (color) {
+    const svg = await readFile(source, "utf8");
+    await writeFile(
+      resolve(out, file),
+      svg.replace("<svg ", `<svg fill="${color}" `),
+    );
+  } else {
+    await copyFile(source, resolve(out, file));
+  }
 }
 const map: string[] = [];
 async function page(

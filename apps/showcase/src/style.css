@@ -223,20 +223,8 @@ img {
 .socket {
   filter: drop-shadow(0 5px 7px #133d7212) drop-shadow(0 1px 1px #133d7210);
 }
-.claude image {
-  filter: brightness(0) saturate(100%) invert(55%) sepia(62%) saturate(1044%)
-    hue-rotate(328deg) brightness(90%);
-}
-.postgresql image {
-  filter: brightness(0) saturate(100%) invert(35%) sepia(23%) saturate(1323%)
-    hue-rotate(162deg);
-}
 .bridge {
   display: none;
-}
-.clickhouse image {
-  filter: brightness(0) saturate(100%) invert(74%) sepia(92%) saturate(1433%)
-    hue-rotate(2deg);
 }
 .signal {
   stroke: var(--signal);
@@ -630,6 +618,7 @@ img {
   color: #3d4a5d;
 }
 .sources img {
+  filter: brightness(0);
   width: 29px;
   height: 29px;
   opacity: 0.78;

@@ -55,7 +55,7 @@ function Wiring({ side }: { side: "agents" | "data" }) {
         <g
           key={marks[i]}
           transform={`translate(${right ? 510 - x : x} ${y})`}
-          className={"socket " + marks[i]}
+          className="socket"
         >
           <Socket name={marks[i]} />
         </g>
@@ -112,7 +112,7 @@ export function Connections() {
           (name, i) => (
             <g
               key={name}
-              className={"socket " + name}
+              className="socket"
               transform={`translate(${40 + i * 70} 45) scale(${i === 2 ? 0.84 : 0.62})`}
             >
               <Socket name={name} />

@@ -232,7 +232,7 @@ export function Showcase() {
             </h1>
             <div>
               <p>
-                Build dashboards with <span>Claude Code or Codex.</span> <br />
+                Build dashboards <span>with Claude Code or Codex.</span> <br />
                 Embed <span className="detail">them in your app </span>with
                 React or an iframe.
               </p>
