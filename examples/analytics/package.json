@@ -1,0 +1,8 @@
+{
+  "name": "flashboard-analytics-example",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "echarts": "^6.0.0"
+  }
+}

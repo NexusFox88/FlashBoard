@@ -1,4 +1,10 @@
 import {
+  planAnalytics,
+  publicCatalog,
+  describeAnalytics,
+  validateScope,
+} from "./viewer-analytics.js";
+import {
   restrictPermissions,
   authorizeChart,
   viewerDashboard,
@@ -162,6 +168,7 @@ import {
   DateFilterError,
   SemanticError,
   type DatasetInput,
+  analyticsQuerySchema,
   chartQueryInputSchema,
   connectionInputSchema as connectionInput,
   connectionUpdateInputSchema as connectionUpdateInput,
@@ -1121,6 +1128,7 @@ export async function createServer(
     resolveDataset: (id: string) => Dataset = dataset,
     views = readState().semanticViews ?? [],
   ) {
+    validateScope(input, views);
     for (const chart of input.charts) {
       const originalDataset = resolveDataset(chart.query.datasetId);
       const planned = semanticOperation(() =>
@@ -1655,6 +1663,12 @@ export async function createServer(
       const dashMatch = path.match(
         /^\/api\/dashboards\/([^/]+)(?:\/charts\/([^/]+)\/query)?$/,
       );
+      const analyticsMatch =
+        method === "POST"
+          ? path.match(
+              /^\/api\/dashboards\/([^/]+)\/analytics\/(catalog|query)$/,
+            )
+          : null;
       const readMatch =
         method === "POST"
           ? path.match(/^\/api\/dashboards\/([^/]+)\/read$/)
@@ -1670,11 +1684,13 @@ export async function createServer(
         req,
         runRoute?.[1]
           ? decodeURIComponent(runRoute[1])
-          : readMatch
-            ? decodeURIComponent(readMatch[1]!)
-            : readDashboard
-              ? decodeURIComponent(dashMatch![1]!)
-              : undefined,
+          : analyticsMatch
+            ? decodeURIComponent(analyticsMatch[1]!)
+            : readMatch
+              ? decodeURIComponent(readMatch[1]!)
+              : readDashboard
+                ? decodeURIComponent(dashMatch![1]!)
+                : undefined,
       );
       if (
         req.headers.origin &&
@@ -2260,6 +2276,55 @@ export async function createServer(
             );
         });
         json(res, 200, { deleted: true, id: resourceId });
+        return;
+      }
+      if (analyticsMatch) {
+        const permissions = claims?.permissions;
+        const scope = permissions?.analytics;
+        if (!scope || !claims || !permissions)
+          return fail(
+            403,
+            "ANALYTICS_DENIED",
+            "The session does not grant analytics queries.",
+          );
+        const saved = dashboard(claims.dashboardId);
+        validateScope(saved, readState().semanticViews ?? []);
+        const view = semanticView(scope.viewId);
+        if (analyticsMatch[2] === "catalog") {
+          z.object({})
+            .strict()
+            .parse(await body(req));
+          checkExecutionIdentity();
+          json(res, 200, publicCatalog(view, scope));
+          return;
+        }
+        const requested = analyticsQuerySchema.safeParse(await body(req));
+        if (!requested.success)
+          return fail(
+            400,
+            "INVALID_ANALYTICS_QUERY",
+            "Use only the fields in the analytics query contract.",
+          );
+        const query = planAnalytics(requested.data, permissions, view);
+        const result = await execute(
+          query,
+          claims.rowFilters,
+          claims.identity?.[view.datasetId] ?? {},
+        );
+        checkExecutionIdentity();
+        json(res, 200, {
+          ...result,
+          ...(!permissions.exportCsv ? { exportCsv: false } : {}),
+          ...(requested.data.explain
+            ? {
+                definition: describeAnalytics(
+                  view,
+                  scope,
+                  requested.data.metrics,
+                ),
+              }
+            : {}),
+        });
         return;
       }
       if (readMatch) {

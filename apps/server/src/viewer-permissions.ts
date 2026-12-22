@@ -6,6 +6,7 @@ import type {
   ViewerPermissions,
   chartQueryInputSchema,
 } from "@flash_board/schema";
+import { intersectAnalytics } from "./viewer-analytics.js";
 import { fail } from "./errors.js";
 
 export function restrictPermissions(
@@ -28,6 +29,11 @@ export function restrictPermissions(
     ...(dashboard.dateFilters ?? []).map((c) => c.id),
   ]);
   return {
+    analytics: intersectAnalytics(
+      cap?.analytics,
+      grant?.analytics,
+      permits("filters"),
+    ),
     filters: permits("filters"),
     comparison: permits("comparison"),
     drill: permits("drill"),

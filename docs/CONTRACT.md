@@ -523,3 +523,7 @@ This capability is included in 0.2.2 extracted images; 0.2.0 extracted images do
 ## 0.3.2 · Embed one chart in a React page
 
 For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.
+
+## 0.3.3 · Use your own charts with governed metrics
+
+Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.

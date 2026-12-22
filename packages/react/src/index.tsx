@@ -150,6 +150,9 @@ function ResultTable({
 export { useFilters, useComparison, useDrilldown } from "./selection-hooks.js";
 export {
   useChart,
+  useAnalyticsQuery,
+  useMetric,
+  type AnalyticsOptions,
   useExplanation,
   type ChartQueryStatus,
   type ChartOptions,

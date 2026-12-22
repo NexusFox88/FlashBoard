@@ -1,4 +1,7 @@
 import type {
+  AnalyticsQuery,
+  AnalyticsResult,
+  AnalyticsCatalog,
   QueryRun,
   QueryRunPage,
   DraftInput,
@@ -535,6 +538,24 @@ export function createClient(options: ClientOptions) {
     createDashboard: (input: DashboardInput) =>
       request<Dashboard>("POST", "/dashboards", input),
     listDashboards: () => request<Dashboard[]>("GET", "/dashboards"),
+    analyticsCatalog: (id: string) =>
+      request<AnalyticsCatalog>(
+        "POST",
+        `/dashboards/${segment(id)}/analytics/catalog`,
+        {},
+      ),
+    queryAnalytics: (
+      id: string,
+      input: AnalyticsQuery,
+      options: { signal?: AbortSignal } = {},
+    ) =>
+      request<AnalyticsResult>(
+        "POST",
+        `/dashboards/${segment(id)}/analytics/query`,
+        input,
+        {},
+        options.signal,
+      ),
     getDashboard: (id: string) =>
       request<Dashboard>("POST", `/dashboards/${segment(id)}/read`),
     updateDashboard: (

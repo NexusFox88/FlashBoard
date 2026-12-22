@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AnalyticsQuery,
   ChartDrill,
   DateFilterValues,
   Filter,
@@ -40,10 +41,73 @@ export function useChart({
   refreshEpoch = 0,
   onQueryStatus,
 }: ChartOptions) {
+  const selection = JSON.stringify([filters, dateFilters, drill]);
+  const load = useMemo(
+    () => (signal: AbortSignal) =>
+      client.queryChart(dashboardId, chartId, filters, {
+        signal,
+        page,
+        ...(explain ? { explain: true } : {}),
+        ...(drill ? { drill } : {}),
+        ...(Object.keys(dateFilters).length ? { dateFilters } : {}),
+      }),
+    [client, dashboardId, chartId, selection, page, explain, refreshEpoch],
+  );
+  return useResult(dashboardId, chartId, load, onQueryStatus);
+}
+
+export type AnalyticsOptions = {
+  client: Pick<
+    ReturnType<typeof import("@flash_board/client").createClient>,
+    "queryAnalytics"
+  >;
+  dashboardId: string;
+  query: AnalyticsQuery;
+  onQueryStatus?: (event: ChartQueryStatus) => void;
+};
+export function useAnalyticsQuery({
+  client,
+  dashboardId,
+  query,
+  onQueryStatus,
+}: AnalyticsOptions) {
+  const selection = JSON.stringify(query);
+  const load = useMemo(
+    () => (signal: AbortSignal) =>
+      client.queryAnalytics(dashboardId, query, { signal }),
+    [client, dashboardId, selection],
+  );
+  return useResult(dashboardId, query.viewId, load, onQueryStatus);
+}
+export function useMetric({
+  metric,
+  viewId,
+  filters,
+  range,
+  baseline,
+  explain,
+  ...options
+}: Omit<AnalyticsOptions, "query"> &
+  Pick<
+    AnalyticsQuery,
+    "viewId" | "filters" | "range" | "baseline" | "explain"
+  > & { metric: string }) {
+  const result = useAnalyticsQuery({
+    ...options,
+    query: { viewId, metrics: [metric], filters, range, baseline, explain },
+  });
+  return { ...result, value: result.data?.rows[0]?.[metric] };
+}
+function useResult<T extends QueryResult>(
+  dashboardId: string,
+  chartId: string,
+  load: (signal: AbortSignal) => Promise<T>,
+  onQueryStatus?: ChartOptions["onQueryStatus"],
+) {
   const [result, setResult] = useState<{
     request?: object;
     loading: boolean;
-    data?: QueryResult;
+    data?: T;
     error?: string;
     code?: string;
   }>({ loading: true });
@@ -57,25 +121,7 @@ export function useChart({
   }, [queryEvent]);
   const [retry, setRetry] = useState(0);
 
-  const selection = JSON.stringify([filters, dateFilters, drill]);
-  const request = useMemo(
-    () => ({ filters, dateFilters, drill }),
-    [
-      client,
-      dashboardId,
-      chartId,
-      selection,
-      page,
-      explain,
-      refreshEpoch,
-      retry,
-    ],
-  );
-  const {
-    filters: activeFilters,
-    dateFilters: activeDateFilters,
-    drill: activeDrill,
-  } = request;
+  const request = useMemo(() => ({ load }), [load, retry]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -86,16 +132,8 @@ export function useChart({
     };
     setQueryEvent({ ...event, status: "loading" });
     setResult({ request, loading: true });
-    client
-      .queryChart(dashboardId, chartId, activeFilters, {
-        signal: controller.signal,
-        page,
-        ...(explain ? { explain: true } : {}),
-        ...(activeDrill ? { drill: activeDrill } : {}),
-        ...(Object.keys(activeDateFilters).length
-          ? { dateFilters: activeDateFilters }
-          : {}),
-      })
+    request
+      .load(controller.signal)
       .then((data) => {
         if (active) {
           setResult({ request, loading: false, data });
@@ -132,18 +170,7 @@ export function useChart({
       active = false;
       controller.abort();
     };
-  }, [
-    client,
-    dashboardId,
-    chartId,
-    explain,
-    activeFilters,
-    activeDateFilters,
-    activeDrill,
-    retry,
-    request,
-    page,
-  ]);
+  }, [dashboardId, chartId, request]);
 
   const state = result.request === request ? result : { loading: true };
   return {

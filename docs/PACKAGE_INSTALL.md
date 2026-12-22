@@ -1,6 +1,6 @@
 # Install the Flashboard developer-preview packages
 
-This directory is an archive distribution. For registry installation check the published version under @flash_board. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. For 0.3.2 container availability, see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
+This directory is an archive distribution. For registry installation check the published version under @flash_board. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. For 0.3.3 container availability, see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
 
 ## Verify the received files
 
@@ -44,10 +44,10 @@ After the service is running, install the CLI below, provide its environment var
 
 ## Install in your application
 
-Use the exact filenames from the verified manifest. For version 0.3.2, from your application's Node project:
+Use the exact filenames from the verified manifest. For version 0.3.3, from your application's Node project:
 
 ```sh
-npm install /path/to/release/flash_board-schema-0.3.2.tgz /path/to/release/flash_board-client-0.3.2.tgz /path/to/release/flash_board-cli-0.3.2.tgz
+npm install /path/to/release/flash_board-schema-0.3.3.tgz /path/to/release/flash_board-client-0.3.3.tgz /path/to/release/flash_board-cli-0.3.3.tgz
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```

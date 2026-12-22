@@ -2,7 +2,7 @@
 
 React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
-Install @flash_board/react@0.3.2 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
+Install @flash_board/react@0.3.3 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
 
 ## Render a saved dashboard
 
@@ -86,7 +86,7 @@ Dashboards can declare `dateFilters` targeting individual charts. The renderer o
 
 Dimension controls may declare `targets: [{chartId,field}]`. `onFilterChange` returns logical control keys, while the service maps them per chart. Clicking an exposed category selects its eq/contains control; unrelated charts do not re-query. Same-definition renewal preserves selections; changed bindings/dashboard reset them. See [shared dimension controls](../../docs/DIMENSION_FILTERS.md).
 
-Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.3.2.
+Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.3.3.
 
 Declared `chart.drilldown` paths enable category clicks, breadcrumbs and scoped source-row tables. `onDrillChange(paths)` reports a chart-ID map of `{values, details?}`; overview charts are omitted. These paths share Undo/Redo with dimension/date controls. A changed chart query/drill definition clears history; renewal preserves paths and resets table paging. See [drill and source rows](../../docs/DRILLDOWN.md) for authorization and supported combinations. FlashBoard source only.
 
@@ -102,7 +102,7 @@ Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#op
 
 ## Use one saved chart
 
-Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/v0.3.2/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
+Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/v0.3.3/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
 
 | API                                                                           | Use it for                                                                                                                                                                 |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,3 +116,9 @@ Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/b
 The last three hooks subscribe to the controller supplied by `connectViewer`. They share the component's selection history. Gate your controls on the available state. An absent controller has no active controls. Read-back of selections requires explicit session permissions. To update multiple controls in one operation, use `viewer.setState`.
 
 Pass a typed `theme` prop or override scoped variables such as `--fb-text`, `--fb-surface`, `--fb-font`, `--fb-space`, `--fb-radius` and `--fb-series-0` on a parent. A selected chart still uses dashboard-level authorization. Never rely on hiding a chart to restrict its data.
+
+For a separate semantic scope use `useMetric({client, dashboardId, viewId, metric})` for a single total or `useAnalyticsQuery({client, dashboardId, query})` for a grouped result. Both reuse the same cancellation and retry handling as saved charts. See [the example with ECharts](https://github.com/NexusFox88/FlashBoard/tree/v0.3.3/examples/analytics) for auth, compare and selection behavior.
+
+## Order actions and private links in 0.3.1
+
+Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

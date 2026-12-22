@@ -1,6 +1,6 @@
 # Connect charts with a shared market filter
 
-Available in **0.3.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.3.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Your revenue dataset might call a market `country`, while your sales target dataset calls it `region`. A viewer should be able to select **US** once and see both charts update. Declare that relationship on the dashboard; neither the viewer nor the renderer needs to know how to rewrite a query.
 

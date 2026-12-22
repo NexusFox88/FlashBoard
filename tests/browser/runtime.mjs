@@ -963,13 +963,76 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
             hostOrigin,
           );
       },
-      async controlledExample() {
+      async marketExample() {
+        const saved = await this.addTimeDrillChart();
+        const { datasetId, semantic } = saved.charts.find(
+          (c) => c.id === "time-drill",
+        ).query;
+        const permissions = {
+          filters: true,
+          explain: true,
+          analytics: {
+            viewId: semantic.viewId,
+            metrics: ["revenue"],
+            dimensions: ["market"],
+            filters: ["market"],
+            grains: ["month"],
+          },
+        };
+        const { id } = await admin.updateDashboard(
+          dashboard.id,
+          {
+            title: "Revenue by market",
+            permissions,
+            charts: [
+              {
+                id: "all",
+                title: "Total",
+                type: "metric",
+                y: "revenue",
+                query: { datasetId, semantic },
+              },
+              {
+                id: "markets",
+                title: "Markets",
+                type: "bar",
+                x: "market",
+                y: "revenue",
+                query: { datasetId, semantic, dimensions: ["market"] },
+              },
+            ],
+          },
+          { expectedRevision: saved.updatedAt },
+        );
+        return admin.createEmbed(id, {
+          allowedOrigins: [apiOrigin, hostOrigin],
+          accessKey: "synthetic-market-user",
+          permissions,
+          identity: { [datasetId]: { tenant: "alpha" } },
+        });
+      },
+      async controlledExample(headless = false) {
         const saved = await this.addComparisonCharts();
         const trend = saved.charts.find((c) => c.id === "comparison-trend");
         const period = saved.dateFilters.find(
           (f) => f.id === "comparison-period",
         );
         const { datasetId, semantic } = trend.query;
+        const permissions = headless
+          ? {
+              filters: true,
+              drill: true,
+              comparison: true,
+              explain: true,
+              analytics: {
+                viewId: semantic.viewId,
+                metrics: ["revenue"],
+                dimensions: ["market"],
+                filters: ["market", "occurred_at"],
+                grains: ["day"],
+              },
+            }
+          : undefined;
         const fixed = {
           id: "fixed",
           title: "All US revenue",
@@ -985,6 +1048,7 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
           dashboard.id,
           {
             title: "Embedded controls",
+            permissions,
             filters: [
               {
                 field: "market",
@@ -1008,7 +1072,7 @@ export async function startBrowserRuntime(sessionTtl = 30, runtimeConfig = {}) {
             allowedOrigins: [apiOrigin, hostOrigin],
             controlOrigin: hostOrigin,
             accessKey,
-            permissions: {
+            permissions: permissions ?? {
               filters: true,
               drill: true,
               details: true,
