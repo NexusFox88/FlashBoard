@@ -26,7 +26,7 @@ The host application authenticates its user and signs a short-lived embed sessio
 
 ## Verification and remaining gaps
 
-Tests cover an injected data executor, PostgreSQL compiler semantics, real PostgreSQL integration, and packed-package installation into a separate project. CI declares these same checks with a dedicated read-only PostgreSQL role. Remote GitHub Actions has passed the developer-preview build, tests and package-distribution workflow; see docs/TESTING.md for verification scope.
+Tests cover an injected data executor, PostgreSQL compiler semantics, real PostgreSQL integration, and packed-package installation into a separate project. CI declares these same checks with a dedicated read-only PostgreSQL role. See [test coverage](TESTING.md) for the build, integration and package distribution checks.
 
 Basic BI currently includes aggregations, dimensions, UTC date/time grouping, structured filters and literal substring search, sorting, bounded detail results, multi-series grouped bar/line with local legend visibility plus metric/table rendering, registered same-connection LEFT/INNER joins, saved dashboards with declarative responsive column spans/row starts and bounded scoped CSV export through the client/CLI. Still missing or limited: chained/cross-connection relationships and semantic cardinality modeling, per-engine reporting timezone limits, richer chart configuration, freeform/drag-and-drop layout editing, production multi-user administration. These remain explicit product gaps, not completed work. See PRODUCT_READINESS.md for deployment and operational requirements.
 

@@ -8,7 +8,7 @@
 
 Build customer-facing dashboards with Claude Code or Codex. Keep your login and tenant rules, embed an iframe or React chart, and review changes in Git.
 
-[Product](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Deployment limits](https://flashboard.mintlify.app/readiness)
+[Product](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Deployment guide](https://flashboard.mintlify.app/readiness)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
@@ -119,7 +119,9 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Developer preview · 0.4.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+
+Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 
 ## Go deeper when you need to
 

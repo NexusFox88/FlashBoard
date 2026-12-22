@@ -104,7 +104,7 @@ Run `flashboard connectors`, then `flashboard connections connector CONNECTION_I
 
 ### Delivering an integration
 
-Keep authored dataset/query/dashboard JSON in the user's project without credentials or bearer URLs. Record connection/dataset/dashboard IDs, the last observed dashboard updatedAt revision, required reporting fields and the host's policy mapping. Before handoff, verify catalog drift checks, a real query, scoped totals, filter/clear, CSV limits, session renewal, narrow layout and access revocation/recovery. Describe skipped checks and preview limitations explicitly. The generated host must be moved behind the user's own authentication before multi-user exposure.
+Keep authored dataset/query/dashboard JSON in the user's project without credentials or bearer URLs. Record connection/dataset/dashboard IDs, the last observed dashboard updatedAt revision, required reporting fields and the host's policy mapping. Before handoff, verify catalog drift checks, a real query, scoped totals, filter/clear, CSV limits, session renewal, narrow layout and access revocation/recovery. Describe skipped checks and deployment requirements explicitly. The generated host must be moved behind the user's own authentication before multi-user exposure.
 
 FLASHBOARD_TOKEN overrides admin tokens for every API command. Set it with FLASHBOARD_ORIGIN for scoped chart query/page/export verification, then unset it before returning to admin authoring. Do not fall back to admin access to make a failed scoped check pass.
 

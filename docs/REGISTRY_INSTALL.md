@@ -72,7 +72,7 @@ The next step is [building and embedding a dashboard](USER_GUIDE.md). For direct
 
 Configure HTTPS, the browser-visible service URL and allowed iframe parent origins. Your application's authenticated backend must issue sessions and derive each user's row permissions. The `init` preview has no login. Use `init-oidc` for the runnable existing-provider login example, or integrate the session adapter into your authenticated backend.
 
-Back up metadata and instance keys before upgrading. See [deployment](DEPLOYMENT.md) for operation and recovery, and [preview limitations](PRODUCT_READINESS.md) for the current shared-admin and single-writer boundaries.
+Back up metadata and instance keys before upgrading. See [deployment](DEPLOYMENT.md) for operation and recovery, and [deployment requirements](PRODUCT_READINESS.md) for credential scope and single-writer requirements.
 
 ## Packages and upgrades
 

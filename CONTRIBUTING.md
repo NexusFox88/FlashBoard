@@ -1,6 +1,6 @@
 # Contributing
 
-Flashboard is a developer preview focused on agent-authored embedded analytics. Read [architecture](docs/ARCHITECTURE.md) before expanding scope. Keep schema, client, CLI, renderer and query execution independent.
+FlashBoard helps coding agents build embedded analytics. Read [architecture](docs/ARCHITECTURE.md) before expanding scope. Keep schema, client, CLI, renderer and query execution independent.
 
 ## Development
 

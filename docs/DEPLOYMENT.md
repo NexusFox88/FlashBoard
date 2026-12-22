@@ -1,6 +1,6 @@
 # Single-service Node deployment
 
-Flashboard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md). Version 0.4.0 remains a developer preview.
+FlashBoard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md).
 
 ## Build and run
 
@@ -221,7 +221,7 @@ At handler capacity, the server rejects immediately with 429 SERVER_BUSY and Ret
 
 A request slot remains occupied until both the handler and its response finish or close. Disconnecting a caller does not release a still-running database task or queued metadata mutation. Database/metadata lifecycle limits continue to apply; this adds no cancellation guarantee for a custom adapter. Clients may retry explicit capacity rejections with bounded backoff, but should not blindly replay writes after ambiguous network failure. Admission rejections happen before authorization, so cross-origin browsers may not expose their JSON body through CORS. The built-in SDK does not automatically retry writes.
 
-These are per-process concurrency/upload controls, not per-user quotas, requests-per-minute rate limiting, distributed fairness or network-level denial-of-service protection. Shared administrator credentials and single-process persistence remain preview limitations. Terminate public traffic through your deployment's proxy and configure its connection/upload limits to suit the installation.
+These are per-process concurrency/upload controls, not per-user quotas, requests-per-minute rate limiting, distributed fairness or network-level denial-of-service protection. Use scoped service credentials and one metadata writer. Terminate public traffic through your deployment's proxy and configure its connection/upload limits to suit the installation.
 
 ## Offline metadata inspection and copy upgrade
 
@@ -270,7 +270,7 @@ For Docker without Compose, build with `docker build --target upstream --build-a
 5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
 6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
 
-This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](CLI_WORKFLOW.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
+Schedule a maintenance window for the single writer. Replicated and zero-downtime upgrades are unsupported. See [user acceptance](CLI_WORKFLOW.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
 
 ## Bound query load
 

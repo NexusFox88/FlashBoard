@@ -48,7 +48,7 @@ Show a customer one saved total, trend or table in your React layout. Match your
 - Persistent individual/login-group embed revocation, issuer revocation propagation, OIDC logout, process-local identity quotas and cancellation.
 - Transactional SQLite metadata alongside JSON; both remain single-writer.
 - **Breaking change:** dataset, semantic-view and dashboard PUT updates require the observed version. Missing conditions return 428; stale conditions return 412. Preserve the version from before editing.
-- Service metadata format is 26. Upgrade matching packages/images with a backup; do not reopen upgraded state with an older binary. See [upgrade instructions](docs/UPGRADE.md), [downloads](docs/RELEASING.md#download-the-public-preview) and [preview limitations](docs/PRODUCT_READINESS.md).
+- Service metadata format is 26. Upgrade matching packages/images with a backup; do not reopen upgraded state with an older binary. See [upgrade instructions](docs/UPGRADE.md), [downloads](docs/RELEASING.md#download-flashboard) and [deployment requirements](docs/PRODUCT_READINESS.md).
 
 ## 0.1.3
 
@@ -70,7 +70,7 @@ Show a customer one saved total, trend or table in your React layout. Match your
 
 ## v0.1.0-preview.a0122e3 — 2026-12-10
 
-[Public preview download](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3). Use service source a0122e326277a0bddbd9242b06d5ce45c1dc37db with its matching package archives. Package version remains 0.1.0; the commit suffix identifies this build. Existing hosts need the notification module and wiring; generate a separate starter and preserve your authenticated backend policy when upgrading.
+[Release download](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.a0122e3). Use service source a0122e326277a0bddbd9242b06d5ce45c1dc37db with its matching package archives. Package version remains 0.1.0; the commit suffix identifies this build. Existing hosts need the notification module and wiring; generate a separate starter and preserve your authenticated backend policy when upgrading.
 
 - Fixed same-token iframe renewal: rotating the notification channel now revalidates and requeries even when the backend returns an identical signed token. A deterministic browser regression reuses the first real session to cover this case.
 
@@ -79,9 +79,9 @@ Show a customer one saved total, trend or table in your React layout. Match your
 - Direct React embedding exposes typed definition loading/error events and interactive filter callbacks. Stale requests cannot emit completion, and errors omit raw diagnostics/credentials. Definition loaded does not imply chart queries completed.
 - Fixed filter callbacks returning values being mistaken for React effect cleanup functions.
 
-## 0.1.0 — developer preview
+## 0.1.0 — Initial release
 
-Flashboard is an independently deployable embedded BI service for user-owned coding agents. Source and verified preview archives are available; the [public preview](docs/RELEASING.md#download-the-public-preview) is available on GitHub, while npm and container-registry packages remain unpublished. Multiple preview commits share version 0.1.0, so record the exact source commit and match the service to its integration packages.
+Flashboard is an independently deployable embedded BI service for user-owned coding agents. Source and verified archives are available; the [public release](docs/RELEASING.md#download-flashboard) is available on GitHub, while npm and container-registry packages remain unpublished. Multiple preview commits share version 0.1.0, so record the exact source commit and match the service to its integration packages.
 
 ### Agent-to-dashboard workflow
 
@@ -99,17 +99,17 @@ Flashboard is an independently deployable embedded BI service for user-owned cod
 
 - Run a single Node API/renderer service or the source-built Compose deployment. The independent connector worker reuses locally extracted engine code and maintained driver dependencies without starting the originating BI application. Existing native adapters remain available for compatibility. Consult [connector coverage](docs/CONNECTORS.md) for verified operations and extraction gaps; an installed engine class is not a certification.
 - Single-writer metadata includes encrypted connection credentials, validated backups/restores, copy-based upgrades, offline connection-key rotation and bounded restart-based signing-key overlap. Preserve the matching data/key pair during upgrades.
-- Four matching npm archives include standalone guides and licenses, with manifest/checksum verification. Source-matched CI retrieval records workflow evidence. Portable preview archives add a checksum for the complete deliverable; the first CI-uploaded archive passed checksum, extraction and installed-workflow acceptance (see the testing guide). See [release delivery](docs/RELEASING.md).
+- Four matching npm archives include standalone guides and licenses, with manifest/checksum verification. Source-matched CI retrieval records workflow evidence. Portable archives add a checksum for the complete deliverable; the first CI-uploaded archive passed checksum, extraction and installed-workflow acceptance (see the testing guide). See [release delivery](docs/RELEASING.md).
 
 ### Upgrade notes and current limits
 
 Use the same source revision for service and packages. Keep the instance's secrets and metadata; do not run fresh setup over an existing deployment. A driver-profile change does not migrate saved connection schemes. Generate a new host in a separate directory and review its changes before updating an existing authenticated application; init does not migrate or overwrite existing projects.
 
-The preview retains shared administration and single-process metadata. Registered joins are bounded, same-connection root joins; chained relationships/cardinality inference are not implemented. Configurable reporting timezones, richer chart configuration, freeform layout editing, individual-token revocation, multi-user administration and HA persistence remain gaps. Public registry releases and signed provenance are not implemented. See [product readiness](docs/PRODUCT_READINESS.md) and [verification scope](docs/TESTING.md).
+Version 0.1.0 retains shared administration and single-process metadata. Registered joins are bounded, same-connection root joins; chained relationships/cardinality inference are not implemented. Configurable reporting timezones, richer chart configuration, freeform layout editing, individual-token revocation, multi-user administration and HA persistence remain gaps. Public registry releases and signed provenance are not implemented. See [product readiness](docs/PRODUCT_READINESS.md) and [verification scope](docs/TESTING.md).
 
 ## Earlier implementation notes
 
-The following entries record the implementation sequence within the same preview version. Their references to newly added adapters or checks describe those stages, not additional release versions or a current per-backend support guarantee.
+The following entries record the implementation sequence within the same version. Their references to newly added adapters or checks describe those stages, not additional release versions or a current per-backend support guarantee.
 
 Connection maintenance: admin API, typed client and CLI now support renaming and validated credential replacement. Replacement preserves dataset/dashboard identifiers and revokes affected embed sessions; incompatible catalog changes are rejected atomically.
 

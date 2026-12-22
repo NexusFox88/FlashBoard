@@ -1,4 +1,4 @@
-# Install the Flashboard developer-preview packages
+# Install the FlashBoard packages
 
 This directory is an archive distribution. For registry installation check the published version under @flash_board. It contains four matching package archives, manifest.json, SHA256SUMS and two verification scripts. You need Node 22+ and npm; the verifier itself has no dependencies. The API/renderer service is deployed separately. For 0.4.0 container availability, see https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md for installation without building source. The source deployment below is optional. These packages do not start that service.
 
@@ -14,7 +14,7 @@ Success prints JSON with verified=true, version and the four package filenames. 
 
 ## Deploy the matching service
 
-Skip service creation if your operator has already supplied a matching Flashboard API URL and credentials. The four archives contain integration packages, not a service image. Package version alone is insufficient to identify a preview build: multiple commits can share version 0.1.0.
+Skip service creation if your operator has already supplied a matching Flashboard API URL and credentials. The four archives contain integration packages, not a service image. Package version alone is insufficient to identify a CI build. Multiple commits can share version 0.1.0.
 
 For a CI bundle, copy the full sourceCommit from the successful verifier output and compare it with the trusted workflow run. The optional SOURCE.json receipt produced by fetch-preview.mjs records the two verification run URLs; it is not an attestation. Obtain that exact source revision in a new checkout:
 
@@ -71,4 +71,4 @@ Save resource IDs from responses. For partial connection setup, follow the struc
 
 ## Upgrade an existing integration
 
-Verify a new complete bundle, install all used Flashboard packages at its matching version together, and review the resulting lockfile. Test against your deployed service before rollout. init creates a new directory; it does not migrate an existing host. Generate a separate temporary host and review changes before adapting your authenticated session handler. Preserve application-specific authentication and row policies. This preview does not promise compatibility across arbitrary service/package versions; use a matching source release when possible.
+Verify a new complete bundle, install all used Flashboard packages at its matching version together, and review the resulting lockfile. Test against your deployed service before rollout. init creates a new directory; it does not migrate an existing host. Generate a separate temporary host and review changes before adapting your authenticated session handler. Preserve application-specific authentication and row policies. FlashBoard does not promise compatibility across arbitrary service/package versions; use a matching source release when possible.

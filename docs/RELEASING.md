@@ -1,6 +1,6 @@
 # Downloads and releases
 
-## Try the public preview
+## Run the sample dashboard
 
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
@@ -16,7 +16,7 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Integrate into an existing app** with the [versioned npm packages and GHCR images](REGISTRY_INSTALL.md). The portable bundle below contains the four npm packages. Run the service separately.
 - **Already running FlashBoard?** Review the [upgrade steps](UPGRADE.md) before switching versions.
 
-## Download the public preview
+## Download FlashBoard
 
 [FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
@@ -35,7 +35,7 @@ Expected SHA-256 is `78c542ef214d1f7b890975fa31786a9ad6e672f7c69be50301cd258dab9
 
 [Source `v0.4.0`](https://github.com/NexusFox88/FlashBoard/tree/v0.4.0) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50952184997) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50953749173) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/50953755866) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50953762226)
 
-## Previous preview 0.3.3
+## Previous release 0.3.3
 
 [FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library)
 
@@ -54,7 +54,7 @@ Expected SHA-256 is `d186a0369e6ca3f63b09e125f7d254a53c001d37c3810aad9e3071bc61a
 
 [Source `v0.3.3`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.3) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50949127154) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50951349248) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/50951356040) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50951364577)
 
-## Previous preview 0.3.2
+## Previous release 0.3.2
 
 [FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page)
 
@@ -73,7 +73,7 @@ Expected SHA-256 is `0bfc0a8d099f8cb0d8bbb5b39c067f56d083922a00651101f3cf1237741
 
 [Source `v0.3.2`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.2) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50946682665) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50948334229) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/50948342426) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50948348718)
 
-## Previous preview 0.3.1
+## Previous release 0.3.1
 
 [FlashBoard 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1) adds [order actions and private deep links](EMBEDDING.md#open-an-order-from-a-dashboard-row). Use the matching [packages and service](REGISTRY_INSTALL.md) and [upgrade the browser controller](UPGRADE.md).
 
@@ -92,7 +92,7 @@ Expected SHA-256 is `3349136700719a018804571de7ca4a9fe867ef187478fda850f0fc2e101
 
 [Source `v0.3.1`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.1) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/50935209598) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/50936991940) · [PostgreSQL with native drivers](https://github.com/NexusFox88/FlashBoard/actions/runs/50936999475) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/50937005826)
 
-## Previous preview 0.3.0
+## Previous release 0.3.0
 
 **Upgrading from 0.2.2** — Load the original `CONNECTION_KEY` into the maintenance process before restoring a backup. In 0.3.0 restored copies start with service credentials disabled and saved viewer sessions removed. Follow the [recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and authorize the host again. Ordinary restarts and metadata migrations preserve the existing grants.
 
@@ -107,9 +107,9 @@ node received-0.3.0/verify-release.mjs received-0.3.0
 
 On macOS use `shasum -a 256 -c` for the checksum. Expected SHA-256 is `14a03316027b86708981b3a7253d87bf29588d426dd4f84e9885b0932fe4d279`. Check [source commit `9fac835`](https://github.com/NexusFox88/FlashBoard/tree/v0.3.0) against the [public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.3.0/release-evidence.json). For a running example use the [host controls tutorial](FIRST_DASHBOARD.md#compare-from-the-host-toolbar). Read the [upgrade instructions](UPGRADE.md) before changing an existing service.
 
-## Previous preview 0.2.2
+## Previous release 0.2.2
 
-[Developer preview 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](DRILLDOWN.md#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) before publishing.
+[FlashBoard 0.2.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.2.2) lets viewers [compare the records behind two periods](DRILLDOWN.md#compare-the-rows-behind-two-periods) and authors [review changes in a signed iframe](RELEASE_WORKFLOW.md#review-the-draft-in-your-app) before publishing.
 
 - [Portable integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz)
 - [Bundle checksum](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/flashboard-preview-0.2.2.tar.gz.sha256)
@@ -130,11 +130,11 @@ node received-0.2.2/verify-release.mjs received-0.2.2
 
 Expected SHA-256 is `fe2be6d572b9725ef7e8e9e34c2ae29cc8df3450d34ca5b1196d021c4e3f867a`. The manifest must report version `0.2.2` and [source commit `a2a790e`](https://github.com/NexusFox88/FlashBoard/tree/v0.2.2). See [the registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/49561243951) for the package and multi-platform image jobs.
 
-## Previous preview: 0.1.2
+## Previous release: 0.1.2
 
-[Developer preview v0.1.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.2) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention. This is a pre-release, not a stable production release.
+[FlashBoard v0.1.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.2) was published on 2026-12-10. Its assets can be downloaded without GitHub authentication and are independent of the 14-day Actions artifact retention.
 
-This preview introduces the @flash_board npm scope and the new FlashBoard visual identity. It includes iframe dashboard status, per-chart query notifications, the standard host observer and direct React callbacks. It also fixes renewal when the backend returns an identical token. The [previous preview](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) remains available for existing deployments.
+This version introduces the @flash_board npm scope and the new FlashBoard visual identity. It includes iframe dashboard status, per-chart query notifications, the standard host observer and direct React callbacks. It also fixes renewal when the backend returns an identical token. The [previous version](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.1.0-preview.8697305) remains available for existing deployments.
 
 Download both attachments into a new directory:
 
@@ -182,13 +182,13 @@ Run `npm run verify:release`, or `node scripts/verify-release.mjs PATH_TO_RELEAS
 
 Hashes detect corruption and mismatched artifacts, not publisher identity. Someone able to replace both the package and manifest can recompute the hashes. This is not signed provenance, a software bill of materials or proof of reproducible builds across machines. Keep the manifest and checksum file with the four archives and obtain them through a trusted distribution channel. Deploy the service separately using the matching published GHCR image; the service is not one of these four npm packages.
 
-No npm registry publication, public container publication or GitHub release is performed by these commands. The public preview above was published separately from accepted CI artifacts. npm publication now includes GitHub Actions provenance; automated public release promotion remains pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
+No npm registry publication, public container publication or GitHub release is performed by these commands. The release above was published separately from accepted CI artifacts. npm publication now includes GitHub Actions provenance; automated public release promotion remains pending; do not present locally generated archives as a published release. Preserve the MIT license and all third-party notices in shipped artifacts.
 
 Distribute the complete directory so recipients can run `node verify-release.mjs .` from it without a source checkout or npm installation. The companion scripts and README are not covered by the package manifest checksums; obtain the entire bundle from a trusted source. Verification never executes package contents or installs dependencies. See [recipient instructions](PACKAGE_INSTALL.md).
 
-## Download a CI preview bundle
+## Download a CI bundle
 
-The **Verify upstream connector runtime** workflow saves a `flashboard-preview-COMMIT-ATTEMPT` artifact after its database, installed-package, image recovery and browser checks succeed, followed by a final manifest verification. Upload is enabled for push/manual runs, not pull-request runs. This is a temporary preview bundle with 14-day retention, not a GitHub Release, npm publication or container image. Earlier runs created before this upload step have no such artifact.
+The **Verify upstream connector runtime** workflow saves a `flashboard-preview-COMMIT-ATTEMPT` artifact after its database, installed-package, image recovery and browser checks succeed, followed by a final manifest verification. Upload is enabled for push/manual runs, not pull-request runs. This is a temporary CI bundle with 14-day retention, not a GitHub Release, npm publication or container image. Earlier runs created before this upload step have no such artifact.
 
 Open the repository's Actions tab, select a successful run for the source commit you intend to use, and download its artifact. Check that **Verify independent distribution** also passed for that same commit before using it as release evidence; these are separate workflows. Do not infer that another commit passed because its branch has a green run. Record the commit and run URL with your deployment.
 
@@ -200,9 +200,9 @@ node scripts/fetch-preview.mjs RUN_ID /absolute/path/to/new-preview-directory
 
 The helper checks the canonical repository and successful push/manual run, requires a successful independent-distribution run for the exact same commit, downloads the artifact for that run attempt, and validates archive hashes and the manifest's sourceCommit. It requires the recipient README and standalone verifier files. It records both workflow URLs, source commit and package version in SOURCE.json alongside the bundle. Existing directories are never overwritten; failed downloads/verification remove the newly reserved destination and temporary files. Failures return PREVIEW_FETCH_FAILED without exposing GitHub CLI stderr or signed download URLs. Expired artifacts require a new verified run. This helper performs no installation, publication or package-code execution; it uses the verifier from your source checkout. Companion-file presence is checked, but their authenticity still relies on the trusted workflow artifact. SOURCE.json is a local receipt, not a signed attestation.
 
-Extract the downloaded ZIP into a new directory. It contains the four package archives, manifest, checksum list, two verifier scripts and recipient README. From the extracted directory, run `node verify-release.mjs .`, then follow its README to install matching archives in your application. Deploy the service separately: use the published image when its source revision matches the bundle, or build the matching revision for an unreleased CI preview. The bundle contains client-side integration packages and the CLI, not a server or reporting data.
+Extract the downloaded ZIP into a new directory. It contains the four package archives, manifest, checksum list, two verifier scripts and recipient README. From the extracted directory, run `node verify-release.mjs .`, then follow its README to install matching archives in your application. Deploy the service separately: use the published image when its source revision matches the bundle, or build the matching revision for an unreleased CI build. The bundle contains client-side integration packages and the CLI, not a server or reporting data.
 
-GitHub may require sign-in and repository access to download artifacts. Expired or missing artifacts can be rebuilt from the recorded source revision using the local release commands above. The artifact name and workflow association identify which run produced the files; they do not provide signed build provenance or change the checksum trust model. Do not treat preview artifact retention as long-term release hosting.
+GitHub may require sign-in and repository access to download artifacts. Expired or missing artifacts can be rebuilt from the recorded source revision using the local release commands above. The artifact name and workflow association identify which run produced the files; they do not provide signed build provenance or change the checksum trust model. Do not treat CI artifact retention as long-term release hosting.
 
 ### Replay verification against a downloaded bundle
 
@@ -242,9 +242,9 @@ For 0.3.0 onward, the collector reads npm and GHCR anonymously, checks package b
 
 **Before opening onboarding**, review the archive, its `.sha256` and `release-evidence.json` in `$work/release`. Attach all three to the GitHub Release for that exact commit. After publication run `node scripts/record-onboarding.mjs check-release 0.3.1` with the actual version. A draft, an unpublished candidate or a mismatched tag cannot start formal onboarding.
 
-## Create a portable preview archive
+## Create a portable release archive
 
-To retain a verified preview beyond CI artifact expiry or hand it to another operator as one file, use Node 22+ and tar on PATH:
+To retain a verified build beyond CI artifact expiry or hand it to another operator as one file, use Node 22+ and tar on PATH:
 
 ```sh
 node scripts/bundle-preview.mjs /absolute/path/to/verified-preview /absolute/path/to/new-output-directory
@@ -267,4 +267,4 @@ node verify-release.mjs .
 
 New upstream CI runs also build this archive after the database, image/recovery, installed-package and browser checks, then save a separate flashboard-portable-COMMIT-ATTEMPT artifact on successful push/manual runs. Pull-request runs build it but do not upload it. The original flashboard-preview artifact remains unchanged for fetch-preview.mjs and received-directory verifiers. Downloading the portable artifact from GitHub yields a ZIP containing the .tar.gz and its .sha256; extract that outer ZIP first, then use the checksum/extraction steps above. Both CI artifacts retain the same 14-day limit. Check independent-distribution success for the exact same commit before treating either artifact as accepted release evidence.
 
-Store or attach both output files in your chosen release channel. Creating this archive does not publish a GitHub Release, extend GitHub artifact retention or publish npm/container packages. A server is not included: deploy the matching published image, or build the matching source revision for an unreleased preview.
+Store or attach both output files in your chosen release channel. Creating this archive does not publish a GitHub Release, extend GitHub artifact retention or publish npm/container packages. A server is not included: deploy the matching published image, or build the matching source revision for an unreleased build.

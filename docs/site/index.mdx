@@ -40,7 +40,7 @@ npm start
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.4.0 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0).
+[Download FlashBoard 0.4.0 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0).
 
 ## Build with your agent
 
@@ -106,9 +106,12 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
   required.
 </Note>
 
-<Warning>
-  FlashBoard 0.4.0 is a developer preview. Use scoped service credentials for
-  agents. Metadata still has a single writer. The fixed-policy demo has no
-  login; `init-oidc` adds an existing-provider login example. Read [preview
-  limitations](/readiness) before production deployment.
-</Warning>
+## Deploy with your own login
+
+The local demo uses a fixed tenant. Connect your identity provider with
+[`init-oidc`](/embedding) and derive each viewer’s access on the server.
+Use separate [service credentials](/service-credentials) for your agent and
+publisher.
+
+Run one writer per metadata directory. Before rollout, check the
+[deployment requirements](/readiness) and [release evidence](/downloads).

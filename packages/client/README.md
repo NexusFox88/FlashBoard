@@ -2,7 +2,7 @@
 
 [FlashBoard](https://nexusfox88.github.io/FlashBoard/) · [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)
 
-Typed ESM client for the FlashBoard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.4.0`.
+Typed ESM client for the FlashBoard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified release bundle; registry installation is `npm install @flash_board/client@0.4.0`.
 
 ## Trusted backend: issue an embed session
 
@@ -90,7 +90,7 @@ The client does not automatically retry requests. Set optional timeoutMs to an i
 
 exportChart returns CSV content and metadata in memory; it does not write a file. Check truncated before treating the result as complete. It applies the same saved query, filters, paging and signed restrictions as queryChart. Text formula prefixes are neutralized for spreadsheet safety. Use queryChart JSON when exact original text/type fidelity is required.
 
-FlashBoard remains a developer preview with shared administration and single-writer metadata. Match the client and service source release when possible; no compatibility promise across arbitrary versions or application authentication implementation is included in this package.
+Match the client and service versions. Your backend handles customer authentication. Use scoped service credentials and run one writer per metadata directory. Test compatibility before upgrading either component.
 
 ## New in 0.2.2
 

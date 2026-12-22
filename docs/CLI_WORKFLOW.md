@@ -114,4 +114,4 @@ Revocation invalidates all existing sessions for that dashboard, not just one pe
 - Renew a session while filters are active; verify revocation and authorized recovery.
 - Back up metadata and its encryption key separately; document upgrade/rollback ownership.
 
-Record any unperformed check. This developer preview still uses shared administration and single-writer metadata; see [product readiness](PRODUCT_READINESS.md). Use [troubleshooting](TROUBLESHOOTING.md) for failures rather than weakening permissions to make a demo pass.
+Record any unperformed check. Use scoped credentials and run a single metadata writer. Review [deployment requirements](PRODUCT_READINESS.md). Use [troubleshooting](TROUBLESHOOTING.md) for failures rather than weakening permissions to make a demo pass.

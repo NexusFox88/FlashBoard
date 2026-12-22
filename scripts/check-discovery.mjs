@@ -80,6 +80,12 @@ await check("product", async () => {
   for (const url of expected) {
     const d = html(await product(url.slice(site.length)), url);
     canonical(d, url);
+    assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
+    const { version } = JSON.parse(await readFile("package.json", "utf8"));
+    assert.equal(
+      d.querySelector('footer a[href*="/releases/tag/"]')?.href,
+      "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version,
+    );
     assert.equal(d.querySelectorAll("h1").length, 1);
     assert(d.querySelector("main").textContent.trim().length > 420);
     assert(d.title.includes("FlashBoard") && !titles.has(d.title));
@@ -234,6 +240,12 @@ if (!live) {
       );
       const d = html(await remote(url), url);
       canonical(d, url);
+      assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
+      const { version } = JSON.parse(await readFile("package.json", "utf8"));
+      assert.equal(
+        d.querySelector('footer a[href*="/releases/tag/"]')?.href,
+        "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version,
+      );
       if (!path)
         assert.equal(
           d.querySelector('meta[name="google-site-verification"]')?.content,

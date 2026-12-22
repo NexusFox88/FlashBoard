@@ -8,7 +8,7 @@ Requires Node 22+, npm, and access to a supported data source. Run `flashboard c
 
 ## 1. Run a Flashboard instance
 
-For the published preview, use [the public download instructions](RELEASING.md#download-the-public-preview) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
+For a published release, use [the public download instructions](RELEASING.md#download-flashboard) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
 
 From the Flashboard source distribution:
 
@@ -35,7 +35,7 @@ npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
-For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-the-public-preview). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
+For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-flashboard). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
 
 The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.4.0 alongside the matching schema/client packages.
 

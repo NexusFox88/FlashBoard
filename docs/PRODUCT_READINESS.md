@@ -1,6 +1,8 @@
-# Preview limitations
+# Deployment requirements
 
-FlashBoard 0.4.0 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
+FlashBoard 0.4.0 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
+
+[Run the first dashboard](FIRST_DASHBOARD.md) · [Deploy the service](DEPLOYMENT.md) · [Upgrade an existing installation](UPGRADE.md)
 
 ## What you can use
 
@@ -28,8 +30,8 @@ FlashBoard 0.4.0 is a developer preview for agent-authored embedded BI. Use the 
 
 The generated local demo has a fixed policy and no login. The generated OIDC host demonstrates a complete authenticated flow; its in-memory login store must be replaced for replicated application hosting. CI uses an isolated HTTPS identity provider, not live accounts with every commercial vendor.
 
-## Evidence and remaining acceptance
+## What the release checks cover
 
-Release gates require source-matched independent distribution, connector runtime and onboarding CI. Public acceptance installs npm packages and anonymously pulls images on AMD64/ARM64, without building FlashBoard source. See [release evidence](RELEASING.md#download-the-public-preview) and [test scope](TESTING.md). These controlled checks do not replace independent, unassisted customer onboarding, sustained workload tests or a production security assessment.
+Release gates require source-matched independent distribution, connector runtime and onboarding CI. Public acceptance installs npm packages and anonymously pulls images on AMD64/ARM64, without building FlashBoard source. See [release evidence](RELEASING.md#download-flashboard) and [test scope](TESTING.md). These controlled checks do not replace independent, unassisted customer onboarding, sustained workload tests or a production security assessment.
 
 Backups include authorization state. Restoring an older backup cannot preserve later revocations: rotate the signing key without overlap, revalidate grants and issue fresh sessions before reopening access. See [session recovery](EMBEDDING.md#end-access-immediately).

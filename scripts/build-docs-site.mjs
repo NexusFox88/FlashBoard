@@ -49,7 +49,7 @@ const pages = {
   "cli-workflow": ["docs/CLI_WORKFLOW.md", "CLI workflow"],
   deployment: ["docs/DEPLOYMENT.md", "Deployment"],
   troubleshooting: ["docs/TROUBLESHOOTING.md", "Troubleshooting"],
-  readiness: ["docs/PRODUCT_READINESS.md", "Preview limitations"],
+  readiness: ["docs/PRODUCT_READINESS.md", "Deployment requirements"],
   cli: ["docs/reference/CLI.md", "CLI"],
   "mcp-integration": ["docs/MCP.md", "MCP integration"],
   "query-runtime": ["docs/QUERY_RUNTIME.md", "Diagnose query runs"],

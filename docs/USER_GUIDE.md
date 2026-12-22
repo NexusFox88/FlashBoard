@@ -77,7 +77,7 @@ Before calling the work done, ask your agent to confirm:
 - For customer data, two different users see only their allowed rows, and logout clears the embedded view.
 - Any unfinished deployment or authentication work is stated explicitly.
 
-FlashBoard is a developer preview. Before making the dashboard public, review [deployment](DEPLOYMENT.md) and [preview limitations](PRODUCT_READINESS.md). For direct commands, use the [CLI workflow](CLI_WORKFLOW.md).
+Before making the dashboard public, review [deployment](DEPLOYMENT.md) and [deployment requirements](PRODUCT_READINESS.md). For direct commands, use the [CLI workflow](CLI_WORKFLOW.md).
 
 ## Use one market filter across datasets
 

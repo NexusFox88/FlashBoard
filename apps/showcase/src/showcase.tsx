@@ -84,8 +84,11 @@ export function Footer({ base = "./" }: { base?: string }) {
       <a href={base}>
         <img width="120" height="20" alt="FlashBoard" src={base + "logo.svg"} />
       </a>
-      <span>Developer preview · v{version} · MIT</span>
-      <a href={docs + "readiness"}>Deployment limits</a>
+      <span>
+        <a href={repo + "/releases/tag/v" + version}>v{version}</a> ·{" "}
+        <a href={repo + "/blob/main/LICENSE"}>MIT</a>
+      </span>
+      <a href={docs + "readiness"}>Deployment</a>
       <a href={docs + "mcp-integration"}>MCP</a>
       <a href={docs + "downloads"}>Downloads</a>
       <a href={repo}>

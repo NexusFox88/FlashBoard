@@ -78,4 +78,4 @@ The Skill is a small set of instructions, references and a Node helper. The help
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 
-The current release is a developer preview. Review [readiness](PRODUCT_READINESS.md) and [deployment](DEPLOYMENT.md) before exposing it publicly. For command-level details, use the [agent reference](AGENT.md).
+Review [deployment requirements](PRODUCT_READINESS.md) and [deployment](DEPLOYMENT.md) before exposing it publicly. For command-level details, use the [agent reference](AGENT.md).

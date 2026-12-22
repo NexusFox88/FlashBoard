@@ -101,4 +101,4 @@ The numbers above are examples: use the version you actually inspected. With the
 - Try a deliberately stale edit: the first writer succeeds and the second receives 412 without changing the saved definition.
 - Run `query diagnose query.json`; inspect `outcome`, SQL availability and `requestId`. Keep the diagnostic in the author channel, never in viewer responses.
 
-The release remains single-instance and a developer preview. See [limitations](PRODUCT_READINESS.md), [query diagnostics](QUERY_RUNTIME.md) and [release downloads](RELEASING.md#download-the-public-preview).
+Run only one service instance against the upgraded metadata. See [limitations](PRODUCT_READINESS.md), [query diagnostics](QUERY_RUNTIME.md) and [release downloads](RELEASING.md#download-flashboard).

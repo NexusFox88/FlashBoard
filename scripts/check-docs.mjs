@@ -61,6 +61,14 @@ for (const file of [
       `${file}: expected current CLI and release links for ${version}`,
     );
 }
+// Product copy and drafts have different lifecycles. Keep genuine draft previews intact.
+for (const file of [...documents, "docs/site/index.mdx"]) {
+  if (/\bdeveloper[ -]+preview\b/i.test(await readFile(file, "utf8")))
+    failures.push(
+      relative(root, file) +
+        ": use versioned release and deployment information",
+    );
+}
 const headingCache = new Map();
 async function headings(path) {
   if (headingCache.has(path)) return headingCache.get(path);
