@@ -153,14 +153,14 @@ export function Market({
     ].join("\r\n") + "\r\n";
   const label = (i: number) =>
     labels[Math.floor(i / 4)] + " " + dates[i].period;
-  const colors = ["#215cd8", "#5098fb", "#85c8ff", "#a7e5ef"];
+  const colors = ["#155cd4", "#549cf2", "#29b3ad", "#a6dedb"];
   return (
     <aside className="market" aria-label="Sample revenue by market">
       <div className="board-bar">
         <div className="workspace">
-          <svg width="25" height="24" viewBox="0 0 28 24" aria-hidden="true">
-            <path d="m0 21 10-18 5 9-5 9z" fill="#214dd3" />
-            <path d="m11 21 8-15 9 15z" fill="#66b7f8" />
+          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+            <rect width="24" height="24" rx="6" fill="#12304d" />
+            <path d="M5 18V6h3l8 9V6h3v12h-3L8 9v9z" fill="white" />
           </svg>
           Northwind<span>Sales overview</span>
         </div>
@@ -224,21 +224,33 @@ export function Market({
               </div>
             ))}
             <svg
-              className="layers"
+              className="bars"
               aria-hidden="true"
-              viewBox="0 0 600 100"
+              viewBox={"0 0 " + dates.length * 24 + " 100"}
               preserveAspectRatio="none"
             >
-              {active.map(({ index }, i) => {
-                const points = totals.map((_, j) =>
-                  sum(active.slice(i).map((e) => e.values[j])),
-                );
+              {totals.map((total, j) => {
+                let top = total;
                 return (
-                  <path
-                    key={index + "-" + range + "-" + selected}
-                    d={curve(points, limit) + " L600 100H0Z"}
-                    fill={colors[active.length - 1 - i]}
-                  />
+                  <g
+                    key={range + "-" + selected + "-" + j}
+                    opacity={point === null || point === j ? 1 : 0.55}
+                  >
+                    {active.map(({ index, values }) => {
+                      const y = 100 - (top / limit) * 100;
+                      top -= values[j];
+                      return (
+                        <rect
+                          key={index}
+                          x={j * 24 + 3.5}
+                          width="17"
+                          y={y}
+                          height={Math.max(0, (values[j] / limit) * 100 - 0.25)}
+                          fill={colors[index]}
+                        />
+                      );
+                    })}
+                  </g>
                 );
               })}
             </svg>
@@ -259,9 +271,8 @@ export function Market({
                     0,
                     Math.min(
                       dates.length - 1,
-                      Math.round(
-                        ((e.clientX - rect.left) / rect.width) *
-                          (dates.length - 1),
+                      Math.floor(
+                        ((e.clientX - rect.left) / rect.width) * dates.length,
                       ),
                     ),
                   ),
@@ -277,9 +288,8 @@ export function Market({
             {point !== null && (
               <div
                 className="cross"
-                style={{ left: (point / (dates.length - 1)) * 100 + "%" }}
+                style={{ left: ((point + 0.5) / dates.length) * 100 + "%" }}
               >
-                <b style={{ bottom: (totals[point] / limit) * 100 + "%" }} />
                 <div
                   className="tooltip"
                   style={{
@@ -289,11 +299,11 @@ export function Market({
                   {label(point)}
                   <strong>{usd(totals[point])}</strong>
                   {active.length > 1 &&
-                    active.map(({ index, values }, i) => (
+                    active.map(({ index, values }) => (
                       <small key={index}>
                         <i
                           style={{
-                            backgroundColor: colors[active.length - 1 - i],
+                            backgroundColor: colors[index],
                           }}
                         />
                         {identifiers[index]}
@@ -317,7 +327,7 @@ export function Market({
               All
             </button>
           </div>
-          {entries.map(({ index, total, values }, i) => (
+          {entries.map(({ index, total, values }) => (
             <button
               key={index}
               aria-pressed={index === selected}
@@ -335,7 +345,7 @@ export function Market({
               >
                 <path
                   d={curve(values, Math.max(...values))}
-                  stroke={["#22899d", "#2983cf", "#397bdb", "#215cd8"][i]}
+                  stroke={["#185bce", "#3982dc", "#129592", "#359f9b"][index]}
                   fill="none"
                   strokeWidth="1.5"
                   vectorEffect="non-scaling-stroke"

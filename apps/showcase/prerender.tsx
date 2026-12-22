@@ -72,7 +72,7 @@ async function page(
     <>
       <title>{name}</title>
       <meta name="description" content={summary} />
-      <meta name="theme-color" content="#dceafb" />
+      <meta name="theme-color" content="#fdfdfb" />
 
       <link rel="icon" href={prefix + "favicon.svg"} />
       {sample ? (
@@ -84,7 +84,7 @@ async function page(
           <meta property="og:type" content={slug ? "article" : "website"} />
           <meta property="og:description" content={summary} />
           <meta property="og:url" content={url} />
-          <meta property="og:image" content={site + "social.jpg"} />
+          <meta property="og:image" content={site + "sales-overview.jpg"} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta
@@ -133,9 +133,7 @@ await page(
 for (const p of pages) {
   const body = renderToStaticMarkup(
     <>
-      <div className="scenery">
-        <Header base="../" />
-      </div>
+      <Header base="../" />
       <main className="guide">
         <Figure slug={p.slug} />
         <p className="eyebrow">{p.goal}</p>

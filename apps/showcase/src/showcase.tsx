@@ -228,34 +228,36 @@ export function Showcase() {
             <h1>
               Embedded analytics,
               <br />
-              built by <em>your agent.</em>
+              built by your agent.
             </h1>
-            <p>
-              Build customer-facing dashboards with{" "}
-              <span>
-                <img src="./claude.svg" alt="" /> Claude Code
-              </span>{" "}
-              or{" "}
-              <span>
-                <img src="./openai.svg" alt="" /> Codex.
-              </span>
-              <br className="wide" /> Embed them in your app with React or an
-              iframe.
-            </p>
-            <div className="actions">
-              <a
-                href="#try"
-                className="button primary"
-                onClick={(e) => {
-                  e.preventDefault();
-                  switchMode(true);
-                }}
-              >
-                Try the dashboard <Icon name="down" size={17} />
-              </a>
-              <a className="button secondary" href="#start">
-                <Icon name="terminal" size={18} /> Install the Skill
-              </a>
+            <div>
+              <p>
+                Use{" "}
+                <span>
+                  <img src="./claude.svg" alt="" /> Claude Code
+                </span>{" "}
+                or{" "}
+                <span>
+                  <img src="./openai.svg" alt="" /> Codex
+                </span>{" "}
+                to build dashboards on your data. Embed with React or an iframe
+                and keep your existing login.
+              </p>
+              <div className="actions">
+                <a
+                  href="#try"
+                  className="button primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchMode(true);
+                  }}
+                >
+                  Try the dashboard <Icon name="down" size={17} />
+                </a>
+                <a className="button secondary" href="#start">
+                  <Icon name="terminal" size={18} /> Install the Skill
+                </a>
+              </div>
             </div>
           </section>
           <section id="try" className="try" aria-label="Interactive sample">
@@ -311,9 +313,9 @@ export function Showcase() {
             <div>
               <span className="eyebrow">Open-source embedded BI</span>
               <h2>
-                Your agent builds it.
+                Your data.
                 <br />
-                <em>Your app owns it.</em>
+                Your permissions.
               </h2>
               <p>
                 Start in your project with the FlashBoard Skill. Your agent can
@@ -350,10 +352,8 @@ export function Showcase() {
             </div>
           </section>
           <section id="guides" aria-label="Embedding guides" className="guides">
-            <span className="eyebrow">Field guides</span>
-            <h2>
-              Inside the <em>embed.</em>
-            </h2>
+            <span className="eyebrow">For developers</span>
+            <h2>Embedding guides</h2>
             <div>
               {pages.map((p) => (
                 <a key={p.slug} href={"./" + p.slug + "/"}>
