@@ -1,6 +1,6 @@
 # Render an approved metric with your own chart library
 
-Use version 0.3.3 of the server, client, schema and React package. Your application owns the layout, authenticated session endpoint and chart library.
+Use version 0.4.0 of the server, client, schema and React package. Your application owns the layout, authenticated session endpoint and chart library.
 
 ## Pick the right access boundary
 
@@ -52,7 +52,7 @@ On the [comparison fixture](../../tests/fixture.sql), the first row has revenue 
 ## Run the React example
 
 ```sh
-npm install @flash_board/client@0.3.3 @flash_board/react@0.3.3 react@19 react-dom@19 echarts@6.1.0
+npm install @flash_board/client@0.4.0 @flash_board/react@0.4.0 react@19 react-dom@19 echarts@6.1.0
 ```
 
 Copy [Panel.tsx](Panel.tsx) into a React 19 project with the matching FlashBoard packages and install ECharts from this example's package manifest. Pass `baseUrl`, `dashboardId`, `viewId` and the short-lived `token` as props. Use a stable login identifier as the React key. Refresh the token after authenticating on your server and unmount on logout. Replace the date constants for your dataset. For an all-time total pass `comparison={false}`. With the sales fixture, the total is 5400. Select US for 3000 or CN for 2400, then choose **All markets** to return to 5400.

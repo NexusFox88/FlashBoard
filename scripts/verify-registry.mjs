@@ -246,12 +246,15 @@ try {
         '    volumes:\n      - "./reporting:/sources:ro"\n',
     );
   }
-  if (localService) {
-    compose = undefined;
+  const metadataBackend = profile === "base" ? "json" : "sqlite";
+  const projectFlow = sqlModel && !baseline;
+  const startLocal = async (projectPreview = []) => {
     const { createServer } = await import("../apps/server/dist/index.js");
     const secrets = parseEnv(await readFile(join(deployment, ".env"), "utf8"));
     localApi = await createServer({
       port,
+      projectPreview,
+      metadataBackend,
       publicAppUrl: origin,
       adminToken: secrets.ADMIN_TOKEN,
       tokenSecret: secrets.TOKEN_SECRET,
@@ -263,7 +266,21 @@ try {
       localApi.once("error", fail);
       localApi.listen(port, "127.0.0.1", done);
     });
+  };
+  if (localService) {
+    compose = undefined;
+    await startLocal();
   } else {
+    if (projectFlow) {
+      const path = join(deployment, "override.yaml");
+      await writeFile(
+        path,
+        (await readFile(path, "utf8")) +
+          "    environment:\n      METADATA_BACKEND: " +
+          metadataBackend +
+          "\n",
+      );
+    }
     await run("docker", [...compose, "pull"]);
     await run("docker", [...compose, "up", "-d", "--no-build"]);
     const imageId = (
@@ -308,23 +325,51 @@ try {
       );
     }
   }
-  let ready = false;
-  for (let i = 0; i < 90; i++) {
-    try {
-      if (
-        (
-          await fetch(origin + "/api/health", {
-            signal: AbortSignal.timeout(1000),
-          })
-        ).ok
-      ) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await new Promise((r) => setTimeout(r, 1000));
+  async function waitForService() {
+    let ready = false;
+    for (let i = 0; i < 90; i++) {
+      try {
+        if (
+          (
+            await fetch(origin + "/api/health", {
+              signal: AbortSignal.timeout(1000),
+            })
+          ).ok
+        ) {
+          ready = true;
+          break;
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (!ready) throw new Error("Published service did not become ready");
   }
-  if (!ready) throw new Error("Published service did not become ready");
+  await waitForService();
+  const restart = async (rules) => {
+    if (localService) {
+      await new Promise((done) => localApi.close(done));
+      await startLocal(rules);
+    } else {
+      const path = join(deployment, ".env");
+      await writeFile(
+        path,
+        (await readFile(path, "utf8")) +
+          "\nFLASHBOARD_PROJECT_PREVIEW='" +
+          JSON.stringify(rules) +
+          "'\n",
+      );
+      await run("docker", [
+        ...compose,
+        "up",
+        "-d",
+        "--no-build",
+        "--pull",
+        "never",
+        "--force-recreate",
+      ]);
+    }
+    await waitForService();
+  };
   const source = new URL(
     tutorial
       ? `sqlite://${localService ? join(deployment, "reporting/orders.db") : "/sources/orders.db"}`
@@ -979,6 +1024,21 @@ try {
         connectionId: connected.connection.id,
       })
     : undefined;
+  const projectInstall = projectFlow
+    ? await (
+        await import("./verify-project-install.mjs")
+      ).verifyProjectInstall({
+        dir,
+        admin: adminClient,
+        origin,
+        hostOrigin,
+        browser,
+        expect,
+        connectionString: source.href,
+        restart,
+        metadataBackend,
+      })
+    : undefined;
   let lifecycle;
   if (baseline) {
     // Keep the frozen host and renderer intact. Exercise only the candidate
@@ -1084,6 +1144,7 @@ try {
     embeddedRelease,
     orderReturn,
     reactInstall,
+    projectInstall,
     analyticsInstall,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",

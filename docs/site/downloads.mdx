@@ -27,6 +27,21 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
+[FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.4.0.tar.gz.sha256
+mkdir received-0.4.0
+tar -xzf flashboard-preview-0.4.0.tar.gz -C received-0.4.0
+node received-0.4.0/verify-release.mjs received-0.4.0
+```
+
+## Previous preview 0.3.3
+
 [FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
 
 Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.

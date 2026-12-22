@@ -6,6 +6,7 @@ import {
   draftEmbedSchema,
 } from "@flash_board/schema";
 import { chartQueryInputSchema } from "@flash_board/schema";
+import { validateProject, pullProject, planProject } from "./project.js";
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
@@ -113,6 +114,7 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "validate") return validateProject(action);
   if (command === "version") {
     const pkg = JSON.parse(
       await readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -166,11 +168,12 @@ async function main() {
             process.env.ADMIN_TOKEN,
           "FLASHBOARD_ADMIN_TOKEN or ADMIN_TOKEN",
         );
+  const baseUrl =
+    process.env.FLASHBOARD_URL ??
+    process.env.BASE_URL ??
+    "http://localhost:4170";
   const client = createClient({
-    baseUrl:
-      process.env.FLASHBOARD_URL ??
-      process.env.BASE_URL ??
-      "http://localhost:4170",
+    baseUrl,
     token,
     timeoutMs: timeoutMs ?? (command === "mcp" ? 60000 : undefined),
     fetch: (url, init) => {
@@ -189,6 +192,16 @@ async function main() {
     return;
   }
   switch (command) {
+    case "preview":
+    case "apply":
+    case "rollback": {
+      const { projectRelease } = await import("./project-release.js");
+      return projectRelease(client, baseUrl, command, args.slice(1));
+    }
+    case "pull":
+      return pullProject(client, action!, arg);
+    case "plan":
+      return planProject(client, action!, arg);
     case "runs":
       if (action === "list") return client.listRuns();
       if (action === "get") return client.getRun(arg!);

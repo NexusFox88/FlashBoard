@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — Review and deploy analytics from Git
+
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release. [Read the guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).
+
 ## 0.3.3 — Use your own charts with governed metrics
 
 Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers. [Read the guide](https://flashboard.mintlify.site/embedding#use-your-own-chart-library).

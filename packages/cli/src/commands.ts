@@ -8,6 +8,28 @@ interface Command {
   version?: boolean;
 }
 const commands: readonly Command[] = [
+  {
+    path: ["preview"],
+    required: [
+      "environment",
+      "dashboard-key",
+      "new-review-file",
+      "new-private-session-file",
+    ],
+    optional: ["directory"],
+  },
+  {
+    path: ["apply"],
+    required: ["environment", "review-file", "approved-sha256"],
+    optional: ["directory"],
+  },
+  {
+    path: ["rollback"],
+    required: ["environment", "review-file", "approved-sha256"],
+  },
+  { path: ["pull"], required: ["environment"], optional: ["directory"] },
+  { path: ["plan"], required: ["environment"], optional: ["directory"] },
+  { path: ["validate"], required: [], optional: ["directory"] },
   { path: ["version"], required: [] },
   { path: ["drafts", "list"], required: [] },
   { path: ["drafts", "get"], required: ["id"] },

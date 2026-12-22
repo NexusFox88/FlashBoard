@@ -527,3 +527,7 @@ For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_bo
 ## 0.3.3 · Use your own charts with governed metrics
 
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
+
+## 0.4.0 · Review and deploy analytics from Git
+
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.

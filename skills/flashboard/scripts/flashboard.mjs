@@ -35,6 +35,7 @@ const allowed = [
   "FLASHBOARD_TIMEOUT_MS",
   "FLASHBOARD_TOKEN",
   "FLASHBOARD_ORIGIN",
+  "FLASHBOARD_PROJECT_VALIDATION",
 ];
 const env = { ...process.env };
 for (const key of allowed)
@@ -67,7 +68,7 @@ try {
 } catch {
   fail(
     "CLI_NOT_INSTALLED",
-    "Install @flash_board/cli@0.3.3 in this application directory, then retry.",
+    "Install @flash_board/cli@0.4.0 in this application directory, then retry.",
   );
 }
 const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], {

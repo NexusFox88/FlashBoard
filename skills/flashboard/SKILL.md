@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.3 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.4.0 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -60,7 +60,7 @@ For a complete existing-login integration, use `flashboard init-oidc <new-direct
 
 ## Open orders and restore private views
 
-For FlashBoard 0.3.3, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.4.0, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.
 
@@ -71,3 +71,7 @@ For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_bo
 ## Use your own charts with governed metrics
 
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings. [Guide](https://flashboard.mintlify.site/embedding#use-your-own-chart-library).
+
+## Review and deploy analytics from Git
+
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals. [Guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).

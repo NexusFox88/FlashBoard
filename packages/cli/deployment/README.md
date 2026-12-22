@@ -19,3 +19,7 @@ Provide FLASHBOARD_URL and FLASHBOARD_ADMIN_TOKEN to your coding agent through i
 Keep this directory and .env. Use the same Compose project directory on later runs so the named metadata volume is retained. docker compose down stops/removes containers but retains the volume; never add -v unless you intend to erase the instance. Back up metadata together with CONNECTION_KEY using the matching deployment guide before changing image versions. Update the pinned image and installed CLI/client packages together. Do not generate new keys for an existing data volume.
 
 The image tag is versioned, but a digest is the stronger pin. After pulling, record the repository digest from docker image inspect and use it in compose.yaml for immutable deployments. Do not infer stable-production readiness from registry availability: the service currently has a shared administration token and single-writer metadata.
+
+## Private Git previews
+
+Use the [test-tenant setup](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change). With a restricted developer credential and test connection, put `FLASHBOARD_PROJECT_PREVIEW` in the private `.env` as a single-quoted, one-line JSON array. Run `docker compose up -d --no-build` to reload it. Leave it unset to disable project previews. Keep publisher credentials outside this file.

@@ -5,7 +5,7 @@ title: "Publish and roll back"
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.3.3. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.4.0. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 ## 1. Build a draft from the versions you inspected
 
@@ -217,3 +217,86 @@ MCP exposes `flashboard_draft_create`, `_get`, `_update`, `_delete`, `_check`, `
 A draft contains at most 50 explicit changes, with at most 100 assets in its complete component. The installation retains at most 100 draft records, 100 release records and 16 MiB of their serialized content. No release is silently evicted: storage exhaustion rejects the write. Remove unused draft records or plan a verified backup/archive migration before the release journal fills. Large check diffs are rejected; inspecting a full record can also exceed MCP's response budget. Use smaller components or direct authenticated SDK access for large author records.
 
 This implementation reuses Zod schemas, the existing graph/query validators, metadata transactions, numeric revision/history/audit machinery, and fast-json-patch. It introduces no daemon, queue, SQL parser or independent storage system. Metadata format 25 stores the release records; earlier formats cannot carry them or the new release scopes/audit actions.
+
+## Preview and promote a Git change
+
+Suppose your application shows total sales of 150. You're changing the SQL and the metric so the same page shows the largest adjusted sale, 240. Open the draft beside the current dashboard. Check that the new number appears only in the draft. A reviewer can then approve one exact set of files and a publisher can deploy it or recover the previous definitions.
+
+Install the 0.4.0 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
+
+### Set up one private preview target
+
+Start with a dedicated read-only test connection and an existing dashboard. Give that connection access only to test data. SQL authors can change column expressions and run author queries, so a viewer filter alone cannot isolate an untrusted author from production data.
+
+Issue separate [service credentials](/service-credentials) bound to the exact test connection IDs. Both need `catalog:read`, `datasets:read`, `dashboards:read`, `queries:execute` and `releases:read`. Add `releases:write` to the developer and `releases:publish` to the protected deployment job. The developer must have no other write scopes or publish scope. Keep the publisher credential out of the coding agent's environment.
+
+Configure `FLASHBOARD_PROJECT_PREVIEW` on the server with a JSON array like this. Substitute your credential ID, connection IDs, dashboard ID, test tenant column and the browser origin used for embedding. Use the credential's public ID, never its token.
+
+```json
+[
+  {
+    "credentialId": "11111111-1111-4111-8111-111111111111",
+    "connectionIds": ["CONNECTION_ID"],
+    "dashboardId": "DASHBOARD_ID",
+    "tenantField": "tenant",
+    "policy": {
+      "allowedOrigins": ["https://staging.example.com"],
+      "rowFilters": [{ "field": "tenant", "op": "eq", "value": "alpha" }],
+      "identity": { "DATASET_ID": { "tenant": "alpha" } },
+      "permissions": { "filters": true },
+      "expiresIn": 240
+    }
+  }
+]
+```
+
+With the generated 0.4.0 Compose deployment, save this array on **one line**, enclosed in single quotes, as `FLASHBOARD_PROJECT_PREVIEW` in the private service `.env`. Run `docker compose up -d --no-build` from the deployment directory. Older Compose files must also add `FLASHBOARD_PROJECT_PREVIEW: ${FLASHBOARD_PROJECT_PREVIEW:-[]}` under the service's `environment`. An empty array disables project preview.
+
+Omit `identity` for a table without SQL identity parameters. Every chart must support the tenant equality filter. Reload the service after configuration changes. No rules means no project preview. The server restricts access to the named developer and dashboard, caps the session at five minutes and rechecks the credential and draft on each request. The developer cannot override this policy or issue live embeds with these scopes.
+
+For parameterized SQL, inject `FLASHBOARD_PROJECT_VALIDATION` privately into the preview and publishing jobs. It maps physical SQL dataset IDs to validation contexts, for example `{"DATASET_ID":{"identity":{"tenant":"alpha"}}}`. Use only the datasets in the affected component. This author validation input is separate from the server's viewer policy.
+
+### Open the draft in your app
+
+Use [the Git workflow](/cli#review-analytics-in-git) to pull before editing. Set the target URL and developer credential in the shell. From the application root after editing, run the following.
+
+```sh
+flashboard validate
+flashboard plan test
+private_dir=$(mktemp -d)
+flashboard preview test dashboard.one review.json "$private_dir/session.json"
+```
+
+Replace `dashboard.one` with the dashboard file name without `.json`. For a custom project directory, pass it last to `preview` and `apply`. The environment label selects the map, while `FLASHBOARD_URL` selects the service. Use new output files outside the analytics directory.
+
+- Read `session.json` only in the trusted staging host. After checking reviewer access, use its `url` as the iframe source. Delete the file when finished. Never print, upload or include it in a PR. The CLI creates it with mode 0600.
+- Review the Git diff, the dashboard in the private iframe, the affected dashboards and `review.json`. The review records file hashes, target, draft ID and version, logical changes and a digest of the definitions, dependencies and connection pins. It omits SQL, tenant samples and session credentials.
+- Keep the returned `sha256` with the approval in a protected workflow. The hash binds the exact review file. The application repository controls who can approve and run the publishing job. The service does not verify a GitHub review.
+
+### Apply once and recover safely
+
+In the protected publisher job, check out the reviewed files, obtain the **approved** digest from the review and supply the publisher credential. Never compute a fresh approval from an untrusted checkout.
+
+```sh
+flashboard apply test review.json "$APPROVED_SHA256"
+```
+
+Refresh host sessions after publication. The former draft and old viewer sessions expire. If the client loses the response, rerun the same command with the same inputs. It reads the draft and release before attempting publication. A committed release returns `unchanged` with the original release ID when its versions still match.
+
+If you need to restore the previous definitions, use the same approved review. This works even when the application checkout is unavailable.
+
+```sh
+flashboard rollback test review.json "$APPROVED_SHA256"
+```
+
+Rollback restores the whole component, advances versions and requires new sessions. Keep both release IDs. For the next edit, pull a fresh baseline into a clean directory and review its diff.
+
+| Result                                                  | What to do                                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `PREVIEW_NOT_ALLOWED`                                   | Check the developer credential ID, connection list, dashboard and configured test rule. |
+| `PROJECT_CHANGED`, `REVIEW_MISMATCH`                    | Restore the reviewed files or create a new review.                                      |
+| `DRAFT_CHANGED`, `REMOTE_CHANGED`, `CONNECTION_CHANGED` | Inspect the named resource and repeat the pull, review and preview steps.               |
+| `DELETIONS_PENDING`                                     | Restore missing definitions. Project publication never executes proposed deletes.       |
+| `RELEASE_ROLLED_BACK`                                   | Start a new review if you intend to publish again.                                      |
+
+A review is valid for one service and environment. Moving to a different target requires its own mapping and review. Keep previews restricted to isolated test data.

@@ -120,7 +120,7 @@ Queries use registered datasets, structured dimensions/metrics/filters, a maximu
 
 This preview uses single-writer metadata with JSON or SQLite storage. Scoped service credentials, asset history/audit, individual/login-group session revocation, backup/restore and offline key rotation are implemented. Customer membership remains in the host app; HA, external audit export and online encryption-key rotation remain outside the implementation. See [preview limitations](PRODUCT_READINESS.md).
 
-Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.3.3; see [published installation](REGISTRY_INSTALL.md).
+Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.4.0; see [published installation](REGISTRY_INSTALL.md).
 
 Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented checks. See [TESTING.md](TESTING.md) for the isolated PostgreSQL fixture and browser checks. Passing these checks establishes product-interface behavior, not that an external agent independently authored a dashboard during evaluation.
 
@@ -149,3 +149,7 @@ For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_bo
 ## Use your own charts with governed metrics
 
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings. [Guide](https://flashboard.mintlify.site/embedding#use-your-own-chart-library).
+
+## Review and deploy analytics from Git
+
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals. [Guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).
