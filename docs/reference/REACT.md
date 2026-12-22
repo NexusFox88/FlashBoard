@@ -1,11 +1,15 @@
 # React embedding
 
+[Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.
+
 For an iframe mounted from React, follow the [controller integration](../EMBEDDING.md#open-an-order-from-a-dashboard-row). Remove action listeners and destroy the controller in effect cleanup.
 
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.1 @flash_board/client@0.3.1 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.3.2 @flash_board/client@0.3.2 react@19 react-dom@19
 ```
 
 ```tsx

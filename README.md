@@ -11,7 +11,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2)
 
 </div>
 
@@ -20,7 +20,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.3.1 demo analytics-demo
+npx --yes @flash_board/cli@0.3.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -85,9 +85,11 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.3.1** · [Open an order](docs/EMBEDDING.md#open-an-order-from-a-dashboard-row) · [Restore a private deep link](docs/EMBEDDING.md#return-to-the-same-view-after-closing-an-order) · [Upgrade](docs/UPGRADE.md)
+**New in 0.3.2** · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
 
-**Developer preview · 0.3.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
+
+**Developer preview · 0.3.2.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

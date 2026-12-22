@@ -9,7 +9,7 @@ Turn the user's analytics request into a saved, verified dashboard embedded in t
 
 ## Start from what exists
 
-Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.1 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
+Work in the user's application directory. Reuse an existing FlashBoard service and installed CLI when present. The current supported npm release is @flash_board/cli@0.3.2 (executable: flashboard). Install that package if missing and installation is within the user's requested work. Do not upgrade or restart an existing deployment just to follow this guide.
 
 Use the bundled runner instead of copying credentials into commands:
 
@@ -60,6 +60,10 @@ For a complete existing-login integration, use `flashboard init-oidc <new-direct
 
 ## Open orders and restore private views
 
-For FlashBoard 0.3.1, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.3.2, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.
+
+## Embed one chart in a React page
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access. [Guide](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page).

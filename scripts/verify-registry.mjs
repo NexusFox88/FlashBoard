@@ -119,6 +119,7 @@ try {
       "--ignore-scripts",
       "--prefer-online",
       ...(tarballs ? [] : ["--cache", join(dir, "npm-cache")]),
+      ...(sqlModel && !baseline ? ["react-dom@19", "@types/react@19"] : []),
       ...install,
     ],
     { cwd: dir },
@@ -908,6 +909,22 @@ try {
       throw new Error("Scoped CSV mismatch");
     await page.close();
   }
+  const reactInstall =
+    sqlModel && !baseline
+      ? await (
+          await import("./verify-react-install.mjs")
+        ).verifyReactInstall({
+          dir,
+          run,
+          browser,
+          expect,
+          admin: adminClient,
+          dataset,
+          validation,
+          origin,
+          hostOrigin,
+        })
+      : undefined;
   const orderReturn =
     sqlModel && !baseline
       ? await (
@@ -1042,6 +1059,7 @@ try {
     renewals,
     embeddedRelease,
     orderReturn,
+    reactInstall,
     passed: true,
     packageSource: tarballs ? "verified-tarballs" : "npm",
     version,

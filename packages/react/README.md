@@ -2,7 +2,7 @@
 
 React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
-Install @flash_board/react@0.3.1 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
+Install @flash_board/react@0.3.2 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
 
 ## Render a saved dashboard
 
@@ -86,7 +86,7 @@ Dashboards can declare `dateFilters` targeting individual charts. The renderer o
 
 Dimension controls may declare `targets: [{chartId,field}]`. `onFilterChange` returns logical control keys, while the service maps them per chart. Clicking an exposed category selects its eq/contains control; unrelated charts do not re-query. Same-definition renewal preserves selections; changed bindings/dashboard reset them. See [shared dimension controls](../../docs/DIMENSION_FILTERS.md).
 
-Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.3.1.
+Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.3.2.
 
 Declared `chart.drilldown` paths enable category clicks, breadcrumbs and scoped source-row tables. `onDrillChange(paths)` reports a chart-ID map of `{values, details?}`; overview charts are omitted. These paths share Undo/Redo with dimension/date controls. A changed chart query/drill definition clears history; renewal preserves paths and resets table paging. See [drill and source rows](../../docs/DRILLDOWN.md) for authorization and supported combinations. FlashBoard source only.
 
@@ -99,3 +99,20 @@ Compared charts with a drill path offer Current rows and Previous rows. Draft da
 ## Order actions and private links in 0.3.1
 
 Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+
+## Use one saved chart
+
+Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/v0.3.2/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
+
+| API                                                                           | Use it for                                                                                                                                                                 |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Chart`, `MetricCard`, `DataTable`                                            | Pass the same session props as `EmbeddedDashboard` plus `chartId`. Metric and table components require a matching saved type. Only the selected chart runs.                |
+| `useChart({client, dashboardId, chartId, filters, dateFilters, drill, page})` | Fetch an authorized chart with your own UI. Keep the client stable with `useMemo` keyed on base URL and viewer token. Read `loading`, `error`, `code`, `data` and `retry`. |
+| `useExplanation(options)`                                                     | Use in place of `useChart` for an explanation and the result in one request. Only request it for a chart and session that allow explanations.                              |
+| `useFilters(viewer)`                                                          | Read `filters` and call `setFilters({market: "US"})`.                                                                                                                      |
+| `useComparison(viewer, id)`                                                   | Read `comparison` and call `setComparison({kind: "comparison", range, baseline})`.                                                                                         |
+| `useDrilldown(viewer, chartId)`                                               | Read `drill` and call `setDrill(null)` to return to the overview.                                                                                                          |
+
+The last three hooks subscribe to the controller supplied by `connectViewer`. They share the component's selection history. Gate your controls on the available state. An absent controller has no active controls. Read-back of selections requires explicit session permissions. To update multiple controls in one operation, use `viewer.setState`.
+
+Pass a typed `theme` prop or override scoped variables such as `--fb-text`, `--fb-surface`, `--fb-font`, `--fb-space`, `--fb-radius` and `--fb-series-0` on a parent. A selected chart still uses dashboard-level authorization. Never rely on hiding a chart to restrict its data.

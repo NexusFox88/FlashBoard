@@ -103,7 +103,9 @@ export function Plot({
   const allSeries = definitions.map((s, index) => ({
     ...s,
     label: s.label ?? s.field,
-    color: s.color ?? palette[index % palette.length],
+    color:
+      s.color ??
+      `var(--fb-series-${index % palette.length}, ${palette[index % palette.length]})`,
     dash: dashes[index % dashes.length],
     format: resultFormat(data, s.field),
     points: data.rows.map((row, i) => ({

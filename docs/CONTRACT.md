@@ -519,3 +519,7 @@ The private worker accepts a `statement` operation only from the trusted server 
 Supported installed routes are PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. The connection descriptor advertises `sql`; the broad extracted `capabilities` object remains unknown. Existing same-statement grain checks/guards use this path. PostgreSQL transactions are read-only, SQLite enables query_only, and DuckDB opens the file read-only. Parent process time, cancellation and byte budgets still apply; source-side grants remain required. Field descriptions preserve unknown types/nullability rather than infer from rows; PostgreSQL exposes base type names without general typmods and SQLite exposes unknown types. Fixed source-changed, invalid-query and permission categories never include driver messages or parameter values. Other driver failures retain generic handling.
 
 This capability is included in 0.2.2 extracted images; 0.2.0 extracted images do not support it. No public endpoint, metadata migration, new dependency or runtime service is added.
+
+## 0.3.2 · Embed one chart in a React page
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.

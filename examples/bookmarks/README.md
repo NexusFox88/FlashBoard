@@ -1,6 +1,6 @@
 # Return to a private view
 
-Use this example with matching 0.3.1 versions of the client, renderer and server. A buyer looking at US orders should return to the same US total after opening an order. A finance analyst can save the exact previous-period drill behind a comparison. Your application owns login and storage.
+Use this example with matching 0.3.2 versions of the client, renderer and server. A buyer looking at US orders should return to the same US total after opening an order. A finance analyst can save the exact previous-period drill behind a comparison. Your application owns login and storage.
 
 ## Set up the host
 

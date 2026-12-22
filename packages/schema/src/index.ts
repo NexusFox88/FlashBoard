@@ -1184,16 +1184,28 @@ const embedOrigin = z
       return false;
     }
   }, "Use an exact HTTP(S) origin without path");
+const themeColor = z.string().regex(/^#[0-9a-f]{6}$/i);
+export const embedThemeSchema = z
+  .object({
+    mode: z.enum(["light", "dark"]).optional(),
+    controls: z.enum(["expanded", "collapsed"]).optional(),
+    accent: themeColor.optional(),
+    surface: themeColor.optional(),
+    foreground: themeColor.optional(),
+    font: z.enum(["system", "serif", "mono"]).optional(),
+    radius: z.number().int().min(0).max(32).optional(),
+    spacing: z.number().int().min(4).max(36).optional(),
+    palette: z.array(themeColor).min(1).max(8).optional(),
+  })
+  .strict();
+export type EmbedTheme = z.infer<typeof embedThemeSchema>;
 export const embedInputSchema = z
   .object({
     permissions: viewerPermissionsSchema.optional(),
     accessKey: z.string().min(1).max(128).optional(),
     quotaKey: z.string().min(1).max(128).optional(),
     expiresIn: z.number().int().min(1).max(3600).optional(),
-    theme: z
-      .object({ controls: z.enum(["expanded", "collapsed"]).optional() })
-      .strict()
-      .optional(),
+    theme: embedThemeSchema.optional(),
     controlOrigin: embedOrigin.optional(),
     allowedOrigins: z.array(embedOrigin).min(1).max(20),
     rowFilters: z.array(filterSchema).max(30).optional(),
@@ -1209,7 +1221,7 @@ export type Query = z.infer<typeof querySchema>;
 export type Chart = z.infer<typeof chartSchema>;
 export type DashboardInput = z.infer<typeof dashboardInputSchema>;
 export type Dashboard = DashboardInput & {
-  theme?: EmbedInput["theme"];
+  theme?: EmbedTheme;
   bookmarkFingerprint?: string;
   viewerScope?: string;
   controlOrigin?: string;

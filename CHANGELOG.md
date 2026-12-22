@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — Embed one chart in a React page
+
+Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access. [Read the guide](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page).
+
 ## 0.3.1 — Open an order and return to the same view
 
 - [Open an order](docs/EMBEDDING.md#open-an-order-from-a-dashboard-row) by mouse or keyboard. Both the dashboard and the signed session must allow the action. The host authorizes each destination.

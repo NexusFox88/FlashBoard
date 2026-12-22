@@ -74,6 +74,13 @@ try {
     "install",
     "--no-audit",
     "--no-fund",
+    "@types/react@" +
+      JSON.parse(
+        await readFile(
+          join(root, "node_modules/@types/react/package.json"),
+          "utf8",
+        ),
+      ).version,
     ...release.packages.map((item) => join(releaseDirectory, item.filename)),
   ]);
   await run(process.execPath, [
@@ -98,11 +105,47 @@ try {
     const components = await import('@flash_board/react');
     assert.equal(typeof components.EmbeddedDashboard, 'function');
     assert.equal(typeof components.DashboardView, 'function');
+    for(const name of ['MetricCard','Chart','DataTable','useChart','useExplanation','useFilters','useComparison','useDrilldown'])assert.equal(typeof components[name],'function',name);
     const css = new URL(import.meta.resolve('@flash_board/react/styles.css'));
     assert.ok((await readFile(css, 'utf8')).includes('.fb-dashboard'));
     assert.ok((await readFile(new URL('../README.md', css), 'utf8')).includes('@flash_board/react/styles.css'));
   `,
   ]);
+  const app = join(dir, "app.tsx");
+  await writeFile(
+    app,
+    await readFile(join(root, "examples/react-chart/app.tsx"), "utf8"),
+  );
+  await run(process.execPath, [
+    join(root, "node_modules/typescript/bin/tsc"),
+    "--noEmit",
+    "--jsx",
+    "react-jsx",
+    "--strict",
+    "--target",
+    "ES2022",
+    "--module",
+    "ESNext",
+    "--moduleResolution",
+    "Bundler",
+    "--skipLibCheck",
+    app,
+  ]);
+  const { build } = await import("esbuild");
+  const production = await build({
+    entryPoints: [app],
+    bundle: true,
+    platform: "browser",
+    jsx: "automatic",
+    write: false,
+    outdir: join(dir, "dist"),
+    define: { "process.env.NODE_ENV": '"production"' },
+  });
+  for (const output of production.outputFiles)
+    assert.doesNotMatch(
+      output.text,
+      /FLASHBOARD_ADMIN_TOKEN|better-sqlite3|node:fs|postgresql:\/\//,
+    );
   const page = await fetch(base);
   assert.equal(page.status, 200);
   const builtHtml = await page.text();

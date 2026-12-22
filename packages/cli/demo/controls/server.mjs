@@ -114,6 +114,9 @@ createServer(async (req, res) => {
       controlOrigin: hostOrigin.origin,
       theme: {
         controls: "collapsed",
+        spacing: 16,
+        accent: "#084c9a",
+        palette: ["#095abd", "#009f99"],
       },
       expiresIn: sessionTtl,
       accessKey: login,
