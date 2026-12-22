@@ -92,7 +92,7 @@ Flashboard remains a developer preview with shared administration and single-wri
 
 ## New in 0.2.2
 
-Use `client.createDraftEmbed(draftId, options)` from an authenticated backend. Send only the signed review URL to the authorized browser. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Use `client.createDraftEmbed(draftId, options)` from an authenticated backend. Send only the signed review URL to the authorized browser. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Control an embedded dashboard from a browser
 

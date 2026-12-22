@@ -12,3 +12,6 @@ docs/site/*.mdx
 
 # Preserve upstream vendor license text verbatim.
 docs/brand/vendors/LICENSE.md
+
+# Search Console serves the exact verification file.
+apps/showcase/public/google*.html

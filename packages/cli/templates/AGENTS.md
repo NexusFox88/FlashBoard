@@ -118,6 +118,6 @@ Updates require observed conditions for dataset/view/dashboard updates. Keep the
 
 ## Open orders and restore private views
 
-For FlashBoard 0.4.0, follow the [order and bookmark guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.4.0, follow the [order and bookmark guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

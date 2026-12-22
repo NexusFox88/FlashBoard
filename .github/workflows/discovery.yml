@@ -1,0 +1,28 @@
+name: Monitor public discovery
+on:
+  schedule:
+    - cron: "27 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.repository == 'NexusFox88/FlashBoard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run discovery:live
+      - name: Keep the timestamped results even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .test-runtime/discovery.json
+          if-no-files-found: error
+          retention-days: 90

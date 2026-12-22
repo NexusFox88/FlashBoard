@@ -1,6 +1,6 @@
 # Asset versions and audit records
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 ## Update the version you inspected
 

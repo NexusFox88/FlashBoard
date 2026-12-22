@@ -31,13 +31,15 @@
     "test:distribution:upstream": "node scripts/verify-upstream-distribution.mjs",
     "test:browser:upstream": "node scripts/verify-upstream-browser.mjs",
     "docs:check": "node scripts/check-docs.mjs",
-    "build:showcase": "vite build --config apps/showcase/vite.config.ts",
+    "build:showcase": "vite build --config apps/showcase/vite.config.ts && tsx apps/showcase/prerender.tsx",
     "test:showcase": "playwright test --config playwright.showcase.config.mjs",
     "docs:site": "node scripts/build-docs-site.mjs",
     "docs:site:check": "node scripts/build-docs-site.mjs --check",
     "test:embed-baseline": "node scripts/verify-embed-baseline.mjs",
     "test:demo-controls": "node scripts/verify-demo-controls.mjs",
-    "test:onboarding": "node scripts/verify-onboarding.mjs"
+    "test:onboarding": "node scripts/verify-onboarding.mjs",
+    "discovery:check": "node scripts/check-discovery.mjs",
+    "discovery:live": "node scripts/check-discovery.mjs --live"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.5.0",

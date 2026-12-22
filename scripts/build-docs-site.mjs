@@ -95,7 +95,7 @@ await emit(
   (await readFile("docs/DATA_SOURCES.md", "utf8"))
     .replaceAll(
       "](reference/CONNECTORS.md)",
-      "](https://flashboard.mintlify.site/connector-reference)",
+      "](https://flashboard.mintlify.app/connector-reference)",
     )
     .replaceAll(
       "](CONNECTOR_REUSE.md)",

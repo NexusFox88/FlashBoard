@@ -144,12 +144,12 @@ When a saved dataset stops working or the source schema changes, run `flashboard
 
 ## Embed one chart in a React page
 
-For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access. [Guide](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page).
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access. [Guide](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page).
 
 ## Use your own charts with governed metrics
 
-Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings. [Guide](https://flashboard.mintlify.site/embedding#use-your-own-chart-library).
+Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings. [Guide](https://flashboard.mintlify.app/embedding#use-your-own-chart-library).
 
 ## Review and deploy analytics from Git
 
-Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals. [Guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals. [Guide](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change).

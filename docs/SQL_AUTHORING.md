@@ -1,6 +1,6 @@
 # Turn SQL into an embedded dashboard
 
-Available on supported native and extracted routes in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available on supported native and extracted routes in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 

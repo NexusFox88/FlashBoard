@@ -170,6 +170,10 @@ try {
     }
   }
   // Exercise the distributed Skill runner against published npm packages.
+  await copyFile(
+    resolve("skills/flashboard/scripts/private-config.mjs"),
+    join(dir, "private-config.mjs"),
+  );
   const cliPath = join(dir, "flashboard-skill.mjs");
   await copyFile(resolve("skills/flashboard/scripts/flashboard.mjs"), cliPath);
   const cli = async (args, env = {}) => {
@@ -813,41 +817,27 @@ try {
     resolve("skills/flashboard/scripts/configure-host.mjs"),
     configureHost,
   );
-  const configured = JSON.parse(
-    await run(
-      process.execPath,
-      [configureHost, hostDir, dashboard.id, policyPath],
-      {
-        cwd: dir,
-        env: {
-          PATH: process.env.PATH,
-          FLASHBOARD_SERVICE_ENV: join(deployment, ".env"),
-        },
+  host = spawn(
+    process.execPath,
+    [configureHost, hostDir, dashboard.id, policyPath],
+    {
+      cwd: dir,
+      env: {
+        PATH: process.env.PATH,
+        FLASHBOARD_SERVICE_ENV: join(deployment, ".env"),
+        FLASHBOARD_PREVIEW_PORT: String(hostPort),
+        FLASHBOARD_PREVIEW_TTL: "30",
+        ...(sqlModel
+          ? {
+              FLASHBOARD_PREVIEW_IDENTITY: JSON.stringify({
+                [dataset.id]: validation.identity,
+              }),
+            }
+          : {}),
       },
-    ),
+      stdio: "ignore",
+    },
   );
-  if (!configured.configured) throw new Error("Skill host setup failed");
-  // Change only public test settings; the helper owns private credential transfer.
-  const hostConfig = await readFile(join(hostDir, ".env"), "utf8");
-  await writeFile(
-    join(hostDir, ".env"),
-    hostConfig
-      .replace(
-        "HOST_ORIGIN='http://127.0.0.1:4175'",
-        `HOST_ORIGIN='${hostOrigin}'`,
-      )
-      .replace("PORT='4175'", `PORT='${hostPort}'`)
-      .replace("SESSION_TTL_SECONDS='900'", "SESSION_TTL_SECONDS='30'") +
-      (sqlModel
-        ? `\nFLASHBOARD_IDENTITY=${JSON.stringify({ [dataset.id]: validation.identity })}\n`
-        : ""),
-    { mode: 0o600 },
-  );
-  host = spawn(process.execPath, ["--env-file=.env", "server.mjs"], {
-    cwd: hostDir,
-    env: { PATH: process.env.PATH },
-    stdio: "ignore",
-  });
   let hostReady = false;
   for (let i = 0; i < 50; i++) {
     try {

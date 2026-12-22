@@ -38,8 +38,8 @@ Structured queries use registered fields and supported operators, not arbitrary 
 
 ## New in 0.2.2
 
-Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

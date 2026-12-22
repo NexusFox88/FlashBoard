@@ -18,7 +18,7 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 
 ## Download the public preview
 
-[FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+[FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
@@ -37,7 +37,7 @@ Expected SHA-256 is `78c542ef214d1f7b890975fa31786a9ad6e672f7c69be50301cd258dab9
 
 ## Previous preview 0.3.3
 
-[FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+[FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library)
 
 Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.
 
@@ -56,7 +56,7 @@ Expected SHA-256 is `d186a0369e6ca3f63b09e125f7d254a53c001d37c3810aad9e3071bc61a
 
 ## Previous preview 0.3.2
 
-[FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
+[FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page)
 
 Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
 

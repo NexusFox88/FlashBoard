@@ -413,7 +413,7 @@ For field definitions and response formats, use [API and SDK](reference/API.md).
 
 ## End access immediately
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Deleting your application's cookie does not invalidate an iframe bearer token. Give each application login a stable, opaque `accessKey` when issuing its embed sessions. Derive it in your backend from the verified login session ID, not a user ID, tenant ID, browser parameter or cookie value forwarded without verification. Renewals of that login reuse the key. A second login receives a different key, even for the same user.
 

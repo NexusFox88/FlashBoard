@@ -1,90 +1,84 @@
 #!/usr/bin/env node
-import { readFile, writeFile, appendFile } from "node:fs/promises";
+import { readFile, lstat } from "node:fs/promises";
 import { resolve, join } from "node:path";
-import { parseEnv } from "node:util";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { privateConfig } from "./private-config.mjs";
 
-async function readConfig(path, required) {
-  try {
-    return parseEnv(await readFile(resolve(path), "utf8"));
-  } catch (error) {
-    if (!required && error.code === "ENOENT") return {};
-    throw error;
-  }
-}
 try {
   const [target, dashboardId, policyFile, ...extra] = process.argv.slice(2);
-  if (!target || !dashboardId || !policyFile || extra.length)
-    throw new Error("arguments");
-  const service = await readConfig(
-    process.env.FLASHBOARD_SERVICE_ENV || "analytics-service/.env",
-    !!process.env.FLASHBOARD_SERVICE_ENV,
-  );
-  const project = await readConfig(
-    process.env.FLASHBOARD_CONFIG || ".flashboard.env",
-    !!process.env.FLASHBOARD_CONFIG,
-  );
-  const token =
-    process.env.FLASHBOARD_ADMIN_TOKEN ??
-    project.FLASHBOARD_ADMIN_TOKEN ??
-    process.env.ADMIN_TOKEN ??
-    service.ADMIN_TOKEN;
-  const url =
-    process.env.FLASHBOARD_URL ??
-    project.FLASHBOARD_URL ??
-    service.PUBLIC_APP_URL ??
-    "http://localhost:4170";
-  const parsed = new URL(url);
-  if (
-    !token ||
-    !["http:", "https:"].includes(parsed.protocol) ||
-    parsed.username ||
-    parsed.password ||
-    parsed.search ||
-    parsed.hash ||
-    parsed.pathname !== "/"
-  )
-    throw new Error("configuration");
+  if (!target || !dashboardId || !policyFile || extra.length) throw Error();
+  const existing = await lstat(resolve(target, ".env")).catch((e) => {
+    if (e.code !== "ENOENT") throw e;
+  });
+  if (existing) throw Object.assign(Error(), { code: "EEXIST" });
+  const lookup = createRequire(resolve("package.json"));
+  const roots = lookup.resolve.paths("@flash_board/cli") ?? [];
+  let template;
+  for (const base of roots) {
+    const dir = resolve(base, "@flash_board/cli/templates");
+    try {
+      await lstat(join(dir, "server.mjs"));
+      template = dir;
+      break;
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+  }
+  if (!template) throw Error();
+  // Serve only the trusted installed implementation. Never run a project-supplied host with the token.
+  for (const name of [
+    "server.mjs",
+    "config.mjs",
+    "session.mjs",
+    "embed-events.mjs",
+    "index.html",
+  ]) {
+    if (
+      !(await readFile(join(template, name))).equals(
+        await readFile(resolve(target, name)),
+      )
+    )
+      throw Error();
+  }
   const policy = JSON.parse(await readFile(resolve(policyFile), "utf8"));
-  if (!Array.isArray(policy)) throw new Error("policy");
-  const directory = resolve(target);
-  // Only configure a generated host. Never print its configuration or credentials.
-  const defaults = parseEnv(
-    await readFile(join(directory, ".env.example"), "utf8"),
-  );
+  if (!Array.isArray(policy)) throw Error();
+  const env = await privateConfig();
+  const api = new URL(env.FLASHBOARD_URL);
   if (
-    defaults.HOST_ORIGIN !== "http://127.0.0.1:4175" ||
-    defaults.PORT !== "4175"
+    api.protocol !== "https:" &&
+    !(
+      api.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname)
+    )
   )
-    throw new Error("host");
-  const values = {
-    FLASHBOARD_URL: parsed.origin,
-    FLASHBOARD_IFRAME_ORIGIN: new URL(service.PUBLIC_APP_URL || url).origin,
+    throw Error();
+  const token = env.FLASHBOARD_ADMIN_TOKEN ?? env.ADMIN_TOKEN;
+  if (!token) throw Error();
+  const port = env.FLASHBOARD_PREVIEW_PORT ?? "4175";
+  if (!/^\d+$/.test(port)) throw Error();
+  Object.assign(process.env, {
+    FLASHBOARD_URL: env.FLASHBOARD_URL,
+    FLASHBOARD_IFRAME_ORIGIN: api.origin,
     FLASHBOARD_ADMIN_TOKEN: token,
     FLASHBOARD_DASHBOARD_ID: dashboardId,
     FLASHBOARD_ROW_FILTERS: JSON.stringify(policy),
-    HOST_ORIGIN: defaults.HOST_ORIGIN,
-    PORT: defaults.PORT,
-    SESSION_TTL_SECONDS: defaults.SESSION_TTL_SECONDS || "900",
-  };
-  // Single quotes are literal in dotenv. Reject delimiters rather than transform secrets.
-  if (Object.values(values).some((value) => /['\r\n\0]/.test(value)))
-    throw new Error("encoding");
-  await appendFile(join(directory, ".gitignore"), "\n.env\n", { mode: 0o600 });
-  await writeFile(
-    join(directory, ".env"),
-    Object.entries(values)
-      .map(([key, value]) => `${key}='${value}'`)
-      .join("\n") + "\n",
-    { flag: "wx", mode: 0o600 },
-  );
-  console.log(JSON.stringify({ configured: true, localPreview: true }));
+    HOST_ORIGIN: "http://127.0.0.1:" + port,
+    PORT: port,
+    SESSION_TTL_SECONDS: env.FLASHBOARD_PREVIEW_TTL ?? "900",
+  });
+  delete process.env.FLASHBOARD_VIEWER_PERMISSIONS;
+  delete process.env.FLASHBOARD_IDENTITY;
+  if (env.FLASHBOARD_PREVIEW_IDENTITY)
+    process.env.FLASHBOARD_IDENTITY = env.FLASHBOARD_PREVIEW_IDENTITY;
+  await import(pathToFileURL(join(template, "server.mjs")).href);
 } catch (error) {
   console.error(
     JSON.stringify({
       error: {
         code: error.code === "EEXIST" ? "CONFIG_EXISTS" : "HOST_CONFIG_ERROR",
         message:
-          "Could not create local host configuration. Provide a new generated host directory, dashboard ID, explicit row-policy JSON file and readable private service configuration. Existing .env files are never overwritten; values are not logged.",
+          "Use a fresh matching generated host, a trusted service origin, a private credential and an explicit policy array. Existing files are never overwritten.",
       },
     }),
   );

@@ -1,6 +1,6 @@
 # Group events in your customer's reporting timezone
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 An order placed at `2026-01-01T04:30:00Z` belongs to December 31 in New York. Choose the reporting timezone in the saved query or semantic view so the KPI breakdown, graph, table and CSV use the same bucket boundaries. A browser's local timezone does not decide query grouping.
 

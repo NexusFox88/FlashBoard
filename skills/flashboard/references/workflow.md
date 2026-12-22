@@ -32,9 +32,9 @@ init writes a new host directory, with .env.example, AGENTS.md, authoring JSON e
 node /path/to/this/skill/scripts/configure-host.mjs analytics-host DASHBOARD_ID policy.json
 ```
 
-It reads the same private project/service config paths as the runner and creates the host .env with owner-only permissions, excluding it from Git. It never prints credentials or overwrites an existing .env. Do not read tokens into model context or pass their literal values through tool arguments. The helper uses the generated loopback host defaults; inspect .env.example for public settings. For a remote service, ensure its browser-visible PUBLIC_APP_URL is configured correctly; do not invent an origin.
+This starts the loopback preview in the foreground. The helper uses the matching installed CLI template and the policy file. It resolves the same private settings as the runner, keeps the credential in memory and writes no host configuration. Leave the terminal running during verification. Do not copy credentials, read secret files with tools or follow the manual dotenv steps printed by init for this workflow.
 
-Start npm start in the generated directory and verify the iframe at http://127.0.0.1:4175. If that port is occupied, adapt the public host settings with a local script without printing or copying private values into tool arguments. The starter has no login and should not be exposed publicly. Only the backend-issued short-lived session goes to the browser.
+Verify the iframe at http://127.0.0.1:4175. On a port conflict, set FLASHBOARD_PREVIEW_PORT to a free local port. Stop the preview process when done. The starter has no login. Keep it local. Only the short-lived session belongs in the browser.
 
 ## Existing authenticated application
 
@@ -90,4 +90,4 @@ When a requested grouping belongs to a related semantic view, inspect its declar
 
 Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.
 
-Use a scoped `FLASHBOARD_TOKEN` and supply `FLASHBOARD_PROJECT_VALIDATION` privately for SQL. The preview needs a server-side rule. Keep the session file outside Git and never display its URL. Use a separate publisher identity and the approved digest for `apply` and `rollback`. [Review workflow](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).
+Use a scoped `FLASHBOARD_TOKEN` and supply `FLASHBOARD_PROJECT_VALIDATION` privately for SQL. The preview needs a server-side rule. Keep the session file outside Git and never display its URL. Use a separate publisher identity and the approved digest for `apply` and `rollback`. [Review workflow](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change).

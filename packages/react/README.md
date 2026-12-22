@@ -94,7 +94,7 @@ Set `chart.showExplanation: true` to request explanation metadata with chart res
 
 ## New in 0.2.2
 
-Compared charts with a drill path offer Current rows and Previous rows. Draft dashboards show their unpublished version in the header. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Compared charts with a drill path offer Current rows and Previous rows. Draft dashboards show their unpublished version in the header. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Use one saved chart
 
@@ -117,4 +117,4 @@ For a separate semantic scope use `useMetric({client, dashboardId, viewId, metri
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

@@ -83,5 +83,11 @@
     "socials": {
       "github": "https://github.com/NexusFox88/FlashBoard"
     }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://flashboard.mintlify.app",
+      "google-site-verification": "NSPLKCEa16BTtyN9f44wzLJ8Cts-2ahYq1e_QCDcXTA"
+    }
   }
 }

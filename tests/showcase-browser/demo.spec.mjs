@@ -39,3 +39,47 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
     ),
   ).toBe(true);
 });
+
+test("the pre-rendered chart hydrates, filters and resets without errors", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("/");
+  const market = page.getByRole("complementary", {
+    name: "Sample revenue by market",
+  });
+  await expect(market).toContainText("$280,200");
+  await market.getByRole("button", { name: "US", exact: true }).click();
+  await expect(market).toContainText("$105,900");
+  await market.getByRole("button", { name: "All", exact: true }).click();
+  await expect(market).toContainText("$280,200");
+  expect(errors).toEqual([]);
+});
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+  test("the product, installation and guides remain readable", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator("main")).toContainText("Claude Code");
+    await expect(page.locator("main")).toContainText("npx skills add");
+    const links = await page
+      .locator("#guides a")
+      .evaluateAll((nodes) => nodes.map((a) => a.href));
+    expect(links).toHaveLength(3);
+    for (const url of [page.url(), ...links]) {
+      expect((await page.goto(url)).status()).toBe(200);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("main h2").first()).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  });
+});

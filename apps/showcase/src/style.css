@@ -51,7 +51,7 @@ button:focus-visible {
 }
 .logo img {
   display: block;
-  width: 160px;
+  width: 140px;
   height: auto;
 }
 .site-nav > div {
@@ -69,10 +69,10 @@ button:focus-visible {
 .hero {
   max-width: 1320px;
   margin: auto;
-  padding: 88px 40px 76px;
+  padding: 60px 40px 64px;
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 68px;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 42px;
   align-items: center;
 }
 .eyebrow {
@@ -139,72 +139,6 @@ h1 em {
   font-size: 11px;
   color: #647989;
   margin: 20px 0 0;
-}
-.prompt-card {
-  border: 1px solid #d9e4ea;
-  border-radius: 12px;
-  background: #f8fbfc;
-  box-shadow: 0 18px 60px #123d5a0b;
-  position: relative;
-  overflow: hidden;
-}
-.prompt-top {
-  padding: 21px 23px;
-  border-bottom: 1px solid var(--line);
-  font-size: 9px;
-  letter-spacing: 1px;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #5b7182;
-}
-.prompt-top > span:last-child {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.prompt-dot {
-  width: 6px;
-  height: 6px;
-  background: #04a2a8;
-  border-radius: 50%;
-}
-.prompt-card > p {
-  font-size: 23px;
-  line-height: 1.6;
-  letter-spacing: -0.5px;
-  margin: 28px 25px 24px;
-}
-.prompt-card strong {
-  color: var(--blue);
-  font-weight: 600;
-}
-.prompt-bottom {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 25px 23px;
-  font-size: 11px;
-  color: #597180;
-}
-.prompt-path {
-  display: flex;
-  padding: 21px 25px;
-  justify-content: space-between;
-  background: #eaf4f7;
-  border-top: 1px solid #d9e8ec;
-  font-size: 12px;
-  font-weight: 600;
-  color: #227980;
-}
-.prompt-path b {
-  color: #8eb4bd;
-}
-.prompt-card > small {
-  display: block;
-  font-size: 9px;
-  color: #637b86;
-  padding: 10px 25px;
-  background: #eaf4f7;
 }
 .try-section {
   background: #f3f7f9;
@@ -318,7 +252,7 @@ h2 {
   color: var(--teal);
   font-weight: 650;
 }
-.value-grid h3 {
+.value-grid h2 {
   font-size: 22px;
   letter-spacing: -0.6px;
   margin: 19px 0 12px;
@@ -516,9 +450,7 @@ footer img {
   .hero-copy {
     max-width: 620px;
   }
-  .prompt-card {
-    max-width: 520px;
-  }
+
   h1 {
     letter-spacing: -2px;
   }
@@ -571,6 +503,209 @@ footer img {
     scroll-behavior: auto;
   }
   .demo-shell {
+    transition: none;
+  }
+}
+.market {
+  min-width: 0;
+  border: 1px solid #d1e1e7;
+  box-shadow: 0 18px 38px -24px #22425942;
+  border-radius: 18px;
+  padding: 26px 28px 20px;
+  background: #fff;
+}
+.period,
+.markets {
+  display: flex;
+  align-items: center;
+  color: #536774;
+  font-size: 12px;
+  gap: 6px;
+}
+.period {
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.period span:first-child {
+  font-weight: 650;
+  color: #183854;
+  font-size: 14px;
+}
+.market strong {
+  font-size: 38px;
+  letter-spacing: -1.8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.plot {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
+  gap: 6%;
+  font-size: 11px;
+  color: #526777;
+  margin: 16px 0;
+  background: repeating-linear-gradient(#e5eef1 0 1px, transparent 1px 36px);
+  background-size: 100% 145px;
+  background-repeat: no-repeat;
+}
+.plot > div > div {
+  height: 144px;
+  display: flex;
+  flex-direction: column-reverse;
+  margin: 0 3px 9px;
+}
+.plot span {
+  border-bottom: 1px solid white;
+  transition: height 0.2s ease-out;
+}
+.plot span:last-child {
+  border-radius: 4px 4px 0 0;
+}
+.markets button {
+  border: 0;
+  background: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #405c70;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.markets button[aria-pressed="true"],
+.markets button:hover {
+  background: #eaf2fa;
+  color: #064697;
+}
+.markets i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.markets span {
+  margin-left: auto;
+  font-size: 10px;
+}
+.hero-copy {
+  min-width: 0;
+}
+.lede {
+  max-width: 540px;
+}
+.start-panels,
+.start-section > div {
+  min-width: 0;
+}
+.start-section,
+.final-cta {
+  width: min(1240px, calc(100% - 80px));
+  margin-inline: auto;
+}
+.site-nav a:hover,
+footer a:hover,
+.text-link:hover {
+  color: #0055b7;
+  text-decoration: underline;
+}
+.guide {
+  max-width: 800px;
+  margin: 64px auto 84px;
+  padding: 0 28px;
+}
+.guide p:not(.eyebrow) {
+  font-size: 18px;
+  line-height: 1.7;
+  color: #425d72;
+}
+.guide h2 {
+  font-size: 28px;
+  margin-top: 40px;
+}
+.guide .text-link {
+  margin-right: 24px;
+}
+@media (max-width: 850px) {
+  .start-section,
+  .final-cta {
+    width: calc(100% - 48px);
+  }
+  .market {
+    width: 100%;
+    max-width: 560px;
+  }
+  .hero {
+    padding-top: 32px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 8.35vw, 54px);
+    letter-spacing: -1.7px;
+  }
+  .lede {
+    font-size: 16px;
+  }
+  .button {
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  .markets {
+    gap: 1px;
+    flex-wrap: wrap;
+  }
+  .market {
+    padding: 20px 16px 14px;
+  }
+  .markets button {
+    padding: 8px 6px;
+  }
+  .logo img {
+    width: 112px;
+  }
+  .site-nav > div {
+    gap: 14px;
+  }
+  .nav-github {
+    padding: 8px;
+  }
+  .site-nav {
+    padding: 18px 16px;
+  }
+  .guide {
+    margin: 35px auto;
+  }
+  .guide h1 {
+    font-size: 36px;
+  }
+}
+@media (max-width: 460px) {
+  .markets span {
+    display: none;
+  }
+  .market .period span:last-child::before {
+    content: "Sample · ";
+  }
+  .site-nav > div {
+    font-size: 12px;
+    gap: 9px;
+  }
+  .hero {
+    padding-inline: 18px;
+  }
+  .eyebrow {
+    letter-spacing: 1px;
+  }
+  .market strong {
+    font-size: 31px;
+  }
+  .period span:first-child {
+    font-size: 12px;
+  }
+  .period {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plot span {
     transition: none;
   }
 }

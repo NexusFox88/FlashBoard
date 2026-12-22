@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { JSDOM } from "jsdom";
+const live = process.argv.includes("--live");
+const site = "https://nexusfox88.github.io/FlashBoard/";
+const docs = "https://flashboard.mintlify.app/";
+const skill = "https://www.skills.sh/nexusfox88/flashboard/flashboard";
+const report = {
+  at: new Date().toISOString(),
+  live,
+  pages: [],
+  documents: [],
+  external: {},
+  failures: [],
+};
+const html = (s, url) => new JSDOM(s, { url }).window.document;
+async function remote(url) {
+  for (let n = 0; ; n++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      assert(res.ok, "HTTP " + res.status + " for " + url);
+      assert.equal(res.url, url);
+      assert(
+        !/noindex/i.test(res.headers.get("x-robots-tag") ?? ""),
+        "X-Robots-Tag excludes " + url,
+      );
+      return await res.text();
+    } catch (e) {
+      if (n === 2) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * (n + 1)));
+    }
+  }
+}
+const product = (path) =>
+  live
+    ? remote(site + path)
+    : readFile(
+        "apps/showcase/dist/" +
+          (path.endsWith("/") || !path ? path + "index.html" : path),
+        "utf8",
+      );
+const locs = (s) =>
+  [
+    ...new JSDOM(s, {
+      contentType: "text/xml",
+    }).window.document.querySelectorAll("loc"),
+  ].map((l) => l.textContent);
+function canonical(d, url) {
+  assert.deepEqual(
+    [...d.querySelectorAll('link[rel="canonical"]')].map((x) => x.href),
+    [url],
+  );
+  for (const el of d.querySelectorAll(
+    'meta[name="robots"],meta[name="googlebot"]',
+  ))
+    assert(!/noindex|none/i.test(el.content), url);
+}
+async function check(label, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    report.failures.push(label + " " + e.message.slice(0, 180));
+  }
+}
+await check("product", async () => {
+  const expected = [
+    site,
+    ...[
+      "multi-tenant-analytics",
+      "react-embedded-analytics",
+      "analytics-as-code",
+    ].map((x) => site + x + "/"),
+  ];
+  assert.deepEqual(locs(await product("sitemap.xml")), expected);
+  const index = await product("llms.txt");
+  const titles = new Set();
+  for (const url of expected) {
+    const d = html(await product(url.slice(site.length)), url);
+    canonical(d, url);
+    assert.equal(d.querySelectorAll("h1").length, 1);
+    assert(d.querySelector("main").textContent.trim().length > 420);
+    assert(d.title.includes("FlashBoard") && !titles.has(d.title));
+    titles.add(d.title);
+    assert.equal(d.querySelector('meta[property="og:url"]').content, url);
+    assert(d.querySelector('meta[name="description"]').content.length > 70);
+    const entity = JSON.parse(
+      d.querySelector('script[type="application/ld+json"]').textContent,
+    );
+    assert.equal(entity.url, url);
+    assert.equal(
+      entity["@type"],
+      url === site ? "SoftwareApplication" : "TechArticle",
+    );
+    if (url === site) {
+      for (const sub of expected.slice(1))
+        assert(
+          [...d.links].some((x) => x.href === sub) && index.includes(sub),
+          sub,
+        );
+      assert(d.querySelector("main").textContent.includes("npx skills add"));
+    }
+    for (const a of d.links) {
+      if (a.origin === new URL(site).origin)
+        assert(
+          [...expected, site + "sample.html"].includes(a.href.split("#")[0]),
+          a.href,
+        );
+      if (a.hostname.endsWith(".mintlify.app")) assert(a.href.startsWith(docs));
+    }
+    report.pages.push(url);
+  }
+  assert.match(
+    html(await product("sample.html"), site).querySelector(
+      'meta[name="robots"]',
+    ).content,
+    /noindex/,
+  );
+  assert.equal(
+    (await product("google332de64c5e9e0720.html")).trim(),
+    "google-site-verification: google332de64c5e9e0720.html",
+  );
+});
+if (!live) {
+  await check("legacy link", () => {
+    const old = ["flashboard", "mintlify", "site"].join(".");
+    const listed = execFileSync("git", ["ls-files", "-z"])
+      .toString()
+      .split("\0")
+      .filter((f) => /\.(mdx?|tsx?|json|mjs|html|ya?ml)$/.test(f));
+    return Promise.all(
+      listed.map(async (f) =>
+        assert(!(await readFile(f, "utf8")).includes(old), f),
+      ),
+    );
+  });
+} else {
+  await check("documentation", async () => {
+    const urls = locs(await remote(docs + "sitemap.xml"));
+    const index = await remote(docs + "llms.txt");
+    assert(
+      (await remote(docs + "robots.txt")).includes(
+        "Sitemap: " + docs + "sitemap.xml",
+      ),
+    );
+    assert(
+      urls.length >= 30 &&
+        urls.every((url) => url === docs.slice(0, -1) || url.startsWith(docs)),
+    );
+    for (const path of [
+      "",
+      "quickstart",
+      "embedding",
+      "agents",
+      "react-embedding",
+      "releases",
+      "mcp-integration",
+      "data-sources",
+      "downloads",
+      "readiness",
+    ]) {
+      const url = docs + path;
+      assert(
+        urls.some((u) => new URL(u).href === url),
+        url,
+      );
+      assert(
+        index.includes(docs + (path || "index") + ".md"),
+        "missing from llms.txt " + url,
+      );
+      const d = html(await remote(url), url);
+      canonical(d, url);
+      if (!path)
+        assert.equal(
+          d.querySelector('meta[name="google-site-verification"]')?.content,
+          JSON.parse(await readFile("docs/site/docs.json", "utf8")).seo
+            .metatags["google-site-verification"],
+        );
+      report.documents.push(url);
+    }
+  });
+  await check("repository", async () => {
+    const r = JSON.parse(
+      await remote("https://api.github.com/repos/NexusFox88/FlashBoard"),
+    );
+    assert.equal(r.homepage, site);
+    assert(
+      ["embedded-analytics", "agent-skills", "mcp"].every((topic) =>
+        r.topics.includes(topic),
+      ),
+    );
+    report.external.stars = r.stargazers_count;
+  });
+  await check("Skills.sh", async () => {
+    const d = html(await remote(skill), skill);
+    const statuses = Object.fromEntries(
+      [...d.querySelectorAll('a[href*="/security/"]')].map((a) => [
+        a.href.split("/").pop(),
+        a.textContent.trim().match(/(Pass|Fail|Warn|Pending)$/i)?.[1] ??
+          "unknown",
+      ]),
+    );
+    const audit = html(await remote(skill + "/security/snyk"), skill);
+    audit.querySelectorAll("script,style").forEach((el) => el.remove());
+    report.external.audits = statuses;
+    report.external.snykDate =
+      audit.body.textContent.match(
+        /Audited by\s*Snyk\s*on\s*([a-z]+ \d+, \d{4})/i,
+      )?.[1] ?? null;
+    report.external.snykFindings = [
+      ...new Set(audit.body.textContent.match(/\bW\d{3}\b/g) ?? []),
+    ];
+    assert(
+      ["agent-trust-hub", "socket", "snyk"].every(
+        (k) => statuses[k] === "Pass",
+      ),
+      "missing or non-passing external audit",
+    );
+  });
+}
+await mkdir(".test-runtime", { recursive: true });
+const result = JSON.stringify(report, null, 2);
+await writeFile(".test-runtime/discovery.json", result + "\n");
+console.log(result);
+if (report.failures.length) process.exitCode = 1;

@@ -5,6 +5,7 @@ on:
     paths:
       [
         "apps/showcase/**",
+        "scripts/check-discovery.mjs",
         "packages/react/**",
         "packages/client/**",
         "packages/schema/**",
@@ -33,6 +34,7 @@ jobs:
       - run: npm ci
       - run: npm run build:packages
       - run: npm run build:showcase
+      - run: npm run discovery:check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:showcase
       - uses: actions/upload-pages-artifact@v3

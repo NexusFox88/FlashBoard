@@ -1,14 +1,14 @@
 # Upgrade to FlashBoard 0.4.0
 
-**From 0.3.3** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+**From 0.3.3** · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep connection mappings and preview sessions private. Review changes before applying. If a plan is stale, stop and request new review. Roll back the analytics release with its original versions before reverting the service and CLI. Keep the prior metadata backup.
 
-**From 0.3.2** · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+**From 0.3.2** · [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library)
 
 Grant analytics on the dashboard and session only when the viewer may regroup the metric. Reject hidden filters. Move mandatory filters into signed tenant policy or the model. Remove analytics grants and custom queries before reverting to saved charts.
 
-**From 0.3.1** · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
+**From 0.3.1** · [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page)
 
 Use React 19 and the matching service and SDK. Add your app origin to the signed session. Test an unavailable chart and confirm zero data requests. Before reverting, replace single-chart components with the previous dashboard and remove the new theme tokens.
 

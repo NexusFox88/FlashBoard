@@ -4,14 +4,14 @@ Use an existing instance if FLASHBOARD_URL and an admin credential are already c
 
 For an explicitly requested synthetic first experience, use `npx --yes @flash_board/cli@0.4.0 demo <new-directory>` (Node 22.20+). It configures the service, sample source and host automatically. Start the host with `npm start`, and install the CLI in the generated root directory before using this Skill runner there. Its `.flashboard.env` already contains the private service connection. Do not follow the manual deployment steps below for that sample.
 
-For a new local instance connecting the user’s own data, Node 22+ and a running Docker Engine with Compose are required. Execute within the user's project:
+Only provision a new local instance when requested. Use Node 22+ and an already running Docker Engine with Compose. Work in a fresh project directory with no existing service or Compose project of the same name. Check for conflicts first. These steps pull an image and create a persistent local service and data volume.
 
 ```sh
 npm install --registry=https://registry.npmjs.org @flash_board/cli@0.4.0
 npx --no-install flashboard deploy analytics-service
 ```
 
-Before starting containers, identify the source engine and read the bundled [database recipes](data-sources.md). Those recipes require the native profile: in the generated analytics-service/compose.yaml set image to ghcr.io/nexusfox88/flashboard:0.4.0-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS. Preserve every other setting. If using the default extracted profile instead, use its connector-specific configuration from [deployment profiles](https://flashboard.mintlify.site/deployment), not the native recipes. Do not switch an existing service's profile to follow a new-service example.
+Before starting containers, identify the source engine and read the bundled [database recipes](data-sources.md). Those recipes require the native profile: in the generated analytics-service/compose.yaml set image to ghcr.io/nexusfox88/flashboard:0.4.0-native and remove UPSTREAM_SCHEMAS and UPSTREAM_TIMEOUT_MS. Preserve every other setting. If using the default extracted profile instead, use its connector-specific configuration from [deployment profiles](https://flashboard.mintlify.app/deployment), not the native recipes. Do not switch an existing service's profile to follow a new-service example.
 
 For SQLite or DuckDB, add the read-only source mount described in the recipe before starting. Then run:
 
@@ -23,7 +23,7 @@ docker compose --project-directory analytics-service up -d
 
 Use `config --quiet`: the full rendered Compose configuration includes private instance keys. Once ready, run doctor and connectors through the runner and confirm the selected engine is present before registering a connection.
 
-Never overwrite an existing deployment directory. Preserve its .env and metadata volume. Do not use compose down -v as routine cleanup of a user's instance.
+Leave existing deployments and system services untouched. Preserve the private configuration and metadata volume. Deleting either can cause permanent loss of access or data. Stop on a conflict and report the resource name only.
 
 The runner reads analytics-service/.env by default and maps its ADMIN_TOKEN to FLASHBOARD_ADMIN_TOKEN. The default service URL is http://localhost:4170. Run doctor to check readiness; if still starting, inspect compose ps and retry a bounded number of times. If using a remote instance or changed port, set FLASHBOARD_URL explicitly.
 

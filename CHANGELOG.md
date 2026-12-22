@@ -2,15 +2,15 @@
 
 ## 0.4.0 — Review and deploy analytics from Git
 
-Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release. [Read the guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release. [Read the guide](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change).
 
 ## 0.3.3 — Use your own charts with governed metrics
 
-Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers. [Read the guide](https://flashboard.mintlify.site/embedding#use-your-own-chart-library).
+Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers. [Read the guide](https://flashboard.mintlify.app/embedding#use-your-own-chart-library).
 
 ## 0.3.2 — Embed one chart in a React page
 
-Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access. [Read the guide](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page).
+Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access. [Read the guide](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page).
 
 ## 0.3.1 — Open an order and return to the same view
 

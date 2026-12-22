@@ -2,53 +2,18 @@
 import { readFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { createRequire } from "node:module";
-import { parseEnv } from "node:util";
+import { privateConfig } from "./private-config.mjs";
 import { spawn } from "node:child_process";
 const fail = (code, message) => {
   process.stderr.write(JSON.stringify({ error: { code, message } }) + "\n");
   process.exit(1);
 };
-async function config(path, explicit) {
-  try {
-    return parseEnv(await readFile(resolve(path), "utf8"));
-  } catch (error) {
-    if (!explicit && error.code === "ENOENT") return {};
-    fail(
-      "CONFIG_ERROR",
-      "Cannot read FlashBoard configuration. Check the selected private dotenv file; its contents are not logged.",
-    );
-  }
-}
-const service = await config(
-  process.env.FLASHBOARD_SERVICE_ENV || "analytics-service/.env",
-  !!process.env.FLASHBOARD_SERVICE_ENV,
+const env = await privateConfig().catch(() =>
+  fail(
+    "CONFIG_ERROR",
+    "Check the selected private configuration and service origin. Values are never logged.",
+  ),
 );
-const project = await config(
-  process.env.FLASHBOARD_CONFIG || ".flashboard.env",
-  !!process.env.FLASHBOARD_CONFIG,
-);
-// Config files may supply only product connection settings, never NODE_OPTIONS/PATH or executable injection.
-const allowed = [
-  "FLASHBOARD_URL",
-  "FLASHBOARD_ADMIN_TOKEN",
-  "FLASHBOARD_CONNECTION_STRING",
-  "FLASHBOARD_TIMEOUT_MS",
-  "FLASHBOARD_TOKEN",
-  "FLASHBOARD_ORIGIN",
-  "FLASHBOARD_PROJECT_VALIDATION",
-];
-const env = { ...process.env };
-for (const key of allowed)
-  if (env[key] === undefined && project[key] !== undefined)
-    env[key] = project[key];
-if (
-  env.FLASHBOARD_ADMIN_TOKEN === undefined &&
-  env.ADMIN_TOKEN === undefined &&
-  service.ADMIN_TOKEN
-)
-  env.FLASHBOARD_ADMIN_TOKEN = service.ADMIN_TOKEN;
-if (env.FLASHBOARD_URL === undefined)
-  env.FLASHBOARD_URL = service.PUBLIC_APP_URL || "http://localhost:4170";
 let cli;
 try {
   const lookup = createRequire(resolve("package.json"));

@@ -101,7 +101,7 @@ Run behind an HTTPS reverse proxy that preserves the configured Host header. Kee
 
 This example intentionally uses bounded in-memory sessions (1,000 active logins and 1,000 pending login transactions). Restarting logs users out. For multiple replicas or durable sessions, use a shared session store with expiry and atomic transaction consumption, and apply login rate limits at the proxy. Do not put provider tokens, admin credentials or row-policy choices in frontend code.
 
-See https://flashboard.mintlify.site/embedding for the integration contract and https://flashboard.mintlify.site/react-embedding for direct React embedding.
+See https://flashboard.mintlify.app/embedding for the integration contract and https://flashboard.mintlify.app/react-embedding for direct React embedding.
 
 With matching 0.4.0 builds, the generated host signs a stable opaque tenant quota key derived from host origin, verified issuer and trusted tenant membership. Session renewal retains that tenant allowance. This is independent of row filters/SQL identity and does not replace authorization.
 

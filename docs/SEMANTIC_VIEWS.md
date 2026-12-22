@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 A semantic view gives your agent a reusable business definition above a table or SQL dataset. Charts reference metric IDs instead of copying formulas.
 

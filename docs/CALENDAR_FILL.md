@@ -1,6 +1,6 @@
 # Show dates with no records
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 A daily revenue chart should show a gap when no orders were recorded, and a zero when orders really totalled zero. Add `timeSeries: {"fill":"calendar"}` to keep every date in a chosen reporting window. FlashBoard performs the aggregation and filling in one database statement, using the same signed tenant restrictions as the rest of the dashboard.
 

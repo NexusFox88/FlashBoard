@@ -2,16 +2,18 @@
 
 <img src="docs/brand/logo-transparent.svg" alt="FlashBoard" width="340" />
 
-# Your agent builds it. Your app owns it.
+# FlashBoard · Open-source embedded analytics
 
-**Turn a question about your data into an interactive dashboard inside your app.**
+**Your agent builds it. Your app owns it.**
 
-Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your agent the tools to connect data, build charts and ship embedded analytics.
+Build customer-facing dashboards with Claude Code or Codex. Keep your login and tenant rules, embed an iframe or React chart, and review changes in Git.
+
+[Product](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Deployment limits](https://flashboard.mintlify.app/readiness)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/#try) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
 
 </div>
 
@@ -25,7 +27,7 @@ cd analytics-demo/host
 npm start
 ```
 
-Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.site/first-dashboard) or [add your existing login](https://flashboard.mintlify.site/embedding).
+Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [add your existing login](https://flashboard.mintlify.app/embedding).
 
 ## One skill. From data to dashboard.
 
@@ -93,7 +95,7 @@ npx --no-install flashboard validate
 npx --no-install flashboard plan test
 ```
 
-If one metric changes, the plan lists every affected dashboard. [Open the private draft](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change) beside the live view. Your publisher applies the approved digest once and can roll back the whole change. [CLI commands](https://flashboard.mintlify.site/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
+If one metric changes, the plan lists every affected dashboard. [Open the private draft](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) beside the live view. Your publisher applies the approved digest once and can roll back the whole change. [CLI commands](https://flashboard.mintlify.app/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
 
 ## Where FlashBoard fits
 
@@ -103,13 +105,13 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 ## Built to fit your stack
 
-**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.site/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
+**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.app/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+**New in 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
