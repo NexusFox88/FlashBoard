@@ -70,6 +70,7 @@ test.describe("without JavaScript", () => {
   }) => {
     await page.goto("/");
     await expect(page.locator("main")).toContainText("Claude Code");
+    await expect(page.locator("#codex video")).toHaveAttribute("controls", "");
     await expect(page.locator("main")).toContainText("npx skills add");
     const links = await page
       .locator("#guides a")
@@ -197,4 +198,67 @@ test("the skill and agent brief copy independently", async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     "Keep credentials on the server.",
   );
+});
+
+test("Codex walkthrough loads on demand, plays and seeks to the iframe chapter", async ({
+  page,
+}) => {
+  const requests = [];
+  page.on("request", (request) => {
+    if (/\/codex\.(mp4|webm)$/.test(request.url()))
+      requests.push(request.url());
+  });
+  await page.goto("/");
+  if (page.viewportSize().width <= 760)
+    await page.getByLabel("Menu", { exact: true }).click();
+  await page.getByRole("link", { name: "Watch Codex" }).click();
+  await expect(page).toHaveURL(/#codex$/);
+  const film = page.locator("#codex");
+  const video = film.locator("video");
+  const play = film.getByRole("button", { name: "Play Codex walkthrough" });
+  await expect(play).toBeVisible();
+  await expect(video).toHaveAttribute("preload", "none");
+  expect(requests).toEqual([]);
+  if (page.viewportSize().width > 760) {
+    await play.click();
+    await expect
+      .poll(() => video.evaluate((v) => v.currentTime))
+      .toBeGreaterThan(0);
+  }
+  const embed = film.getByRole("button", { name: /Embed the iframe/ });
+  await embed.click();
+  await expect(embed).toHaveAttribute("aria-current", "step");
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(17);
+  expect(
+    await video.evaluate((v) => [
+      v.videoWidth,
+      v.videoHeight,
+      Math.round(v.duration),
+      v.paused,
+    ]),
+  ).toEqual([1600, 900, 40, false]);
+  await video.evaluate((v) => {
+    v.pause();
+    v.textTracks[0].mode = "hidden";
+  });
+  await expect
+    .poll(() => video.evaluate((v) => v.textTracks[0].activeCues?.[0]?.text))
+    .toContain("iframe");
+  await film.getByText("How this run worked").click();
+  await expect(film.getByText(/804 orders/)).toBeVisible();
+});
+
+test("a failed MP4 request falls back to WebM", async ({ page }) => {
+  await page.route("**/codex.mp4", (route) => route.abort());
+  await page.goto("/");
+  const film = page.locator("#codex");
+  await film.getByRole("button", { name: "Play Codex walkthrough" }).click();
+  const video = film.locator("video");
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0);
+  expect(await video.evaluate((v) => v.currentSrc)).toMatch(/codex\.webm$/);
+  await expect(film.getByRole("status")).toHaveCount(0);
 });

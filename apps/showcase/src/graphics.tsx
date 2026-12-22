@@ -1,6 +1,7 @@
 import React from "react";
 
 const paths = {
+  play: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M10 8.5l5.5 3.5-5.5 3.5z",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   down: "M12 4v16m-6-6 6 6 6-6",
   external: "M5 19 19 5M6 5h13v13",

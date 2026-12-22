@@ -15,6 +15,10 @@ Build customer-facing dashboards with Claude Code or Codex. Keep your login and 
 
 [**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/#try) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
 
+<a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex connects to PostgreSQL, checks Acme sales and embeds a four-chart dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
+
+[**Watch in HD with chapters · 40s**](https://nexusfox88.github.io/FlashBoard/#codex)
+
 </div>
 
 **From a dashboard row to your order page and back.** Let a customer filter US orders, open an authorized order, then return to the same total. With [private bookmarks](docs/EMBEDDING.md#return-to-the-same-view-after-closing-an-order), the first query already includes their filters. Your app owns the link, access checks and storage.
@@ -45,9 +49,7 @@ The Skill guides your agent through setup, source discovery, query validation, s
 
 **First time?** Follow the [first embedded dashboard tutorial](docs/FIRST_DASHBOARD.md). Real data needs a running FlashBoard service and read-only database access. Your agent can provision the published container with Docker Compose; no source build is required. The browser-only demo needs neither and uses clearly labeled sample data.
 
-[![A real FlashBoard dashboard showing revenue charts and records](docs/dashboard-demo.gif)](https://nexusfox88.github.io/FlashBoard/)
-
-_Actual before/after browser captures with sample data: all markets → US. [Try filtering, chart details and CSV export in the live iframe demo.](https://nexusfox88.github.io/FlashBoard/)_
+The video pairs a condensed Codex CLI run with browser captures from the resulting app. It uses FlashBoard 0.4.0 and synthetic orders in a read-only PostgreSQL database. The local host scopes the iframe to Acme. Its US revenue matches the filtered CSV. In the replay, `./fb` is a shortcut for the [Skill runner](skills/flashboard/SKILL.md).
 
 ## Give your agent the analytics plumbing
 

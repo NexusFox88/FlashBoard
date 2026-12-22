@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { repo, docs, pages } from "./content";
+import { Walkthrough } from "./walkthrough";
 import { Connections } from "./connections";
 import { Market } from "./market";
 import { identifiers } from "./sample";
@@ -26,6 +27,9 @@ export function Header({ base = "./" }: { base?: string }) {
       </a>
       <div className="nav-center">
         <a href={base + "#try"}>Live demo</a>
+        <a href={base + "#codex"}>
+          <Icon name="play" size={16} /> Watch Codex
+        </a>
         <a href={base + "#guides"}>Guides</a>
         <a href={docs + "data-sources"}>Connectors</a>
         <a href={docs}>
@@ -56,6 +60,9 @@ export function Header({ base = "./" }: { base?: string }) {
             }}
           >
             <a href={base + "#try"}>Live demo</a>
+            <a href={base + "#codex"}>
+              <Icon name="play" size={16} /> Watch Codex
+            </a>
             <a href={base + "#start"}>Get started</a>
             <a href={base + "#guides"}>Guides</a>
             <a href={docs + "data-sources"}>Connectors</a>
@@ -302,6 +309,7 @@ export function Showcase() {
               Browse all connectors <Icon name="arrow" />
             </a>
           </section>
+          <Walkthrough />
           <section id="start" className="split start">
             <div>
               <span className="eyebrow">Open-source embedded BI</span>
