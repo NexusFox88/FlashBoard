@@ -3,7 +3,8 @@ import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Showcase } from "./src/showcase";
+import { Figure } from "./src/figures";
+import { Showcase, Header, Footer } from "./src/showcase";
 import { site, docs, pages, repo, title, description } from "./src/content";
 import { version } from "./package.json";
 const out = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -21,6 +22,21 @@ await copyFile(
   "docs/brand/tutorial-dashboard.png",
   resolve(out, "dashboard.png"),
 );
+for (const key of [
+  "postgresql",
+  "mysql",
+  "clickhouse",
+  "duckdb",
+  "trino",
+  "sqlite",
+  "claude",
+  "openai",
+]) {
+  await copyFile(
+    "docs/brand/vendors/" + key + ".svg",
+    resolve(out, key + ".svg"),
+  );
+}
 const map: string[] = [];
 async function page(
   slug: string,
@@ -56,7 +72,8 @@ async function page(
     <>
       <title>{name}</title>
       <meta name="description" content={summary} />
-      <meta name="theme-color" content="#0756b8" />
+      <meta name="theme-color" content="#dceafb" />
+
       <link rel="icon" href={prefix + "favicon.svg"} />
       {sample ? (
         <meta name="robots" content="noindex,follow" />
@@ -67,7 +84,9 @@ async function page(
           <meta property="og:type" content={slug ? "article" : "website"} />
           <meta property="og:description" content={summary} />
           <meta property="og:url" content={url} />
-          <meta property="og:image" content={site + "dashboard.png"} />
+          <meta property="og:image" content={site + "social.jpg"} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
           <meta
             property="og:image:alt"
             content="FlashBoard sample dashboard with revenue by country"
@@ -114,26 +133,18 @@ await page(
 for (const p of pages) {
   const body = renderToStaticMarkup(
     <>
-      <nav className="site-nav">
-        <a className="logo" href="../">
-          <img src="../logo.svg" alt="FlashBoard" />
-        </a>
-        <div>
-          <a href="../#try">Demo</a>
-          <a href={docs}>Docs</a>
-          <a className="nav-github" href={repo}>
-            GitHub ↗
-          </a>
-        </div>
-      </nav>
+      <div className="scenery">
+        <Header base="../" />
+      </div>
       <main className="guide">
-        <p className="eyebrow">FLASHBOARD / {p.goal.toUpperCase()}</p>
+        <Figure slug={p.slug} />
+        <p className="eyebrow">{p.goal}</p>
         <h1>{p.name}</h1>
         <p>{p.intro}</p>
         {p.steps.map(([heading, body], i) => (
           <section key={heading}>
             <h2>
-              {i + 1}. {heading}
+              <span>0{i + 1}</span> {heading}
             </h2>
             <p>{body}</p>
           </section>
@@ -144,16 +155,7 @@ for (const p of pages) {
           </a>
         ))}
       </main>
-      <footer>
-        <a href="../">FlashBoard</a>
-        {pages
-          .filter((x) => x !== p)
-          .map((x) => (
-            <a key={x.slug} href={"../" + x.slug + "/"}>
-              {x.name}
-            </a>
-          ))}
-      </footer>
+      <Footer base="../" />
     </>,
   );
   await page(p.slug + "/", p.name + " | FlashBoard", p.intro, body);

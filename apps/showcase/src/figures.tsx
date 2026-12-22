@@ -1,0 +1,97 @@
+import React from "react";
+
+// Small line illustrations shared by the field guide index and article headers.
+function Bars({ reverse = false }: { reverse?: boolean }) {
+  return (
+    <g fill={reverse ? "#188eac" : "#376cce"} stroke="none">
+      {(reverse ? [13, 23, 8, 16, 28] : [9, 19, 14, 30, 23]).map(
+        (height, j) => (
+          <rect
+            key={j}
+            x={j * 8}
+            y={32 - height}
+            width="5"
+            height={height}
+            rx=".8"
+          />
+        ),
+      )}
+    </g>
+  );
+}
+function Window({
+  x,
+  y,
+  reverse = false,
+}: {
+  x: number;
+  y: number;
+  reverse?: boolean;
+}) {
+  return (
+    <g transform={"translate(" + x + " " + y + ")"}>
+      <rect width="60" height="57" rx="4" fill="#fff" />
+      <path d="M0 11h60m-54-5.5h1m4 0h1m4 0h1" />
+      <g transform="translate(12 15)">
+        <Bars reverse={reverse} />
+      </g>
+    </g>
+  );
+}
+export function Figure({ slug }: { slug: string }) {
+  return (
+    <svg
+      className="figure"
+      viewBox="0 0 190 116"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {slug === "multi-tenant-analytics" ? (
+        <>
+          <Window x={17} y={30} />
+          <Window x={113} y={30} reverse />
+          <path d="M95 11v94" strokeDasharray="1 5" />
+          <circle cx="95" cy="58" r="14" fill="#e2f1ff" />
+          <rect x="89" y="57" width="12" height="9" rx="2" />
+          <path d="M91 57v-3a4 4 0 0 1 8 0v3" />
+        </>
+      ) : slug === "react-embedded-analytics" ? (
+        <>
+          <rect x="17" y="14" width="121" height="87" rx="5" fill="white" />
+          <path d="M17 29h121M24 22h1m5 0h1m5 0h1M54 29v72" />
+          <path
+            stroke="#aac3ed"
+            strokeWidth="3"
+            d="M26 42h17M26 52h11M26 62h15M26 72h12"
+          />
+          <rect
+            x="66"
+            y="41"
+            width="60"
+            height="47"
+            rx="3"
+            strokeDasharray="3 4"
+            fill="#edf5ff"
+          />
+          <Window x={114} y={36} reverse />
+          <path d="M106 64H83m6-6-6 6 6 6" />
+        </>
+      ) : (
+        <>
+          <path d="M22 81h146M45 81c23 0 3-51 33-51h35c29 0 10 51 32 51" />
+          {[22, 45, 95, 145, 168].map((x) => (
+            <circle key={x} cx={x} cy="81" r="5" fill="white" />
+          ))}
+          <circle cx="75" cy="30" r="5" fill="#4678cf" />
+          <circle cx="113" cy="30" r="13" fill="#d5f6f4" />
+          <path d="m107 30 4 4 8-9" stroke="#00847d" strokeWidth="2" />
+          <path strokeDasharray="2 4" d="M113 48v19" />
+        </>
+      )}
+    </svg>
+  );
+}

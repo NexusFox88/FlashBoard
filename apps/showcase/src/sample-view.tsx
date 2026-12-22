@@ -1,17 +1,39 @@
 import React from "react";
 import { DashboardView } from "@flash_board/react";
-import { dashboard, sampleClient } from "./sample";
+import { dashboard, clientForRange, identifiers, ranges } from "./sample";
 export function Sample() {
+  const params = new URLSearchParams(location.search);
+  const country = params.get("country");
+  const range = Number(params.get("range"));
+  const index = range === 1 || range === 2 ? range : 0;
+  const client = clientForRange(index);
+  const view = {
+    ...dashboard,
+    description: ranges[index] + " · Sample orders · USD",
+  };
+  const start =
+    country && identifiers.includes(country)
+      ? { values: { country }, dates: {} }
+      : undefined;
   return (
     <main className="sample-frame">
-      <p className="sample-label">
-        <span /> INTERACTIVE SAMPLE <span className="sample-separator">/</span>{" "}
-        Browser data · no account or connection needed
-      </p>
-      <DashboardView dashboard={dashboard} client={sampleClient} />
+      <DashboardView
+        dashboard={view}
+        client={client}
+        start={start}
+        onFilterChange={(filters) => {
+          if (window.parent === window) return;
+          const country = filters[0]?.value ?? "";
+          if (country === "" || identifiers.includes(String(country)))
+            window.parent.postMessage(
+              { type: "sample-market", country },
+              location.origin,
+            );
+        }}
+      />
       <p className="sample-foot">
-        Real FlashBoard renderer. Sample data calculated in this browser. No
-        live database, agent or authentication service is connected.
+        Public sample data processed locally in the FlashBoard renderer. Try US,
+        UK, DE or JP.
       </p>
     </main>
   );

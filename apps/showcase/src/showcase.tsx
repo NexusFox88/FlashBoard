@@ -1,201 +1,373 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { repo, docs, pages } from "./content";
 import { Market } from "./market";
+import { identifiers } from "./sample";
+import { Figure } from "./figures";
+import { Github, Icon } from "./graphics";
 import { version } from "../package.json";
-const guide = docs + "quickstart";
-const logo = "./logo.svg";
-const prompt =
-  "Use the flashboard skill and my configured read-only data source to build a revenue dashboard. Inspect the real schema first, verify the queries, then embed the saved dashboard in my app with filtering, CSV export and my backend's user permissions. Keep credentials out of browser code and output.";
+
 const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";
+const prompt =
+  "Use the FlashBoard skill to build a sales dashboard from my read-only data source. Verify monthly totals, add a country filter and CSV export, and embed it in my app. Use my backend’s tenant permissions. Keep credentials on the server.";
+const sources = [
+  ["postgresql", "PostgreSQL"],
+  ["mysql", "MySQL"],
+  ["clickhouse", "ClickHouse"],
+  ["duckdb", "DuckDB"],
+  ["trino", "Trino"],
+  ["sqlite", "SQLite"],
+];
+export function Header({ base = "./" }: { base?: string }) {
+  return (
+    <nav className="site-nav" aria-label="Main navigation">
+      <a className="logo" href={base} aria-label="FlashBoard home">
+        <img src={base + "logo.svg"} width="149" height="24" alt="FlashBoard" />
+      </a>
+      <div className="nav-center">
+        <a href={base + "#try"}>Live demo</a>
+        <a href={base + "#guides"}>Guides</a>
+        <a href={docs + "data-sources"}>Connectors</a>
+        <a href={docs}>
+          Docs <Icon name="external" size={13} />
+        </a>
+      </div>
+      <div className="nav-right">
+        <a className="github" href={repo}>
+          <Github /> GitHub
+        </a>
+        <a className="button primary" href={base + "#start"}>
+          Get started <Icon name="arrow" />
+        </a>
+        <details
+          className="menu"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}
+        >
+          <summary aria-label="Menu">
+            <Icon name="menu" size={23} />
+            <Icon name="close" size={23} />
+          </summary>
+          <div
+            onClick={(e) => {
+              if (e.target instanceof HTMLAnchorElement)
+                e.currentTarget.closest("details")!.open = false;
+            }}
+          >
+            <a href={base + "#try"}>Live demo</a>
+            <a href={base + "#guides"}>Guides</a>
+            <a href={docs + "data-sources"}>Connectors</a>
+            <a href={docs}>
+              Docs <Icon name="external" size={13} />
+            </a>
+            <a href={repo}>
+              GitHub <Github />
+            </a>
+          </div>
+        </details>
+      </div>
+    </nav>
+  );
+}
+export function Footer({ base = "./" }: { base?: string }) {
+  return (
+    <footer>
+      <a href={base}>
+        <img width="120" height="20" alt="FlashBoard" src={base + "logo.svg"} />
+      </a>
+      <span>Developer preview · v{version} · MIT</span>
+      <a href={docs + "readiness"}>Deployment limits</a>
+      <a href={docs + "mcp-integration"}>MCP</a>
+      <a href={docs + "downloads"}>Downloads</a>
+      <a href={repo}>
+        GitHub <Icon name="external" size={13} />
+      </a>
+    </footer>
+  );
+}
 function Copy({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!status) return;
+    const id = setTimeout(() => setStatus(""), 2800);
+    return () => clearTimeout(id);
+  }, [status]);
   return (
-    <span className="copy-wrap">
-      <button
-        className="copy"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setStatus("Copied");
-          } catch {
-            setStatus("Select and copy the text below");
+    <button
+      className="copy"
+      aria-label={label}
+      title={label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setStatus("Copied");
+        } catch {
+          setStatus("Select and copy manually");
+        }
+      }}
+    >
+      <span role="status">{status}</span>
+      <Icon name={status === "Copied" ? "check" : "copy"} />
+    </button>
+  );
+}
+function Interactive({
+  close,
+  source,
+}: {
+  close: (country?: string) => void;
+  source: string;
+}) {
+  const [compact, toggle] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [link, setLink] = useState(source);
+  useEffect(() => {
+    const el = frame.current!;
+    function receive(event: MessageEvent) {
+      if (
+        event.origin !== location.origin ||
+        event.source !== el.contentWindow ||
+        event.data?.type !== "sample-market"
+      )
+        return;
+      const country = event.data.country;
+      if (country !== "" && !identifiers.includes(country)) return;
+      const url = new URL(source, location.href);
+      if (country) url.searchParams.set("country", country);
+      else url.searchParams.delete("country");
+      setLink(url.href);
+    }
+    window.addEventListener("message", receive);
+    let observer: ResizeObserver | undefined;
+    function measure() {
+      const sample = el.contentDocument?.body;
+      if (!sample) return;
+      observer?.disconnect();
+      observer = new ResizeObserver(() => {
+        el.style.height = sample.offsetHeight + "px";
+      });
+      observer.observe(sample);
+    }
+    el.addEventListener("load", measure);
+    measure();
+    return () => {
+      el.removeEventListener("load", measure);
+      observer?.disconnect();
+      window.removeEventListener("message", receive);
+    };
+  }, []);
+  return (
+    <div className="interactive">
+      <div className="board-bar">
+        <button
+          className="back"
+          onClick={() =>
+            close(
+              new URL(link, location.href).searchParams.get("country") ?? "",
+            )
           }
-        }}
-      >
-        {label}
-      </button>
-      <span role="status" className="copy-status">
-        {status}
-      </span>
-    </span>
+        >
+          <Icon name="back" /> Overview
+        </button>
+        <div className="width-controls">
+          <button
+            aria-label="Desktop"
+            title="Desktop"
+            aria-pressed={!compact}
+            onClick={() => toggle(false)}
+          >
+            <Icon name="desktop" />
+          </button>
+          <button
+            aria-label="Compact"
+            title="Compact"
+            aria-pressed={compact}
+            onClick={() => toggle(true)}
+          >
+            <Icon name="phone" />
+          </button>
+        </div>
+        <a className="fullscreen" href={link} target="_blank" rel="noreferrer">
+          Full screen <Icon name="external" size={14} />
+        </a>
+      </div>
+      <iframe
+        ref={frame}
+        title="Interactive FlashBoard sample dashboard"
+        className={compact ? "compact" : ""}
+        src={source}
+      />
+    </div>
   );
 }
 export function Showcase() {
-  const [mode, setMode] = useState<"wide" | "compact">("wide");
+  const [full, setFull] = useState(false);
+  const [selected, select] = useState(-1);
+  const [range, change] = useState(0);
+  const query = new URLSearchParams();
+  if (range) query.set("range", String(range));
+  if (selected >= 0) query.set("country", identifiers[selected]);
+  const source = "./sample.html" + (query.size ? "?" + query : "");
+  const panel = useRef<HTMLDivElement>(null);
+  function switchMode(next: boolean) {
+    setFull(next);
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "start" });
+    });
+  }
   return (
     <>
-      <nav className="site-nav">
-        <a className="logo" href="./" aria-label="FlashBoard home">
-          <img src={logo} alt="FlashBoard" />
-        </a>
-        <div>
-          <a href="#guides">Guides</a>
-          <a href={guide}>Quickstart</a>
-          <a className="nav-github" href={repo}>
-            GitHub ↗
-          </a>
-        </div>
-      </nav>
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span /> OPEN-SOURCE EMBEDDED ANALYTICS
-            </p>
+      <div className="masthead">
+        <Header />
+        <main>
+          <section className="hero">
             <h1>
-              Your agent builds it.
+              Embedded analytics,
               <br />
-              <em>Your app owns it.</em>
+              built by <em>your agent.</em>
             </h1>
-            <p className="lede">
-              Build customer-facing dashboards with Claude Code or Codex. Use
-              your own database, keep your login and embed with React or an
+            <p>
+              Build customer-facing dashboards with{" "}
+              <span>
+                <img src="./claude.svg" alt="" /> Claude Code
+              </span>{" "}
+              or{" "}
+              <span>
+                <img src="./openai.svg" alt="" /> Codex.
+              </span>
+              <br className="wide" /> Embed them in your app with React or an
               iframe.
             </p>
-            <div className="hero-actions">
-              <a className="button primary" href="#try">
-                Try the dashboard <span>↘</span>
+            <div className="actions">
+              <a
+                href="#try"
+                className="button primary"
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchMode(true);
+                }}
+              >
+                Try the dashboard <Icon name="down" size={17} />
               </a>
               <a className="button secondary" href="#start">
-                Install the Skill ↓
+                <Icon name="terminal" size={18} /> Install the Skill
               </a>
             </div>
-            <p className="hero-note">
-              MIT licensed · Self-hosted · Developer preview
-            </p>
-          </div>
-          <Market />
-        </section>
-        <section id="try" className="try-section">
-          <div className="section-heading">
+          </section>
+          <section id="try" className="try" aria-label="Interactive sample">
+            <div
+              className="frame"
+              aria-label="Northwind sample"
+              role="group"
+              ref={panel}
+              tabIndex={-1}
+            >
+              {full ? (
+                <Interactive
+                  source={source}
+                  close={(country) => {
+                    if (country !== undefined)
+                      select(identifiers.indexOf(country));
+                    switchMode(false);
+                  }}
+                />
+              ) : (
+                <Market
+                  selected={selected}
+                  select={select}
+                  range={range}
+                  change={change}
+                  open={() => switchMode(true)}
+                />
+              )}
+            </div>
+            <div className="caption">
+              <span>Sample orders · Calculated in your browser</span>
+              {!full && (
+                <button onClick={() => switchMode(true)}>
+                  Open full dashboard <Icon name="arrow" />
+                </button>
+              )}
+            </div>
+          </section>
+          <section className="sources" aria-label="Data sources">
             <div>
-              <p className="eyebrow">INTERACTIVE DEMO</p>
-              <h2>Explore the embedded dashboard</h2>
+              {sources.map(([id, name]) => (
+                <span key={id}>
+                  <img loading="lazy" src={"./" + id + ".svg"} alt="" />
+                  {name}
+                </span>
+              ))}
+            </div>
+            <a href={docs + "data-sources"}>
+              Browse all connectors <Icon name="arrow" />
+            </a>
+          </section>
+          <section id="start" className="split start">
+            <div>
+              <span className="eyebrow">Open-source embedded BI</span>
+              <h2>
+                Your agent builds it.
+                <br />
+                <em>Your app owns it.</em>
+              </h2>
               <p>
-                Enter US to filter revenue from $280,200 to $105,900. Inspect
-                the chart and export a CSV.
+                Start in your project with the FlashBoard Skill. Your agent can
+                inspect a read-only schema, check the numbers and embed a
+                dashboard behind your existing login.
               </p>
-            </div>
-            <div className="viewport-controls" aria-label="Preview width">
-              <button
-                aria-pressed={mode === "wide"}
-                onClick={() => setMode("wide")}
-              >
-                Desktop
-              </button>
-              <button
-                aria-pressed={mode === "compact"}
-                onClick={() => setMode("compact")}
-              >
-                Compact
-              </button>
-            </div>
-          </div>
-          <div className={`demo-shell ${mode}`}>
-            <div className="window-bar">
-              <span className="window-dots">● ● ●</span>
-              <span>your-app / analytics</span>
-              <span className="embed-tag">IFRAME</span>
-            </div>
-            <iframe
-              title="Interactive FlashBoard sample dashboard"
-              src="./sample.html"
-              loading="eager"
-            />
-          </div>
-          <p className="demo-caption">
-            A real iframe using the production React renderer. Public sample
-            data, processed locally.{" "}
-            <a href="./sample.html" target="_blank" rel="noreferrer">
-              Open full screen ↗
-            </a>
-          </p>
-        </section>
-        <section
-          id="guides"
-          aria-label="Embedding guides"
-          className="value-grid"
-        >
-          {pages.map((p, i) => (
-            <article key={p.slug}>
-              <span>
-                0{i + 1} / {p.goal}
-              </span>
-              <h2>{p.name}</h2>
-              <p>{p.intro}</p>
-              <a className="text-link" href={"./" + p.slug + "/"}>
-                Read the guide ↗
+              <a className="text-link" href={docs + "quickstart"}>
+                Follow the quickstart <Icon name="arrow" />
               </a>
-            </article>
-          ))}
-        </section>
-        <section className="start-section" id="start">
-          <div>
-            <p className="eyebrow">FROM DEMO TO YOUR DATA</p>
-            <h2>Connect your coding agent</h2>
-            <p>
-              Install the FlashBoard Skill inside your project. Use the CLI or
-              MCP with an existing service and a read-only data source.
-            </p>
-            <a className="text-link" href={guide}>
-              Set up FlashBoard ↗
-            </a>
-            <p className="requirements">
-              Skill installer: Node 22.20+. Real data: a running FlashBoard
-              service.
-              <br />
-              You can run it locally with Docker Compose.
-            </p>
-          </div>
-          <div className="start-panels">
-            <div className="code-card">
-              <header>
-                <span>1. INSTALL THE SKILL</span>
-                <Copy value={install} label="Copy commands" />
-              </header>
-              <pre>
+            </div>
+            <div className="instructions">
+              <div>
+                <header>
+                  <span>01</span> Install in your project{" "}
+                  <Copy label="Copy command" value={install} />
+                </header>
                 <code>{install}</code>
-              </pre>
+              </div>
+              <div>
+                <header>
+                  <span>02</span> Ask your agent{" "}
+                  <Copy label="Copy prompt" value={prompt} />
+                </header>
+                <p>{prompt}</p>
+              </div>
+              <small>
+                Use Node 22.20+ for the installer. Connect to a FlashBoard
+                service or{" "}
+                <a href={docs + "first-dashboard"}>
+                  run one locally with Docker Compose
+                </a>
+                .
+              </small>
             </div>
-            <div className="agent-card">
-              <header>
-                <span>2. GIVE YOUR AGENT A BRIEF</span>
-                <Copy value={prompt} label="Copy prompt" />
-              </header>
-              <p>{prompt}</p>
+          </section>
+          <section id="guides" aria-label="Embedding guides" className="guides">
+            <span className="eyebrow">Field guides</span>
+            <h2>
+              Inside the <em>embed.</em>
+            </h2>
+            <div>
+              {pages.map((p) => (
+                <a key={p.slug} href={"./" + p.slug + "/"}>
+                  <Figure slug={p.slug} />
+                  <h3>{p.name}</h3>
+                  <p>{p.intro}</p>
+                  <Icon name="arrow" size={24} />
+                </a>
+              ))}
             </div>
-          </div>
-        </section>
-        <section className="final-cta">
-          <div>
-            <p className="eyebrow">DATA SOURCES</p>
-            <h2>What can I connect?</h2>
-          </div>
-          <a className="button primary" href={docs + "data-sources"}>
-            Browse database guides ↗
-          </a>
-        </section>
-      </main>
-      <footer>
-        <img src={logo} alt="FlashBoard" />
-        <span>Developer preview · v{version} · MIT</span>
-        <a href={`${repo}/blob/main/docs/PRODUCT_READINESS.md`}>
-          Readiness & limitations
-        </a>
-        <a href={docs + "mcp-integration"}>MCP</a>
-        <a href={docs + "downloads"}>Downloads</a>
-        <a href={repo}>Source code ↗</a>
-      </footer>
+          </section>
+        </main>
+      </div>
+      <Footer />
     </>
   );
 }

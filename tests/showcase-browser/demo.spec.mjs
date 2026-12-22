@@ -5,7 +5,7 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Your agent builds it.",
+    "Embedded analytics,",
   );
   await page.getByRole("link", { name: "Try the dashboard" }).click();
   const frame = page.frameLocator("iframe");
@@ -82,4 +82,92 @@ test.describe("without JavaScript", () => {
       ).toBe(true);
     }
   });
+});
+
+test("the selected quarter and market match the chart, CSV, iframe and return trip", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const preview = page.getByRole("complementary", {
+    name: "Sample revenue by market",
+  });
+  const range = page.getByRole("combobox", { name: "Date range" });
+  await range.selectOption({ label: "Apr – Jun 2026" });
+  await preview.getByRole("button", { name: "US", exact: true }).click();
+  await expect(preview).toContainText("$62,400");
+  const graph = page.getByRole("slider", { name: "Inspect revenue by date" });
+  await graph.focus();
+  await graph.press("End");
+  await expect(graph).toHaveAttribute("aria-valuetext", /^Jun 22–30 \$/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Export revenue CSV" }).click();
+  const data = await readFile(await (await download).path(), "utf8");
+  const rows = data
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((row) => row.split(","));
+  expect(rows.length).toBe(12);
+  expect(
+    rows.every(
+      ([month, , country]) => /^2026-0[456]$/.test(month) && country === "US",
+    ),
+  ).toBe(true);
+  expect(rows.reduce((total, row) => total + Number(row[3]), 0)).toBe(62400);
+  await page.getByRole("button", { name: "Open full dashboard" }).click();
+  const frame = page.frameLocator("iframe");
+  const country = frame.getByRole("textbox", { name: "Country · try US" });
+  await expect(country).toHaveValue("US");
+  await expect(frame.locator("article").first()).toContainText("62,400");
+  await country.fill("UK");
+  await expect(frame.locator("article").first()).toContainText("39,300");
+  await expect(page.getByRole("link", { name: "Full screen" })).toHaveAttribute(
+    "href",
+    /country=UK/,
+  );
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await expect(
+    preview.getByRole("button", { name: "UK", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(range).toHaveValue("2");
+  await expect(preview.locator(".amount")).toContainText("$39,300");
+});
+
+test("menu, guides and installation remain usable at narrow widths", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 670 });
+  await page.goto("/");
+  await page.getByLabel("Menu", { exact: true }).click();
+  await page.getByRole("link", { name: "Guides", exact: true }).click();
+  await page.locator("#guides a").first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Multi-tenant dashboards",
+  );
+  await page.getByLabel("Menu", { exact: true }).click();
+  await expect(page.getByRole("link", { name: "Live demo" })).toBeVisible();
+  await page.getByRole("link", { name: "Get started" }).click();
+  await expect(page.locator("#start code")).toContainText("npx skills add");
+  await expect(page.locator("main")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("the skill and agent brief copy independently", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copy command" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "npx skills add NexusFox88/FlashBoard --skill flashboard",
+  );
+  await page.getByRole("button", { name: "Copy prompt" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "Keep credentials on the server.",
+  );
 });
