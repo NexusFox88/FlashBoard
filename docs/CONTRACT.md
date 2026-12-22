@@ -402,7 +402,7 @@ For [private bookmarks](EMBEDDING.md#return-to-the-same-view-after-closing-an-or
 
 Pass the saved record at creation or as the second argument of `navigate(session.url, bookmark)`. The fragment carries a restore flag. The actual selection travels once over the origin-bound channel after `requestBookmark`. The renderer validates the signed origin, record shape, dashboard, interaction fingerprint and complete selection before mounting charts. Incompatible records reject readiness with `BOOKMARK_INVALID` and a field such as `bookmark.permissions` or `bookmark.fingerprint`. Use matching builds. An old renderer cannot enforce this pre-query check.
 
-### Single-chart hooks on development builds
+### Single-chart hooks in 0.3.2
 
 [Single-chart React components](EMBEDDING.md#put-one-chart-in-a-react-page) read authorized dashboard metadata and reuse the existing chart query endpoint. A component selection never reduces dashboard permissions. Use a viewer-scoped client for `useChart` and `useExplanation`.
 
@@ -547,3 +547,7 @@ When a project preview rule specifies one equality on its tenant field, a viewer
 ### Project acceptance on development builds
 
 `flashboard test [directory]`, MCP `flashboard_test({})` and project `apply` share [the business checks](ANALYTICS_TESTS.md). Cases are part of the reviewed file set. The private operator context is external. The runner queries existing viewer endpoints without forwarding the author credential. It reports `{exitCode,passed,failures}` plus a `summary` on failure, with 2 (unavailable) taking precedence over 1 (assertion failed). Only 0 permits a new project publication, with at least one check bound to the reviewed draft ID and version. Reconciling an already committed operation and rolling back do not require the old preview. This is a CLI workflow rule. The direct draft publication API still authorizes by publisher scope and revision.
+
+## 0.3.2 · Embed one chart in a React page
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.

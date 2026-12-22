@@ -414,3 +414,88 @@ test("U01 0.3.1 checks order returns in both PostgreSQL profiles, architectures 
     }
   }
 });
+for (const version of ["0.3.2", "0.3.3", "0.4.0"])
+  test("Public checks accumulate through " + version, () => {
+    const { receipt } = syntheticRelease(version, sourceCommit);
+    const rows = receipt.publicAcceptance
+      .filter((g) => g.source === "postgres")
+      .flatMap((g) => g.receipts);
+    const verify = () => installationEvidence(version, receipt);
+    for (const row of rows)
+      row.orderReturn = {
+        foreignOrderDenied: true,
+        privateViewDenied: true,
+        results: [390, 1340].map((width) => ({
+          width,
+          order: 1,
+          restoredTotal: 3000,
+          deepLinkReload: true,
+          unfilteredQueries: 0,
+          downgradeQueries: 0,
+        })),
+      };
+    assert.throws(verify, /React build/);
+    for (const r of rows)
+      r.reactInstall = {
+        typecheck: true,
+        productionBundle: true,
+        results: [1280, 390].map((width) => ({
+          width,
+          initialQueries: 1,
+          total: 5400,
+          filtered: 3000,
+          theme: true,
+        })),
+      };
+    if (version !== "0.3.2") {
+      assert.throws(verify, /analytics scope/);
+      for (const r of rows)
+        r.analyticsInstall = {
+          hiddenDimensionDenied: true,
+          results: [1280, 390].map((width) => ({
+            width,
+            comparison: [120, 100, 20, 0.2],
+            markets: [5400, 3000, 2400, 5400],
+            rendererSwitchQueries: 0,
+          })),
+        };
+    }
+    if (version === "0.4.0") {
+      assert.throws(verify, /project receipt/);
+      for (const r of rows)
+        r.projectInstall = {
+          metadataBackend: r.profile === "base" ? "json" : "sqlite",
+          assets: 4,
+          secondPullChanges: 0,
+          offline: true,
+          modified: 1,
+          affected: 2,
+          deletions: 0,
+          developerDenied: true,
+          driftDenied: true,
+          retry: "unchanged",
+          widths: [1280, 390],
+          live: 150,
+          draft: 240,
+          published: 240,
+          rollback: 150,
+        };
+    }
+    assert.doesNotThrow(verify);
+    for (const r of rows) {
+      const copy = structuredClone(r);
+      r.reactInstall.results[1].initialQueries++;
+      assert.throws(verify, /React mount/);
+      r.reactInstall = copy.reactInstall;
+      if (r.analyticsInstall) {
+        r.analyticsInstall.results[0].rendererSwitchQueries++;
+        assert.throws(verify, /analytics panel/);
+        r.analyticsInstall = copy.analyticsInstall;
+      }
+      if (r.projectInstall) {
+        r.projectInstall.rollback = 240;
+        assert.throws(verify, /project receipt/);
+        r.projectInstall = copy.projectInstall;
+      }
+    }
+  });

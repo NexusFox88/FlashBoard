@@ -18,7 +18,7 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
-  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.3.1"],
+  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.3.2"],
   downloads: ["docs/RELEASING.md", "Downloads and releases"],
   sql: ["docs/SQL_AUTHORING.md", "Build a SQL dataset"],
   "semantic-views": ["docs/SEMANTIC_VIEWS.md", "Define reusable metrics"],

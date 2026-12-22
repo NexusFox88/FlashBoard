@@ -104,6 +104,72 @@ function checkOrderReturn(report, where) {
   }
 }
 
+function checkStageInstalls(r, where) {
+  const [major, minor, patch] = r.version.split(".").map(Number);
+  const atLeast = (m, p) =>
+    major > 0 || minor > m || (minor === m && patch >= p);
+  if (!atLeast(3, 2)) return;
+  const react = r.reactInstall;
+  check(
+    react?.typecheck === true && react.productionBundle === true,
+    where + " missing React build.",
+  );
+  for (const width of [1280, 390]) {
+    const result = unique(
+      react.results,
+      (row) => row?.width === width,
+      "React mount at " + width,
+    );
+    check(
+      result.initialQueries === 1 &&
+        result.total === 5400 &&
+        result.filtered === 3000 &&
+        result.theme === true,
+      where + " incorrect React mount at " + width,
+    );
+    if (!atLeast(3, 3)) continue;
+    const custom = r.analyticsInstall;
+    check(
+      custom?.hiddenDimensionDenied === true,
+      where + " missing analytics scope denial.",
+    );
+    const chart = unique(
+      custom.results,
+      (row) => row?.width === width,
+      "analytics panel at " + width,
+    );
+    check(
+      isDeepStrictEqual(chart.comparison, [120, 100, 20, 0.2]) &&
+        isDeepStrictEqual(chart.markets, [5400, 3000, 2400, 5400]) &&
+        chart.rendererSwitchQueries === 0,
+      where + " incorrect analytics panel at " + width,
+    );
+  }
+  if (!atLeast(4, 0)) return;
+  const expected = {
+    metadataBackend: r.profile === "base" ? "json" : "sqlite",
+    assets: 4,
+    secondPullChanges: 0,
+    offline: true,
+    modified: 1,
+    affected: 2,
+    deletions: 0,
+    developerDenied: true,
+    driftDenied: true,
+    retry: "unchanged",
+    widths: [1280, 390],
+    live: 150,
+    draft: 240,
+    published: 240,
+    rollback: 150,
+  };
+  for (const [key, value] of Object.entries(expected))
+    check(
+      isDeepStrictEqual(r.projectInstall?.[key], value),
+      where + " invalid project receipt: " + key,
+    );
+}
+
 function checkTotals(r, where, tutorial) {
   check(
     r.browserViewports === 2 &&
@@ -114,6 +180,7 @@ function checkTotals(r, where, tutorial) {
   if (tutorial) return checkDemo(r, where);
   // The first public cohort (0.3.0) predates actions and bookmarks.
   if (r.version !== "0.3.0") checkOrderReturn(r.orderReturn, where);
+  checkStageInstalls(r, where);
   const review = r.embeddedRelease;
   check(
     r.sqlModel === true &&

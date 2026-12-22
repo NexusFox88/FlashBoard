@@ -1,6 +1,6 @@
 # Single-service Node deployment
 
-Flashboard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md). Version 0.3.1 remains a developer preview.
+Flashboard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md). Version 0.3.2 remains a developer preview.
 
 ## Build and run
 
@@ -51,7 +51,7 @@ The bootstrap administrator controls a single service process. The service enfor
 
 Stop the writer. After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Keep the snapshot private and store the original `CONNECTION_KEY` separately. Load that key into the maintenance environment and run `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations.
 
-FlashBoard 0.3.1 supports a snapshot while the service runs. Stop the writer for cutover so that the backup includes the last write. Restore checks each saved connection with the original key before creating the directory. A missing or invalid key stops recovery. See [how to read the restore report](#restore-into-a-separate-directory) before starting the recovered service.
+FlashBoard 0.3.2 supports a snapshot while the service runs. Stop the writer for cutover so that the backup includes the last write. Restore checks each saved connection with the original key before creating the directory. A missing or invalid key stops recovery. See [how to read the restore report](#restore-into-a-separate-directory) before starting the recovered service.
 
 The checksum detects accidental damage. Recover only from a trusted backup. The service validates metadata structure and references and rejects unsupported versions. The snapshot covers definitions and asset history. Back up source databases separately.
 
@@ -88,7 +88,7 @@ docker compose up --build -d
 
 If .env already exists, keep its keys; setup deliberately refuses to overwrite it. Open http://localhost:4170 for the default local deployment. Compose maps only the three secrets and PUBLIC_APP_URL from your configuration, and sets the correct container paths itself. Host DATA_DIR/STATIC_DIR from source setup are not reused inside the container. FLASHBOARD_PORT changes the loopback host port; update PUBLIC_APP_URL to match. For remote access, place your TLS ingress in front and configure its access to the container or host loopback port. Do not expose the shared administrator token in the consuming application.
 
-The Dockerfile builds packages and the frontend in one stage and installs only production dependencies in a separate stage. Both stages compile native dependencies using Python, Make and C++; these build tools are excluded from the final runtime image. Runtime includes compiled packages, CLI templates, the built UI, licenses and the backup command; TypeScript sources, development dependencies, Git history, local test state and .env are excluded. It uses Node 22 on Debian/glibc, runs as UID/GID 1000 (`node`) and directly executes the server so shutdown signals reach it. Compose drops capabilities, enables no-new-privileges, makes the root filesystem read-only and supplies a temporary /tmp mount. The health check reports HTTP process liveness, not database/storage readiness. The 0.3.1 publication suite exercises Linux amd64 and arm64.
+The Dockerfile builds packages and the frontend in one stage and installs only production dependencies in a separate stage. Both stages compile native dependencies using Python, Make and C++; these build tools are excluded from the final runtime image. Runtime includes compiled packages, CLI templates, the built UI, licenses and the backup command; TypeScript sources, development dependencies, Git history, local test state and .env are excluded. It uses Node 22 on Debian/glibc, runs as UID/GID 1000 (`node`) and directly executes the server so shutdown signals reach it. Compose drops capabilities, enables no-new-privileges, makes the root filesystem read-only and supplies a temporary /tmp mount. The health check reports HTTP process liveness, not database/storage readiness. The 0.3.2 publication suite exercises Linux amd64 and arm64.
 
 The named `metadata` volume is mounted at /data and persists across rebuilds and ordinary `docker compose down`. **Do not use `docker compose down -v` to upgrade: it deletes persisted metadata.** Keep the same CONNECTION_KEY and TOKEN_SECRET across upgrades. Use one replica per volume. A bind mount must already be writable by UID/GID 1000; don't make the whole image run as root to work around permissions. Graceful stop drains handlers and releases the metadata writer lock; forced termination follows the documented lock recovery procedure above. Restart policy does not automatically repair a stale lock.
 
@@ -135,7 +135,7 @@ fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/
 
 The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
 
-**In 0.3.1**, check the restore report before you restart. Only the new directory changes. The backup and original data directory stay intact.
+**In 0.3.2**, check the restore report before you restart. Only the new directory changes. The backup and original data directory stay intact.
 
 | Field                        | What it counts                                                                                             |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |

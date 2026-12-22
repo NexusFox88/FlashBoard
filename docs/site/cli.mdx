@@ -3,12 +3,12 @@ title: "CLI"
 ---
 
 
-In 0.3.1 the generated `embed-events.mjs` supports [order actions and private views](/embedding#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
+In 0.3.2 the generated `embed-events.mjs` supports [order actions and private views](/embedding#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
 
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.1
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.3.2
 npx --no-install flashboard help
 ```
 
@@ -101,7 +101,7 @@ Requires Node 22.20+ and running Docker Compose. Generates isolated service/host
 
 ### Compare from a host toolbar
 
-Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](/first-dashboard#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.3.1 packages and image.
+Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](/first-dashboard#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.3.2 packages and image.
 
 ## Generate an OIDC application
 
@@ -139,7 +139,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 ## Review analytics in Git (development build)
 
-Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. These commands require the development CLI. They are absent from npm 0.3.1.
+Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. These commands require the development CLI. They are absent from npm 0.3.2.
 
 Start in your application repository. Set the service URL and a backend credential with read access to the intended connections, definitions and version history in your shell. Choose a restricted development environment. The pull includes **all visible definitions**, including SQL and fixed filter literals. Review them for confidential data before committing anything. Keep credentials, customer values and runtime policies outside Git.
 

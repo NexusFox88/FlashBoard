@@ -2,7 +2,7 @@
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.3.1. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.3.2. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 ## 1. Build a draft from the versions you inspected
 
@@ -219,7 +219,7 @@ This implementation reuses Zod schemas, the existing graph/query validators, met
 
 Suppose your application shows total sales of 150. You're changing the SQL and the metric so the same page shows the largest adjusted sale, 240. Open the draft beside the current dashboard. Check that the new number appears only in the draft. A reviewer can then approve one exact set of files and a publisher can deploy it or recover the previous definitions.
 
-Use matching server, client and CLI development builds. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed. The public 0.3.1 release supports the lower-level draft workflow above.
+Use matching server, client and CLI development builds. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed. The public 0.3.2 release supports the lower-level draft workflow above.
 
 ### Set up one private preview target
 

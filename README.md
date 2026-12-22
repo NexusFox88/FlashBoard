@@ -11,7 +11,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.1)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2)
 
 </div>
 
@@ -20,7 +20,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.3.1 demo analytics-demo
+npx --yes @flash_board/cli@0.3.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -72,7 +72,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.3.1 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.3.2 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -81,7 +81,7 @@ Choose **US** and apply **10th only**, then **10th and 11th**. March revenue cha
 
 [Check the results against SQLite](docs/FIRST_DASHBOARD.md#compare-from-the-host-toolbar) · [Set permissions from your login](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) · [Connect your own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application)
 
-**Development preview on `main`.** With matching development builds you can [embed one React chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) or [render metrics with ECharts](examples/analytics/README.md). These examples require APIs beyond 0.3.1.
+**Need only a revenue tile?** [Embed a single React chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) with your app’s theme. The dashboard still defines the audience.
 
 ## Where FlashBoard fits
 
@@ -97,9 +97,11 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.3.1** · [Open an order](docs/EMBEDDING.md#open-an-order-from-a-dashboard-row) · [Restore a private deep link](docs/EMBEDDING.md#return-to-the-same-view-after-closing-an-order) · [Upgrade](docs/UPGRADE.md)
+**New in 0.3.2** · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
 
-**Developer preview · 0.3.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
+
+**Developer preview · 0.3.2.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

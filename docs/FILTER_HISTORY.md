@@ -1,6 +1,6 @@
 # Explore, undo and return to a useful view
 
-Available in **0.3.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.3.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 Suppose you select **US**, narrow the reporting period, then want to compare the result with the view you had a moment ago. Use the **Current selection** bar below the dashboard controls. You can undo one step, redo it, or return to an earlier selection without rebuilding the dashboard.
 

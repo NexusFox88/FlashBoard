@@ -120,7 +120,7 @@ Queries use registered datasets, structured dimensions/metrics/filters, a maximu
 
 This preview uses single-writer metadata with JSON or SQLite storage. Scoped service credentials, asset history/audit, individual/login-group session revocation, backup/restore and offline key rotation are implemented. Customer membership remains in the host app; HA, external audit export and online encryption-key rotation remain outside the implementation. See [preview limitations](PRODUCT_READINESS.md).
 
-Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.3.1; see [published installation](REGISTRY_INSTALL.md).
+Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.3.2; see [published installation](REGISTRY_INSTALL.md).
 
 Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented checks. See [TESTING.md](TESTING.md) for the isolated PostgreSQL fixture and browser checks. Passing these checks establishes product-interface behavior, not that an external agent independently authored a dashboard during evaluation.
 
@@ -141,3 +141,7 @@ Use count_distinct with a field for unique entity counts. Use aggregateFilters o
 When editing an existing dashboard, read its current definition and updatedAt, then pass `--if-revision UPDATED_AT` to dashboard update. On REVISION_CONFLICT, reload and merge changes deliberately; never retry the old full document with a freshly substituted revision. Keep id/createdAt/updatedAt out of the input definition.
 
 When a saved dataset stops working or the source schema changes, run `flashboard datasets check ID`. Inspect status, missingColumns, availableColumns and dependentDashboards. A drifted diagnostic still exits zero; database failures are separate errors. Review repairs with dataset update and dashboard preflight, then run a bounded query. Do not auto-register new columns or remove tenant restrictions to make a check pass.
+
+## Embed one chart in a React page
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access. [Guide](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page).
