@@ -5,7 +5,7 @@ description: "Open-source embedded BI for your own Claude, Codex or coding agent
 
 Turn a question about your data into an interactive dashboard inside your app.
 
-**New in [0.4.2](/downloads)** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+**New in [0.4.3](/downloads)** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
@@ -31,14 +31,14 @@ FlashBoard gives your coding agent the tools to inspect a real data source, veri
 With Node 22.20+ and Docker Compose running:
 
 ```sh
-npx --yes @flash_board/cli@0.4.2 demo analytics-demo
+npx --yes @flash_board/cli@0.4.3 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
 
-[Download the 0.4.2 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2).
+[Download the 0.4.3 preview and portable bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3).
 
 ## Build with your agent
 
@@ -101,7 +101,7 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
 </Note>
 
 <Warning>
-  FlashBoard 0.4.2 is a developer preview. Use scoped service credentials for
+  FlashBoard 0.4.3 is a developer preview. Use scoped service credentials for
   agents. Metadata still has a single writer. The fixed-policy demo has no
   login; `init-oidc` adds an existing-provider login example. Read [preview
   limitations](/readiness) before production deployment.

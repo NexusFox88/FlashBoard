@@ -1,6 +1,6 @@
 # Show dates with no records
 
-Available in **0.4.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 A daily revenue chart should show a gap when no orders were recorded, and a zero when orders really totalled zero. Add `timeSeries: {"fill":"calendar"}` to keep every date in a chosen reporting window. FlashBoard performs the aggregation and filling in one database statement, using the same signed tenant restrictions as the rest of the dashboard.
 
@@ -87,6 +87,6 @@ This is a replacement fragment for the query above. Remove its `timeRange` unles
 
 At most 1,000 buckets are planned per period. Grouping can produce more rows than buckets; normal query limits, truncation, paging, timeout and result-byte limits still apply. Use chronological ordering for a trend. Aggregate filters may reference missing flags and deliberately remove filled rows. Generated flag names must be unique and no longer than 128 characters.
 
-Real execution is verified on native PostgreSQL, DuckDB and SQLite, plus the extracted PostgreSQL and DuckDB connector routes. Native routes advertise `calendarFill`; unsupported routes reject the operation rather than silently dropping it. This evidence does not certify every connector in the inventory. [Cumulative totals and moving averages](WINDOW_METRICS.md) are available as explicit window metrics in 0.4.2.
+Real execution is verified on native PostgreSQL, DuckDB and SQLite, plus the extracted PostgreSQL and DuckDB connector routes. Native routes advertise `calendarFill`; unsupported routes reject the operation rather than silently dropping it. This evidence does not certify every connector in the inventory. [Cumulative totals and moving averages](WINDOW_METRICS.md) are available as explicit window metrics in 0.4.3.
 
 Implementation reuses the existing Temporal calendar planner, bound SQL CTEs and SQLAlchemy Values. It adds no service or result-merging runtime. Tests in `tests/calendar-fill.test.ts` cover signed tenant scope, NULL groups, baseline-only groups, semantic metrics, SQL identity parameters, filtering, paging and CSV; the real Chromium suite covers iframe filters and session renewal at desktop and narrow widths.

@@ -1,49 +1,61 @@
 # @flash_board/schema
 
-Validate FlashBoard datasets, metrics, dashboard definitions and embed policies with TypeScript and Zod before deployment.
+Validate dashboard JSON, metric queries and embed policies with Zod and TypeScript. Catch invalid analytics-as-code changes in CI before deployment.
 
-[Working example](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
+[Follow a metric change through Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Download the review exercise](https://nexusfox88.github.io/FlashBoard/reviewed-metrics.tar.gz)
 
-Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
+## Validate a dashboard before opening a pull request
 
-Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.4.2` for registry installation.
+Run locally with Node.js 22+. No database, service or credentials are needed.
 
-## Validate an authored definition
+```sh
+npm install @flash_board/schema@0.4.3
+```
 
-```ts
+Save as `check.mjs` and run `node check.mjs`. Pass a file with `node check.mjs dashboard.json` to check an authored definition instead.
+
+```js
+import { readFile } from "node:fs/promises";
 import { dashboardInputSchema, validationIssues } from "@flash_board/schema";
 
-// authoredDefinition is an unknown JSON value read by your application.
-const result = dashboardInputSchema.safeParse(authoredDefinition);
-if (!result.success) {
-  const diagnostics = validationIssues(result.error);
-  // Use these bounded diagnostics to repair the input; do not log raw input.
+const file = process.argv[2];
+const input = file
+  ? JSON.parse(await readFile(file, "utf8"))
+  : {
+      title: "Orders",
+      charts: [
+        {
+          id: "total",
+          type: "metric",
+          title: "Revenue",
+          y: "revenue",
+          query: {
+            datasetId: "orders",
+            semantic: { viewId: "sales", metrics: ["revenue"] },
+          },
+        },
+      ],
+    };
+const result = dashboardInputSchema.safeParse(input);
+if (result.success) {
+  console.log("Valid dashboard");
 } else {
-  const definition = result.data;
-  // Send definition through the client validateDashboard/createDashboard flow.
+  console.error(validationIssues(result.error).map((issue) => issue.path));
+  process.exitCode = 1;
 }
 ```
 
-Other public input validators include querySchema, datasetInputSchema and embedInputSchema. Infer or import Query, DashboardInput, Dataset, Filter and EmbedInput types instead of duplicating their shapes. The package includes JavaScript and TypeScript declarations; runtime validation remains necessary for untrusted JSON even when application code uses TypeScript.
+Expect `Valid dashboard`. Try a file containing `{"title":"Orders","charts":[]}`. The process exits with code 1 and identifies the charts field. Keep raw input out of CI logs.
 
-## What validation establishes
+## What belongs in CI?
 
-Local schema acceptance checks document structure and implemented cross-field rules. It does not establish that a dataset exists, columns are registered, the connector supports an operation, database grants permit access or the result is correct. Follow it with service preflight and a bounded real query. Service preflight itself does not execute SQL or reserve metadata against concurrent changes.
+| Change                        | Local validator      | Check against the running service           |
+| ----------------------------- | -------------------- | ------------------------------------------- |
+| Dataset fields                | datasetInputSchema   | Source columns and read access              |
+| Dimensions, metrics or limits | querySchema          | Real totals and metric grain                |
+| Dashboard JSON                | dashboardInputSchema | Dependencies and a private viewer preview   |
+| Viewer restrictions           | embedInputSchema     | Two tenants, allowed origins and revocation |
 
-The running service exposes JSON Schema through the client's getInputSchema method or CLI schema command. Use that interface when authoring against a deployed service whose version may differ from the local package. JSON Schema does not express every custom refinement, authorization rule or backend limitation. Match package/service versions and retain server-side validation.
+Local validation checks structure. It cannot establish whether an ID exists, a formula matches the business definition or a viewer is authorized. Use the [CLI](https://www.npmjs.com/package/@flash_board/cli) for live checks and approval before applying changes. The package exports TypeScript types including `DashboardInput`, `Query` and `EmbedInput`.
 
-## Keep inputs and saved resources separate
-
-DashboardInput is an authored definition. A saved Dashboard also has server-issued identity and revision fields. Remove response-only id/createdAt/updatedAt before submitting an update, and pass the observed updatedAt separately as the client's expectedRevision or CLI --if-revision.
-
-Embed policy validation does not grant permission. Only the authenticated host backend chooses which dashboard and row restrictions the user may access; the service issues and validates the scoped credential. Browser-selected filters are not authorization. Keep database connection strings and admin tokens out of authored JSON, prompts and browser bundles.
-
-Structured queries use registered fields and supported operators, not arbitrary SQL. The execution boundary owns dialect handling and parameter binding. This package is a public contract, not an alternative execution or authorization layer.
-
-## New in 0.2.2
-
-Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
-
-## Order actions and private links in 0.3.1
-
-Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+[Source](https://github.com/NexusFox88/FlashBoard/tree/main/packages/schema) · [Documentation](https://flashboard.mintlify.app/) · [Report a problem](https://github.com/NexusFox88/FlashBoard/issues) · MIT
