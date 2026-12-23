@@ -70,13 +70,23 @@
         ]
       },
       {
-        "group": "Reference",
+        "group": "CLI and Skill",
         "pages": [
           "cli",
+          "cli-workflow",
+          "skill-service",
+          "skill-workflow",
+          "skill-recovery"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
           "mcp-integration",
           "api",
           "connector-reference",
-          "architecture"
+          "architecture",
+          "registry-publishing"
         ]
       }
     ]

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve, dirname, relative } from "node:path";
 const check = process.argv.includes("--check");
@@ -112,6 +113,15 @@ const pages = {
     "Skill authoring workflow",
   ],
 };
+// Mintlify omits files outside the navigation from its sitemap and llms.txt.
+const { navigation } = JSON.parse(
+  await readFile(resolve(out, "docs.json"), "utf8"),
+);
+assert.deepEqual(
+  navigation.groups.flatMap((group) => group.pages).sort(),
+  ["index", ...Object.keys(pages)].sort(),
+  "Include each public document exactly once in docs/site/docs.json",
+);
 if (!check) await mkdir(out, { recursive: true });
 const routes = new Map(
   Object.entries(pages).map(([route, [file]]) => [resolve(file), route]),

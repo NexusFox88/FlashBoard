@@ -175,9 +175,12 @@ function Revocation() {
 });`}</code>
       </pre>
       <p>
-        The iframe uses the dashboard origin. React uses the application origin.
-        Give each login its own random <code>accessKey</code> so the host can
-        revoke all its grants together.
+        <a href={docs + "allowed-origins"}>Choose the origin</a> of the page
+        making the query. For the iframe, use the dashboard origin. For React,
+        use the application origin. When you{" "}
+        <a href={docs + "create-embed-session"}>issue a viewer session</a>, give
+        each login its own random <code>accessKey</code> so the host can revoke
+        all its grants together.
       </p>
       <h2>What happens during a role change?</h2>
       <p>
@@ -197,10 +200,11 @@ await admin.revokeEmbedSessions(dashboardId, {
         that specific session and withholds it from the browser.
       </p>
       <p>
-        The button changes one local login. In your app, trigger revocation from
-        the membership update, cover every affected device and notify open tabs
-        to clear stale views. Blocking future reads cannot erase rendered rows
-        or recall a downloaded CSV.
+        The button changes one local login. In your app,{" "}
+        <a href={docs + "revoke-user-access"}>revoke access on every device</a>{" "}
+        when membership changes and notify open tabs to clear stale views. Check{" "}
+        <a href={docs + "export-permissions"}>CSV permissions</a> before each
+        download. Revocation cannot erase a file the customer already saved.
       </p>
     </section>
   );

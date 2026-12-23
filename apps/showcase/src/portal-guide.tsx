@@ -176,6 +176,17 @@ export function PortalGuide({ custom }: { custom: boolean }) {
               revoke both on switch or logout. The test replays each previous
               request and requires a 403 while the new account still works.
             </p>
+            <h2>When can I hide the loading indicator?</h2>
+            <p>
+              The iframe can load before PostgreSQL returns any rows.{" "}
+              <a href={docs + "iframe-events"}>
+                Listen for chart query completion
+              </a>{" "}
+              to show the result or an error. If a user opens an order and comes
+              back,{" "}
+              <a href={docs + "deep-links"}>restore their filtered view</a> with
+              a private bookmark after checking their access again.
+            </p>
           </section>
         )}
         <section id="run">
@@ -264,9 +275,10 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           <p>
             Replace the test login with your authenticated session and live
             membership checks. Keep the issuer scoped to this connection on the
-            backend. Use HTTPS and secure cookies, renew viewer grants before
-            expiry and revoke them when membership changes. This sample uses one
-            local process and does not implement renewal.
+            backend. Use HTTPS and secure cookies. In production,{" "}
+            <a href={docs + "renew-embed-session"}>renew the iframe session</a>{" "}
+            before it expires and revoke grants when membership changes. This
+            local example uses a single process and omits renewal.
           </p>
           <p>
             <a href={"../" + other.slug + "/"}>{other.headline} →</a>

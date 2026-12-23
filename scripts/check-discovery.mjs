@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { JSDOM } from "jsdom";
 import { verifyAudit } from "./discovery-audit.mjs";
+const docsConfig = JSON.parse(await readFile("docs/site/docs.json", "utf8"));
+const routes = docsConfig.navigation.groups.flatMap((group) => group.pages);
+const embedPages = (await readdir("docs/embed"))
+  .filter((name) => name.endsWith(".md"))
+  .map((name) => name.slice(0, -3))
+  .sort();
 const live = process.argv.includes("--live");
 const site = "https://nexusfox88.github.io/FlashBoard/";
 const docs = "https://flashboard.mintlify.app/";
@@ -88,6 +94,7 @@ await check("product", async () => {
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), expected);
   const index = await product("llms.txt");
   const titles = new Set();
+  const guideReferences = new Set();
   for (const url of expected) {
     const d = html(await product(url.slice(site.length)), url);
     canonical(d, url);
@@ -277,6 +284,11 @@ await check("product", async () => {
       );
       assert.match(await product(film + ".vtt"), /^WEBVTT/);
     }
+    if (url !== site) {
+      for (const a of d.querySelectorAll("main a[href]")) {
+        if (a.href.startsWith(docs)) guideReferences.add(a.href.split("#")[0]);
+      }
+    }
     for (const a of d.links) {
       if (a.origin === new URL(site).origin)
         assert(
@@ -298,6 +310,11 @@ await check("product", async () => {
     }
     report.pages.push(url);
   }
+  for (const slug of embedPages)
+    assert(
+      guideReferences.has(docs + slug),
+      "Missing guide link to " + docs + slug,
+    );
   assert.match(
     html(await product("sample.html"), site).querySelector(
       'meta[name="robots"]',
@@ -445,17 +462,22 @@ if (!live) {
       urls.length >= 30 &&
         urls.every((url) => url === docs.slice(0, -1) || url.startsWith(docs)),
     );
+    const sitemap = new Set(urls.map((u) => new URL(u).href));
+    for (const slug of routes) {
+      const url = docs + (slug === "index" ? "" : slug);
+      assert(sitemap.has(url), "Missing from sitemap: " + url);
+      assert(
+        index.includes(docs + slug + ".md"),
+        "Missing from llms.txt: " + url,
+      );
+    }
     for (const path of [
       "",
       "quickstart",
       "embedding",
       "agents",
       "react-embedding",
-      "create-embed-session",
-      "revoke-embed-session",
-      "query-chart",
-      "row-level-security",
-      "export-permissions",
+      ...embedPages,
       "releases",
       "mcp-integration",
       "data-sources",
@@ -463,14 +485,6 @@ if (!live) {
       "readiness",
     ]) {
       const url = docs + path;
-      assert(
-        urls.some((u) => new URL(u).href === url),
-        url,
-      );
-      assert(
-        index.includes(docs + (path || "index") + ".md"),
-        "missing from llms.txt " + url,
-      );
       const d = html(await remote(url), url);
       canonical(d, url);
       assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
@@ -481,8 +495,7 @@ if (!live) {
         );
         assert.equal(
           d.querySelector('meta[name="google-site-verification"]')?.content,
-          JSON.parse(await readFile("docs/site/docs.json", "utf8")).seo
-            .metatags["google-site-verification"],
+          docsConfig.seo.metatags["google-site-verification"],
         );
       }
       report.documents.push(url);
