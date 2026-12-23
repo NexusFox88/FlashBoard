@@ -1,15 +1,34 @@
 # CLI authoring and maintenance
 
-Flashboard connects your read-only data source to a saved interactive dashboard. Your own Claude/Codex authors JSON through the CLI/API; Flashboard does not run an internal model. Start with [installation and onboarding](GETTING_STARTED.md). This guide covers the normal authoring and maintenance workflow after installation.
+Claude Code and Codex can use the FlashBoard CLI directly. This path works without an installed Skill. To try five sample orders before connecting your database, [run the local tutorial](FIRST_DASHBOARD.md).
+
+## Install in your app
+
+With Node.js 22.20+ in your application directory, install the CLI and confirm the version.
+
+```sh
+npm install @flash_board/cli@0.4.0
+npx --no-install flashboard version
+```
+
+Use a running FlashBoard service or [deploy the published container](REGISTRY_INSTALL.md). If you have already installed the CLI, start with the deployment command.
 
 ## Before authoring
 
-Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and FLASHBOARD_CONNECTION_STRING through the CLI process environment. The CLI does not automatically load `.env`; the generated host loads its own file when started. Never paste these values into an agent prompt or browser variables. From the project where the CLI is installed:
+Supply `FLASHBOARD_URL` and a [scoped service credential](SERVICE_CREDENTIALS.md) in `FLASHBOARD_TOKEN` through the CLI process environment. For a new source, supply `FLASHBOARD_CONNECTION_STRING` for the [read-only connector](DATA_SOURCES.md). The CLI does not load `.flashboard.env` automatically. Use your project's private environment injection. Keep values out of prompts, browser variables, logs and Git.
 
 ```sh
-npx --no-install flashboard health
-npx --no-install flashboard connectors
-npx --no-install flashboard schemas
+npx --no-install flashboard doctor
+npx --no-install flashboard connections list
+```
+
+The doctor checks service health, connectors and schemas. Verify the database separately. Reuse a registered connection ID when possible. If you want the agent to continue, give it this task.
+
+> Use the installed FlashBoard CLI without a Skill. Check the service with doctor. Inspect the read-only orders source, validate the query and reconcile one month of revenue. Embed the dashboard with a country filter and CSV export. Derive tenant access from our backend session. Keep credentials on the server.
+
+For a new source, ask the operator to register it with a credential authorized for connection creation. A credential limited to existing connections cannot do this. The operator can then grant access to the new ID.
+
+```sh
 npx --no-install flashboard connect "Reporting"
 ```
 
@@ -21,7 +40,7 @@ npx --no-install flashboard connections test CONNECTION_ID
 npx --no-install flashboard catalog CONNECTION_ID
 ```
 
-Database addresses and file paths are resolved on the Flashboard server. Inspect the actual catalog before choosing fields. A listed connector or installed driver does not prove access to a source. Unknown capability metadata requires a bounded real check, not an assumption of support.
+Database addresses and file paths are resolved on the FlashBoard server. Inspect the actual catalog before choosing fields. A listed connector or installed driver does not prove access to a source. Unknown capability metadata requires a bounded real check, not an assumption of support.
 
 ## Create a dataset and verify a query
 
@@ -61,11 +80,11 @@ Generate the host with `flashboard init analytics-host` and follow its README. C
 
 | Setting                  | Example                                       | Used by                             |
 | ------------------------ | --------------------------------------------- | ----------------------------------- |
-| PUBLIC_APP_URL           | https://analytics.example.com                 | Flashboard when creating embed URLs |
+| PUBLIC_APP_URL           | https://analytics.example.com                 | FlashBoard when creating embed URLs |
 | FLASHBOARD_IFRAME_ORIGIN | https://analytics.example.com                 | Host and token Origin policy        |
 | FLASHBOARD_URL           | http://flashboard:4170 or a public API origin | Host backend calling the API        |
 | HOST_ORIGIN              | https://app.example.com                       | Host request validation             |
-| EMBED_PARENT_ORIGINS     | ["https://app.example.com"]                   | Flashboard HTML framing policy      |
+| EMBED_PARENT_ORIGINS     | ["https://app.example.com"]                   | FlashBoard HTML framing policy      |
 
 For the local starter, use its exact HTTP loopback origins. For your deployed app, put session creation behind your authentication and derive row restrictions from trusted user identity. The starter's fixed policy is only a local integration scaffold. `[]` explicitly grants all rows. Every chart dataset must expose the restricted fields.
 

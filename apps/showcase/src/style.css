@@ -781,8 +781,57 @@ img {
 .instructions {
   min-width: 0;
 }
+.setup-options {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  background: #eef3f9;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.setup-options label {
+  position: relative;
+  padding: 9px 18px;
+  border-radius: 7px;
+}
+.setup-options input {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.setup-options label:has(:checked) {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #13294226;
+}
+.setup-options label:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .setup-options label:has(:checked) {
+    border-bottom: 2px solid Highlight;
+  }
+}
+.instructions samp {
+  font-size: 0.94em;
+}
+.setup:has([value="skill"]:checked) [data-method="cli"],
+.setup:has([value="cli"]:checked) [data-method="skill"] {
+  display: none;
+}
+.instructions > div:first-child small {
+  margin-top: 12px;
+  color: #dae7f5;
+}
 .instructions > div {
-  padding: 24px 26px;
+  padding: 20px 24px;
 }
 .instructions > div:first-child {
   background: #132942;

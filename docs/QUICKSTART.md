@@ -16,7 +16,15 @@ In your application's project directory, with Node 22.20+:
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
-Select your coding agent in the installer. The repository includes the [Skill instructions](../skills/flashboard/SKILL.md), focused setup/embedding references and a configuration-loading helper. Reload your agent session if it does not discover newly installed skills.
+Select Claude Code or Codex, choose **Project**, then review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) and the [Skill instructions](../skills/flashboard/SKILL.md). If you see a warning you cannot resolve, cancel. You can [use the CLI directly](CLI_WORKFLOW.md) or [try the local sample](FIRST_DASHBOARD.md) without installing a Skill.
+
+Check the result in the same application directory.
+
+```sh
+npx skills list
+```
+
+Look for `flashboard` under your selected agent. A cancelled install can exit successfully without installing anything. If the Skill is missing, stop here and check the selected project and agent. If present, open a new agent session before continuing.
 
 ## 2. Make your data available privately
 

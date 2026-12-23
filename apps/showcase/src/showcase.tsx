@@ -11,6 +11,8 @@ import { version } from "../package.json";
 const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";
 const prompt =
   "Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.";
+const cliPrompt =
+  "Use the installed FlashBoard CLI without a Skill. Check the service with doctor. Inspect the read-only orders source, validate the query and reconcile one month of revenue. Embed the dashboard with a country filter and CSV export. Derive tenant access from our backend session. Keep credentials on the server.";
 const sampleCommand = `npx --yes @flash_board/cli@${version} demo analytics-demo
 cd analytics-demo/host
 npm start`;
@@ -215,6 +217,64 @@ function Interactive({
     </div>
   );
 }
+function SetupSteps({ cli = false }: { cli?: boolean }) {
+  const command = cli ? `npm install @flash_board/cli@${version}` : install;
+  const task = cli ? cliPrompt : prompt;
+  return (
+    <div className="instructions" data-method={cli ? "cli" : "skill"}>
+      <div>
+        <header>
+          <span>01</span> {cli ? "Install the CLI" : "Install the Skill"}
+          <Copy label="Copy command" value={command} />
+        </header>
+        <code>{command}</code>
+        <small>
+          {cli ? (
+            <>
+              Check the version with{" "}
+              <samp>npx --no-install flashboard version</samp>.
+            </>
+          ) : (
+            <>
+              Choose Project. Review the{" "}
+              <a href="https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk">
+                security report
+              </a>{" "}
+              before installing. Check for flashboard in{" "}
+              <samp>npx skills list</samp> before starting a new session.
+            </>
+          )}
+        </small>
+      </div>
+      <div>
+        <header>
+          <span>02</span> Connect your data
+        </header>
+        <small>
+          <a href={docs + "installation"}>Set up FlashBoard</a> and{" "}
+          <a href={docs + "data-sources"}>configure a read-only connection</a>{" "}
+          {cli ? (
+            <>
+              in the <a href={docs + "cli-workflow"}>CLI environment</a>. Run
+              <samp>npx --no-install flashboard doctor</samp>.
+            </>
+          ) : (
+            "in a private .flashboard.env file."
+          )}{" "}
+          Keep credentials out of chat and Git.
+        </small>
+      </div>
+      <div>
+        <header>
+          <span>03</span> Ask your agent
+          <Copy label="Copy prompt" value={task} />
+        </header>
+        <p>{task}</p>
+      </div>
+    </div>
+  );
+}
+
 export function Showcase() {
   const [full, setFull] = useState(false);
   const [selected, select] = useState(-1);
@@ -224,6 +284,7 @@ export function Showcase() {
   if (selected >= 0) query.set("country", identifiers[selected]);
   const source = "./sample.html" + (query.size ? "?" + query : "");
   const panel = useRef<HTMLDivElement>(null);
+  const skillOption = useRef<HTMLInputElement>(null);
   function switchMode(next: boolean) {
     setFull(next);
     requestAnimationFrame(() => {
@@ -261,7 +322,11 @@ export function Showcase() {
                 >
                   Try the dashboard <Icon name="down" size={17} />
                 </a>
-                <a className="button secondary" href="#start">
+                <a
+                  className="button secondary"
+                  href="#start"
+                  onClick={() => skillOption.current?.click()}
+                >
                   <Icon name="terminal" size={18} /> Install the Skill
                 </a>
               </div>
@@ -333,8 +398,8 @@ export function Showcase() {
               <span className="eyebrow">Open-source embedded analytics</span>
               <h2>Start in your app.</h2>
               <p>
-                Install the Skill in your project with Node.js 22.20+. Choose
-                Claude Code or Codex, then open a new session.
+                Work in your project with Node.js 22.20+. Claude Code and Codex
+                can use the Skill or call the CLI directly.
               </p>
               <p>
                 Your agent builds the dashboard. FlashBoard runs the queries.{" "}
@@ -364,34 +429,29 @@ export function Showcase() {
                 </p>
               </details>
             </div>
-            <div className="instructions">
-              <div>
-                <header>
-                  <span>01</span> Install the Skill{" "}
-                  <Copy label="Copy command" value={install} />
-                </header>
-                <code>{install}</code>
+            <div className="setup">
+              <div
+                role="group"
+                aria-label="Installation method"
+                className="setup-options"
+              >
+                <label>
+                  <input
+                    type="radio"
+                    name="setup"
+                    value="skill"
+                    ref={skillOption}
+                    defaultChecked
+                  />
+                  Agent Skill
+                </label>
+                <label>
+                  <input type="radio" name="setup" value="cli" />
+                  CLI only
+                </label>
               </div>
-              <div>
-                <header>
-                  <span>02</span> Connect your data
-                </header>
-                <small>
-                  <a href={docs + "installation"}>Set up FlashBoard</a> and{" "}
-                  <a href={docs + "data-sources"}>
-                    configure a read-only connection
-                  </a>{" "}
-                  in a private .flashboard.env file. Keep credentials out of
-                  chat and Git.
-                </small>
-              </div>
-              <div>
-                <header>
-                  <span>03</span> Ask your agent{" "}
-                  <Copy label="Copy prompt" value={prompt} />
-                </header>
-                <p>{prompt}</p>
-              </div>
+              <SetupSteps />
+              <SetupSteps cli />
             </div>
           </section>
           <section id="guides" aria-label="Embedding guides" className="guides">

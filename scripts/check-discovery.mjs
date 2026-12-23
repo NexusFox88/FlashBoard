@@ -165,8 +165,20 @@ if (!live) {
   await check("first-run commands and agent brief", async () => {
     const home = html(await product(""), site);
     const start = home.querySelector("#start");
-    const install = start.querySelector(".instructions code").textContent;
-    const brief = start.querySelector(".instructions p").textContent;
+    const skillSteps = start.querySelector('[data-method="skill"]');
+    const install = skillSteps.querySelector("code").textContent;
+    const brief = skillSteps.querySelector("p").textContent;
+    const cliSteps = start.querySelector('[data-method="cli"]');
+    const cliInstall = cliSteps.querySelector("code").textContent;
+    const cliGuide = await readFile("docs/CLI_WORKFLOW.md", "utf8");
+    assert.equal(cliInstall, `npm install @flash_board/cli@${version}`);
+    assert(cliGuide.includes(cliInstall));
+    assert(cliGuide.includes("> " + cliSteps.querySelector("p").textContent));
+    assert.equal(
+      cliSteps.querySelector('a[href$="/cli-workflow"]').href,
+      docs + "cli-workflow",
+    );
+    assert(skillSteps.textContent.includes("npx skills list"));
     const sample = start.querySelector("details code").textContent;
     assert.equal(
       install,
@@ -184,6 +196,14 @@ if (!live) {
     ]) {
       const text = await readFile(file, "utf8");
       assert(text.includes(install), file + " has a different Skill installer");
+      assert(
+        text.includes("npx skills list"),
+        file + " is missing the installation check",
+      );
+      assert(
+        text.includes("cli-workflow") || text.includes("CLI_WORKFLOW.md"),
+        file + " is missing the CLI route",
+      );
       assert(
         text.includes("> " + brief),
         file + " has a different agent brief",

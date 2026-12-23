@@ -75,6 +75,18 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("main")).toContainText("Claude Code");
     await expect(page.locator("#codex video")).toHaveAttribute("controls", "");
     await expect(page.locator("main")).toContainText("npx skills add");
+    const skill = page.locator('[data-method="skill"]');
+    const cli = page.locator('[data-method="cli"]');
+    await expect(skill).toBeVisible();
+    await expect(skill).toContainText("npx skills list");
+    await expect(cli).toBeHidden();
+    await page.getByRole("radio", { name: "CLI only" }).check();
+    await expect(cli).toBeVisible();
+    await expect(skill).toBeHidden();
+    await expect(cli).toContainText("npx --no-install flashboard doctor");
+    await expect(
+      cli.getByRole("link", { name: "CLI environment" }),
+    ).toHaveAttribute("href", "https://flashboard.mintlify.app/cli-workflow");
     await page.getByText("Try sample orders locally").click();
     await expect(page.locator("#start details code")).toBeVisible();
     const links = await page
@@ -180,7 +192,7 @@ test("menu, guides and installation remain usable at narrow widths", async ({
   await page.getByLabel("Menu", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Live demo" })).toBeVisible();
   await page.getByRole("link", { name: "Get started" }).click();
-  await expect(page.locator("#start .instructions code")).toContainText(
+  await expect(page.locator("#start .instructions:visible code")).toContainText(
     "npx skills add",
   );
   await expect(page.locator("main")).toBeVisible();
@@ -206,6 +218,19 @@ test("the skill and agent brief copy independently", async ({
   await page.getByRole("button", { name: "Copy prompt" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     "Keep credentials on the server.",
+  );
+  await page.getByRole("radio", { name: "CLI only" }).check();
+  await page.getByRole("button", { name: "Copy command" }).click();
+  const cliInstall = await page.evaluate(() => navigator.clipboard.readText());
+  expect(cliInstall).toMatch(/^npm install @flash_board\/cli@\d+\.\d+\.\d+$/);
+  await page.getByRole("button", { name: "Copy prompt" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "CLI without a Skill",
+  );
+  await page.getByRole("link", { name: "Install the Skill" }).click();
+  await expect(page.getByRole("radio", { name: "Agent Skill" })).toBeChecked();
+  await expect(page.locator(".instructions:visible")).toContainText(
+    "npx skills list",
   );
   const sample = page.locator("#start details");
   await sample.locator("summary").press("Enter");

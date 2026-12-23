@@ -23,11 +23,13 @@ In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **
 
 ## Install the Skill
 
-From your application directory with Node.js 22.20+, run this command, choose Claude Code or Codex and start a new session.
+From your application directory with Node.js 22.20+, select Claude Code or Codex and choose **Project** in the installer.
 
 ```sh
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
+
+Review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) before installing. Check that `npx skills list` shows `flashboard` for your agent, then start a new session. If you cancel, [use the CLI directly](https://flashboard.mintlify.app/cli-workflow) or [try sample orders](#try-sample-orders-locally).
 
 The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service](https://flashboard.mintlify.app/installation) runs queries. Before asking for a dashboard, [configure a read-only connection](https://flashboard.mintlify.app/quickstart) in a private `.flashboard.env` file. Keep the connection string out of chat and Git.
 
