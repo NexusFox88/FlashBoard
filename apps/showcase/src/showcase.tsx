@@ -1,3 +1,4 @@
+import { ReviewStory } from "./metric-review";
 import React, { useState, useRef, useEffect } from "react";
 import { repo, docs, pages } from "./content";
 import { Walkthrough } from "./walkthrough";
@@ -393,6 +394,7 @@ export function Showcase() {
             </a>
           </section>
           <Walkthrough />
+          <ReviewStory />
           <section id="start" className="split start">
             <div>
               <span className="eyebrow">Open-source embedded analytics</span>

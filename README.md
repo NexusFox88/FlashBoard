@@ -99,7 +99,11 @@ npx --no-install flashboard validate
 npx --no-install flashboard plan test
 ```
 
-If one metric changes, the plan lists every affected dashboard. [Open the private draft](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) beside the live view. Your publisher applies the approved digest once and can roll back the whole change. [CLI commands](https://flashboard.mintlify.app/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
+[Watch a 30-second review](https://nexusfox88.github.io/FlashBoard/analytics-as-code/#watch) · [Run the example](examples/reviewed-metrics/README.md)
+
+Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s private draft shows **$3,700** while live stays at **$4,000**. Edit a chart after review and the publisher refuses the old approval. A fresh review publishes both dashboards together. Rollback restores $4,000 without touching the refunds.
+
+[Configure private previews](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [CLI commands](https://flashboard.mintlify.app/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
 
 ## Where FlashBoard fits
 

@@ -1896,3 +1896,115 @@ img {
 .field-guide :is(ol, .case-data, pre) + h2 {
   margin-top: 32px;
 }
+
+#review {
+  align-items: center;
+  grid-template-columns: 1fr 1.36fr;
+}
+#review p {
+  margin: 18px 0;
+}
+#review details {
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--muted);
+}
+#review summary {
+  cursor: pointer;
+}
+#review .case-film {
+  margin-top: 16px;
+}
+.replay {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.45;
+  background: white;
+}
+.patch code {
+  display: block;
+  padding: 5px clamp(14px, 2vw, 26px);
+  font:
+    14px/1.55 ui-monospace,
+    monospace;
+}
+.patch code:first-child {
+  padding-block: 15px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.patch code:nth-child(2) {
+  color: #912b37;
+  background: #fff1f1;
+}
+.patch code:last-child {
+  color: #066755;
+  background: #e6f8f1;
+}
+.replay-body {
+  padding: clamp(12px, 2vw, 24px);
+}
+.replay [role="group"] {
+  display: flex;
+  background: #f3f6fa;
+  padding: 4px;
+  border-radius: 9px;
+}
+.replay button {
+  flex: auto;
+  color: #445366;
+  font-size: clamp(12px, 1.45vw, 15px);
+  padding: 8px 2px;
+  border-radius: 6px;
+  background: transparent;
+}
+.replay button:hover {
+  color: var(--blue);
+}
+.replay button[aria-pressed="true"] {
+  color: var(--blue);
+  background: white;
+  box-shadow: 0 1px 4px #14355922;
+  font-weight: 600;
+}
+.replay-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 22px 0 16px;
+  color: var(--muted);
+}
+.replay-values > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 12%;
+}
+.replay-values strong {
+  display: block;
+  font-size: clamp(29px, 3vw, 40px);
+  letter-spacing: -0.045em;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.replay-note {
+  min-height: 3em;
+  color: var(--muted);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+.replay-note b {
+  font-weight: 550;
+  color: var(--ink);
+}
+@media (max-width: 850px) {
+  #review {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+@media (max-width: 500px) {
+  .replay-note {
+    min-height: 4.4em;
+  }
+}

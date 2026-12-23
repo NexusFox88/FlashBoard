@@ -223,6 +223,16 @@ Suppose your application shows total sales of 150. You're changing the SQL and t
 
 Install the 0.4.0 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
 
+### Try a metric change with two dashboards
+
+[Watch the review and download the runnable example](https://nexusfox88.github.io/FlashBoard/analytics-as-code/). Install its dependencies with `npm ci` and `npx playwright install chromium`. Run `npm test` to replay the edit or `npm run codex` with a signed-in Codex CLI to generate the patch from synthetic definitions. Both runs require Git, Node.js 22.20+ and Docker Compose.
+
+The shared Revenue metric switches from gross to net. The read-only plan lists Executive and Customer even though neither dashboard file changed. Check Acme’s live and private iframes against four orders and $300 in refunds. Expect $4,000 live and $3,700 in the draft.
+
+Change a file after review and expect `PROJECT_CHANGED`. Restore it and edit a dependent chart remotely to get `REMOTE_CHANGED`. Neither attempt creates a release. Pull the new baseline into a clean directory, preserve the chart edit, repeat the plan and compare both previews before requesting fresh approval. Publishing once gives $3,700 on both dashboards. Reapplying returns `unchanged`. Rollback restores $4,000 on new sessions and leaves the refunds intact.
+
+The fixture simulates approval using fixed expectations. In a real application, require independent approval of the exact digest and restrict the publishing credential to the protected job.
+
 ### Set up one private preview target
 
 Start with a dedicated read-only test connection and an existing dashboard. Give that connection access only to test data. SQL authors can change column expressions and run author queries, so a viewer filter alone cannot isolate an untrusted author from production data.

@@ -26,27 +26,9 @@ export const pages = [
   {
     slug: "analytics-as-code",
     name: "Analytics as code",
-    goal: "Review changes in Git",
+    headline: "Review a shared revenue metric in Git before publishing it",
+    film: "metric-review",
     intro:
-      "Trace a changed revenue metric to every affected dashboard, preview it for a test tenant and roll back the release together.",
-    steps: [
-      [
-        "Check the impact",
-        "Pull the project into a clean directory. Keep credentials and connection mappings outside Git. Run flashboard validate offline, then flashboard plan test against the mapped service to see changed and dependent assets.",
-      ],
-      [
-        "Compare draft and live",
-        "Enable project previews on a test instance. Use a scoped developer credential and compare the private draft iframe with the live dashboard for the same test tenant. Do not post preview URLs in pull requests.",
-      ],
-      [
-        "Publish the reviewed revision",
-        "Use a separate publisher for the approved digest. If files or the service changed, recompute the plan and obtain fresh review. After publication, check totals and verify rollback using the original release versions.",
-      ],
-    ],
-    links: [
-      ["Read the CLI workflow", "cli"],
-      ["Preview and roll back", "releases"],
-      ["Set up access", "service-credentials"],
-    ],
+      "One refund calculation changes two embedded dashboards. Compare live and draft revenue, test stale approvals and roll back the release.",
   },
 ];

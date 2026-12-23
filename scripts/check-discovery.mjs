@@ -113,6 +113,29 @@ await check("product", async () => {
     if (url === site) {
       assert.equal(entity.identifier, "NexusFox88/FlashBoard");
       assert(entity.sameAs.includes(docs) && entity.sameAs.includes(skill));
+    } else if (url === expected[3]) {
+      assert.equal(
+        entity.relatedLink,
+        "https://github.com/NexusFox88/FlashBoard" +
+          "/tree/main/examples/reviewed-metrics",
+      );
+      assert([...d.links].some((a) => a.href === entity.relatedLink));
+      assert.equal(
+        d.querySelector("#run a[download]")?.href,
+        site + "reviewed-metrics.tar.gz",
+      );
+      assert.equal(d.querySelectorAll(".case-data tbody tr").length, 4);
+      for (const text of [
+        "$4,000",
+        "$3,700",
+        "PROJECT_CHANGED",
+        "REMOTE_CHANGED",
+        "dashboard.executive",
+        "dashboard.customer",
+        "npm run codex",
+      ])
+        assert(d.querySelector("main").textContent.includes(text), text);
+      assert(d.querySelector("#metric-review .patch"));
     } else if (expected.slice(1, 3).includes(url)) {
       assert.equal(
         d.querySelector("#order-sample")?.dataset.mode,
@@ -131,13 +154,35 @@ await check("product", async () => {
         ),
       );
       assert(d.querySelectorAll("pre code").length >= 3);
-      const film = url === expected[1] ? "revoke" : "one-chart";
+      for (const id of [
+        "run",
+        "verify",
+        "example",
+        url === expected[1] ? "policy" : "chart",
+      ])
+        assert(d.getElementById(id)?.querySelector("h2"), id);
+      assert.equal(d.querySelectorAll(".case-data tbody tr").length, 3);
+      assert(
+        [...d.links].some((a) => a.href === expected[3]),
+        "missing Git guide",
+      );
+    }
+    if (url !== site) {
+      const film =
+        url === expected[3]
+          ? "metric-review"
+          : url === expected[1]
+            ? "revoke"
+            : "one-chart";
       const video = d.querySelector("#watch video");
       assert.equal(video.poster, site + film + ".jpg");
       assert.equal(entity.video.thumbnailUrl, video.poster);
       assert.equal(entity.video.contentUrl, site + film + ".mp4");
       assert.equal(entity.video["@type"], "VideoObject");
-      assert.equal(entity.video.duration, "PT18S");
+      assert.equal(
+        entity.video.duration,
+        url === expected[3] ? "PT30S" : "PT18S",
+      );
       assert.match(
         entity.video.uploadDate,
         /T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/,
@@ -152,18 +197,6 @@ await check("product", async () => {
         site + film + ".vtt",
       );
       assert.match(await product(film + ".vtt"), /^WEBVTT/);
-      for (const id of [
-        "run",
-        "verify",
-        "example",
-        film === "revoke" ? "policy" : "chart",
-      ])
-        assert(d.getElementById(id)?.querySelector("h2"), id);
-      assert.equal(d.querySelectorAll(".case-data tbody tr").length, 3);
-      assert(
-        [...d.links].some((a) => a.href === expected[3]),
-        "missing Git guide",
-      );
     }
     for (const a of d.links) {
       if (a.origin === new URL(site).origin)
@@ -172,6 +205,7 @@ await check("product", async () => {
             ...expected,
             site + "sample.html",
             site + "embedded-orders.tar.gz",
+            site + "reviewed-metrics.tar.gz",
           ].includes(a.href.split("#")[0]),
           a.href,
         );

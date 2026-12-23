@@ -401,3 +401,62 @@ test("tenant controls only accept changes once the sample script is ready", asyn
   await filter.check();
   await expect(sample).toContainText("$2,600");
 });
+
+test("replay one metric change across the home page and Git guide", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const review = page.locator("#review");
+  const follow = async (root) => {
+    await expect(root.locator(".patch")).toContainText("gross");
+    await expect(root.locator(".patch")).toContainText("net");
+    for (const [stage, value] of [
+      ["Live", "$4,000"],
+      ["Draft", "$3,700"],
+      ["Published", "$3,700"],
+      ["Rollback", "$4,000"],
+    ]) {
+      const button = root.getByRole("button", { name: stage, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(root.locator(".replay-values strong")).toHaveText([
+        value,
+        value,
+      ]);
+      if (stage === "Draft")
+        await expect(root.locator(".replay-note")).toContainText("$4,000");
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  };
+  await follow(review);
+  await review.locator("summary").click();
+  await expect(review.locator("video")).toBeVisible();
+  await review.locator("a").click();
+  await follow(page.locator("#metric-review"));
+  const video = page.locator("#watch video");
+  await expect(video).toHaveAttribute("preload", "none");
+  await video.evaluate(async (v) => {
+    v.textTracks[0].mode = "hidden";
+    await v.play();
+  });
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => video.evaluate((v) => v.textTracks[0].cues?.length))
+    .toBe(6);
+  expect(
+    await video.evaluate((v) => {
+      v.pause();
+      return [v.videoWidth, v.videoHeight, Math.round(v.duration)];
+    }),
+  ).toEqual([1600, 900, 30]);
+  await expect(page.locator("#run a[download]")).toHaveAttribute(
+    "href",
+    /reviewed-metrics\.tar\.gz$/,
+  );
+});

@@ -1,0 +1,18 @@
+{
+  "name": "flashboard-reviewed-metrics",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "test": "node run.mjs",
+    "codex": "node run.mjs --codex",
+    "watch": "node run.mjs --watch"
+  },
+  "dependencies": {
+    "@flash_board/cli": "0.4.0",
+    "@flash_board/client": "0.4.0",
+    "playwright": "1.65.2"
+  }
+}

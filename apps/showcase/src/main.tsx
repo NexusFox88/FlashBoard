@@ -1,3 +1,4 @@
+import { Review } from "./metric-review";
 import React from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "@flash_board/react/styles.css";
@@ -5,7 +6,9 @@ import "./style.css";
 import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
 const sample = document.getElementById("order-sample");
-if (sample) {
+const review = document.getElementById("metric-review");
+if (review) hydrateRoot(review, <Review />);
+else if (sample) {
   void import("./order-sample").then(({ OrderSample }) =>
     hydrateRoot(
       sample,

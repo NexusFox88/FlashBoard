@@ -6,6 +6,7 @@ on:
       [
         "apps/showcase/**",
         "examples/embedded-orders/**",
+        "examples/reviewed-metrics/**",
         "scripts/check-discovery.mjs",
         "skills/flashboard/SKILL.md",
         "docs/site/index.mdx",
@@ -49,6 +50,13 @@ jobs:
           npm ci --no-audit --no-fund
           trap 'if [[ -d .demo/service ]]; then (cd .demo/service && docker compose down -v); fi' EXIT
           npm run setup
+          npm test
+      - name: Replay the downloadable metric review with the public CLI and image
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/reviewed-metrics.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
           npm test
       - uses: actions/upload-pages-artifact@v3
         with:

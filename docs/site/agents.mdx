@@ -43,6 +43,8 @@ When the installed CLI lists `pull`, `validate` and `plan`, use them to review c
 
 For 0.4.0 and newer CLIs listing `preview`, use a configured test tenant and a developer credential. Save the session outside the repository with a private filename. Keep the session and URL out of conversation, logs, diffs and artifacts. Show the changed assets, affected dashboards, draft ID and review digest. Git approval and publication belong to the protected host workflow. Never derive a new approval, promote your own credential or retry against a new baseline. If publication lost its response, reuse the same approved input to reconcile the original release.
 
+For a [shared metric change](https://nexusfox88.github.io/FlashBoard/analytics-as-code/), compare each affected dashboard in fresh live and private draft sessions for the same test tenant against independent totals. On `PROJECT_CHANGED` or `REMOTE_CHANGED`, report what changed and stop. Require a reconciled plan, fresh preview and independent approval. After an authorized publish or rollback, verify new sessions against the expected amounts. Rollback restores definitions only.
+
 ### Verify a reviewed change
 
 On 0.4.0, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Do not add `acceptance.json` to a 0.4.0 project.

@@ -5,8 +5,8 @@ import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Figure } from "./src/figures";
-import { Showcase, Header, Footer } from "./src/showcase";
+import { MetricGuide } from "./src/metric-guide";
+import { Showcase } from "./src/showcase";
 import { site, docs, pages, repo, title, description } from "./src/content";
 import { version } from "./package.json";
 const out = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -75,6 +75,22 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "reviewed-metrics.tar.gz"),
+    "-C",
+    "examples/reviewed-metrics",
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "run.mjs",
+    "fixture.mjs",
+    "orders.sql",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -87,6 +103,7 @@ async function page(
   const prefix = slug && !sample ? "../" : "./";
   const url = site + slug;
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
+  const metric = film === "metric-review";
   const data = slug
     ? {
         "@type": "TechArticle",
@@ -95,7 +112,10 @@ async function page(
         author: { "@type": "Organization", name: "FlashBoard", url: site },
         ...(film
           ? {
-              relatedLink: repo + "/tree/main/examples/embedded-orders",
+              relatedLink:
+                repo +
+                "/tree/main/examples/" +
+                (metric ? "reviewed-metrics" : "embedded-orders"),
               image: site + film + ".jpg",
               video: {
                 "@type": "VideoObject",
@@ -103,9 +123,11 @@ async function page(
                 description: summary,
                 thumbnailUrl: site + film + ".jpg",
                 contentUrl: site + film + ".mp4",
-                duration: "PT18S",
-                // First public deployment of both recordings, Pages run 51218268272.
-                uploadDate: "2026-12-23T01:28:16Z",
+                duration: metric ? "PT30S" : "PT18S",
+                // First release dates for the review and the two orders recordings.
+                uploadDate: metric
+                  ? "2026-12-23T04:29:00Z"
+                  : "2026-12-23T01:28:16Z",
               },
             }
           : {}),
@@ -201,44 +223,19 @@ await page(
   true,
 );
 for (const p of pages) {
-  if (!p.steps) {
-    await page(
-      p.slug + "/",
-      p.headline + " | FlashBoard",
-      p.intro,
-      renderToString(
-        <OrderGuide single={p.slug === "react-embedded-analytics"} />,
+  await page(
+    p.slug + "/",
+    p.headline + " | FlashBoard",
+    p.intro,
+    renderToString(
+      p.slug === "analytics-as-code" ? (
+        <MetricGuide />
+      ) : (
+        <OrderGuide single={p.slug === "react-embedded-analytics"} />
       ),
-      true,
-    );
-    continue;
-  }
-  const body = renderToStaticMarkup(
-    <>
-      <Header base="../" />
-      <main className="guide">
-        <Figure slug={p.slug} />
-        <p className="eyebrow">{p.goal}</p>
-        <h1>{p.name}</h1>
-        <p>{p.intro}</p>
-        {p.steps.map(([heading, body], i) => (
-          <section key={heading}>
-            <h2>
-              <span>0{i + 1}</span> {heading}
-            </h2>
-            <p>{body}</p>
-          </section>
-        ))}
-        {p.links.map(([label, path]) => (
-          <a className="text-link" key={path} href={docs + path}>
-            {label} ↗
-          </a>
-        ))}
-      </main>
-      <Footer base="../" />
-    </>,
+    ),
+    true,
   );
-  await page(p.slug + "/", p.name + " | FlashBoard", p.intro, body);
 }
 await writeFile(
   resolve(out, "sitemap.xml"),
@@ -266,6 +263,9 @@ await writeFile(
       repo +
       "/tree/main/examples/embedded-orders)",
     "",
+    "- [Run a metric review and rollback](" +
+      repo +
+      "/tree/main/examples/reviewed-metrics)",
     "- [Documentation index](" + docs + "llms.txt)",
     "- [Skill](" + repo + "/tree/main/skills/flashboard)",
     "- [Source](" + repo + ")",
