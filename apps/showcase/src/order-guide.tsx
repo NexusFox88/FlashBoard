@@ -252,9 +252,7 @@ export function OrderGuide({ single }: { single: boolean }) {
               label="English"
             />
           </video>
-          <figcaption>
-            18 seconds · App screens and test results
-          </figcaption>
+          <figcaption>18 seconds · App screens and test results</figcaption>
         </figure>
         {single ? <Requests /> : <Revocation />}
         <section id="example">
