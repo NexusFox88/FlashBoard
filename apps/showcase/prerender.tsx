@@ -104,7 +104,8 @@ async function page(
                 thumbnailUrl: site + film + ".jpg",
                 contentUrl: site + film + ".mp4",
                 duration: "PT18S",
-                uploadDate: "2026-12-23",
+                // First public deployment of both recordings, Pages run 51218268272.
+                uploadDate: "2026-12-23T01:28:16Z",
               },
             }
           : {}),

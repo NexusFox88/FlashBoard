@@ -138,6 +138,11 @@ await check("product", async () => {
       assert.equal(entity.video.contentUrl, site + film + ".mp4");
       assert.equal(entity.video["@type"], "VideoObject");
       assert.equal(entity.video.duration, "PT18S");
+      assert.match(
+        entity.video.uploadDate,
+        /T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/,
+      );
+      assert(Number.isFinite(Date.parse(entity.video.uploadDate)));
       assert.deepEqual(
         [...video.querySelectorAll("source")].map((s) => s.src),
         [entity.video.contentUrl, site + film + ".webm"],
