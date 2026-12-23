@@ -1,0 +1,36 @@
+{
+  "acme": {
+    "tenant": "acme",
+    "rows": [
+      { "month": 1, "country": "US", "revenue": 250 },
+      { "month": 1, "country": "GB", "revenue": 130 },
+      { "month": 2, "country": "US", "revenue": 390 },
+      { "month": 2, "country": "GB", "revenue": 210 },
+      { "month": 3, "country": "US", "revenue": 320 },
+      { "month": 3, "country": "GB", "revenue": 170 },
+      { "month": 4, "country": "US", "revenue": 470 },
+      { "month": 4, "country": "GB", "revenue": 300 },
+      { "month": 5, "country": "US", "revenue": 490 },
+      { "month": 5, "country": "GB", "revenue": 260 },
+      { "month": 6, "country": "US", "revenue": 680 },
+      { "month": 6, "country": "GB", "revenue": 330 }
+    ]
+  },
+  "beta": {
+    "tenant": "beta",
+    "rows": [
+      { "month": 1, "country": "US", "revenue": 620 },
+      { "month": 1, "country": "GB", "revenue": 440 },
+      { "month": 2, "country": "US", "revenue": 760 },
+      { "month": 2, "country": "GB", "revenue": 510 },
+      { "month": 3, "country": "US", "revenue": 710 },
+      { "month": 3, "country": "GB", "revenue": 600 },
+      { "month": 4, "country": "US", "revenue": 950 },
+      { "month": 4, "country": "GB", "revenue": 650 },
+      { "month": 5, "country": "US", "revenue": 980 },
+      { "month": 5, "country": "GB", "revenue": 680 },
+      { "month": 6, "country": "US", "revenue": 1180 },
+      { "month": 6, "country": "GB", "revenue": 920 }
+    ]
+  }
+}

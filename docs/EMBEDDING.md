@@ -2,6 +2,8 @@
 
 [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) using local sample logins. Filter Acme to US, check the two exported rows, then revoke detail access and verify the service returns 403.
 
+Start with [tenant row policies](embed/row-level-security.md), [create a viewer](embed/create-embed-session.md) and [check the renderer origin](embed/allowed-origins.md). On logout, [revoke existing access](embed/revoke-embed-session.md) before reporting success.
+
 ## Start with a complete login example
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.

@@ -1,5 +1,7 @@
 # React embedding
 
+[Run the Recharts example](https://nexusfox88.github.io/FlashBoard/recharts-embedded-dashboard/) or [use the shadcn/ui starter](https://nexusfox88.github.io/FlashBoard/shadcn-dashboard-template/). Both render [saved chart results](../embed/query-chart.md) in your own UI.
+
 [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) and verify the first render sends one chart query. The downloadable example includes a SQLite database and a browser test.
 
 [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.

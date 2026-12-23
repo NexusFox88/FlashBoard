@@ -3,6 +3,19 @@ title: "API and SDK"
 ---
 
 
+## Embed API by task
+
+- [Create an embed session](/create-embed-session)
+- [Renew an iframe session](/renew-embed-session)
+- [Revoke an embed session](/revoke-embed-session)
+- [Remove a customer's dashboard access](/revoke-user-access)
+- [Enforce tenant row filters](/row-level-security)
+- [Configure iframe and React origins](/allowed-origins)
+- [Query a saved chart](/query-chart)
+- [Control dashboard CSV exports](/export-permissions)
+- [Listen for iframe query completion](/iframe-events)
+- [Link to a private dashboard view](/deep-links)
+
 For the 0.4.3 browser SDK see [order actions](/embedding#open-an-order-from-a-dashboard-row) and [private return links](/embedding#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
 
 Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
@@ -99,12 +112,12 @@ const session = await client.createEmbed(dashboardId, {
 
 The result contains `token`, `expiresAt` and an iframe `url`. Return it only to the authorized application user; do not log it. Default expiry is 900 seconds, maximum 3600. Restrictions apply to every chart, and each restricted field must be exposed by every chart's dataset.
 
-| HTTP                                         | Client method                                 | Authorization                 |
-| -------------------------------------------- | --------------------------------------------- | ----------------------------- |
-| `POST /dashboards/:id/embed`                 | `createEmbed(id, input)`                      | Admin                         |
-| `POST /dashboards/:id/read`                  | `getDashboard(id)`                            | Admin or matching embed token |
-| `POST /dashboards/:id/charts/:chartId/query` | `queryChart(id, chartId, filters?, options?)` | Admin or matching embed token |
-| `POST /dashboards/:id/embed/revoke`          | `revokeEmbeds(id)`                            | Admin                         |
+| HTTP                                         | Client method                                 | Authorization                  |
+| -------------------------------------------- | --------------------------------------------- | ------------------------------ |
+| `POST /dashboards/:id/embed`                 | `createEmbed(id, input)`                      | Admin or scoped `embeds:write` |
+| `POST /dashboards/:id/read`                  | `getDashboard(id)`                            | Admin or matching embed token  |
+| `POST /dashboards/:id/charts/:chartId/query` | `queryChart(id, chartId, filters?, options?)` | Admin or matching embed token  |
+| `POST /dashboards/:id/embed/revoke`          | `revokeEmbeds(id)`                            | Admin                          |
 
 Scoped requests require the exact renderer `Origin`. Browser clients send it automatically; a backend testing a scoped token must supply it explicitly. Viewer filters are combined with the saved chart query and signed row restrictions. They cannot broaden access.
 

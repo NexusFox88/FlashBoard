@@ -64,4 +64,36 @@ export const pages = [
       "Use one governed revenue metric for a custom chart and a table. Count requests and test a forbidden metric.",
     film: undefined,
   },
+  {
+    slug: "supabase-embedded-analytics",
+    name: "Supabase Auth and RLS",
+    headline: "Embed customer analytics with Supabase Auth and RLS",
+    intro:
+      "Verify a Supabase login in Next.js, look up the team under row-level security and test access after a membership is removed.",
+    film: undefined,
+  },
+  {
+    slug: "recharts-embedded-dashboard",
+    name: "Recharts and PostgreSQL",
+    headline: "Build a Recharts dashboard from PostgreSQL",
+    intro:
+      "Render monthly revenue from a saved query. Filter by market and switch to a table in React without another request.",
+    film: undefined,
+  },
+  {
+    slug: "shadcn-dashboard-template",
+    name: "shadcn/ui dashboard template",
+    headline: "A shadcn/ui dashboard starter for Next.js",
+    intro:
+      "Start with a responsive Card, Chart and Table. Deploy a public preview or run the Supabase-backed Next.js project locally.",
+    film: undefined,
+  },
+  {
+    slug: "open-source-embedded-analytics",
+    name: "Compare embedded BI tools",
+    headline: "Open-source embedded analytics for SaaS",
+    intro:
+      "Compare FlashBoard, Metabase and Apache Superset for customer dashboards. Choose between an iframe, a React component and your own chart UI.",
+    film: undefined,
+  },
 ];

@@ -78,6 +78,10 @@ await check("product", async () => {
       "embedded-analytics-mcp",
       "nextjs-postgres-embedded-analytics",
       "headless-embedded-analytics",
+      "supabase-embedded-analytics",
+      "recharts-embedded-dashboard",
+      "shadcn-dashboard-template",
+      "open-source-embedded-analytics",
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
@@ -129,7 +133,23 @@ await check("product", async () => {
       assert(
         [...d.links].some((a) => a.href.endsWith("/blob/main/server.json")),
       );
-    } else if (expected.slice(6).includes(url)) {
+    } else if (url === site + "open-source-embedded-analytics/") {
+      assert.equal(d.querySelectorAll("#comparison tbody tr").length, 3);
+      for (const domain of ["www.metabase.com", "superset.apache.org"])
+        assert([...d.links].some((a) => a.hostname === domain));
+    } else if (expected.slice(8).includes(url)) {
+      assert.equal(
+        entity.relatedLink,
+        "https://github.com/NexusFox88/FlashBoard/tree/main/examples/supabase",
+      );
+      assert.equal(
+        d.querySelector("#run a[download]")?.href,
+        site + "supabase.tar.gz",
+      );
+      assert([...d.links].some((a) => a.href === entity.relatedLink));
+      assert(d.querySelector("main").textContent.includes("npm test"));
+      assert.equal(d.querySelector("main iframe")?.src, site + "sales-demo/");
+    } else if (expected.slice(6, 8).includes(url)) {
       assert.equal(
         entity.relatedLink,
         "https://github.com/NexusFox88/FlashBoard/tree/main/examples/next-postgres",
@@ -263,6 +283,8 @@ await check("product", async () => {
           [
             ...expected,
             site + "sample.html",
+            site + "supabase.tar.gz",
+            site + "sales-demo/",
             site + "next-postgres.tar.gz",
             site + "next-postgres.json",
             site + "embedded-orders.tar.gz",
@@ -429,6 +451,11 @@ if (!live) {
       "embedding",
       "agents",
       "react-embedding",
+      "create-embed-session",
+      "revoke-embed-session",
+      "query-chart",
+      "row-level-security",
+      "export-permissions",
       "releases",
       "mcp-integration",
       "data-sources",

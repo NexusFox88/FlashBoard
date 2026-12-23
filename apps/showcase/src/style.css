@@ -2313,3 +2313,33 @@ img {
 .portal-guide code {
   overflow-wrap: anywhere;
 }
+.studio-sample {
+  display: block;
+  width: 100%;
+  height: 770px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f6f8fa;
+}
+.studio-guide .case-data {
+  table-layout: fixed;
+  width: 100%;
+}
+.studio-guide .case-data :is(td, th) {
+  white-space: normal;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.studio-guide .case-data :first-child:is(td, th) {
+  width: 23%;
+}
+@media (max-width: 640px) {
+  .studio-sample {
+    height: 820px;
+  }
+  .studio-guide .case-data :is(td, th) {
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+}

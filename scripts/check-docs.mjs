@@ -33,6 +33,7 @@ for (const path of [
   "examples/workflow",
   "examples/embedded-orders/README.md",
   "examples/next-postgres/README.md",
+  "examples/supabase/README.md",
   "examples/analytics/README.md",
   "examples/bookmarks",
   "examples/order-link",

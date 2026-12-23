@@ -50,7 +50,60 @@ export function Figure({ slug }: { slug: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {slug === "nextjs-postgres-embedded-analytics" ? (
+      {slug === "supabase-embedded-analytics" ? (
+        <>
+          <ellipse cx="51" cy="33" rx="27" ry="8" fill="white" />
+          <path d="M24 33v47a27 8 0 0 0 54 0V33M24 57a27 8 0 0 0 54 0M78 56h36" />
+          <path fill="#e4f6f3" d="M136 25l26 9v22q0 21-26 34-26-13-26-34V34z" />
+          <path strokeWidth="3" stroke="#118679" d="M124 55l8 9 16-19" />
+        </>
+      ) : slug === "recharts-embedded-dashboard" ? (
+        <>
+          <path d="M24 89h142" />
+          {[34, 51, 27, 59, 48, 69].map((h, i) => (
+            <g key={i} stroke="none">
+              <rect
+                x={27 + i * 24}
+                y={89 - h}
+                width="8"
+                height={h}
+                fill="#2461ca"
+              />
+              <rect
+                x={37 + i * 24}
+                y={89 - h * 0.6}
+                width="8"
+                height={h * 0.6}
+                fill="#2bb1a5"
+              />
+            </g>
+          ))}
+        </>
+      ) : slug === "shadcn-dashboard-template" ? (
+        <>
+          <rect x="22" y="24" width="146" height="69" rx="6" fill="white" />
+          <path d="M22 42h146M99 42v51M111 55h44m-44 11h44m-44 11h44" />
+          <g transform="translate(40 48)">
+            <Bars />
+          </g>
+          <rect x="34" y="31" width="17" height="4" fill="#335aa0" />
+        </>
+      ) : slug === "open-source-embedded-analytics" ? (
+        <>
+          {[22, 75, 128].map((x, i) => (
+            <g key={x} transform={"translate(" + x + " 28)"}>
+              <rect
+                width="42"
+                height="61"
+                rx="4"
+                fill={i === 1 ? "#e7f2ff" : "white"}
+              />
+              <path d="M9 14h24M9 24h17M9 34h24" />
+              <path stroke="#118679" strokeWidth="2" d="M12 46l6 6 12-11" />
+            </g>
+          ))}
+        </>
+      ) : slug === "nextjs-postgres-embedded-analytics" ? (
         <>
           <ellipse cx="39" cy="34" rx="22" ry="8" fill="white" />
           <path d="M17 34v42a22 8 0 0 0 44 0V34M17 55a22 8 0 0 0 44 0M61 56h54l-6-6m6 6-6 6" />

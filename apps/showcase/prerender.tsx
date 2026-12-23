@@ -1,3 +1,4 @@
+import { StudioGuide } from "./src/studio-guide";
 import { PortalGuide } from "./src/portal-guide";
 import { McpGuide } from "./src/mcp-guide";
 import { BuildGuide } from "./src/build-guide";
@@ -155,6 +156,45 @@ await copyFile(
   "examples/next-postgres/expected.json",
   resolve(out, "next-postgres.json"),
 );
+const studio = repo + "/tree/main/examples/supabase";
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "supabase.tar.gz"),
+    "-C",
+    "examples/supabase",
+    "app/api/revenue/route.js",
+    "app/layout.jsx",
+    "app/page.jsx",
+    "app/style.css",
+    "components/report.jsx",
+    "components/utils.ts",
+    "components/ui/card.tsx",
+    "components/ui/chart.tsx",
+    "components/ui/table.tsx",
+    "components/ui/LICENSE",
+    "sample.json",
+    "index.html",
+    "preview.jsx",
+    "vercel.json",
+    "supabase.mjs",
+    "postcss.config.mjs",
+    "next.config.mjs",
+    "tsconfig.json",
+    "compose.yaml",
+    "orders.sql",
+    "run.mjs",
+    "verify.mjs",
+    "provision.mjs",
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -175,7 +215,18 @@ async function page(
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
-        ...(pages.slice(5).some((p) => p.slug + "/" === slug)
+        ...(pages.slice(7, 10).some((p) => p.slug + "/" === slug)
+          ? {
+              relatedLink: studio,
+              hasPart: {
+                "@type": "SoftwareSourceCode",
+                codeRepository: studio,
+                programmingLanguage: "JavaScript",
+                url: site + "supabase.tar.gz",
+              },
+            }
+          : {}),
+        ...(pages.slice(5, 7).some((p) => p.slug + "/" === slug)
           ? {
               relatedLink: portalSource,
               hasPart: {
@@ -312,7 +363,9 @@ for (const p of pages) {
     p.headline + " | FlashBoard",
     p.intro,
     renderToString(
-      pages.slice(5).includes(p) ? (
+      pages.slice(7).includes(p) ? (
+        <StudioGuide slug={p.slug} />
+      ) : pages.slice(5, 7).includes(p) ? (
         <PortalGuide custom={p.slug === "headless-embedded-analytics"} />
       ) : p.slug === "embedded-analytics-mcp" ? (
         <McpGuide />
@@ -349,6 +402,18 @@ await writeFile(
     ),
     "",
     "## Resources",
+    "- [Supabase Auth + Postgres, Recharts and shadcn/ui starter](" +
+      studio +
+      ") — run three logins against the Data API and the embedded chart. [Download](" +
+      site +
+      "supabase.tar.gz)",
+    "- [Create an embed session](" +
+      docs +
+      "create-embed-session) · [Revoke a session](" +
+      docs +
+      "revoke-embed-session) · [Query a chart](" +
+      docs +
+      "query-chart)",
     "- [Next.js App Router and PostgreSQL example](" +
       portalSource +
       ") — tenant-scoped iframe and React ECharts from one semantic metric. [Browser assertions](" +

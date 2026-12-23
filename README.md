@@ -75,6 +75,10 @@ Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**,
 
 ## Embed customer-facing analytics in Next.js
 
+[Try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/) with synthetic data. [Run the Supabase starter](https://nexusfox88.github.io/FlashBoard/supabase-embedded-analytics/) to compare tenant totals against PostgreSQL and test a removed membership.
+
+[Compare FlashBoard, Metabase and Superset](https://nexusfox88.github.io/FlashBoard/open-source-embedded-analytics/) · [Embed API by task](https://flashboard.mintlify.app/api#embed-api-by-task)
+
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
 [Run the PostgreSQL example](examples/next-postgres) to compare two ways to show the same revenue metric in React.

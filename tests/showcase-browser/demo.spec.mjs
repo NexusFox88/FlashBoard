@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(11);
     for (const url of [page.url(), ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
@@ -576,3 +576,51 @@ for (const slug of [
     },
   );
 }
+for (const slug of [
+  "supabase-embedded-analytics",
+  "recharts-embedded-dashboard",
+  "shadcn-dashboard-template",
+]) {
+  test(
+    slug + " shares the working shadcn/ui preview and downloadable project",
+    async ({ page }) => {
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("./" + slug + "/");
+      const frame = page.frameLocator(".studio-sample");
+      await page.locator(".studio-sample").scrollIntoViewIfNeeded();
+      await expect(frame.locator("output")).toHaveText("$4,000");
+      await expect(frame.locator(".recharts-rectangle").first()).toBeVisible();
+      await frame.getByRole("button", { name: "US", exact: true }).click();
+      await expect(frame.locator("output")).toHaveText("$2,600");
+      await frame.getByRole("button", { name: "Table", exact: true }).click();
+      await expect(frame.locator("tbody tr")).toHaveCount(6);
+      await frame.getByLabel("Sample team").selectOption("beta");
+      await expect(frame.locator("output")).toHaveText("$9,000");
+      await expect(frame.locator(".recharts-rectangle").first()).toBeVisible();
+      await expect(page.locator("#run a[download]")).toHaveAttribute(
+        "href",
+        "../supabase.tar.gz",
+      );
+      expect(
+        await frame
+          .locator("body")
+          .evaluate((body) => body.scrollWidth <= body.clientWidth),
+      ).toBe(true);
+      expect(errors).toEqual([]);
+    },
+  );
+}
+test("embedded BI comparison gives source links and review criteria", async ({
+  page,
+}) => {
+  await page.goto("./open-source-embedded-analytics/");
+  await expect(page.locator("#comparison tbody tr")).toHaveCount(3);
+  await expect(page.getByRole("link", { name: "modular SDK" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www.metabase.com\//,
+  );
+  await expect(
+    page.getByRole("link", { name: "Superset embedding" }),
+  ).toHaveAttribute("href", /^https:\/\/superset.apache.org\//);
+});

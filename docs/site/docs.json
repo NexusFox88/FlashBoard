@@ -38,6 +38,21 @@
         "pages": ["embedding", "react-embedding"]
       },
       {
+        "group": "Embed API",
+        "pages": [
+          "create-embed-session",
+          "renew-embed-session",
+          "revoke-embed-session",
+          "revoke-user-access",
+          "row-level-security",
+          "allowed-origins",
+          "query-chart",
+          "export-permissions",
+          "iframe-events",
+          "deep-links"
+        ]
+      },
+      {
         "group": "Deploy and operate",
         "pages": [
           "upgrade",

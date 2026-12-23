@@ -18,6 +18,44 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const pages = {
+  "create-embed-session": [
+    "docs/embed/create-embed-session.md",
+    "Create an embed session",
+  ],
+  "renew-embed-session": [
+    "docs/embed/renew-embed-session.md",
+    "Renew an iframe session",
+  ],
+  "revoke-embed-session": [
+    "docs/embed/revoke-embed-session.md",
+    "Revoke an embed session",
+  ],
+  "revoke-user-access": [
+    "docs/embed/revoke-user-access.md",
+    "Remove a customer's dashboard access",
+  ],
+  "row-level-security": [
+    "docs/embed/row-level-security.md",
+    "Enforce tenant row filters",
+  ],
+  "allowed-origins": [
+    "docs/embed/allowed-origins.md",
+    "Configure iframe and React origins",
+  ],
+  "query-chart": ["docs/embed/query-chart.md", "Query a saved chart"],
+  "export-permissions": [
+    "docs/embed/export-permissions.md",
+    "Control dashboard CSV exports",
+  ],
+  "iframe-events": [
+    "docs/embed/iframe-events.md",
+    "Listen for iframe query completion",
+  ],
+  "deep-links": [
+    "docs/embed/deep-links.md",
+    "Link to a private dashboard view",
+  ],
+
   upgrade: ["docs/UPGRADE.md", "Upgrade to 0.4.3"],
   downloads: ["docs/RELEASING.md", "Downloads and releases"],
   sql: ["docs/SQL_AUTHORING.md", "Build a SQL dataset"],

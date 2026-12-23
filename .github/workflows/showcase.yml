@@ -7,6 +7,7 @@ on:
         "apps/showcase/**",
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
+        "examples/supabase/**",
         "examples/reviewed-metrics/**",
         "examples/build-vs-embed/**",
         "scripts/check-discovery.mjs",
@@ -40,6 +41,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:packages
+      - run: npm ci --prefix examples/supabase --no-audit --no-fund
       - run: npm run build:showcase
       - run: npm run discovery:check
       - run: npx playwright install --with-deps chromium
@@ -73,6 +75,14 @@ jobs:
           tar -xzf apps/showcase/dist/next-postgres.tar.gz -C "$work"
           cd "$work"
           npm ci --no-audit --no-fund
+          npm test
+      - name: Replay Supabase Auth, RLS and chart checks from the public archive
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/supabase.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
           npm test
       - uses: actions/upload-pages-artifact@v3
         with:
