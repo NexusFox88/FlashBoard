@@ -22,4 +22,4 @@ The image tag is versioned, but a digest is the stronger pin. After pulling, rec
 
 ## Private Git previews
 
-Use the [test-tenant setup](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change). With a restricted developer credential and test connection, put `FLASHBOARD_PROJECT_PREVIEW` in the private `.env` as a single-quoted, one-line JSON array. Run `docker compose up -d --no-build` to reload it. Leave it unset to disable project previews. Keep publisher credentials outside this file.
+Use the [test-tenant setup](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change). With a restricted developer credential and test connection, put `FLASHBOARD_PROJECT_PREVIEW` in the private `.env` as a single-quoted, one-line JSON array. Run `docker compose up -d --no-build` to reload it. Leave it unset to disable project previews. Keep publisher credentials outside this file.

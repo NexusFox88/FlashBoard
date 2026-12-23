@@ -1,10 +1,14 @@
 # @flash_board/cli
 
+Build embedded analytics dashboards with Claude Code, Codex or MCP. Connect a database, verify metrics and generate a host integration.
+
+[Working example](https://flashboard.mintlify.app/mcp-integration) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
+
 JSON command-line interface for agent-authored embedded analytics. Requires Node 22+. Your own Claude/Codex or another coding agent runs the CLI; Flashboard does not host a model or agent runtime.
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.4.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.4.1`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -14,7 +18,7 @@ npx --no-install flashboard init analytics-host
 
 version/--version returns the installed CLI and Node/platform versions without credentials or a service connection. help returns JSON command syntax. init creates a new host directory containing a dependency-free Node backend, iframe frontend, configuration template, AGENTS.md and editable authoring examples. Existing destinations are never overwritten. It does not deploy Flashboard, create source tables or authenticate users.
 
-Run `flashboard demo analytics-demo` for a local sample. To [compare from a host toolbar](https://flashboard.mintlify.site/first-dashboard#compare-from-the-host-toolbar), run `flashboard demo-controls comparison-demo` and then `cd comparison-demo/host && npm start`. Both require Node 22.20+ and Docker Compose. Keep the simulated role selector local.
+Run `flashboard demo analytics-demo` for a local sample. To [compare from a host toolbar](https://flashboard.mintlify.app/first-dashboard#compare-from-the-host-toolbar), run `flashboard demo-controls comparison-demo` and then `cd comparison-demo/host && npm start`. Both require Node 22.20+ and Docker Compose. Keep the simulated role selector local.
 
 ## Execution environment
 
@@ -37,9 +41,9 @@ Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes pe
 
 ## Review existing definitions in Git
 
-Version 0.4.0 supports `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/v0.4.0/docs/reference/CLI.md) for environment mapping and drift handling.
+Version 0.4.1 supports `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/v0.4.1/docs/reference/CLI.md) for environment mapping and drift handling.
 
-Version 0.4.0 also supports a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/v0.4.0/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
+Version 0.4.1 also supports a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/v0.4.1/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
 
 ## Recovery and maintenance
 
@@ -69,8 +73,8 @@ This deploys the BI service. Use init separately inside your application to crea
 
 ## New in 0.2.2
 
-Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_PRIVATE_FILE`. Keep the signed URL on the review path. Reissue after edits. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_PRIVATE_FILE`. Keep the signed URL on the review path. Reissue after edits. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

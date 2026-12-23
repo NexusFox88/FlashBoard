@@ -1,8 +1,12 @@
 # @flash_board/schema
 
+Validate FlashBoard datasets, metrics, dashboard definitions and embed policies with TypeScript and Zod before deployment.
+
+[Working example](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
+
 Shared TypeScript types and Zod schemas for Flashboard datasets, structured queries, dashboards, filters and embed policies. This package performs local validation only: it has no HTTP client, database connection, credential store or agent runtime.
 
-Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.4.0` for registry installation.
+Install the matching archive from the same preview bundle as your client/CLI/React packages. Its pinned Zod dependency is installed by npm. Install `npm install @flash_board/schema@0.4.1` for registry installation.
 
 ## Validate an authored definition
 
@@ -38,8 +42,8 @@ Structured queries use registered fields and supported operators, not arbitrary 
 
 ## New in 0.2.2
 
-Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Use `draftEmbed` for versioned review sessions and `chartQuery.drill.period` to select current or previous detail rows. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

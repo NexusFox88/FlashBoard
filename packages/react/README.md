@@ -1,8 +1,12 @@
 # @flash_board/react
 
+Embed customer-facing analytics in React 19. Render a single chart or dashboard with tenant-scoped data, filters and session renewal.
+
+[Working example](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
+
 React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
 
-Install @flash_board/react@0.4.0 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
+Install @flash_board/react@0.4.1 from the public npm registry, together with React 19. Its internal FlashBoard dependencies are version-pinned. The consuming application supplies React 19 and a bundler with CSS imports.
 
 ## Render a saved dashboard
 
@@ -86,7 +90,7 @@ Dashboards can declare `dateFilters` targeting individual charts. The renderer o
 
 Dimension controls may declare `targets: [{chartId,field}]`. `onFilterChange` returns logical control keys, while the service maps them per chart. Clicking an exposed category selects its eq/contains control; unrelated charts do not re-query. Same-definition renewal preserves selections; changed bindings/dashboard reset them. See [shared dimension controls](../../docs/DIMENSION_FILTERS.md).
 
-Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.4.0.
+Applied dimension/date/comparison selections share an in-memory history: Undo, Redo, Reset all and direct return to a retained step. Same-definition session renewal preserves the current position; changing either control definition or dashboard resets the combined state. Up to 50 changes plus the initial view are retained, with no storage/URL persistence. Existing selection callbacks report restored values; current client credentials are always used. See [selection history](../../docs/FILTER_HISTORY.md), available in 0.4.1.
 
 Declared `chart.drilldown` paths enable category clicks, breadcrumbs and scoped source-row tables. `onDrillChange(paths)` reports a chart-ID map of `{values, details?}`; overview charts are omitted. These paths share Undo/Redo with dimension/date controls. A changed chart query/drill definition clears history; renewal preserves paths and resets table paging. See [drill and source rows](../../docs/DRILLDOWN.md) for authorization and supported combinations. FlashBoard source only.
 
@@ -94,15 +98,15 @@ Set `chart.showExplanation: true` to request explanation metadata with chart res
 
 ## New in 0.2.2
 
-Compared charts with a drill path offer Current rows and Previous rows. Draft dashboards show their unpublished version in the header. See [draft review](https://flashboard.mintlify.site/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.site/drilldown#compare-the-rows-behind-two-periods).
+Compared charts with a drill path offer Current rows and Previous rows. Draft dashboards show their unpublished version in the header. See [draft review](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods).
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
 
 ## Use one saved chart
 
-Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/v0.4.0/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
+Follow the [standalone chart example](https://github.com/NexusFox88/FlashBoard/blob/v0.4.1/examples/react-chart/app.tsx). Pass a stable login key and replace the viewer token on renewal. Clear the controller on disconnect.
 
 | API                                                                           | Use it for                                                                                                                                                                 |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -117,8 +121,8 @@ The last three hooks subscribe to the controller supplied by `connectViewer`. Th
 
 Pass a typed `theme` prop or override scoped variables such as `--fb-text`, `--fb-surface`, `--fb-font`, `--fb-space`, `--fb-radius` and `--fb-series-0` on a parent. A selected chart still uses dashboard-level authorization. Never rely on hiding a chart to restrict its data.
 
-For a separate semantic scope use `useMetric({client, dashboardId, viewId, metric})` for a single total or `useAnalyticsQuery({client, dashboardId, query})` for a grouped result. Both reuse the same cancellation and retry handling as saved charts. See [the example with ECharts](https://github.com/NexusFox88/FlashBoard/tree/v0.4.0/examples/analytics) for auth, compare and selection behavior.
+For a separate semantic scope use `useMetric({client, dashboardId, viewId, metric})` for a single total or `useAnalyticsQuery({client, dashboardId, query})` for a grouped result. Both reuse the same cancellation and retry handling as saved charts. See [the example with ECharts](https://github.com/NexusFox88/FlashBoard/tree/v0.4.1/examples/analytics) for auth, compare and selection behavior.
 
 ## Order actions and private links in 0.3.1
 
-Use the [iframe integration guide](https://flashboard.mintlify.site/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

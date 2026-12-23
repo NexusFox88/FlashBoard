@@ -11,7 +11,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.site/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.1)
 
 </div>
 
@@ -20,12 +20,12 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.4.0 demo analytics-demo
+npx --yes @flash_board/cli@0.4.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
-Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.site/first-dashboard) or [add your existing login](https://flashboard.mintlify.site/embedding).
+Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [add your existing login](https://flashboard.mintlify.app/embedding).
 
 ## One skill. From data to dashboard.
 
@@ -79,17 +79,17 @@ Your coding agent authors the analytics. FlashBoard runs the queries and serves 
 
 ## Built to fit your stack
 
-**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.site/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
+**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.app/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
 
 Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+**Since 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Developer preview · 0.4.0.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**FlashBoard · 0.4.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

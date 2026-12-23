@@ -252,11 +252,11 @@ export async function createDemo(target: string, controls = false) {
 From this directory run \`cd host && npm start\` and open ${hostOrigin}.
 Select US and March 10 for $120 against $100. Extend both windows by a day for $200 against $100. The fixed US figure stays at $350. Switch to Visitor to check that the prior session is retired and order details are denied.
 
-This loopback exercise uses synthetic data and a role simulator. Never deploy its role switcher. For real login, follow https://flashboard.mintlify.site/embedding. Keep .flashboard.env and host/.env private.
+This loopback exercise uses synthetic data and a role simulator. Never deploy its role switcher. For real login, follow https://flashboard.mintlify.app/embedding. Keep .flashboard.env and host/.env private.
 
 From service/ use docker compose down to stop and docker compose up -d to restart.
 `
-        : `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.site/embedding.\n`,
+        : `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.app/embedding.\n`,
     );
     return {
       directory,

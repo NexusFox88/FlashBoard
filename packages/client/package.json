@@ -1,6 +1,6 @@
 {
   "name": "@flash_board/client",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "exports": {
     "./embed": {
@@ -13,7 +13,7 @@
     }
   },
   "dependencies": {
-    "@flash_board/schema": "0.4.0"
+    "@flash_board/schema": "0.4.1"
   },
   "license": "MIT",
   "files": [
@@ -34,5 +34,16 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "description": "TypeScript SDK for embedded analytics. Issue dashboard sessions on your backend and query authorized metrics from your app.",
+  "keywords": [
+    "typescript",
+    "embedded-analytics",
+    "analytics-sdk",
+    "dashboard-sdk",
+    "embedded-bi",
+    "multi-tenant",
+    "row-level-security"
+  ],
+  "homepage": "https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/"
 }

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nexusfox88/flashboard",
+  "title": "FlashBoard",
+  "description": "Build embedded analytics dashboards, verify metrics and embed charts in multi-tenant apps.",
+  "repository": {
+    "url": "https://github.com/NexusFox88/FlashBoard",
+    "source": "github"
+  },
+  "websiteUrl": "https://flashboard.mintlify.app/mcp-integration",
+  "version": "0.4.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@flash_board/cli",
+      "version": "0.4.1",
+      "transport": { "type": "stdio" },
+      "runtimeHint": "npx",
+      "packageArguments": [
+        { "type": "positional", "value": "mcp", "valueHint": "mcp" }
+      ],
+      "environmentVariables": [
+        {
+          "name": "FLASHBOARD_URL",
+          "description": "URL of your running FlashBoard service",
+          "isRequired": true
+        },
+        {
+          "name": "FLASHBOARD_TOKEN",
+          "description": "Scoped author credential for the service",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "FLASHBOARD_MCP_OUTPUT_DIR",
+          "description": "Absolute private directory for generated artifacts"
+        }
+      ]
+    }
+  ]
+}

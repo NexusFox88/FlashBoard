@@ -1,6 +1,6 @@
 # Group events in your customer's reporting timezone
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
+Available in **0.4.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.site/upgrade).
 
 An order placed at `2026-01-01T04:30:00Z` belongs to December 31 in New York. Choose the reporting timezone in the saved query or semantic view so the KPI breakdown, graph, table and CSV use the same bucket boundaries. A browser's local timezone does not decide query grouping.
 
@@ -66,7 +66,7 @@ Native PostgreSQL and DuckDB, and their extracted SQLAlchemy paths, support all 
 
 Results keep bucket starts as instants. The API adds `timezones: {"period":"America/New_York"}` so the renderer formats that column in the business timezone. Plot labels, accessible point labels and tables show the offset. During the November clock change, the two `01:00` hours remain separate: one is GMT-4, the other GMT-5. Spring's nonexistent hour is not synthesized. NULL timestamps remain a NULL bucket; no zero filling is performed.
 
-CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Saved queries support [absolute and relative complete-period ranges](TIME_RANGES.md). [Interactive date controls](DATE_CONTROLS.md) are available in 0.4.0; [period comparisons](COMPARISON_WINDOWS.md) and opt-in [calendar filling](CALENDAR_FILL.md) are also available in 0.4.0.
+CSV and SDK rows retain the raw bucket instant rather than the localized display label. A day can span 23 or 25 hours; do not reconstruct calendar boundaries by adding 24 hours. Saved queries support [absolute and relative complete-period ranges](TIME_RANGES.md). [Interactive date controls](DATE_CONTROLS.md) are available in 0.4.1; [period comparisons](COMPARISON_WINDOWS.md) and opt-in [calendar filling](CALENDAR_FILL.md) are also available in 0.4.1.
 
 ## Connector support and verification
 

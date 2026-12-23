@@ -24,22 +24,22 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
-[FlashBoard 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change)
+[FlashBoard 0.4.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.1) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/flashboard-preview-0.4.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/release-evidence.json)
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/flashboard-preview-0.4.1.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/flashboard-preview-0.4.1.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/release-evidence.json)
 
 ```sh
-shasum -a 256 -c flashboard-preview-0.4.0.tar.gz.sha256
-mkdir received-0.4.0
-tar -xzf flashboard-preview-0.4.0.tar.gz -C received-0.4.0
-node received-0.4.0/verify-release.mjs received-0.4.0
+shasum -a 256 -c flashboard-preview-0.4.1.tar.gz.sha256
+mkdir received-0.4.1
+tar -xzf flashboard-preview-0.4.1.tar.gz -C received-0.4.1
+node received-0.4.1/verify-release.mjs received-0.4.1
 ```
 
 ## Previous preview 0.3.3
 
-[FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.site/embedding#use-your-own-chart-library)
+[FlashBoard 0.3.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.3) · [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library)
 
 Render a signed metric in your own KPI, ECharts panel or table. Read the authorized catalog, reconcile totals with the saved view and reuse the result when switching renderers.
 
@@ -54,7 +54,7 @@ node received-0.3.3/verify-release.mjs received-0.3.3
 
 ## Previous preview 0.3.2
 
-[FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.site/embedding#put-one-chart-in-a-react-page)
+[FlashBoard 0.3.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.3.2) · [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page)
 
 Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — Find and connect the FlashBoard MCP server
+
+This distribution patch adds npm search metadata and the MCP registry identity to the CLI. Use the [MCP setup guide](https://flashboard.mintlify.app/mcp-integration) to connect a local stdio client. The database service and its authorization rules are unchanged from 0.4.0.
+
 ## 0.4.0 — Review and deploy analytics from Git
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release. [Read the guide](https://flashboard.mintlify.site/releases#preview-and-promote-a-git-change).

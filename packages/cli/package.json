@@ -1,10 +1,10 @@
 {
   "name": "@flash_board/cli",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "dependencies": {
-    "@flash_board/client": "0.4.0",
-    "@flash_board/schema": "0.4.0",
+    "@flash_board/client": "0.4.1",
+    "@flash_board/schema": "0.4.1",
     "@modelcontextprotocol/server": "2.5.0",
     "zod": "4.6.7"
   },
@@ -40,5 +40,20 @@
     "type": "git",
     "url": "git+https://github.com/NexusFox88/FlashBoard.git",
     "directory": "packages/cli"
-  }
+  },
+  "description": "Build embedded analytics dashboards with Claude Code, Codex or MCP. Connect a database, verify metrics and generate a host integration.",
+  "keywords": [
+    "embedded-analytics",
+    "embedded-bi",
+    "dashboard",
+    "analytics-as-code",
+    "mcp-server",
+    "claude-code",
+    "codex",
+    "agent-skills",
+    "business-intelligence",
+    "self-hosted"
+  ],
+  "homepage": "https://flashboard.mintlify.app/mcp-integration",
+  "mcpName": "io.github.nexusfox88/flashboard"
 }

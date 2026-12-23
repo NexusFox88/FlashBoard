@@ -16,15 +16,15 @@ The first command lists installed routes. The second identifies the connector us
 
 ## Check SQL authoring separately
 
-Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector CONNECTION_ID`. This is separate from structured-query `capabilities`; the SQL compiler and database must still be available. Version 0.4.0 supports SQL on native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes, plus extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. The three extracted SQL routes also support same-statement semantic grain checks. Native SQL Server and other extracted routes do not support SQL authoring. See [SQL authoring](/sql) for setup, parameter security and driver metadata limits.
+Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector CONNECTION_ID`. This is separate from structured-query `capabilities`; the SQL compiler and database must still be available. Version 0.4.1 supports SQL on native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes, plus extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. The three extracted SQL routes also support same-statement semantic grain checks. Native SQL Server and other extracted routes do not support SQL authoring. See [SQL authoring](/sql) for setup, parameter security and driver metadata limits.
 
 ## Choose a runtime
 
 | Image tag      | Included drivers                        | Configuration                                                |
 | -------------- | --------------------------------------- | ------------------------------------------------------------ |
-| `0.4.0-native` | All 11 named engines below              | Uses the URI recipes in the database setup guide.            |
-| `0.4.0`        | Extracted PostgreSQL, SQLite and DuckDB | Generated deployment default; uses extracted driver options. |
-| `0.4.0-trino`  | Extracted base drivers plus Trino       | Uses extracted driver options and instance schema selection. |
+| `0.4.1-native` | All 11 named engines below              | Uses the URI recipes in the database setup guide.            |
+| `0.4.1`        | Extracted PostgreSQL, SQLite and DuckDB | Generated deployment default; uses extracted driver options. |
+| `0.4.1-trino`  | Extracted base drivers plus Trino       | Uses extracted driver options and instance schema selection. |
 
 Changing the image does not migrate saved connection strings or datasets. Check compatibility and back up metadata first. See [installation](/installation) for a new instance.
 
