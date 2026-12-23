@@ -3,7 +3,11 @@ title: "MCP integration"
 ---
 
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+[Connect a client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/#connect) · [Choose a Skill](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/#skills) · [Official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.NexusFox88%2Fflashboard/versions/latest)
+
+Find `io.github.NexusFox88/flashboard` in the MCP Registry. The launcher uses the npm package `@flash_board/cli` with the positional argument `mcp`. Registering a server does not deploy a database service. For a local project, choose either the registry launch or the explicit configuration below to avoid duplicate tools.
+
+Available in **0.4.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Your coding agent can discover a database, reuse semantic metrics, verify a query, save a dashboard and generate its host integration through MCP tools. FlashBoard still runs the database/query service; the MCP process is a small stdio adapter over the same SDK used by the CLI. It does not run an LLM, open an additional HTTP port or create a separate permission system.
 
@@ -14,7 +18,7 @@ Start a matching FlashBoard service and obtain a private service credential with
 Install the published CLI in your application directory:
 
 ```sh
-npm install @flash_board/cli@0.4.0
+npm install @flash_board/cli@0.4.2
 ```
 
 Prepare a private environment file outside version control. Its values are configuration for the subprocess, not text to paste into the agent conversation:
@@ -47,6 +51,26 @@ Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Rep
 This is the common JSON launcher shape; individual agent hosts may use a different settings file or configuration format. The executable and argument list are the integration contract. The installed entry is `/absolute/path/to/project/node_modules/@flash_board/cli/dist/index.js`. Node loads the private environment file; the CLI itself does not automatically load dotenv files. Existing process environment takes precedence, so remove stale `FLASHBOARD_TOKEN` or `FLASHBOARD_ORIGIN` overrides before connecting an authoring credential.
 
 When the connection succeeds, the agent should discover `flashboard_health`, `flashboard_schema`, `flashboard_connections_list` and the other tools. `mcp` keeps stdin/stdout exclusively for MCP; do not run it with a wrapper that prints banners to stdout. It remains attached until the MCP client disconnects.
+
+### Connect Codex
+
+Use the same paths in your Codex configuration. The [setup page](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/#connect) includes both launcher formats.
+
+```toml
+[mcp_servers.flashboard]
+command = "node"
+args = [
+  "--env-file=/absolute/path/to/private/flashboard.env",
+  "/absolute/path/to/your-app/node_modules/@flash_board/cli/dist/index.js",
+  "mcp",
+]
+```
+
+Start a new session. Ask the agent to list the connections it can see, inspect one catalog and validate a query against a known total. Use a disposable project for your first write.
+
+If validation succeeds but saving fails, check the client's approval for `flashboard_dashboard_create` and the service credential's `dashboards:write` scope separately. A client may require an interactive decision before sending the request. Check the saved dashboards before retrying a write with an uncertain outcome. Keep production approval requirements in place. See [Codex MCP settings](https://developers.openai.com/codex/config-reference/) and [service scopes](/service-credentials).
+
+When automating Codex CLI with a child process, close the child's input after supplying the prompt. The launcher may wait for additional input. Keep the MCP server's own stdio pipes open for the duration of the session.
 
 ## Ask for the result you need
 

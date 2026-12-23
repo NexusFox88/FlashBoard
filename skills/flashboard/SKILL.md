@@ -1,13 +1,13 @@
 ---
 name: flashboard
-description: Build and embed interactive BI dashboards from a user's real data source with FlashBoard. Use for customer-facing analytics, revenue or usage dashboards, multi-tenant iframe or single React chart integration, and updating existing FlashBoard charts through the CLI. This is data analytics, not task or project management.
+description: Set up or troubleshoot an explicitly named FlashBoard installation, connect it to a database or edit an existing FlashBoard dashboard. Only use this general Skill when the user names FlashBoard or the project already uses it. Leave new dashboards, React charts, tenant policies and Git releases to their specialist Skills. Skip unrelated app development and database administration.
 ---
 
 # FlashBoard
 
 Build a verified dashboard or a single chart in the user's app. You author the definitions. FlashBoard runs the queries and renders the result. The application backend owns login and tenant permissions. Keep changes reviewable in Git.
 
-If MCP is already configured, follow the [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Otherwise use the CLI. No separate model is required.
+For [MCP setup and specialist Skills](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/), pick the task that fits. If MCP is already configured, follow the [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Otherwise use the CLI. No separate model is required.
 
 For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
@@ -16,7 +16,7 @@ For examples with synthetic orders, see [Test two tenants in one iframe](https:/
 **Sample requested.** For the [first dashboard tutorial](https://flashboard.mintlify.app/first-dashboard), use Node.js 22.20+ and Docker Compose in a fresh directory. The published CLI creates the service, read-only SQLite source and local host.
 
 ```sh
-npx --yes @flash_board/cli@0.4.0 demo analytics-demo
+npx --yes @flash_board/cli@0.4.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -31,7 +31,7 @@ node /path/to/this/skill/scripts/flashboard.mjs config-status
 
 This local check returns only presence flags. Reuse an existing connection ID if available. For missing prerequisites or an explicit setup request, follow [service setup](references/service.md). Never inspect private files, environment dumps, bearer URLs or raw logs. Only the runner and the [local preview helper](references/workflow.md) handle private settings. Never ask for credentials in chat.
 
-Once the local @flash_board/cli@0.4.0 and service credential are available, check the service.
+Once the local @flash_board/cli@0.4.2 and service credential are available, check the service.
 
 ```sh
 node /path/to/this/skill/scripts/flashboard.mjs doctor
@@ -47,7 +47,7 @@ For a [shared metric change](https://nexusfox88.github.io/FlashBoard/analytics-a
 
 ### Verify a reviewed change
 
-On 0.4.0, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Do not add `acceptance.json` to a 0.4.0 project.
+On 0.4.2, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Do not add `acceptance.json` to a 0.4.2 project.
 
 For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, read `summary` and each `failures[].path`. For `session.context.snapshot`, ask the test operator to verify the frozen source. For `otherSession.draft`, renew the second viewer on the same approved draft version. Keep private file paths and values out of your report. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.
 
@@ -64,7 +64,7 @@ For tenant isolation, use two operator-configured project previews on the same d
 
 ### Verify the embedded result in the host
 
-With 0.4.0, use [the application toolbar guide](https://flashboard.mintlify.app/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
+With 0.4.2, use [the application toolbar guide](https://flashboard.mintlify.app/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
 
 Verify a second account with fewer permissions. While the new session loads, clear the previous iframe and any totals kept by the host. Check the old session is denied and that a restricted detail request returns 403. If a test identity is unavailable, report that check as unverified. Keep the operator's credentials and raw results private.
 
@@ -98,6 +98,6 @@ For a complete existing-login integration, use `flashboard init-oidc <new-direct
 
 ## Open orders and restore private views
 
-For FlashBoard 0.4.0, follow the [order and bookmark guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.4.2, follow the [order and bookmark guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

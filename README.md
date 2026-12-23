@@ -12,7 +12,7 @@ Build customer dashboards with Claude Code or Codex. Embed with React or an ifra
 
 <a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
 
-[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
+[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
@@ -35,12 +35,23 @@ The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service
 
 > Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
 
+### Choose a focused workflow
+
+[Connect your MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) or install just one workflow. Replace the final name in the install command above. Each specialist works independently with the configured CLI or MCP server.
+
+| Task                                                     | Skill                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Build an interactive dashboard and mount it in an iframe | [flashboard-embedded-analytics](skills/flashboard-embedded-analytics/SKILL.md) |
+| Add a saved chart to a React page                        | [flashboard-react-chart](skills/flashboard-react-chart/SKILL.md)               |
+| Check row restrictions, logout and export access         | [flashboard-multi-tenant](skills/flashboard-multi-tenant/SKILL.md)             |
+| Preview a metric change and inspect dependencies in Git  | [flashboard-analytics-as-code](skills/flashboard-analytics-as-code/SKILL.md)   |
+
 ## Try sample orders locally
 
 No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.4.0 demo analytics-demo
+npx --yes @flash_board/cli@0.4.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -86,7 +97,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.4.0 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.4.2 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -127,11 +138,11 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.4.0** · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+**New in 0.4.2** · [MCP Registry setup](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.2/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
 
 Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 

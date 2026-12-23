@@ -95,7 +95,7 @@ export function Footer({ base = "./" }: { base?: string }) {
         <a href={repo + "/blob/main/LICENSE"}>MIT</a>
       </span>
       <a href={docs + "readiness"}>Deployment</a>
-      <a href={docs + "mcp-integration"}>MCP</a>
+      <a href={base + "embedded-analytics-mcp/"}>MCP</a>
       <a href={docs + "downloads"}>Downloads</a>
       <a href={repo}>
         GitHub <Icon name="external" size={13} />
@@ -103,7 +103,7 @@ export function Footer({ base = "./" }: { base?: string }) {
     </footer>
   );
 }
-function Copy({ value, label }: { value: string; label: string }) {
+export function Copy({ value, label }: { value: string; label: string }) {
   const [status, setStatus] = useState("");
   useEffect(() => {
     if (!status) return;

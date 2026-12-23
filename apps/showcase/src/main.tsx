@@ -1,3 +1,4 @@
+import { McpGuide } from "./mcp-guide";
 import { Review } from "./metric-review";
 import React from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
@@ -7,7 +8,8 @@ import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
 const sample = document.getElementById("order-sample");
 const review = document.getElementById("metric-review");
-if (review) hydrateRoot(review, <Review />);
+if (root.querySelector(".mcp-guide")) hydrateRoot(root, <McpGuide />);
+else if (review) hydrateRoot(review, <Review />);
 else if (sample) {
   void import("./order-sample").then(({ OrderSample }) =>
     hydrateRoot(

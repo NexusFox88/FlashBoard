@@ -1,0 +1,72 @@
+{
+  "flashboard-embedded-analytics": [
+    "Build a customer-facing analytics tab in our SaaS app with an interactive sales dashboard.",
+    "Embed a PostgreSQL revenue dashboard in an iframe behind our existing login.",
+    "Add monthly revenue, order count and a country filter to a new in-app reporting page.",
+    "Create a usage dashboard for our customers from the configured read-only database.",
+    "Generate a dashboard from SQLite orders and embed it with a date selector and CSV download.",
+    "Put a full interactive BI dashboard into our React product as an iframe.",
+    "Our merchants want a sales overview in the portal with several charts and filtering.",
+    "Connect our warehouse and add an embedded report with monthly and regional breakdowns.",
+    "把订单库做成可筛选的客户看板，用 iframe 嵌到我们的应用里。",
+    "给已有 SaaS 增加一个分析页，呈现销售趋势、订单量和城市分布。"
+  ],
+  "flashboard-react-chart": [
+    "Show one saved revenue KPI in the React billing screen without an iframe.",
+    "Render an authorized saved bar chart as an inline React component.",
+    "Use a single embedded metric in a Next.js client component with our current theme.",
+    "Embed only the orders table inline in React, without loading the sibling charts.",
+    "Make the React analytics card issue exactly one chart query on mount.",
+    "Bind my app filter to a single saved line chart in a React page.",
+    "Drop a saved country breakdown into a React card without the dashboard shell.",
+    "Render a saved chart in Next.js with a loading placeholder and an empty state.",
+    "在 React 里面单独嵌入一张收入折线图，不用 iframe。",
+    "在现有 Next.js 详情页显示一个已保存的分析指标卡。"
+  ],
+  "flashboard-multi-tenant": [
+    "Test tenant isolation in our embedded analytics dashboard when switching organizations.",
+    "Revoke an already open dashboard session on logout, including CSV access.",
+    "Make sure a customer cannot override the signed tenant in the dashboard query.",
+    "Enforce row-level security for each organization on our embedded reports.",
+    "Verify that a downgraded role can see summary metrics but cannot drill into details.",
+    "Test a copied embedded dashboard token after membership is removed.",
+    "Make CSV exports follow the same tenant restrictions as the interactive charts.",
+    "Connect the dashboard to verified membership and test denied renewal for a former member.",
+    "检查组织切换后，嵌入看板会不会串租户。",
+    "验证退出后旧看板会话和导出都失效，但别影响其他用户。"
+  ],
+  "flashboard-analytics-as-code": [
+    "Change the shared revenue metric in Git and list all dashboards that depend on it.",
+    "Preview a dashboard pull request privately before rolling it out.",
+    "Review the impact of a net revenue formula change across two dashboards.",
+    "Roll back the last analytics release and verify every affected dashboard.",
+    "Test that editing a saved dashboard invalidates the approval on its pending metric revision.",
+    "Plan a dashboard definition change and report proposed deletions without publishing.",
+    "Show live and draft totals side by side for an analytics-as-code review.",
+    "Reconcile stale approval after someone changed the dependent dashboard remotely.",
+    "在 Git 审查指标定义的改动，核对受影响的两个看板。",
+    "给这次看板指标发布做私有预览，检查旧审批是否失效。"
+  ],
+  "none": [
+    "Implement a kanban board for our sprint tasks.",
+    "Write a React component for a chess board.",
+    "Make the checkout button emit a Google Analytics event.",
+    "Rebase my feature branch onto main.",
+    "Add password reset to the login form.",
+    "Run a backup of my PostgreSQL database.",
+    "Generate a static chart in matplotlib from a CSV.",
+    "Explain how to use Git cherry-pick.",
+    "Create a Jira project board for our team.",
+    "Add a Recharts sparkline to a React weather widget using this static array.",
+    "Draw a Grafana CPU monitoring panel from Prometheus.",
+    "Add a cookie consent banner to Next.js.",
+    "Create a CSV parser for uploaded contact lists.",
+    "Fix our Kubernetes health check.",
+    "Design a Figma mockup for a mobile banking screen.",
+    "Add a button to export this address book as CSV.",
+    "Move our users table to another schema.",
+    "Set up visitor pageview tracking with Plausible.",
+    "用 React 写一个待办事项看板。",
+    "给普通登录页面加一个短信验证码。"
+  ]
+}

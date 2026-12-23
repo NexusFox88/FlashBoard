@@ -40,4 +40,12 @@ export const pages = [
     intro:
       "We tried direct SQL and FlashBoard behind the same iframe. Compare the code, filtered exports, logout checks and cost of a metric change.",
   },
+  {
+    slug: "embedded-analytics-mcp",
+    name: "MCP for embedded analytics",
+    headline: "An MCP server for embedded analytics",
+    intro:
+      "Connect Codex or Claude Code to your database. Build a customer dashboard, verify a metric and embed a tenant-scoped chart.",
+    film: undefined,
+  },
 ];

@@ -29,7 +29,7 @@ for (const path of [
   ".github/ISSUE_TEMPLATE",
   ".github/pull_request_template.md",
   "docs",
-  "skills/flashboard",
+  "skills",
   "examples/workflow",
   "examples/embedded-orders/README.md",
   "examples/analytics/README.md",

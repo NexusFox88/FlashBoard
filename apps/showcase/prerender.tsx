@@ -1,3 +1,4 @@
+import { McpGuide } from "./src/mcp-guide";
 import { BuildGuide } from "./src/build-guide";
 import React from "react";
 import { execFileSync } from "node:child_process";
@@ -267,7 +268,9 @@ for (const p of pages) {
     p.headline + " | FlashBoard",
     p.intro,
     renderToString(
-      p.slug === "build-vs-embed" ? (
+      p.slug === "embedded-analytics-mcp" ? (
+        <McpGuide />
+      ) : p.slug === "build-vs-embed" ? (
         <BuildGuide results={trial} />
       ) : p.slug === "analytics-as-code" ? (
         <MetricGuide />

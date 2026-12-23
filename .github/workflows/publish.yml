@@ -14,6 +14,10 @@ on:
         description: Publish the four npm packages (requires npm trusted publishing or NPM_TOKEN)
         type: boolean
         default: false
+      mcp:
+        description: Register the already published npm CLI in the official MCP Registry
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -218,3 +222,32 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: node scripts/publish-npm.mjs
+
+  mcp:
+    if: inputs.mcp && !inputs.containers && !inputs.npm && inputs.commit == github.sha
+    needs: gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify server identity against the public CLI
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          name="io.github.${GITHUB_REPOSITORY_OWNER}/flashboard"
+          jq -e --arg v "$VERSION" --arg name "$name" '.name == $name and .version == $v and (.packages | length == 1) and .packages[0].identifier == "@flash_board/cli" and .packages[0].version == $v' server.json
+          curl -fsSL --retry 3 "https://registry.npmjs.org/@flash_board%2fcli/$VERSION" | jq -e --arg name "$name" '.mcpName == $name'
+      - name: Publish via GitHub OIDC
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo '19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  publisher.tar.gz' | sha256sum --check
+          tar xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json

@@ -1,12 +1,16 @@
 # @flash_board/cli
 
+Build embedded analytics dashboards with Claude Code, Codex or MCP. Connect a database, verify metrics and generate a host integration.
+
+[Working example](https://flashboard.mintlify.app/mcp-integration) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
+
 [FlashBoard](https://nexusfox88.github.io/FlashBoard/) · [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)
 
 JSON command-line interface for agent-authored embedded analytics. Requires Node 22+. Your own Claude/Codex or another coding agent runs the CLI; FlashBoard does not host a model or agent runtime.
 
 ## Installation and discovery
 
-Install `npm install @flash_board/cli@0.4.0`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
+Install `npm install @flash_board/cli@0.4.2`. For offline installation, use matching schema, client and CLI archives from the verified release bundle. Run commands from the application project where the CLI is installed:
 
 ```sh
 npx --no-install flashboard version
@@ -41,9 +45,9 @@ Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes pe
 
 On matching development builds, [test your dashboard](https://github.com/NexusFox88/FlashBoard/blob/main/docs/ANALYTICS_TESTS.md) with `flashboard test` or MCP `flashboard_test`. A new project `apply` requires the reviewed assertions to pass with private viewer grants.
 
-Version 0.4.0 supports `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md) for environment mapping and drift handling.
+Version 0.4.2 supports `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Check `flashboard help` first. The commands use a local `analytics/` directory. Pull writes all visible definitions, including SQL and filter literals. Review the files for sensitive data before committing. Offline validation never executes SQL and planning never changes the server. See the [CLI guide](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md) for environment mapping and drift handling.
 
-Version 0.4.0 also supports a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
+Version 0.4.2 also supports a [private preview and coordinated publication](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). Use a restricted developer identity to preview. Apply or roll back with a separate publisher and the digest from the protected approval.
 
 ## Recovery and maintenance
 

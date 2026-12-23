@@ -1,6 +1,6 @@
 # Deployment requirements
 
-FlashBoard 0.4.0 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
+FlashBoard 0.4.2 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
 
 [Run the first dashboard](FIRST_DASHBOARD.md) · [Deploy the service](DEPLOYMENT.md) · [Upgrade an existing installation](UPGRADE.md)
 

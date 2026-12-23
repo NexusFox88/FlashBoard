@@ -1,6 +1,6 @@
 # Review and restore an earlier definition
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.4.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Use history when an edit changed a metric or dashboard and you need to inspect or restore the earlier definition. It keeps the existing asset ID and applies the selected definition through the ordinary update checks. It does not restore source data or rewind related assets.
 

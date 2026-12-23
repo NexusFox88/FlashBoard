@@ -50,7 +50,14 @@ export function Figure({ slug }: { slug: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {slug === "build-vs-embed" ? (
+      {slug === "embedded-analytics-mcp" ? (
+        <>
+          <rect x={13} y={25} width={62} height={65} rx={6} fill="white" />
+          <path d="M13 40H75M21 32h1m5 0h1m5 0h1M25 54l9 8-9 8m15 0h14M75 58h42" />
+          <circle cx="95" cy="58" r="5" fill="#00847d" stroke="white" />
+          <Window x={117} y={30} reverse />
+        </>
+      ) : slug === "build-vs-embed" ? (
         <>
           <Window x={9} y={15} />
           <Window x={120} y={45} reverse />

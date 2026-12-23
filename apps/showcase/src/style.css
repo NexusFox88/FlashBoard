@@ -2051,3 +2051,143 @@ img {
     font-size: 13px;
   }
 }
+
+.mcp-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 44px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mcp-pair > div {
+  padding: 30px;
+  min-width: 0;
+}
+.mcp-pair > div:first-child {
+  background: #f4f7fb;
+}
+.mcp-pair p {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 10px 0 18px;
+  letter-spacing: -0.015em;
+}
+.mcp-pair code {
+  display: block;
+  font-size: 12px;
+  line-height: 1.85;
+  color: #345075;
+  overflow-wrap: anywhere;
+}
+.mcp-pair small {
+  display: block;
+  margin: 7px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.mcp-pair strong {
+  display: block;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  margin-bottom: 18px;
+}
+.mcp-switch {
+  float: right;
+  display: flex;
+  padding: 3px;
+  background: #eef3fa;
+  border-radius: 7px;
+}
+.mcp-switch button {
+  border-radius: 5px;
+  min-width: 34px;
+  height: 30px;
+  font-size: 13px;
+  color: #435674;
+}
+.mcp-switch button[aria-pressed="true"] {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 1px 3px #142e531a;
+}
+.mcp-bar {
+  display: grid;
+  grid-template-columns: 24px 1fr 56px;
+  align-items: center;
+  gap: 13px;
+  font-size: 14px;
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mcp-bar i {
+  display: block;
+  height: 11px;
+  background: var(--blue);
+  border-radius: 2px;
+}
+.mcp-bar:last-child i {
+  background: #008783;
+}
+.mcp-bar[data-dim="true"] i {
+  background: #dce5ee;
+}
+.mcp-bar[data-dim="true"] {
+  color: var(--muted);
+}
+.mcp-note {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.mcp-guide details {
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+}
+.mcp-guide summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.mcp-guide details p {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.mcp-code {
+  position: relative;
+  margin: 14px 0;
+  background: #f4f7fb;
+  border-radius: 9px;
+}
+.mcp-code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 18px 52px 18px 18px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #17395f;
+}
+.mcp-code .copy {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+}
+.mcp-guide code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .mcp-pair {
+    grid-template-columns: 1fr;
+    margin-top: 30px;
+  }
+  .mcp-pair > div {
+    padding: 21px;
+  }
+  .mcp-switch button {
+    min-width: 29px;
+  }
+  .mcp-pair small {
+    padding-top: 2px;
+  }
+}

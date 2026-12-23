@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(5);
     for (const url of [page.url(), ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
@@ -499,4 +499,41 @@ test("engineering comparison exposes the measured run, film and source", async (
     /build-vs-embed\.tar\.gz$/,
   );
   await expect(page.locator('#run a[href$="/issues/3"]')).toHaveCount(1);
+});
+
+test("MCP guide filters illustrative orders and offers four installation paths", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('#guides a[href*="embedded-analytics-mcp"]').click();
+  const market = page.getByRole("group", { name: "Sample market" });
+  for (const [name, total] of [
+    ["US", "$2,600"],
+    ["GB", "$1,400"],
+    ["All", "$4,000"],
+  ]) {
+    await market.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator(".mcp-pair strong")).toHaveText(total);
+  }
+  await page.locator("#connect details summary").last().click();
+  const config = JSON.parse(
+    await page.locator("#connect details code").last().innerText(),
+  );
+  expect(config.mcpServers.flashboard.args.at(-1)).toBe("mcp");
+  const tasks = page.locator("#skills details");
+  await expect(tasks).toHaveCount(4);
+  for (const task of await tasks.all()) {
+    await task.locator("summary").click();
+    const slug = (await task.locator("a").getAttribute("href"))
+      .split("/")
+      .at(-1);
+    await expect(task.locator("code")).toHaveText(
+      "npx skills add NexusFox88/FlashBoard --skill " + slug,
+    );
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });

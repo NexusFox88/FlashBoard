@@ -75,6 +75,7 @@ await check("product", async () => {
       "react-embedded-analytics",
       "analytics-as-code",
       "build-vs-embed",
+      "embedded-analytics-mcp",
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
@@ -114,6 +115,18 @@ await check("product", async () => {
     if (url === site) {
       assert.equal(entity.identifier, "NexusFox88/FlashBoard");
       assert(entity.sameAs.includes(docs) && entity.sameAs.includes(skill));
+    } else if (url === site + "embedded-analytics-mcp/") {
+      assert.equal(
+        d.querySelector("#connect code")?.textContent,
+        "npm install @flash_board/cli@" + version,
+      );
+      assert(
+        d.querySelector("#connect")?.textContent.includes("flashboard_health"),
+      );
+      assert.equal(d.querySelectorAll("#skills details").length, 4);
+      assert(
+        [...d.links].some((a) => a.href.endsWith("/blob/main/server.json")),
+      );
     } else if (url === expected[4]) {
       assert.equal(
         entity.relatedLink,
@@ -186,7 +199,7 @@ await check("product", async () => {
         "missing Git guide",
       );
     }
-    if (url !== site) {
+    if (url !== site && url !== site + "embedded-analytics-mcp/") {
       const film =
         url === expected[4]
           ? "build-vs-embed"
@@ -315,12 +328,35 @@ if (!live) {
       for (const slug of ["multi-tenant-analytics", "react-embedded-analytics"])
         assert(text.includes(site + slug + "/"), file);
     }
-    for (const name of ["cli", "client", "schema", "react"])
-      assert.equal(
-        JSON.parse(await readFile("packages/" + name + "/package.json", "utf8"))
-          .homepage,
-        site,
+    const registry = JSON.parse(await readFile("server.json", "utf8"));
+    assert.equal(registry.version, version);
+    assert.equal(registry.packages[0].version, version);
+    assert.equal(registry.packages[0].packageArguments[0].value, "mcp");
+    assert.equal(registry.packages[0].transport.type, "stdio");
+    assert(
+      registry.packages[0].environmentVariables.some(
+        (v) => v.name === "FLASHBOARD_TOKEN" && v.isSecret && v.isRequired,
+      ),
+    );
+    for (const [name, target] of Object.entries({
+      cli: docs + "mcp-integration",
+      client: site + "multi-tenant-analytics/",
+      schema: site + "analytics-as-code/",
+      react: site + "react-embedded-analytics/",
+    })) {
+      const pkg = JSON.parse(
+        await readFile("packages/" + name + "/package.json", "utf8"),
       );
+      assert.equal(pkg.homepage, target);
+      assert(
+        pkg.keywords.includes("embedded-analytics") &&
+          pkg.description.length > 40,
+      );
+      if (name === "cli") {
+        assert.equal(pkg.mcpName, registry.name);
+        assert.equal(registry.packages[0].identifier, pkg.name);
+      }
+    }
   });
   await check("legacy link", () => {
     const old = ["flashboard", "mintlify", "site"].join(".");

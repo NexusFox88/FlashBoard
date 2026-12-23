@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/react",
-  "homepage": "https://nexusfox88.github.io/FlashBoard/",
-  "version": "0.4.0",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/",
+  "version": "0.4.2",
   "type": "module",
   "exports": {
     ".": {
@@ -14,8 +14,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flash_board/client": "0.4.0",
-    "@flash_board/schema": "0.4.0"
+    "@flash_board/client": "0.4.2",
+    "@flash_board/schema": "0.4.2"
   },
   "license": "MIT",
   "files": [
@@ -35,5 +35,16 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "description": "Embed customer-facing analytics in React 19. Render a single chart or dashboard with tenant-scoped data, filters and session renewal.",
+  "keywords": [
+    "react",
+    "react-charts",
+    "embedded-analytics",
+    "embedded-dashboard",
+    "react-dashboard",
+    "customer-facing-analytics",
+    "multi-tenant",
+    "embedded-bi"
+  ]
 }

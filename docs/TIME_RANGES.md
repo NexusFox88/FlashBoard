@@ -1,6 +1,6 @@
 # Give every chart an explicit reporting period
 
-Available in **0.4.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.4.2**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Use a date range when a customer asks for “last month's revenue” or “orders from March 8 through March 14.” FlashBoard resolves the business calendar on the server, applies it before aggregation, and returns the exact boundaries with the result. The browser's local timezone does not choose which orders count.
 

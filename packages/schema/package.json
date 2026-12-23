@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/schema",
-  "homepage": "https://nexusfox88.github.io/FlashBoard/",
-  "version": "0.4.0",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/analytics-as-code/",
+  "version": "0.4.2",
   "type": "module",
   "exports": {
     ".": {
@@ -32,5 +32,15 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "description": "Validate FlashBoard datasets, metrics, dashboard definitions and embed policies with TypeScript and Zod before deployment.",
+  "keywords": [
+    "typescript",
+    "zod",
+    "dashboard-schema",
+    "data-validation",
+    "analytics-as-code",
+    "semantic-layer",
+    "embedded-analytics"
+  ]
 }
