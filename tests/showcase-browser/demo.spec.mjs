@@ -546,6 +546,12 @@ for (const slug of [
     slug + " shows verifiable totals with source and download",
     async ({ page }) => {
       await page.goto("./" + slug + "/");
+      await expect(
+        page.getByRole("link", { name: "Next.js SaaS Starter integration" }),
+      ).toHaveAttribute(
+        "href",
+        "https://github.com/NexusFox88/saas-starter/tree/flashboard-activity",
+      );
       const card = page.locator(".receipt");
       await expect(card.locator("output")).toHaveText("$4,000");
       await card.getByRole("button", { name: "Table" }).click();

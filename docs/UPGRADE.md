@@ -1,4 +1,6 @@
-# Upgrade to FlashBoard 0.4.2
+# Upgrade to FlashBoard 0.4.3
+
+**From 0.4.2** · This maintenance release updates package descriptions, examples and discovery links. Keep the same service configuration and review the [package guide](REGISTRY_INSTALL.md#packages-and-upgrades).
 
 **From 0.4.0** · This patch updates package discovery and the MCP registry identity. Update the CLI and packages together with the matching service image. No metadata conversion is required for this patch. Historical studies keep their measured versions.
 
@@ -26,17 +28,17 @@ Record the current image tag/digest, package lockfile and metadata directory. Ba
 
 Stop authoring and the single service writer during the cutover. Metadata remains **26**, unchanged from 0.2.0; older formats are normalized through the shared parser, while unknown future formats are rejected. Once new-format state is written, an older binary must not open that directory. Keep a stopped original copy for rollback. Source reporting data stays in its database.
 
-**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.4.2 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
+**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.4.3 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](DEPLOYMENT.md#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
 
 ## 1. Pull the matching profile
 
 In your existing deployment directory, update only the image tag in `compose.yaml`:
 
-| Existing profile                                             | 0.4.2 image                                  |
+| Existing profile                                             | 0.4.3 image                                  |
 | ------------------------------------------------------------ | -------------------------------------------- |
-| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.4.2`        |
-| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.4.2-native` |
-| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.4.2-trino`  |
+| Extracted PostgreSQL, SQLite and DuckDB                      | `ghcr.io/nexusfox88/flashboard:0.4.3`        |
+| Native adapters, including SQL authoring on supported routes | `ghcr.io/nexusfox88/flashboard:0.4.3-native` |
+| Extracted base plus Trino                                    | `ghcr.io/nexusfox88/flashboard:0.4.3-trino`  |
 
 Preserve your profile, private `.env`, volume and connector options. Switching profiles is a separate migration because connection URI options and feature capabilities differ. SQL authoring now works on extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. Other extracted routes and native SQL Server remain unsupported for SQL authoring.
 
@@ -51,10 +53,10 @@ docker compose stop flashboard
 
 ```sh
 docker compose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data --verify-key
-docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.4.2
+docker compose run --rm --no-deps flashboard node scripts/metadata.mjs upgrade /data /data/upgrade-0.4.3
 ```
 
-The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.4.2` in the deployment's private `.env`, keeping the original volume and keys, then restart:
+The existing `CONNECTION_KEY` is inherited from private service configuration. The destination must not already exist. For a customized `DATA_DIR`, substitute that actual source path. Set `FLASHBOARD_DATA_DIR=/data/upgrade-0.4.3` in the deployment's private `.env`, keeping the original volume and keys, then restart:
 
 ```sh
 docker compose up -d --no-build flashboard
@@ -67,9 +69,9 @@ Copy upgrade writes the validated current envelope in JSON form; SQLite operator
 Install only the packages your project uses, at matching versions:
 
 ```sh
-npm install @flash_board/cli@0.4.2 @flash_board/client@0.4.2
+npm install @flash_board/cli@0.4.3 @flash_board/client@0.4.3
 # For direct React rendering:
-npm install @flash_board/react@0.4.2
+npm install @flash_board/react@0.4.3
 ```
 
 The packages pin their internal schema/client dependencies. Keep your application lockfile. Restart an already running MCP process after updating its CLI. Refresh the installed Skill through the same installation method you used originally. Existing generated hosts are not overwritten or migrated by `init`; generate a new host in a separate directory and review changes to the session adapter, renewal modules and OIDC logout handler before applying them to your authenticated application.

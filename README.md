@@ -12,7 +12,7 @@ Build customer dashboards with Claude Code or Codex. Embed with React or an ifra
 
 <a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
 
-[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2)
+[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
@@ -51,7 +51,7 @@ The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service
 No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.4.2 demo analytics-demo
+npx --yes @flash_board/cli@0.4.3 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -64,7 +64,18 @@ Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**,
 | Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
 | What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
 
+## Choose an npm package
+
+| What you want to build                        | Install                                                                  | Example                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| One chart in a React 19 page                  | [@flash_board/react](https://www.npmjs.com/package/@flash_board/react)   | [Filter a chart from your toolbar](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
+| A custom chart or table with tenant isolation | [@flash_board/client](https://www.npmjs.com/package/@flash_board/client) | [Compare ECharts with a table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/)  |
+| A CI check for dashboard JSON                 | [@flash_board/schema](https://www.npmjs.com/package/@flash_board/schema) | [Review a metric change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)           |
+| A dashboard built by your coding agent        | [@flash_board/cli](https://www.npmjs.com/package/@flash_board/cli)       | [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/)              |
+
 ## Embed customer-facing analytics in Next.js
+
+[Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
 [Run the PostgreSQL example](examples/next-postgres) to compare two ways to show the same revenue metric in React.
 
@@ -104,7 +115,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.4.2 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.4.3 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -145,11 +156,11 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 **The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
 
-**New in 0.4.2** · [MCP Registry setup](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+**Developer guides** · [MCP Registry setup](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.2/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
 
 Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 

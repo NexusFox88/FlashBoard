@@ -5,7 +5,7 @@
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.4.2 demo analytics-demo
+npx --yes @flash_board/cli@0.4.3 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -17,6 +17,25 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Already running FlashBoard?** Review the [upgrade steps](UPGRADE.md) before switching versions.
 
 ## Download FlashBoard
+
+[FlashBoard 0.4.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+
+Choose a [package for your project](REGISTRY_INSTALL.md#packages-and-upgrades). Embed one React chart, request data for your own UI, validate JSON locally or start a demo from the CLI. The service contract stays at 0.4.0.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/flashboard-preview-0.4.3.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/flashboard-preview-0.4.3.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.4.3.tar.gz.sha256
+mkdir received-0.4.3
+tar -xzf flashboard-preview-0.4.3.tar.gz -C received-0.4.3
+node received-0.4.3/verify-release.mjs received-0.4.3
+```
+
+Expected SHA-256 is `bf5659b320634470a4b7eaf52ec7c5530dbc96e4810212b42254383d3266d903`.
+
+[Source `v0.4.3`](https://github.com/NexusFox88/FlashBoard/tree/v0.4.3) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/51307351637) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/51308803514) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/51308824257) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/51308850309)
+
+## Previous release 0.4.2
 
 [FlashBoard 0.4.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 

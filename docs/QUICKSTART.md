@@ -82,7 +82,7 @@ A private preview needs a server rule, test-only data and a scoped developer cre
 
 ## What gets installed?
 
-The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.4.2. It does not bundle a model or a database service.
+The Skill is a small set of instructions, references and a Node helper. The helper reads private project configuration without executing it as shell code, then invokes the installed @flash_board/cli@0.4.3. It does not bundle a model or a database service.
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 

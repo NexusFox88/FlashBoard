@@ -50,7 +50,7 @@ async function runCli() {
   } catch {
     fail(
       "CLI_NOT_INSTALLED",
-      "Use the application with @flash_board/cli@0.4.2 installed, then retry.",
+      "Use the application with @flash_board/cli@0.4.3 installed, then retry.",
     );
   }
   const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], {

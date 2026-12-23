@@ -43,7 +43,7 @@ The Skill guides your agent. [Install the service](/installation) to run queries
 No database or login yet? With Node.js 22.20+ and Docker Compose running, create a separate SQLite example with five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.4.2 demo analytics-demo
+npx --yes @flash_board/cli@0.4.3 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -52,6 +52,8 @@ Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter 
 
 ## Choose an integration
 
+[Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
+
 - [Embed a PostgreSQL dashboard in Next.js](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Issue viewer sessions from an App Router route and test revocation after switching accounts.
 - [Render the same metric with ECharts](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/). Switch to a React table without fetching the rows again.
 
@@ -59,7 +61,7 @@ Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter 
 - [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Count metadata reads and chart requests on mount and after filtering.
 - [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/). Compare a $3,700 private draft with $4,000 live, invalidate an approval and roll back two dashboards. [Run the Codex example](https://nexusfox88.github.io/FlashBoard/analytics-as-code/#run).
 
-[Download FlashBoard 0.4.2 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2).
+[Download FlashBoard 0.4.3 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3).
 
 ## Explore the numbers before publishing
 

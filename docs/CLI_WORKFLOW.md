@@ -7,7 +7,7 @@ Claude Code and Codex can use the FlashBoard CLI directly. This path works witho
 With Node.js 22.20+ in your application directory, install the CLI and confirm the version.
 
 ```sh
-npm install @flash_board/cli@0.4.2
+npm install @flash_board/cli@0.4.3
 npx --no-install flashboard version
 ```
 

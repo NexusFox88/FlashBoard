@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3 — Choose a package for your embedded analytics project
+
+The React, TypeScript client, schema and CLI packages now include task-specific examples and links to runnable projects. This maintenance release keeps the 0.4.2 API and service behavior.
+
 ## 0.4.2 — Connect through the official MCP Registry
 
 The CLI and registry manifest now use the exact GitHub owner spelling in `io.github.NexusFox88/flashboard`. Upgrade all four packages and your image together. The service API is unchanged.

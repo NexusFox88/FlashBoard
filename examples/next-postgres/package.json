@@ -11,7 +11,7 @@
     "build": "next build --webpack"
   },
   "dependencies": {
-    "@flash_board/client": "0.4.2",
+    "@flash_board/client": "0.4.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

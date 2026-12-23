@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/client",
-  "homepage": "https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/",
-  "version": "0.4.2",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/",
+  "version": "0.4.3",
   "type": "module",
   "exports": {
     "./embed": {
@@ -14,7 +14,7 @@
     }
   },
   "dependencies": {
-    "@flash_board/schema": "0.4.2"
+    "@flash_board/schema": "0.4.3"
   },
   "license": "MIT",
   "files": [
@@ -36,14 +36,20 @@
   "engines": {
     "node": ">=22"
   },
-  "description": "TypeScript SDK for embedded analytics. Issue dashboard sessions on your backend and query authorized metrics from your app.",
+  "description": "TypeScript SDK for headless embedded analytics. Query governed metrics for ECharts or a table and issue tenant-scoped dashboard sessions from Node.js.",
   "keywords": [
     "typescript",
+    "headless-bi",
+    "headless-analytics",
     "embedded-analytics",
     "analytics-sdk",
     "dashboard-sdk",
-    "embedded-bi",
+    "semantic-layer",
+    "echarts",
     "multi-tenant",
     "row-level-security"
-  ]
+  ],
+  "bugs": {
+    "url": "https://github.com/NexusFox88/FlashBoard/issues"
+  }
 }

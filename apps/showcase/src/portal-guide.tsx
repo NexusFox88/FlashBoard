@@ -241,6 +241,25 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           </p>
         </section>
         <section>
+          <h2>Check team access with a real login</h2>
+          <p>
+            The{" "}
+            <a href="https://github.com/NexusFox88/saas-starter/tree/flashboard-activity">
+              Next.js SaaS Starter integration
+            </a>{" "}
+            uses the starter’s password login, team roles and PostgreSQL
+            activity log. We maintain this fork. Run{" "}
+            <code>pnpm analytics:test</code> in that project to check the
+            results against SQL.
+          </p>
+          <p>
+            On a fresh run, the two owners see four and two events respectively,
+            including their sign-ins. The test demotes the first owner while
+            their session is still active. The next request returns 403 and
+            reloading removes the chart.
+          </p>
+        </section>
+        <section>
           <h2>Bring this into your app</h2>
           <p>
             Replace the test login with your authenticated session and live

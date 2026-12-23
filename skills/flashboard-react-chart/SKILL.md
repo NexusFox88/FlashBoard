@@ -6,7 +6,7 @@ description: Embed one saved metric, KPI, table, bar or line chart directly in a
 # Render one chart in React
 
 1. Locate the React 19 component boundary, bundler CSS support and existing viewer endpoint. Inspect saved chart IDs with `npx --no-install flashboard dashboard get DASHBOARD_ID`. Confirm this viewer is allowed to see the dashboard. Choosing one component does not restrict access to other charts.
-2. Install the matching renderer with `npm install @flash_board/react@0.4.2` if absent. Have the backend derive identity, sign the browser origin and return a short-lived scoped viewer session. Keep the service credential out of the bundle.
+2. Install the matching renderer with `npm install @flash_board/react@0.4.3` if absent. Have the backend derive identity, sign the browser origin and return a short-lived scoped viewer session. Keep the service credential out of the bundle.
 3. Render a client component for the saved kind. Use Chart for a visualization, MetricCard for a number or DataTable for rows. Remount when identity changes. Match host spacing and handle loading, empty results and expired access.
 
 ```tsx

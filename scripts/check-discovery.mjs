@@ -366,8 +366,8 @@ if (!live) {
       ),
     );
     for (const [name, target] of Object.entries({
-      cli: docs + "mcp-integration",
-      client: site + "multi-tenant-analytics/",
+      cli: site + "embedded-analytics-mcp/",
+      client: site + "headless-embedded-analytics/",
       schema: site + "analytics-as-code/",
       react: site + "react-embedded-analytics/",
     })) {
