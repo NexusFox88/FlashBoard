@@ -9,16 +9,19 @@ export const pages = [
   {
     slug: "multi-tenant-analytics",
     name: "Multi-tenant dashboards",
-    headline: "Multi-tenant embedded dashboards without a second login",
+    headline: "How to revoke access to a multi-tenant embedded dashboard",
+    film: "revoke",
     intro:
-      "Sign each iframe session on your server with the tenant from your app login. Test row-level access, filtered CSV exports and revocation with two accounts.",
+      "Can an open dashboard still read orders after a role change? Test tenant isolation, CSV exports and session revocation in a working SQLite app.",
   },
   {
     slug: "react-embedded-analytics",
     name: "React embedded analytics",
-    headline: "Embed a single React chart without an iframe",
+    headline:
+      "Embed a single React chart without an iframe and count its queries",
+    film: "one-chart",
     intro:
-      "Mount one saved chart from a four-chart dashboard. Verify one chart query, filter by country and keep tenant permissions on the server.",
+      "How many requests does one embedded React chart make? Measure the metadata read, chart query and filter update in a working four-chart example.",
   },
   {
     slug: "analytics-as-code",

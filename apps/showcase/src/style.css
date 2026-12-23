@@ -1833,3 +1833,66 @@ img {
     margin-left: 0;
   }
 }
+
+.case-film {
+  margin: 36px 0 0;
+}
+.case-film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f7f9fc;
+}
+.case-film figcaption,
+.case-data caption {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: left;
+}
+.case-film figcaption {
+  margin-top: 10px;
+}
+.case-data {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 24px 0;
+  font-size: clamp(14px, 2vw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.case-data td,
+.case-data th {
+  padding: 11px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.case-data th {
+  font-weight: 500;
+}
+.case-data th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.case-data thead th {
+  color: var(--muted);
+}
+.case-data td:last-child {
+  color: var(--blue);
+  font-weight: 600;
+}
+.field-guide ol {
+  padding-left: 1.4em;
+  color: #384b62;
+}
+.field-guide li {
+  margin-block: 12px;
+  padding-left: 6px;
+}
+.field-guide :is(p, li, caption) code,
+.case-data caption {
+  overflow-wrap: anywhere;
+}
+.field-guide :is(ol, .case-data, pre) + h2 {
+  margin-top: 32px;
+}

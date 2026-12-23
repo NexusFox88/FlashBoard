@@ -187,7 +187,7 @@ test("menu, guides and installation remain usable at narrow widths", async ({
   await page.getByRole("link", { name: "Guides", exact: true }).click();
   await page.locator("#guides a").first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Multi-tenant dashboards without a second login",
+    "Revoke access to a multi-tenant dashboard",
   );
   await page.getByLabel("Menu", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Live demo" })).toBeVisible();
@@ -311,6 +311,33 @@ test("a failed MP4 request falls back to WebM", async ({ page }) => {
 });
 
 for (const mode of ["multi-tenant", "react-embedded"]) {
+  test(
+    mode + " guide plays the captioned case and links the runnable app",
+    async ({ page }) => {
+      await page.goto("/");
+      await page.locator('#guides a[href*="' + mode + '"]').click();
+      const video = page.locator("#watch video");
+      await expect(video).toHaveAttribute("preload", "none");
+      await expect(video).toHaveJSProperty("paused", true);
+      await video.evaluate(async (v) => {
+        v.textTracks[0].mode = "hidden";
+        await v.play();
+      });
+      await expect
+        .poll(() => video.evaluate((v) => v.currentTime))
+        .toBeGreaterThan(0);
+      await expect
+        .poll(() => video.evaluate((v) => v.textTracks[0].cues?.length))
+        .toBe(4);
+      const dimensions = await video.evaluate((v) => {
+        v.pause();
+        return [v.videoWidth, v.videoHeight, Math.round(v.duration)];
+      });
+      expect(dimensions).toEqual([1600, 900, 18]);
+      await page.locator('a[href="#run"]').click();
+      await expect(page.locator("#run a[download]")).toBeInViewport();
+    },
+  );
   test(
     mode + " case filters orders and resets on tenant switch",
     async ({ page }) => {

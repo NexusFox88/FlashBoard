@@ -86,14 +86,27 @@ async function page(
   const sample = slug === "sample.html";
   const prefix = slug && !sample ? "../" : "./";
   const url = site + slug;
+  const film = pages.find((p) => p.slug + "/" === slug)?.film;
   const data = slug
     ? {
         "@type": "TechArticle",
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
-        ...(interactive && !sample
-          ? { relatedLink: repo + "/tree/main/examples/embedded-orders" }
+        ...(film
+          ? {
+              relatedLink: repo + "/tree/main/examples/embedded-orders",
+              image: site + film + ".jpg",
+              video: {
+                "@type": "VideoObject",
+                name: name,
+                description: summary,
+                thumbnailUrl: site + film + ".jpg",
+                contentUrl: site + film + ".mp4",
+                duration: "PT18S",
+                uploadDate: "2026-12-23",
+              },
+            }
           : {}),
         description: summary,
         url,
@@ -133,12 +146,19 @@ async function page(
           <meta property="og:type" content={slug ? "article" : "website"} />
           <meta property="og:description" content={summary} />
           <meta property="og:url" content={url} />
-          <meta property="og:image" content={site + "sales-overview.jpg"} />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
+          <meta
+            property="og:image"
+            content={site + (film ?? "sales-overview") + ".jpg"}
+          />
+          <meta property="og:image:width" content={film ? "1600" : "1200"} />
+          <meta property="og:image:height" content={film ? "900" : "630"} />
           <meta
             property="og:image:alt"
-            content="FlashBoard sample dashboard with revenue by country"
+            content={
+              film
+                ? name
+                : "FlashBoard sample dashboard with revenue by country"
+            }
           />
           <meta name="twitter:card" content="summary_large_image" />
           <script
@@ -236,7 +256,9 @@ await writeFile(
     "",
     "## Product",
     "",
-    ...pages.map((p) => "- [" + p.name + "](" + site + p.slug + "/)"),
+    ...pages.map(
+      (p) => "- [" + p.name + "](" + site + p.slug + "/) — " + p.intro,
+    ),
     "",
     "## Resources",
     "- [SQLite, tenant policies and a single React chart](" +

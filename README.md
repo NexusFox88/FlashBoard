@@ -47,11 +47,11 @@ npm start
 
 Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**, enter **US** in Country and check **$2,600**. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [connect your existing login](https://flashboard.mintlify.app/embedding).
 
-| What do you need to check?                    | Run an example                                                                                                               |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Can two customers safely share one dashboard? | [Switch from Acme to Beta, verify $9,000 and revoke access](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) |
-| Can I embed one chart in my orders page?      | [Count the React chart queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/)                           |
-| What breaks if we change revenue?             | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)             |
+| What do you need to check?                                | Run an example                                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Can an old session still read orders after a role change? | [Replay the request after revocation](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)                   |
+| Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
+| What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
 
 ## Give your agent the analytics plumbing
 

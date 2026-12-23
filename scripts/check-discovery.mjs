@@ -131,6 +131,30 @@ await check("product", async () => {
         ),
       );
       assert(d.querySelectorAll("pre code").length >= 3);
+      const film = url === expected[1] ? "revoke" : "one-chart";
+      const video = d.querySelector("#watch video");
+      assert.equal(video.poster, site + film + ".jpg");
+      assert.equal(entity.video.thumbnailUrl, video.poster);
+      assert.equal(entity.video.contentUrl, site + film + ".mp4");
+      assert.equal(entity.video["@type"], "VideoObject");
+      assert.equal(entity.video.duration, "PT18S");
+      assert.deepEqual(
+        [...video.querySelectorAll("source")].map((s) => s.src),
+        [entity.video.contentUrl, site + film + ".webm"],
+      );
+      assert.equal(
+        video.querySelector('track[kind="captions"]').src,
+        site + film + ".vtt",
+      );
+      assert.match(await product(film + ".vtt"), /^WEBVTT/);
+      for (const id of [
+        "run",
+        "verify",
+        "example",
+        film === "revoke" ? "policy" : "chart",
+      ])
+        assert(d.getElementById(id)?.querySelector("h2"), id);
+      assert.equal(d.querySelectorAll(".case-data tbody tr").length, 3);
       assert(
         [...d.links].some((a) => a.href === expected[3]),
         "missing Git guide",

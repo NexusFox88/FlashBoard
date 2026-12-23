@@ -34,6 +34,18 @@ npm test
 npm run stop
 ```
 
+Read one JSON line per viewport. The arrays record POST paths relative to the dashboard API. The host session call, CORS preflights and the test’s direct authorization checks are separate. Browser request counts do not measure SQL statement counts.
+
+| Field       | Expected evidence                                                                                  |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| `dashboard` | One `/read` and four chart queries                                                                 |
+| `mount`     | `/read`, then `/charts/countries/query`                                                            |
+| `filter`    | Only `/charts/countries/query`                                                                     |
+| `csvIds`    | `[1, 3]`                                                                                           |
+| `orders`    | Full access 200, summary 403. Both earlier grants and the signed-out Beta grant return 401 or 403. |
+
+The test keeps the original React viewer token in memory and retries the same detail request after restriction. A second grant from that login must also fail. The sample changes one login. For account-wide changes, revoke every affected login and refresh open views. Revocation cannot recall downloaded data.
+
 On Linux, install browser system dependencies if needed with `npx playwright install --with-deps chromium`. Run setup again to restart the same data. To discard only this exercise's generated volumes after stopping the host, run `docker compose --project-directory .demo/service down -v`. Use a new directory for a fresh exercise.
 
 ## Trust boundary
