@@ -31,4 +31,13 @@ export const pages = [
     intro:
       "One refund calculation changes two embedded dashboards. Compare live and draft revenue, test stale approvals and roll back the release.",
   },
+  {
+    slug: "build-vs-embed",
+    name: "Build or embed?",
+    headline:
+      "Should you build embedded analytics with Codex or add a service?",
+    film: "build-vs-embed",
+    intro:
+      "We tried direct SQL and FlashBoard behind the same iframe. Compare the code, filtered exports, logout checks and cost of a metric change.",
+  },
 ];

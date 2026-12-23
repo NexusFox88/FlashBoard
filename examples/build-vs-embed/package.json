@@ -1,0 +1,17 @@
+{
+  "name": "flashboard-build-vs-embed",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "test": "node measure.mjs --check && node replay.mjs",
+    "author": "node author.mjs"
+  },
+  "dependencies": {
+    "@flash_board/cli": "0.4.0",
+    "@flash_board/client": "0.4.0",
+    "playwright": "1.65.2"
+  }
+}

@@ -50,7 +50,14 @@ export function Figure({ slug }: { slug: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {slug === "multi-tenant-analytics" ? (
+      {slug === "build-vs-embed" ? (
+        <>
+          <Window x={9} y={15} />
+          <Window x={120} y={45} reverse />
+          <path d="M30 82h52l-6 -6m6 6 -6 6M157 30H105l6 6m-6 -6 6 -6" />
+          <path stroke="#00847d" d="M84 96l24 -78" />
+        </>
+      ) : slug === "multi-tenant-analytics" ? (
         <>
           <Window x={17} y={30} />
           <Window x={113} y={30} reverse />

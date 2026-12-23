@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
-    expect(links).toHaveLength(3);
+    expect(links).toHaveLength(4);
     for (const url of [page.url(), ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
@@ -459,4 +459,44 @@ test("replay one metric change across the home page and Git guide", async ({
     "href",
     /reviewed-metrics\.tar\.gz$/,
   );
+});
+
+test("engineering comparison exposes the measured run, film and source", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('#guides a[href*="build-vs-embed"]').click();
+  const table = page.locator("#results table").first();
+  await expect(table).toContainText("95");
+  await expect(table).toContainText("171");
+  await page.locator("#results summary").click();
+  await expect(page.locator("#results details table")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  const video = page.locator("#watch video");
+  await expect(video).toHaveAttribute("preload", "none");
+  await video.evaluate(async (v) => {
+    v.textTracks[0].mode = "hidden";
+    await v.play();
+  });
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => video.evaluate((v) => v.textTracks[0].cues?.length))
+    .toBe(6);
+  expect(
+    await video.evaluate((v) => {
+      v.pause();
+      return [v.videoWidth, v.videoHeight, Math.round(v.duration)];
+    }),
+  ).toEqual([1600, 900, 36]);
+  await expect(page.locator("#run a[download]")).toHaveAttribute(
+    "href",
+    /build-vs-embed\.tar\.gz$/,
+  );
+  await expect(page.locator('#run a[href$="/issues/3"]')).toHaveCount(1);
 });

@@ -1,3 +1,4 @@
+import { BuildGuide } from "./src/build-guide";
 import React from "react";
 import { execFileSync } from "node:child_process";
 import { OrderGuide } from "./src/order-guide";
@@ -91,6 +92,37 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+const bench = "examples/build-vs-embed";
+const resultFile = resolve(bench, "results.json");
+const trial = JSON.parse(await readFile(resultFile, "utf8"));
+await copyFile(resultFile, resolve(out, "build-vs-embed.json"));
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "build-vs-embed.tar.gz"),
+    "-C",
+    bench,
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "protocol.md",
+    "orders.sql",
+    "brief.txt",
+    "direct.txt",
+    "flashboard.txt",
+    "author.mjs",
+    "host.mjs",
+    "replay.mjs",
+    "measure.mjs",
+    "results.json",
+    "direct-gross.mjs",
+    "direct-net.mjs",
+    "flashboard-gross.mjs",
+    "flashboard-net.mjs",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -103,6 +135,7 @@ async function page(
   const prefix = slug && !sample ? "../" : "./";
   const url = site + slug;
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
+  const study = film === "build-vs-embed";
   const metric = film === "metric-review";
   const data = slug
     ? {
@@ -115,7 +148,11 @@ async function page(
               relatedLink:
                 repo +
                 "/tree/main/examples/" +
-                (metric ? "reviewed-metrics" : "embedded-orders"),
+                (study
+                  ? "build-vs-embed"
+                  : metric
+                    ? "reviewed-metrics"
+                    : "embedded-orders"),
               image: site + film + ".jpg",
               video: {
                 "@type": "VideoObject",
@@ -123,11 +160,13 @@ async function page(
                 description: summary,
                 thumbnailUrl: site + film + ".jpg",
                 contentUrl: site + film + ".mp4",
-                duration: metric ? "PT30S" : "PT18S",
+                duration: study ? "PT36S" : metric ? "PT30S" : "PT18S",
                 // First release dates for the review and the two orders recordings.
-                uploadDate: metric
-                  ? "2026-12-23T04:29:00Z"
-                  : "2026-12-23T01:28:16Z",
+                uploadDate: study
+                  ? "2026-12-23T05:43:00Z"
+                  : metric
+                    ? "2026-12-23T04:29:00Z"
+                    : "2026-12-23T01:28:16Z",
               },
             }
           : {}),
@@ -228,13 +267,15 @@ for (const p of pages) {
     p.headline + " | FlashBoard",
     p.intro,
     renderToString(
-      p.slug === "analytics-as-code" ? (
+      p.slug === "build-vs-embed" ? (
+        <BuildGuide results={trial} />
+      ) : p.slug === "analytics-as-code" ? (
         <MetricGuide />
       ) : (
         <OrderGuide single={p.slug === "react-embedded-analytics"} />
       ),
     ),
-    true,
+    p.slug !== "build-vs-embed",
   );
 }
 await writeFile(
@@ -266,6 +307,7 @@ await writeFile(
     "- [Run a metric review and rollback](" +
       repo +
       "/tree/main/examples/reviewed-metrics)",
+    "- [Codex build vs embed measurements](" + site + "build-vs-embed.json)",
     "- [Documentation index](" + docs + "llms.txt)",
     "- [Skill](" + repo + "/tree/main/skills/flashboard)",
     "- [Source](" + repo + ")",

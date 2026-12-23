@@ -7,6 +7,7 @@ on:
         "apps/showcase/**",
         "examples/embedded-orders/**",
         "examples/reviewed-metrics/**",
+        "examples/build-vs-embed/**",
         "scripts/check-discovery.mjs",
         "skills/flashboard/SKILL.md",
         "docs/site/index.mdx",
@@ -55,6 +56,13 @@ jobs:
         run: |
           work=$(mktemp -d)
           tar -xzf apps/showcase/dist/reviewed-metrics.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Compare both adapters from the public download
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/build-vs-embed.tar.gz -C "$work"
           cd "$work"
           npm ci --no-audit --no-fund
           npm test

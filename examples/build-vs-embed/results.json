@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-23",
+  "codex": "0.162.1",
+  "node": "24.8.0",
+  "prettier": "3.6.2",
+  "manualEdits": 0,
+  "repairPrompts": 0,
+  "operatorReviews": 4,
+  "calls": [
+    {
+      "arm": "direct",
+      "revision": "gross",
+      "model": "gpt-6.1-terra",
+      "seconds": 30.85,
+      "feedback": null,
+      "file": "direct-gross.mjs"
+    },
+    {
+      "arm": "flashboard",
+      "revision": "gross",
+      "model": "gpt-6.1-terra",
+      "seconds": 40.14,
+      "feedback": null,
+      "file": "flashboard-gross.mjs"
+    },
+    {
+      "arm": "flashboard",
+      "revision": "net",
+      "model": "gpt-6.1-terra",
+      "seconds": 40.61,
+      "feedback": null,
+      "file": "flashboard-net.mjs"
+    },
+    {
+      "arm": "direct",
+      "revision": "net",
+      "model": "gpt-6.1-terra",
+      "seconds": 32.83,
+      "feedback": null,
+      "file": "direct-net.mjs"
+    }
+  ],
+  "runs": [
+    {
+      "arm": "direct",
+      "stage": "gross",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 20,
+      "registerMs": 1,
+      "checksMs": 801,
+      "acme": 4000,
+      "us": 2600,
+      "gb": 1400,
+      "beta": 9000,
+      "revoked": 4
+    },
+    {
+      "arm": "flashboard",
+      "stage": "gross",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 7354,
+      "registerMs": 67,
+      "checksMs": 909,
+      "acme": 4000,
+      "us": 2600,
+      "gb": 1400,
+      "beta": 9000,
+      "revoked": 4
+    },
+    {
+      "arm": "flashboard",
+      "stage": "net",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 6110,
+      "registerMs": 60,
+      "checksMs": 941,
+      "acme": 3700,
+      "us": 2300,
+      "gb": 1400,
+      "beta": 8500,
+      "revoked": 4
+    },
+    {
+      "arm": "direct",
+      "stage": "net",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 2,
+      "registerMs": 0,
+      "checksMs": 448,
+      "acme": 3700,
+      "us": 2300,
+      "gb": 1400,
+      "beta": 8500,
+      "revoked": 4
+    },
+    {
+      "arm": "direct",
+      "stage": "restore",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 1,
+      "registerMs": 0,
+      "checksMs": 423,
+      "acme": 4000,
+      "us": 2600,
+      "gb": 1400,
+      "beta": 9000,
+      "revoked": 4
+    },
+    {
+      "arm": "flashboard",
+      "stage": "restore",
+      "passed": [
+        "ANONYMOUS",
+        "ACME",
+        "US",
+        "CSV",
+        "GB",
+        "INVALID_FILTER",
+        "INVALID_TICKET",
+        "BETA",
+        "EMPTY",
+        "REVOKE",
+        "OTHER_LOGIN"
+      ],
+      "setupMs": 6095,
+      "registerMs": 49,
+      "checksMs": 819,
+      "acme": 4000,
+      "us": 2600,
+      "gb": 1400,
+      "beta": 9000,
+      "revoked": 4
+    }
+  ],
+  "lines": {
+    "direct": {
+      "gross": 95,
+      "net": 95,
+      "added": 2,
+      "removed": 2
+    },
+    "flashboard": {
+      "gross": 171,
+      "net": 171,
+      "added": 1,
+      "removed": 1
+    },
+    "host": 141
+  }
+}

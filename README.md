@@ -53,6 +53,14 @@ Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**,
 | Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
 | What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
 
+## Should you build this yourself?
+
+For one chart behind an existing login, we would start with direct SQL. Codex wrote 95 nonblank adapter lines for SQLite and 171 for FlashBoard. Both passed the same 33 checks per path. Changing revenue after refunds touched two SQL expressions or one saved chart field. A shared SQL view could also centralize the edit.
+
+[Watch the 36-second comparison](https://nexusfox88.github.io/FlashBoard/build-vs-embed/#watch) · [Run both implementations](examples/build-vs-embed/README.md) · [Inspect the measurements](examples/build-vs-embed/results.json)
+
+We’re observing five independent first-time projects using Claude Code or Codex. [Read the study requirements](https://github.com/NexusFox88/FlashBoard/issues/3) before installing.
+
 ## Give your agent the analytics plumbing
 
 | You ask for…                         | FlashBoard supplies…                                                                                     |

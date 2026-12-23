@@ -74,6 +74,7 @@ await check("product", async () => {
       "multi-tenant-analytics",
       "react-embedded-analytics",
       "analytics-as-code",
+      "build-vs-embed",
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
@@ -113,6 +114,24 @@ await check("product", async () => {
     if (url === site) {
       assert.equal(entity.identifier, "NexusFox88/FlashBoard");
       assert(entity.sameAs.includes(docs) && entity.sameAs.includes(skill));
+    } else if (url === expected[4]) {
+      assert.equal(
+        entity.relatedLink,
+        "https://github.com/NexusFox88/FlashBoard/tree/main/examples/build-vs-embed",
+      );
+      assert([...d.links].some((a) => a.href === entity.relatedLink));
+      assert.equal(
+        d.querySelector("#run a[download]")?.href,
+        site + "build-vs-embed.tar.gz",
+      );
+      const result = JSON.parse(await product("build-vs-embed.json"));
+      const table = d.querySelector("#results table");
+      for (const entry of result.calls)
+        assert(table.textContent.includes(entry.seconds + " s"));
+      for (const arm of ["direct", "flashboard"])
+        assert(table.textContent.includes(String(result.lines[arm].gross)));
+      assert.equal(result.runs.length, 6);
+      assert(result.runs.every((x) => !x.failed && x.passed.length === 11));
     } else if (url === expected[3]) {
       assert.equal(
         entity.relatedLink,
@@ -169,11 +188,13 @@ await check("product", async () => {
     }
     if (url !== site) {
       const film =
-        url === expected[3]
-          ? "metric-review"
-          : url === expected[1]
-            ? "revoke"
-            : "one-chart";
+        url === expected[4]
+          ? "build-vs-embed"
+          : url === expected[3]
+            ? "metric-review"
+            : url === expected[1]
+              ? "revoke"
+              : "one-chart";
       const video = d.querySelector("#watch video");
       assert.equal(video.poster, site + film + ".jpg");
       assert.equal(entity.video.thumbnailUrl, video.poster);
@@ -181,7 +202,7 @@ await check("product", async () => {
       assert.equal(entity.video["@type"], "VideoObject");
       assert.equal(
         entity.video.duration,
-        url === expected[3] ? "PT30S" : "PT18S",
+        url === expected[4] ? "PT36S" : url === expected[3] ? "PT30S" : "PT18S",
       );
       assert.match(
         entity.video.uploadDate,
@@ -206,6 +227,8 @@ await check("product", async () => {
             site + "sample.html",
             site + "embedded-orders.tar.gz",
             site + "reviewed-metrics.tar.gz",
+            site + "build-vs-embed.tar.gz",
+            site + "build-vs-embed.json",
           ].includes(a.href.split("#")[0]),
           a.href,
         );

@@ -2008,3 +2008,46 @@ img {
     min-height: 4.4em;
   }
 }
+
+.study details {
+  background: #f6f9fc;
+  border-radius: 12px;
+  padding: 16px 20px;
+  color: #364c62;
+}
+.study summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 500;
+}
+.study .case-data td:last-child {
+  color: var(--ink);
+  font-weight: 400;
+}
+.study details[open] summary {
+  margin-bottom: 1rem;
+}
+.study details .case-data {
+  font-size: 14px;
+}
+.study details td {
+  overflow-wrap: anywhere;
+}
+.study h1 {
+  text-wrap: balance;
+}
+.study .case-links {
+  gap: 14px 20px;
+}
+@media (max-width: 500px) {
+  .study details {
+    padding: 14px 10px;
+  }
+  .study .case-data td,
+  .study .case-data th {
+    padding-inline: 3px;
+  }
+  .study .case-data {
+    font-size: 13px;
+  }
+}

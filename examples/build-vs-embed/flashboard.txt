@@ -1,0 +1,8 @@
+Assigned stack: FlashBoard 0.4.0, a separate native service. Use @flash_board/client and Node built-ins only. options={baseUrl,adminToken,origin}. Service already has a read-only mount of the file at sqlite:///sources/bench.db. Register a connection, dataset and one saved bar chart, use embed sessions for all reads and exports and the server's accessKey revocation. Never read SQLite directly. The server-side client requires the Origin header on viewer calls. Reference signatures:
+createClient({baseUrl,token,fetch?}) supports a custom fetch wrapper forwarding options and setting Origin to origin. Admin operations return objects with .id.
+admin.createConnection({name,connectionString})
+admin.createDataset({name,connectionId,schema:"main",table:"orders",columns:["id","tenant","country","gross","refund","net"]})
+admin.createDashboard({title,filters:[{field:"country",label:"Country",type:"text"}],charts:[{id:"sales",type:"bar",title,x:"country",y:"revenue",query:{datasetId,dimensions:["country"],metrics:[{field,op:"sum",as:"revenue"}]}}]})
+admin.createEmbed(dashboardId,{accessKey,expiresIn,allowedOrigins:[origin],rowFilters:[{field:"tenant",op:"eq",value:tenant}],permissions:{filters:true,exportCsv:true}}) returns .token
+admin.revokeEmbedSessions(dashboardId,{accessKey})
+viewer.queryChart(dashboardId,chartId,filters) returns .rows, viewer.exportChart(dashboardId,chartId,filters) returns .content. filters is [] or [{field:"country",op:"eq",value:country}].

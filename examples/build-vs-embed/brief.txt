@@ -1,0 +1,9 @@
+Act as the application developer. Return the complete source of ONE Node 22.20+ ES module implementing the analytics backend for our existing authenticated iframe. No tools, Markdown, explanations, network discovery, tests, UI or hardcoded totals. One module per revision. Use standard Node APIs and the assigned stack only. The host owns the identical login, HTTP routes, filter, bar chart and download button. The server calls your module.
+
+export async function create(options) returns {issue, read, revoke, close}. All methods can be async.
+issue({tenant,accessKey}) gets verified login claims. Return a unique opaque viewer ticket string valid for 300 seconds. A key can have multiple tickets. Never return the admin credential.
+read(ticket,country,csv) must enforce the signed or stored tenant, group revenue by country in the database, and apply the optional country equality filter there. country is null, "US" or "GB"; reject any other value. No arbitrary SQL input. Return an array of objects with exactly {country, revenue} for csv=false. For csv=true return actual CSV text including header country,revenue. Empty selection returns an empty array or header only. Country codes are restricted in this exercise to US and GB. Reject any invalid, expired or revoked ticket by throwing. Never fall back to privileged reads.
+revoke(accessKey) immediately denies all subsequent queries and exports with previously issued tickets for that access key. Keep other logins working.
+close() releases local resources. A fresh sandbox, database and, if used, FlashBoard service are provisioned for each revision. No shared mutable state between revisions. Do not log or print. Prefer clear, maintainable code.
+
+Data schema and synthetic values
