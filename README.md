@@ -11,7 +11,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.1)
+[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2)
 
 </div>
 
@@ -20,7 +20,7 @@ Bring your own Claude Code, Codex, Cursor or OpenCode. FlashBoard gives your age
 ## Try an embedded dashboard
 
 ```sh
-npx --yes @flash_board/cli@0.4.1 demo analytics-demo
+npx --yes @flash_board/cli@0.4.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -89,7 +89,7 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**FlashBoard · 0.4.1.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
+**FlashBoard · 0.4.2.** Scoped service credentials let you separate agent and publisher permissions. Your app owns customer login; metadata and query quotas remain single-instance. Existing users should follow the [upgrade guide](docs/UPGRADE.md), especially the required version conditions on updates. See [preview limitations](docs/PRODUCT_READINESS.md).
 
 ## Go deeper when you need to
 

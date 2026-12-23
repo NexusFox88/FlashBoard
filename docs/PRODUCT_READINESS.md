@@ -1,6 +1,6 @@
 # Preview limitations
 
-FlashBoard 0.4.1 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
+FlashBoard 0.4.2 is a developer preview for agent-authored embedded BI. Use the [first dashboard tutorial](FIRST_DASHBOARD.md) to evaluate the workflow and [upgrade guide](UPGRADE.md) when moving an existing installation. It is not a stable or high-availability service release.
 
 ## What you can use
 

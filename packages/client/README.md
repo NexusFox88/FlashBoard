@@ -4,7 +4,7 @@ TypeScript SDK for embedded analytics. Issue dashboard sessions on your backend 
 
 [Working example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) · [Install FlashBoard](https://flashboard.mintlify.app/installation) · [Source](https://github.com/NexusFox88/FlashBoard)
 
-Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.4.1`.
+Typed ESM client for the Flashboard HTTP API. Use it from your own coding agent, trusted application backend or scoped browser renderer. It has no model runtime or database driver. Install the matching @flash_board/schema archive together with this package from a verified preview bundle; registry installation is `npm install @flash_board/client@0.4.2`.
 
 ## Trusted backend: issue an embed session
 
@@ -100,7 +100,7 @@ Use `client.createDraftEmbed(draftId, options)` from an authenticated backend. S
 
 ## Control an embedded dashboard from a browser
 
-Version 0.4.1 exposes a browser-only entry. Issue the session on your backend with the host's exact `controlOrigin` and the renderer's `allowedOrigins`. Keep the session URL in memory.
+Version 0.4.2 exposes a browser-only entry. Issue the session on your backend with the host's exact `controlOrigin` and the renderer's `allowedOrigins`. Keep the session URL in memory.
 
 ```js
 import { createDashboard } from "@flash_board/client/embed";
@@ -115,8 +115,8 @@ The refresh promise acknowledges the command. Report completion using chart even
 
 Use `controller.setState({version: 1, filters: {market: "US"}, dates})` for a single undoable update. Use `setFilters`, `setDateRange` or `setComparison` for one change. The signed session must allow the operation. With `stateControls` or `statePaths` explicitly granted, check for `getState` in the ready capabilities, then call `getState()` or subscribe to `stateChanged`. State includes only granted selections.
 
-Use `controller.on("action", handler)` for an explicitly authorized `openOrder` action in 0.4.1. The callback receives the action name and `payload.orderId`. Verify access on your server before routing. Unsubscribe on logout. See the [order example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.1/examples/order-link).
+Use `controller.on("action", handler)` for an explicitly authorized `openOrder` action in 0.4.2. The callback receives the action name and `payload.orderId`. Verify access on your server before routing. Unsubscribe on logout. See the [order example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.2/examples/order-link).
 
-Save a [private view](https://github.com/NexusFox88/FlashBoard/tree/v0.4.1/examples/bookmarks) with `await controller.getBookmark()` when readiness includes `bookmarkFingerprint`. Give the authorized record to `createDashboard({ frame, session, bookmark })` with a fresh session. A stale view must prompt the user before loading default data.
+Save a [private view](https://github.com/NexusFox88/FlashBoard/tree/v0.4.2/examples/bookmarks) with `await controller.getBookmark()` when readiness includes `bookmarkFingerprint`. Give the authorized record to `createDashboard({ frame, session, bookmark })` with a fresh session. A stale view must prompt the user before loading default data.
 
-With 0.4.1, `analyticsCatalog(dashboardId)` lists the explicitly signed semantic scope. Use `queryAnalytics(dashboardId, query, { signal })` for custom rendering. Keep mandatory restrictions in the model and signed session. The query starts from the semantic view, independently of chart-specific filters. See the [JavaScript and React example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.1/examples/analytics).
+With 0.4.2, `analyticsCatalog(dashboardId)` lists the explicitly signed semantic scope. Use `queryAnalytics(dashboardId, query, { signal })` for custom rendering. Keep mandatory restrictions in the model and signed session. The query starts from the semantic view, independently of chart-specific filters. See the [JavaScript and React example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.2/examples/analytics).

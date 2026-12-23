@@ -27,17 +27,17 @@ Distribute the complete directory so recipients can run `node verify-release.mjs
 
 ## Download the public preview
 
-[FlashBoard 0.4.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.1) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+[FlashBoard 0.4.2](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.2) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/flashboard-preview-0.4.1.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/flashboard-preview-0.4.1.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.1/release-evidence.json)
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.2/flashboard-preview-0.4.2.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.2/flashboard-preview-0.4.2.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.2/release-evidence.json)
 
 ```sh
-shasum -a 256 -c flashboard-preview-0.4.1.tar.gz.sha256
-mkdir received-0.4.1
-tar -xzf flashboard-preview-0.4.1.tar.gz -C received-0.4.1
-node received-0.4.1/verify-release.mjs received-0.4.1
+shasum -a 256 -c flashboard-preview-0.4.2.tar.gz.sha256
+mkdir received-0.4.2
+tar -xzf flashboard-preview-0.4.2.tar.gz -C received-0.4.2
+node received-0.4.2/verify-release.mjs received-0.4.2
 ```
 
 ## Previous preview 0.3.3

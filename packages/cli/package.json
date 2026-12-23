@@ -1,10 +1,10 @@
 {
   "name": "@flash_board/cli",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "type": "module",
   "dependencies": {
-    "@flash_board/client": "0.4.1",
-    "@flash_board/schema": "0.4.1",
+    "@flash_board/client": "0.4.2",
+    "@flash_board/schema": "0.4.2",
     "@modelcontextprotocol/server": "2.5.0",
     "zod": "4.6.7"
   },
@@ -55,5 +55,5 @@
     "self-hosted"
   ],
   "homepage": "https://flashboard.mintlify.app/mcp-integration",
-  "mcpName": "io.github.nexusfox88/flashboard"
+  "mcpName": "io.github.NexusFox88/flashboard"
 }

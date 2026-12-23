@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.4.1 — Find and connect the FlashBoard MCP server
+## 0.4.2 — Connect through the official MCP Registry
 
-This distribution patch adds npm search metadata and the MCP registry identity to the CLI. Use the [MCP setup guide](https://flashboard.mintlify.app/mcp-integration) to connect a local stdio client. The database service and its authorization rules are unchanged from 0.4.0.
+The CLI and registry manifest now use the exact GitHub owner spelling in `io.github.NexusFox88/flashboard`. Upgrade all four packages and your image together. The service API is unchanged.
+
+## 0.4.1 — npm distribution metadata
+
+This distribution patch adds npm search metadata to the CLI. Its lowercase MCP name failed registry ownership validation. Use 0.4.2 for MCP setup. Use the [MCP setup guide](https://flashboard.mintlify.app/mcp-integration) to connect a local stdio client. The database service and its authorization rules are unchanged from 0.4.0.
 
 ## 0.4.0 — Review and deploy analytics from Git
 

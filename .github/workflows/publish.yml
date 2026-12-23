@@ -239,7 +239,7 @@ jobs:
           VERSION: ${{ needs.gate.outputs.version }}
         run: |
           set -euo pipefail
-          name=io.github.nexusfox88/flashboard
+          name="io.github.${GITHUB_REPOSITORY_OWNER}/flashboard"
           jq -e --arg v "$VERSION" --arg name "$name" '.name == $name and .version == $v and (.packages | length == 1) and .packages[0].identifier == "@flash_board/cli" and .packages[0].version == $v' server.json
           curl -fsSL --retry 3 "https://registry.npmjs.org/@flash_board%2fcli/$VERSION" | jq -e --arg name "$name" '.mcpName == $name'
       - name: Publish via GitHub OIDC
