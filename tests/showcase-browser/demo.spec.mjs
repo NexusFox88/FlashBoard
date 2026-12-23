@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 test("visitor can try a real iframe, filter revenue and download CSV without setup", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Embedded analytics,",
   );
@@ -52,7 +52,7 @@ test("the pre-rendered chart hydrates, filters and resets without errors", async
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto("/");
+  await page.goto("./");
   const market = page.getByRole("complementary", {
     name: "Sample revenue by market",
   });
@@ -71,7 +71,7 @@ test.describe("without JavaScript", () => {
   test("the product, installation and guides remain readable", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("./");
     await expect(page.locator("main")).toContainText("Claude Code");
     await expect(page.locator("#codex video")).toHaveAttribute("controls", "");
     await expect(page.locator("main")).toContainText("npx skills add");
@@ -109,7 +109,7 @@ test.describe("without JavaScript", () => {
 test("the selected quarter and market match the chart, CSV, iframe and return trip", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   const preview = page.getByRole("complementary", {
     name: "Sample revenue by market",
   });
@@ -182,7 +182,7 @@ test("menu, guides and installation remain usable at narrow widths", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 670 });
-  await page.goto("/");
+  await page.goto("./");
   await page.getByLabel("Menu", { exact: true }).click();
   await page.getByRole("link", { name: "Guides", exact: true }).click();
   await page.locator("#guides a").first().click();
@@ -208,7 +208,7 @@ test("the skill and agent brief copy independently", async ({
   page,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
+  await page.goto("./");
   await page.getByRole("link", { name: "Install the Skill" }).click();
   await expect(page.locator("#start")).toBeInViewport();
   await page.getByRole("button", { name: "Copy command" }).click();
@@ -255,7 +255,7 @@ test("Codex walkthrough loads on demand, plays and seeks to the iframe chapter",
     if (/\/codex\.(mp4|webm)$/.test(request.url()))
       requests.push(request.url());
   });
-  await page.goto("/");
+  await page.goto("./");
   if (page.viewportSize().width <= 760)
     await page.getByLabel("Menu", { exact: true }).click();
   await page.getByRole("link", { name: "Watch Codex" }).click();
@@ -299,7 +299,7 @@ test("Codex walkthrough loads on demand, plays and seeks to the iframe chapter",
 
 test("a failed MP4 request falls back to WebM", async ({ page }) => {
   await page.route("**/codex.mp4", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("./");
   const film = page.locator("#codex");
   await film.getByRole("button", { name: "Play Codex walkthrough" }).click();
   const video = film.locator("video");
@@ -314,7 +314,7 @@ for (const mode of ["multi-tenant", "react-embedded"]) {
   test(
     mode + " guide plays the captioned case and links the runnable app",
     async ({ page }) => {
-      await page.goto("/");
+      await page.goto("./");
       await page.locator('#guides a[href*="' + mode + '"]').click();
       const video = page.locator("#watch video");
       await expect(video).toHaveAttribute("preload", "none");
@@ -341,7 +341,7 @@ for (const mode of ["multi-tenant", "react-embedded"]) {
   test(
     mode + " case filters orders and resets on tenant switch",
     async ({ page }) => {
-      await page.goto("/");
+      await page.goto("./");
       await page.locator('#guides a[href*="' + mode + '"]').click();
       const sample = page.locator("#order-sample");
       await expect(sample).toContainText("$4,000");
@@ -382,7 +382,7 @@ for (const mode of ["multi-tenant", "react-embedded"]) {
 test("tenant controls only accept changes once the sample script is ready", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   const gate = Promise.withResolvers();
   await page.route(/\/order-sample-[^/]+\.js$/, async (route) => {
     await gate.promise;
@@ -405,7 +405,7 @@ test("tenant controls only accept changes once the sample script is ready", asyn
 test("replay one metric change across the home page and Git guide", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   const review = page.locator("#review");
   const follow = async (root) => {
     await expect(root.locator(".patch")).toContainText("gross");
@@ -464,7 +464,7 @@ test("replay one metric change across the home page and Git guide", async ({
 test("engineering comparison exposes the measured run, film and source", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.locator('#guides a[href*="build-vs-embed"]').click();
   const table = page.locator("#results table").first();
   await expect(table).toContainText("95");
@@ -504,7 +504,7 @@ test("engineering comparison exposes the measured run, film and source", async (
 test("MCP guide filters illustrative orders and offers four installation paths", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.locator('#guides a[href*="embedded-analytics-mcp"]').click();
   const market = page.getByRole("group", { name: "Sample market" });
   for (const [name, total] of [

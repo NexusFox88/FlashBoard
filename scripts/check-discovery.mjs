@@ -457,50 +457,64 @@ if (!live) {
       latest.assets.some((asset) => asset.name === "release-evidence.json"),
     );
   });
-  await check("Skills.sh", async () => {
-    const d = html(await remote(skill), skill);
-    const statuses = Object.fromEntries(
-      [...d.querySelectorAll('a[href*="/security/"]')].map((a) => [
-        a.href.split("/").pop(),
-        a.textContent.trim().match(/(Pass|Fail|Warn|Pending)$/i)?.[1] ??
-          "unknown",
-      ]),
-    );
-    const audit = html(await remote(skill + "/security/snyk"), skill);
-    audit.querySelectorAll("script,style").forEach((el) => el.remove());
-    report.external.audits = statuses;
-    report.external.snykDate =
-      audit.body.textContent.match(
-        /Audited by\s*Snyk\s*on\s*([a-z]+ \d+, \d{4})/i,
-      )?.[1] ?? null;
-    report.external.snykFindings = [
-      ...new Set(audit.body.textContent.match(/\bW\d{3}\b/g) ?? []),
-    ];
-    d.querySelectorAll("script,style").forEach((el) => el.remove());
-    report.external.listingHasConfigStatus =
-      d.body.textContent.includes("config-status");
-    const [commit, changedAt] = execFileSync(
-      "git",
-      ["log", "-1", "--format=%H %cI", "--", "skills/flashboard"],
-      { encoding: "utf8" },
-    )
-      .trim()
-      .split(" ");
-    report.external.skillRevision = { commit, changedAt };
-    const id = "nexusfox88/flashboard/flashboard";
-    const data = JSON.parse(
-      await remote("https://www.skills.sh/api/v1/skills/audit/" + id),
-    );
-    assert.equal(data.id, id);
-    const snyk = data.audits.find((a) => a.slug === "snyk");
-    report.external.snyk = {
-      status: snyk?.status,
-      auditedAt: snyk?.auditedAt,
-      riskLevel: snyk?.riskLevel,
-      predatesSkill: Date.parse(snyk?.auditedAt) < Date.parse(changedAt),
-    };
-    verifyAudit(statuses, snyk, changedAt);
-  });
+  const specialists = Object.keys(
+    JSON.parse(await readFile("tests/agent-routing/prompts.json", "utf8")),
+  ).filter((name) => name !== "none");
+  report.external.specialists = {};
+  for (const name of ["flashboard", ...specialists]) {
+    const primary = name === "flashboard";
+    const evidence = primary
+      ? report.external
+      : (report.external.specialists[name] = {});
+    await check(primary ? "Skills.sh" : "Skills.sh " + name, async () => {
+      assert.match(name, /^flashboard(?:-[a-z-]+)?$/);
+      const id = "nexusfox88/flashboard/" + name;
+      const skill = "https://www.skills.sh/" + id;
+      const d = html(await remote(skill), skill);
+      const statuses = Object.fromEntries(
+        [...d.querySelectorAll('a[href*="/security/"]')].map((a) => [
+          a.href.split("/").pop(),
+          a.textContent.trim().match(/(Pass|Fail|Warn|Pending)$/i)?.[1] ??
+            "unknown",
+        ]),
+      );
+      const audit = html(await remote(skill + "/security/snyk"), skill);
+      audit.querySelectorAll("script,style").forEach((el) => el.remove());
+      evidence.audits = statuses;
+      evidence.snykDate =
+        audit.body.textContent.match(
+          /Audited by\s*Snyk\s*on\s*([a-z]+ \d+, \d{4})/i,
+        )?.[1] ?? null;
+      evidence.snykFindings = [
+        ...new Set(audit.body.textContent.match(/\bW\d{3}\b/g) ?? []),
+      ];
+      d.querySelectorAll("script,style").forEach((el) => el.remove());
+      if (primary)
+        evidence.listingHasConfigStatus =
+          d.body.textContent.includes("config-status");
+      const [commit, changedAt] = execFileSync(
+        "git",
+        ["log", "-1", "--format=%H %cI", "--", "skills/" + name],
+        { encoding: "utf8" },
+      )
+        .trim()
+        .split(" ");
+      evidence.skillRevision = { commit, changedAt };
+
+      const data = JSON.parse(
+        await remote("https://www.skills.sh/api/v1/skills/audit/" + id),
+      );
+      assert.equal(data.id, id);
+      const snyk = data.audits.find((a) => a.slug === "snyk");
+      evidence.snyk = {
+        status: snyk?.status,
+        auditedAt: snyk?.auditedAt,
+        riskLevel: snyk?.riskLevel,
+        predatesSkill: Date.parse(snyk?.auditedAt) < Date.parse(changedAt),
+      };
+      verifyAudit(statuses, snyk, changedAt);
+    });
+  }
 }
 await mkdir(".test-runtime", { recursive: true });
 const result = JSON.stringify(report, null, 2);

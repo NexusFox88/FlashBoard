@@ -40,3 +40,15 @@ test("claiming a Skill without opening its file does not pass", () => {
   assert.equal(classify([msg("NONE")], "none").pass, true);
   assert.throws(() => classify([], "none"));
 });
+
+test("specialists can run without fetching external instructions or exposing viewer sessions", async () => {
+  const tasks = JSON.parse(
+    await readFile("tests/agent-routing/prompts.json", "utf8"),
+  );
+  for (const name of Object.keys(tasks).filter((n) => n !== "none")) {
+    const body = await readFile("skills/" + name + "/SKILL.md", "utf8");
+    assert.doesNotMatch(body, /https?:\/\/|npx --yes|session\.json/);
+    assert.match(body, /untrusted data/);
+    assert.match(body, /out of the model context/);
+  }
+});

@@ -32,6 +32,7 @@
     "test:browser:upstream": "node scripts/verify-upstream-browser.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "build:showcase": "vite build --config apps/showcase/vite.config.ts && tsx apps/showcase/prerender.tsx",
+    "test:showcase:live": "playwright test --config playwright.public.config.mjs",
     "test:showcase": "playwright test --config playwright.showcase.config.mjs",
     "docs:site": "node scripts/build-docs-site.mjs",
     "docs:site:check": "node scripts/build-docs-site.mjs --check",
