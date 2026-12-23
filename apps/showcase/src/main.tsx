@@ -1,3 +1,4 @@
+import { PortalGuide } from "./portal-guide";
 import { McpGuide } from "./mcp-guide";
 import { Review } from "./metric-review";
 import React from "react";
@@ -8,7 +9,10 @@ import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
 const sample = document.getElementById("order-sample");
 const review = document.getElementById("metric-review");
-if (root.querySelector(".mcp-guide")) hydrateRoot(root, <McpGuide />);
+const portal = root.querySelector<HTMLElement>(".portal-guide");
+if (portal)
+  hydrateRoot(root, <PortalGuide custom={portal.dataset.custom === "true"} />);
+else if (root.querySelector(".mcp-guide")) hydrateRoot(root, <McpGuide />);
 else if (review) hydrateRoot(review, <Review />);
 else if (sample) {
   void import("./order-sample").then(({ OrderSample }) =>

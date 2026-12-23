@@ -6,6 +6,7 @@ on:
       [
         "apps/showcase/**",
         "examples/embedded-orders/**",
+        "examples/next-postgres/**",
         "examples/reviewed-metrics/**",
         "examples/build-vs-embed/**",
         "scripts/check-discovery.mjs",
@@ -63,6 +64,13 @@ jobs:
         run: |
           work=$(mktemp -d)
           tar -xzf apps/showcase/dist/build-vs-embed.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Replay the Next.js PostgreSQL sample from the public archive
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/next-postgres.tar.gz -C "$work"
           cd "$work"
           npm ci --no-audit --no-fund
           npm test

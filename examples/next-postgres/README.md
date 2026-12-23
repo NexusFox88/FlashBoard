@@ -1,0 +1,30 @@
+# Next.js embedded analytics with PostgreSQL and ECharts
+
+Run a customer reporting page with two presentations of one revenue metric. The iframe contains a saved dashboard. The custom React view loads one grouped result for ECharts and a table. Both use the same five orders. Switch accounts and replay the old grants.
+
+[Next.js implementation](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/) · [Headless embedded analytics](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) · [Download this folder](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz)
+
+## Run locally
+
+Extract the download in a new folder. Use Node.js 22.20+ and Docker with Compose v2. Allow npm and Docker to fetch dependencies. No database account or AI key is needed.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+npm start
+```
+
+Open the printed loopback address. Choose **Ada · Acme**. The iframe and the native view should both show 4,000. Click **Table** to see GB 1,400 and US 2,600. Choose **Ben · Beta** to see 9,000. Sign out to clear both views. Each run creates a new database and service. Ctrl+C stops the app and removes its Compose resources. If the process is killed, use the project name printed at startup with `node run.mjs --cleanup PROJECT` in this folder. Never point these fixture scripts at customer data.
+
+## Follow the request
+
+1. [The fixture](orders.sql) gives a read-only PostgreSQL login access to one table. The [runner](run.mjs) checks all four country totals with SQL. It starts the public FlashBoard native image by digest and builds the Next.js app locally.
+2. [Provisioning](provision.mjs) registers the dataset, defines revenue as SUM(amount) in whole dollars, and saves a dashboard. Only the host gets a one-hour issuer restricted to this connection and embed operations. The browser receives short-lived viewer grants.
+3. [The Route Handler](app/api/viewer/route.js) maps a synthetic login cookie to membership. It rejects caller-supplied tenants. The session carries a mandatory tenant filter. The iframe origin is the service. The headless query originates at the app.
+4. [The page](app/page.jsx) keeps the result above the renderer switch. Table and chart share rows. Account changes clear the old result and revoke both grants. Issuing different permissions on the same access key can retire the first grant, so the host keeps separate keys under each login.
+5. [The browser test](verify.mjs) checks both widths against [the expected results](expected.json). One browser POST to `/analytics/query` loads revenue, switching renderers adds none, and switching accounts adds one. The iframe uses separate requests. A hidden metric and replays of both revoked grants return 403. Issuing a new grant while signed out returns 401.
+
+## Adapt to a production host
+
+The account buttons are a loopback-only test fixture. Replace them and the in-memory map with verified host authentication, shared session storage and a fresh membership lookup. Keep issuer credentials server-side. Use HTTPS and secure cookies. Renew before expiry and revoke both keys on logout or membership changes. Limit customer-specific dimensions, metrics and filters in the grant. This example enforces row-level security through FlashBoard query policies. It does not configure PostgreSQL RLS or measure database query cost.

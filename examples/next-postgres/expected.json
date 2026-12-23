@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "acme": 4000,
+    "beta": 9000,
+    "us": 2600,
+    "first": 1,
+    "rendererSwitch": 0,
+    "accountSwitch": 1,
+    "tenantOverride": 400,
+    "hiddenMetric": 403,
+    "iframeRevoked": 403,
+    "revoked": 403,
+    "logout": 403,
+    "signedOut": 401
+  },
+  {
+    "width": 390,
+    "acme": 4000,
+    "beta": 9000,
+    "us": 2600,
+    "first": 1,
+    "rendererSwitch": 0,
+    "accountSwitch": 1,
+    "tenantOverride": 400,
+    "hiddenMetric": 403,
+    "iframeRevoked": 403,
+    "revoked": 403,
+    "logout": 403,
+    "signedOut": 401
+  }
+]

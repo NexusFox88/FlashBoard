@@ -76,6 +76,8 @@ await check("product", async () => {
       "analytics-as-code",
       "build-vs-embed",
       "embedded-analytics-mcp",
+      "nextjs-postgres-embedded-analytics",
+      "headless-embedded-analytics",
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
@@ -127,6 +129,29 @@ await check("product", async () => {
       assert(
         [...d.links].some((a) => a.href.endsWith("/blob/main/server.json")),
       );
+    } else if (expected.slice(6).includes(url)) {
+      assert.equal(
+        entity.relatedLink,
+        "https://github.com/NexusFox88/FlashBoard/tree/main/examples/next-postgres",
+      );
+      assert([...d.links].some((a) => a.href === entity.relatedLink));
+      assert.equal(
+        d.querySelector("#run a[download]")?.href,
+        site + "next-postgres.tar.gz",
+      );
+      assert.equal(entity.citation, site + "next-postgres.json");
+      const receipt = JSON.parse(await product("next-postgres.json"));
+      assert.deepEqual(
+        receipt.map((r) => r.width),
+        [1440, 390],
+      );
+      for (const r of receipt) {
+        assert.equal(r.iframeRevoked, 403);
+        assert.equal(r.rendererSwitch, 0);
+        assert.equal(r.hiddenMetric, 403);
+      }
+      assert(d.querySelector("main").textContent.includes("npm test"));
+      assert(d.querySelector(".receipt").textContent.includes("$4,000"));
     } else if (url === expected[4]) {
       assert.equal(
         entity.relatedLink,
@@ -199,7 +224,7 @@ await check("product", async () => {
         "missing Git guide",
       );
     }
-    if (url !== site && url !== site + "embedded-analytics-mcp/") {
+    if (expected.slice(1, 5).includes(url)) {
       const film =
         url === expected[4]
           ? "build-vs-embed"
@@ -238,6 +263,8 @@ await check("product", async () => {
           [
             ...expected,
             site + "sample.html",
+            site + "next-postgres.tar.gz",
+            site + "next-postgres.json",
             site + "embedded-orders.tar.gz",
             site + "reviewed-metrics.tar.gz",
             site + "build-vs-embed.tar.gz",

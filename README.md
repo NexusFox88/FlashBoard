@@ -64,6 +64,13 @@ Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**,
 | Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
 | What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
 
+## Embed customer-facing analytics in Next.js
+
+[Run the PostgreSQL example](examples/next-postgres) to compare two ways to show the same revenue metric in React.
+
+- [Next.js App Router and an iframe](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Switch from Acme to Beta, watch revenue change from $4,000 to $9,000 and replay the old session. FlashBoard enforces row-level security at query time.
+- [Headless embedded analytics with ECharts](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/). Use one grouped result for a chart and a table. The browser test counts requests as you switch views.
+
 ## Should you build this yourself?
 
 For one chart behind an existing login, we would start with direct SQL. Codex wrote 95 nonblank adapter lines for SQLite and 171 for FlashBoard. Both passed the same 33 checks per path. Changing revenue after refunds touched two SQL expressions or one saved chart field. A shared SQL view could also centralize the edit.

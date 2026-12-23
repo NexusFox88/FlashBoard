@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(7);
     for (const url of [page.url(), ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
@@ -537,3 +537,36 @@ test("MCP guide filters illustrative orders and offers four installation paths",
     ),
   ).toBe(true);
 });
+
+for (const slug of [
+  "nextjs-postgres-embedded-analytics",
+  "headless-embedded-analytics",
+]) {
+  test(
+    slug + " shows verifiable totals with source and download",
+    async ({ page }) => {
+      await page.goto("./" + slug + "/");
+      const card = page.locator(".receipt");
+      await expect(card.locator("output")).toHaveText("$4,000");
+      await card.getByRole("button", { name: "Table" }).click();
+      await expect(card.locator("i")).toHaveCount(0);
+      await card.getByRole("button", { name: "Beta" }).click();
+      await expect(card.locator("output")).toHaveText("$9,000");
+      await expect(card).toContainText("$5,200");
+      await card.getByRole("button", { name: "Bar chart" }).click();
+      await expect(card.locator("i")).toHaveCount(2);
+      await expect(page.locator("#run a[download]")).toHaveAttribute(
+        "href",
+        "../next-postgres.tar.gz",
+      );
+      await expect(
+        page.getByText("View source", { exact: false }),
+      ).toHaveAttribute("href", /examples\/next-postgres$/);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    },
+  );
+}

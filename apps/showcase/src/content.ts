@@ -48,4 +48,20 @@ export const pages = [
       "Connect Codex or Claude Code to your database. Build a customer dashboard, verify a metric and embed a tenant-scoped chart.",
     film: undefined,
   },
+  {
+    slug: "nextjs-postgres-embedded-analytics",
+    name: "Next.js and PostgreSQL",
+    headline: "Embed a PostgreSQL dashboard in Next.js",
+    intro:
+      "Connect a Next.js App Router project to PostgreSQL. Switch customers and prove both old viewer grants are revoked.",
+    film: undefined,
+  },
+  {
+    slug: "headless-embedded-analytics",
+    name: "Headless embedded analytics",
+    headline: "Headless embedded analytics with React and ECharts",
+    intro:
+      "Use one governed revenue metric for a custom chart and a table. Count requests and test a forbidden metric.",
+    film: undefined,
+  },
 ];

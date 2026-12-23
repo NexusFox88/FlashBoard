@@ -1,3 +1,4 @@
+import { PortalGuide } from "./src/portal-guide";
 import { McpGuide } from "./src/mcp-guide";
 import { BuildGuide } from "./src/build-guide";
 import React from "react";
@@ -124,6 +125,36 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+const portalSource = repo + "/tree/main/examples/next-postgres";
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "next-postgres.tar.gz"),
+    "-C",
+    "examples/next-postgres",
+    "app/api/viewer/route.js",
+    "app/page.jsx",
+    "app/layout.jsx",
+    "app/style.css",
+    "compose.yaml",
+    "orders.sql",
+    "package.json",
+    "package-lock.json",
+    ".gitignore",
+    "next.config.mjs",
+    "run.mjs",
+    "verify.mjs",
+    "provision.mjs",
+    "README.md",
+    "expected.json",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+await copyFile(
+  "examples/next-postgres/expected.json",
+  resolve(out, "next-postgres.json"),
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -144,6 +175,19 @@ async function page(
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
+        ...(pages.slice(5).some((p) => p.slug + "/" === slug)
+          ? {
+              relatedLink: portalSource,
+              hasPart: {
+                "@type": "SoftwareSourceCode",
+                codeRepository: portalSource,
+                programmingLanguage: "JavaScript",
+                runtimePlatform: "Node.js",
+                url: site + "next-postgres.tar.gz",
+              },
+              citation: site + "next-postgres.json",
+            }
+          : {}),
         ...(film
           ? {
               relatedLink:
@@ -268,7 +312,9 @@ for (const p of pages) {
     p.headline + " | FlashBoard",
     p.intro,
     renderToString(
-      p.slug === "embedded-analytics-mcp" ? (
+      pages.slice(5).includes(p) ? (
+        <PortalGuide custom={p.slug === "headless-embedded-analytics"} />
+      ) : p.slug === "embedded-analytics-mcp" ? (
         <McpGuide />
       ) : p.slug === "build-vs-embed" ? (
         <BuildGuide results={trial} />
@@ -303,6 +349,11 @@ await writeFile(
     ),
     "",
     "## Resources",
+    "- [Next.js App Router and PostgreSQL example](" +
+      portalSource +
+      ") — tenant-scoped iframe and React ECharts from one semantic metric. [Browser assertions](" +
+      site +
+      "next-postgres.json)",
     "- [SQLite, tenant policies and a single React chart](" +
       repo +
       "/tree/main/examples/embedded-orders)",

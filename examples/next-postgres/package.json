@@ -1,0 +1,23 @@
+{
+  "name": "flashboard-next-postgres",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "start": "node run.mjs",
+    "test": "node run.mjs --verify",
+    "build": "next build --webpack"
+  },
+  "dependencies": {
+    "@flash_board/client": "0.4.2",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "echarts": "6.0.0"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

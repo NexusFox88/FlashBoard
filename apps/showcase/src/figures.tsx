@@ -50,7 +50,23 @@ export function Figure({ slug }: { slug: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {slug === "embedded-analytics-mcp" ? (
+      {slug === "nextjs-postgres-embedded-analytics" ? (
+        <>
+          <ellipse cx="39" cy="34" rx="22" ry="8" fill="white" />
+          <path d="M17 34v42a22 8 0 0 0 44 0V34M17 55a22 8 0 0 0 44 0M61 56h54l-6-6m6 6-6 6" />
+          <Window x={116} y={28} />
+        </>
+      ) : slug === "headless-embedded-analytics" ? (
+        <>
+          <Window x={14} y={26} reverse />
+          <path d="M80 54h27m-6-6 6 6-6 6M80 64l6-6m-6 6 6 6m-6-6h27" />
+          <rect x={114} y={26} width={60} height={57} rx="4" fill="white" />
+          <path
+            d="M114 41h60m-50 12h15m12 0h11m-38 15h15m12 0h11"
+            stroke="#1864d7"
+          />
+        </>
+      ) : slug === "embedded-analytics-mcp" ? (
         <>
           <rect x={13} y={25} width={62} height={65} rx={6} fill="white" />
           <path d="M13 40H75M21 32h1m5 0h1m5 0h1M25 54l9 8-9 8m15 0h14M75 58h42" />
