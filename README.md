@@ -4,28 +4,38 @@
 
 # FlashBoard · Open-source embedded analytics
 
-**Your agent builds it. Your app owns it.**
+**Embedded analytics, built by your agent.**
 
-Build customer-facing dashboards with Claude Code or Codex. Keep your login and tenant rules, embed an iframe or React chart, and review changes in Git.
+Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
 
-[Product](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Deployment guide](https://flashboard.mintlify.app/readiness)
+[**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill)
+
+<a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
+
+[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
-[**Try the interactive demo →**](https://nexusfox88.github.io/FlashBoard/#try) · [Get started](https://flashboard.mintlify.app/quickstart) · [Read the Skill](skills/flashboard/SKILL.md) · [Download 0.4.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0)
-
-<a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex connects to PostgreSQL, checks Acme sales and embeds a four-chart dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
-
-[**Watch in HD with chapters · 40s**](https://nexusfox88.github.io/FlashBoard/#codex)
-
 </div>
 
-**From a dashboard row to your order page and back.** Let a customer filter US orders, open an authorized order, then return to the same total. With [private bookmarks](docs/EMBEDDING.md#return-to-the-same-view-after-closing-an-order), the first query already includes their filters. Your app owns the link, access checks and storage.
+In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **United States**. Revenue drops from **$280,200** to **$105,900**. Export the filtered result to check the total. The sample runs in your browser. The video shows a condensed Codex session with synthetic PostgreSQL orders and the resulting app.
 
-[Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) · [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Run the SQLite example](examples/embedded-orders/)
+## Install the Skill
 
-## Try an embedded dashboard
+From your application directory with Node.js 22.20+, run this command, choose Claude Code or Codex and start a new session.
+
+```sh
+npx skills add NexusFox88/FlashBoard --skill flashboard
+```
+
+The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service](https://flashboard.mintlify.app/installation) runs queries. Before asking for a dashboard, [configure a read-only connection](https://flashboard.mintlify.app/quickstart) in a private `.flashboard.env` file. Keep the connection string out of chat and Git.
+
+> Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
+
+## Try sample orders locally
+
+No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
 npx --yes @flash_board/cli@0.4.0 demo analytics-demo
@@ -33,25 +43,13 @@ cd analytics-demo/host
 npm start
 ```
 
-Node 22.20+ and running Docker Compose are required. Open the printed URL: a real SQLite source, four interactive charts and an Acme-only iframe are already configured. Filter by country, export rows and ask your agent to change the dashboard. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [add your existing login](https://flashboard.mintlify.app/embedding).
+Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**, enter **US** in Country and check **$2,600**. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [connect your existing login](https://flashboard.mintlify.app/embedding).
 
-## One skill. From data to dashboard.
-
-Install into your coding agent's project (Node 22.20+):
-
-```sh
-npx skills add NexusFox88/FlashBoard --skill flashboard
-```
-
-Then ask your agent:
-
-> Use the flashboard skill to build a revenue dashboard from my configured read-only data source. Show monthly revenue, orders and revenue by country. Inspect the real schema, verify the numbers, and embed the dashboard in my app with filters and CSV export. Use my backend's user permissions.
-
-The Skill guides your agent through setup, source discovery, query validation, saved charts and iframe integration. You stay in your editor; your users get interactive analytics in your product.
-
-**First time?** Follow the [first embedded dashboard tutorial](docs/FIRST_DASHBOARD.md). Real data needs a running FlashBoard service and read-only database access. Your agent can provision the published container with Docker Compose; no source build is required. The browser-only demo needs neither and uses clearly labeled sample data.
-
-The video pairs a condensed Codex CLI run with browser captures from the resulting app. It uses FlashBoard 0.4.0 and synthetic orders in a read-only PostgreSQL database. The local host scopes the iframe to Acme. Its US revenue matches the filtered CSV. In the replay, `./fb` is a shortcut for the [Skill runner](skills/flashboard/SKILL.md).
+| What do you need to check?                    | Run an example                                                                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Can two customers safely share one dashboard? | [Switch from Acme to Beta, verify $9,000 and revoke access](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) |
+| Can I embed one chart in my orders page?      | [Count the React chart queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/)                           |
+| What breaks if we change revenue?             | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)             |
 
 ## Give your agent the analytics plumbing
 

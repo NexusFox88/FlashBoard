@@ -1,36 +1,40 @@
 ---
 title: "FlashBoard for embedded analytics"
-description: "Build customer-facing dashboards with Claude Code or Codex. Embed FlashBoard with your existing login using an iframe, React or a custom chart."
+description: "Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git."
 ---
 
-[FlashBoard](https://nexusfox88.github.io/FlashBoard/) is open-source embedded analytics for coding agents. Your application owns the login, and you can review metrics and dashboards in Git.
-
-[Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) · [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)
-
-**New in [0.4.0](/downloads)** · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
-
-Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
-
-FlashBoard gives your coding agent the tools to inspect a real data source, verify queries, create charts and embed the result. Your application keeps control of identity and permissions.
+[FlashBoard](https://nexusfox88.github.io/FlashBoard/) is open-source embedded analytics. Claude Code or Codex builds the dashboard. Your backend decides which rows each customer can see. Embed the result with React or an iframe and keep your existing login.
 
 <CardGroup cols={2}>
-  <Card title="Build your first dashboard" icon="bolt" href="/first-dashboard">
-    Connect a sample database, build a dashboard, and verify a customer-scoped
-    iframe in your app.
-  </Card>
   <Card
-    title="Try it before setup"
+    title="Try the dashboard"
     icon="chart-line"
-    href="https://nexusfox88.github.io/FlashBoard/"
+    href="https://nexusfox88.github.io/FlashBoard/#try"
   >
-    Filter a working iframe dashboard and export CSV. No account required;
-    sample data only.
+    Select United States. Revenue changes from $280,200 to $105,900. Export the
+    filtered result. This sample runs in your browser.
+  </Card>
+  <Card title="Install the Skill" icon="terminal" href="/quickstart">
+    Connect your read-only database and ask your agent to embed a chart in your
+    app. Check the numbers before you review the diff.
   </Card>
 </CardGroup>
 
-## Run your first embedded dashboard
+## Start in your app
 
-With Node 22.20+ and Docker Compose running:
+In your application directory with Node.js 22.20+, choose Claude Code or Codex in the installer, then start a new session.
+
+```sh
+npx skills add NexusFox88/FlashBoard --skill flashboard
+```
+
+The Skill guides your agent. [Install the service](/installation) to run queries or use your existing deployment. [Configure a read-only source](/quickstart) in a private `.flashboard.env` file. Never put credentials in chat or Git.
+
+> Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
+
+## Try sample orders locally
+
+No database or login yet? With Node.js 22.20+ and Docker Compose running, create a separate SQLite example with five orders.
 
 ```sh
 npx --yes @flash_board/cli@0.4.0 demo analytics-demo
@@ -38,28 +42,15 @@ cd analytics-demo/host
 npm start
 ```
 
-Open the printed URL. The service, sample database, four charts and Acme-only row policy are configured for you. [Try filtering and exporting](/first-dashboard), then [connect your existing login](/embedding) with the complete OIDC host.
+Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter **US** in Country and check **$2,600**. [Export the matching rows](/first-dashboard) or [use your existing login](/embedding) with the OIDC host.
+
+## Choose an integration
+
+- [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/). Switch to Beta, verify $9,000 and check revocation after logout.
+- [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Count the queries on the first render.
+- [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/). Trace the dashboards affected by a change to revenue.
 
 [Download FlashBoard 0.4.0 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.0).
-
-## Build with your agent
-
-Run in your application's project directory with Node 22.20+:
-
-```sh
-npx skills add NexusFox88/FlashBoard --skill flashboard
-```
-
-Then ask your agent:
-
-> Use the flashboard skill to build a revenue dashboard from my configured read-only data source. Inspect the real schema, verify monthly revenue and orders, and embed the saved dashboard in this app with country filters and CSV export. Use my backend's user permissions.
-
-<img
-  src="/images/dashboard-demo.gif"
-  alt="Actual dashboard captures: all markets, then filtered to US"
-/>
-
-The animation shows real renderer captures with sample data. The [interactive demo](https://nexusfox88.github.io/FlashBoard/) runs in the browser; it does not run an agent or connect your database.
 
 ## Explore the numbers before publishing
 

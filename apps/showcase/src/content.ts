@@ -4,7 +4,7 @@ export const repo = "https://github.com/NexusFox88/FlashBoard";
 export const title =
   "FlashBoard — Open-source embedded analytics for coding agents";
 export const description =
-  "Build customer-facing dashboards with Claude Code or Codex. Embed an iframe or React chart, use your own login and review changes in Git.";
+  "Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.";
 export const pages = [
   {
     slug: "multi-tenant-analytics",

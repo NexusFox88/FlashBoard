@@ -5,24 +5,39 @@ description: Build and embed interactive BI dashboards from a user's real data s
 
 # FlashBoard
 
-Turn the user's analytics request into a saved, verified dashboard embedded in their application. You are the authoring agent; FlashBoard supplies the query service and renderer. No internal LLM or MCP server is required. If a MCP connection is already available, use the same workflow through its tools; read [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Do not reconfigure a working CLI integration just to use MCP.
+Build a verified dashboard or a single chart in the user's app. You author the definitions. FlashBoard runs the queries and renders the result. The application backend owns login and tenant permissions. Keep changes reviewable in Git.
+
+If MCP is already configured, follow the [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Otherwise use the CLI. No separate model is required.
 
 For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
 ## Start from what exists
 
-Use the installed @flash_board/cli@0.4.0 from the trusted application project and an existing FlashBoard service. Scope changes to the requested reporting resources. Keep deployment and release approval separate from dashboard authoring.
+**Sample requested.** For the [first dashboard tutorial](https://flashboard.mintlify.app/first-dashboard), use Node.js 22.20+ and Docker Compose in a fresh directory. The published CLI creates the service, read-only SQLite source and local host.
 
-Run the bundled helper from the application directory. Resolve the path from the installed Skill.
+```sh
+npx --yes @flash_board/cli@0.4.0 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
+
+Check Acme revenue of $4,000 and $2,600 for US. This host uses fixed access. Use the two-account example above for login and revocation. Never substitute a sample for a requested real source.
+
+**User's data.** Work in the trusted application directory. Resolve the runner path from the installed Skill. Check configuration before contacting the service.
 
 ```sh
 node /path/to/this/skill/scripts/flashboard.mjs config-status
+```
+
+This local check returns only presence flags. Reuse an existing connection ID if available. For missing prerequisites or an explicit setup request, follow [service setup](references/service.md). Never inspect private files, environment dumps, bearer URLs or raw logs. Only the runner and the [local preview helper](references/workflow.md) handle private settings. Never ask for credentials in chat.
+
+Once the local @flash_board/cli@0.4.0 and service credential are available, check the service.
+
+```sh
 node /path/to/this/skill/scripts/flashboard.mjs doctor
 ```
 
-The first command checks credential presence locally without launching the CLI. It returns only booleans. For missing prerequisites or an explicit setup request, follow [service setup](references/service.md). Never inspect secret files, environment dumps, bearer URLs or raw logs. Only the runner and the [local preview helper](references/workflow.md) handle private settings. Never ask for a credential in chat.
-
-For an explicitly requested sample-data tutorial, use [Your first embedded dashboard](https://flashboard.mintlify.app/first-dashboard) and the bundled scripts/create-demo-source.mjs. It creates synthetic SQLite orders in a new file. Never substitute this fixture for the user’s requested real database.
+Verify a filtered period against an independent total before showing the diff. Scope changes to the requested resources and keep deployment and release approval separate from authoring.
 
 When the installed CLI lists `pull`, `validate` and `plan`, use them to review changes to an existing analytics project. Confirm the intended environment before pulling all visible definitions into a private directory. Reuse existing files, keep SQL and literals out of logs, and never overwrite local changes. Run offline validation, then a read-only plan against the matching environment. Show affected dashboards and proposed deletions. A plan does not test SQL or authorize publishing. Stop on drift and reconcile the differences.
 

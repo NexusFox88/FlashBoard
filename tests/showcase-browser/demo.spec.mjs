@@ -57,7 +57,10 @@ test("the pre-rendered chart hydrates, filters and resets without errors", async
     name: "Sample revenue by market",
   });
   await expect(market).toContainText("$280,200");
+  const hint = page.locator(".caption");
+  await expect(hint).toContainText("Select United States");
   await market.getByRole("button", { name: "US", exact: true }).click();
+  await expect(hint).toContainText("Export the US rows");
   await expect(market).toContainText("$105,900");
   await market.getByRole("button", { name: "All", exact: true }).click();
   await expect(market).toContainText("$280,200");
@@ -72,6 +75,8 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("main")).toContainText("Claude Code");
     await expect(page.locator("#codex video")).toHaveAttribute("controls", "");
     await expect(page.locator("main")).toContainText("npx skills add");
+    await page.getByText("Try sample orders locally").click();
+    await expect(page.locator("#start details code")).toBeVisible();
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
@@ -175,7 +180,9 @@ test("menu, guides and installation remain usable at narrow widths", async ({
   await page.getByLabel("Menu", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Live demo" })).toBeVisible();
   await page.getByRole("link", { name: "Get started" }).click();
-  await expect(page.locator("#start code")).toContainText("npx skills add");
+  await expect(page.locator("#start .instructions code")).toContainText(
+    "npx skills add",
+  );
   await expect(page.locator("main")).toBeVisible();
   expect(
     await page.evaluate(
@@ -190,6 +197,8 @@ test("the skill and agent brief copy independently", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
+  await page.getByRole("link", { name: "Install the Skill" }).click();
+  await expect(page.locator("#start")).toBeInViewport();
   await page.getByRole("button", { name: "Copy command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "npx skills add NexusFox88/FlashBoard --skill flashboard",
@@ -198,6 +207,19 @@ test("the skill and agent brief copy independently", async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     "Keep credentials on the server.",
   );
+  const sample = page.locator("#start details");
+  await sample.locator("summary").press("Enter");
+  await expect(sample).toContainText("$2,600");
+  await sample.getByRole("button", { name: "Copy sample commands" }).click();
+  const commands = await page.evaluate(() => navigator.clipboard.readText());
+  expect(commands).toBe(await sample.locator("code").textContent());
+  expect(commands.split("\n").slice(1)).toEqual([
+    "cd analytics-demo/host",
+    "npm start",
+  ]);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test("Codex walkthrough loads on demand, plays and seeks to the iframe chapter", async ({

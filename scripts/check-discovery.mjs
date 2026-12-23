@@ -162,6 +162,41 @@ await check("product", async () => {
   );
 });
 if (!live) {
+  await check("first-run commands and agent brief", async () => {
+    const home = html(await product(""), site);
+    const start = home.querySelector("#start");
+    const install = start.querySelector(".instructions code").textContent;
+    const brief = start.querySelector(".instructions p").textContent;
+    const sample = start.querySelector("details code").textContent;
+    assert.equal(
+      install,
+      "npx skills add NexusFox88/FlashBoard --skill flashboard",
+    );
+    assert.equal(
+      sample,
+      `npx --yes @flash_board/cli@${version} demo analytics-demo\ncd analytics-demo/host\nnpm start`,
+    );
+    assert(brief.startsWith("Use the FlashBoard skill."));
+    for (const file of [
+      "README.md",
+      "docs/site/index.mdx",
+      "docs/QUICKSTART.md",
+    ]) {
+      const text = await readFile(file, "utf8");
+      assert(text.includes(install), file + " has a different Skill installer");
+      assert(
+        text.includes("> " + brief),
+        file + " has a different agent brief",
+      );
+      if (file !== "docs/QUICKSTART.md")
+        assert(text.includes(sample), file + " has a different local example");
+    }
+    const skill = await readFile("skills/flashboard/SKILL.md", "utf8");
+    assert(
+      skill.includes(sample),
+      "Skill sample differs from the local tutorial",
+    );
+  });
   await check("case entrances", async () => {
     for (const file of [
       "README.md",

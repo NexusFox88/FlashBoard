@@ -10,7 +10,10 @@ import { version } from "../package.json";
 
 const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";
 const prompt =
-  "Use the FlashBoard skill to build a sales dashboard from my read-only data source. Verify monthly totals, add a country filter and CSV export, and embed it in my app. Use my backend’s tenant permissions. Keep credentials on the server.";
+  "Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.";
+const sampleCommand = `npx --yes @flash_board/cli@${version} demo analytics-demo
+cd analytics-demo/host
+npm start`;
 const sources = [
   ["postgresql", "PostgreSQL"],
   ["mysql", "MySQL"],
@@ -242,9 +245,10 @@ export function Showcase() {
             </h1>
             <div>
               <p>
-                Build dashboards <span>with Claude Code or Codex.</span> <br />
-                Embed <span className="detail">them in your app </span>with
-                React or an iframe.
+                Build customer dashboards{" "}
+                <span>with Claude Code or Codex.</span> <br />
+                Embed with React or <span>an iframe.</span>{" "}
+                <span>Keep your login.</span>
               </p>
               <div className="actions">
                 <a
@@ -291,7 +295,18 @@ export function Showcase() {
               )}
             </div>
             <div className="caption">
-              <span>Sample orders · Calculated in your browser</span>
+              <span>
+                Browser sample
+                {!range &&
+                  !full &&
+                  selected === -1 &&
+                  " · Select United States to see $105,900 of $280,200"}
+                {!range &&
+                  !full &&
+                  selected === 0 &&
+                  " · Export the US rows to check $105,900"}
+                {!range && full && " · Enter US in Country to filter revenue"}
+              </span>
               {!full && (
                 <button onClick={() => switchMode(true)}>
                   Open full dashboard <Icon name="arrow" />
@@ -315,44 +330,68 @@ export function Showcase() {
           <Walkthrough />
           <section id="start" className="split start">
             <div>
-              <span className="eyebrow">Open-source embedded BI</span>
-              <h2>
-                Keep your login.
-                <br />
-                Set the permissions.
-              </h2>
+              <span className="eyebrow">Open-source embedded analytics</span>
+              <h2>Start in your app.</h2>
               <p>
-                Your agent reads your schema, checks the numbers and embeds the
-                dashboard. Your backend decides which rows each customer can
-                see.
+                Install the Skill in your project with Node.js 22.20+. Choose
+                Claude Code or Codex, then open a new session.
+              </p>
+              <p>
+                Your agent builds the dashboard. FlashBoard runs the queries.{" "}
+                <a href={docs + "embedding"}>Your backend</a> decides which rows
+                each customer sees.
               </p>
               <a className="text-link" href={docs + "quickstart"}>
                 Follow the quickstart <Icon name="arrow" />
               </a>
+              <details className="local-example">
+                <summary>Try sample orders locally</summary>
+                <p>
+                  With Docker Compose running, paste these commands into a
+                  terminal in a new directory.
+                </p>
+                <div>
+                  <code>{sampleCommand}</code>
+                  <Copy label="Copy sample commands" value={sampleCommand} />
+                </div>
+                <p>
+                  Open the printed URL. Acme sees $4,000. Enter US to see
+                  $2,600. This{" "}
+                  <a href={docs + "first-dashboard"}>SQLite tutorial</a> uses
+                  fixed access.{" "}
+                  <a href="./multi-tenant-analytics/">Test two accounts</a> to
+                  check permissions.
+                </p>
+              </details>
             </div>
             <div className="instructions">
               <div>
                 <header>
-                  <span>01</span> Install in your project{" "}
+                  <span>01</span> Install the Skill{" "}
                   <Copy label="Copy command" value={install} />
                 </header>
                 <code>{install}</code>
               </div>
               <div>
                 <header>
-                  <span>02</span> Ask your agent{" "}
+                  <span>02</span> Connect your data
+                </header>
+                <small>
+                  <a href={docs + "installation"}>Set up FlashBoard</a> and{" "}
+                  <a href={docs + "data-sources"}>
+                    configure a read-only connection
+                  </a>{" "}
+                  in a private .flashboard.env file. Keep credentials out of
+                  chat and Git.
+                </small>
+              </div>
+              <div>
+                <header>
+                  <span>03</span> Ask your agent{" "}
                   <Copy label="Copy prompt" value={prompt} />
                 </header>
                 <p>{prompt}</p>
               </div>
-              <small>
-                Use Node 22.20+ for the installer. Connect to a FlashBoard
-                service or{" "}
-                <a href={docs + "first-dashboard"}>
-                  run one locally with Docker Compose
-                </a>
-                .
-              </small>
             </div>
           </section>
           <section id="guides" aria-label="Embedding guides" className="guides">
