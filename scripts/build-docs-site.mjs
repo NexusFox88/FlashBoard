@@ -215,6 +215,18 @@ await emit(
 // A single route table drives the hosted Markdown and the source fallback.
 // Keep the fallback on github.com so it survives a docs host outage.
 const canonical = seo.metatags.canonical;
+// The platform resolves relative card targets against its own alias when
+// converting MDX for clients that request Markdown.
+const landing = await readFile(resolve(out, "index.mdx"), "utf8");
+assert.doesNotMatch(
+  landing,
+  /(?:href=["']|\]\()\/(?!images\/)/,
+  "Use canonical documentation URLs in the hand-written landing page",
+);
+assert(
+  landing.includes(canonical + "/quickstart"),
+  "Keep the install card on the canonical host",
+);
 const repository = "https://github.com/NexusFox88/FlashBoard";
 const sources = {
   index: ["docs/site/index.mdx", "FlashBoard for embedded analytics"],
