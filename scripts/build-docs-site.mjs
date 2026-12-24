@@ -259,12 +259,14 @@ for (const { group, pages: slugs } of navigation.groups) {
       "- [" +
         name +
         "](" +
+        web +
+        ")" +
+        summary +
+        " · [Markdown](" +
         canonical +
         "/" +
         slug +
-        ".md)" +
-        summary +
-        " · [GitHub](" +
+        ".md) · [GitHub](" +
         source +
         ")",
     );

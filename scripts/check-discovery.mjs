@@ -25,10 +25,19 @@ const report = {
   failures: [],
 };
 const html = (s, url) => new JSDOM(s, { url }).window.document;
-async function remote(url) {
+async function remote(url, accept) {
   for (let n = 0; ; n++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(15000),
+        headers: accept ? { Accept: accept } : {},
+      });
+      if (accept)
+        assert.equal(
+          res.headers.get("content-type")?.split(";")[0],
+          accept,
+          url,
+        );
       assert(res.ok, "HTTP " + res.status + " for " + url);
       assert.equal(res.url, url);
       assert(
@@ -522,7 +531,9 @@ if (!live) {
         urls.every((url) => url === docs.slice(0, -1) || url.startsWith(docs)),
     );
     for (const route of ["agent-embedding", "query-analytics"]) {
-      const doc = await remote(docs + route + ".md");
+      // Mintlify marks .md copies noindex. Exercise content negotiation on the
+      // same canonical URL as the HTML check and keep its robots assertion.
+      const doc = await remote(docs + route, "text/markdown");
       const src =
         "https://github.com/NexusFox88/FlashBoard/blob/main/docs/" +
         route.replace("-", "_").toUpperCase() +
