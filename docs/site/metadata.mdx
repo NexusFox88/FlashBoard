@@ -35,7 +35,7 @@ Switch `DATA_DIR` to the new directory and retain the original key. Use `auto` o
 
 ## Backup, restore and rotation
 
-Stop the writer and load the original `CONNECTION_KEY` into the maintenance environment before restoration. [Follow the recovery checklist](/deployment#restore-into-a-separate-directory) for session rotation, new grants and two-tenant verification.
+Stop the writer and load the original `CONNECTION_KEY` into the maintenance environment before restoration. [Follow the recovery checklist](https://flashboard.mintlify.app/deployment#restore-into-a-separate-directory) for session rotation, new grants and two-tenant verification.
 
 ```bash
 npm run backup -- create /path/to/sqlite-data /path/to/new-backup.json
@@ -45,8 +45,11 @@ npm run rotate:key -- /path/to/stopped-sqlite-data /path/to/new-rotated-data
 
 Backup reads a consistent logical SQLite snapshot including committed WAL state. The existing checksummed portable backup format remains unchanged and contains encrypted connection records, not their encryption key. Keep it private. Restore writes JSON to a new directory; to use SQLite, migrate that restored directory before starting with explicit SQLite mode. Key rotation also produces a new JSON directory and requires `CONNECTION_KEY` plus `NEW_CONNECTION_KEY`; migrate the result with the new key if SQLite is desired. Offline inspection, upgrade and rotation require exclusive directory ownership.
 
-In 0.4.3, `backup restore` revokes service credentials and drops saved embed sessions in the destination. Migrating that restored directory to SQLite preserves the cleanup. A migration on its own preserves access records. Follow the [recovery checks](/deployment#restore-into-a-separate-directory) before you reconnect the host.
+In 0.4.3, `backup restore` revokes service credentials and drops saved embed sessions in the destination. Migrating that restored directory to SQLite preserves the cleanup. A migration on its own preserves access records. Follow the [recovery checks](https://flashboard.mintlify.app/deployment#restore-into-a-separate-directory) before you reconnect the host.
 
 ## Verification
 
 `tests/sqlite-metadata-store.test.ts` covers rollback, database write failure and error redaction, restart, unsupported storage versions, source-preserving migration with credential authentication, live logical backup and restore, key rotation, backend mismatch rejection, and HTTP persistence with encrypted credentials. Legacy store and maintenance tests continue to run. These tests do not certify service HA or the rest of the analytics development plan.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/METADATA_STORAGE.md)

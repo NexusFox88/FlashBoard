@@ -88,7 +88,7 @@ flashboard chart query DASHBOARD_ID revenue selection.json
 flashboard chart export DASHBOARD_ID revenue source-rows.csv selection.json
 ```
 
-Pages are zero-based. Pass ordinary `filters` and `dateFilters` alongside `drill` when reproducing the viewer's full selection. Configure the CLI with the current scoped session and origin as described in [embedding](/embedding); do not place an administrator credential in the browser. A malformed/undeclared path returns a validation error or `INVALID_DRILL` without broadening the query.
+Pages are zero-based. Pass ordinary `filters` and `dateFilters` alongside `drill` when reproducing the viewer's full selection. Configure the CLI with the current scoped session and origin as described in [embedding](https://flashboard.mintlify.app/embedding); do not place an administrator credential in the browser. A malformed/undeclared path returns a validation error or `INVALID_DRILL` without broadening the query.
 
 The typed client accepts the same options in `queryChart` and `exportChart`. React's `onDrillChange(paths)` reports a chart-ID map of `{values, details?, period?, previousBuckets?}` selections; an overview chart is absent from that map. Renewal does not emit a duplicate selection callback. Iframe query-completion notifications use the existing protocol and do not disclose path values to the parent.
 
@@ -149,3 +149,6 @@ To reproduce a click on the earlier series in a UTC chart, send the same options
 - The service pairs buckets by position inside the active windows, including custom baselines, then clips each interval to its window. A partial month stays partial. If a position exists on only one side, the result carries `onlyPeriod` and the other button is disabled. A missing partner is never replaced with a zero or an unrelated date.
 
 Signed restrictions, applied controls and the declared detail projection stay in effect. A source row can still be excluded by an individual metric condition. Check that condition before reconciling the totals.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/DRILLDOWN.md)

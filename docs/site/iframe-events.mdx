@@ -4,7 +4,7 @@ description: "Listen for iframe state and chart completion events and verify the
 ---
 
 
-A successful iframe load only tells you the document loaded. To remove a chart spinner, subscribe to the chart's query status. Use the controller from `@flash_board/client/embed` with a [controlled session](/allowed-origins).
+A successful iframe load only tells you the document loaded. To remove a chart spinner, subscribe to the chart's query status. Use the controller from `@flash_board/client/embed` with a [controlled session](https://flashboard.mintlify.app/allowed-origins).
 
 ```ts
 import { createDashboard } from "@flash_board/client/embed";
@@ -28,8 +28,11 @@ export function mount(
 }
 ```
 
-Expect `loading`, then `success` or `error`. Correlate by chart and request ID so an earlier request cannot replace a newer status. The optional `serverRequestId` is useful for [runtime diagnostics](/query-runtime).
+Expect `loading`, then `success` or `error`. Correlate by chart and request ID so an earlier request cannot replace a newer status. The optional `serverRequestId` is useful for [runtime diagnostics](https://flashboard.mintlify.app/query-runtime).
 
 Await `controller.ready()` and check that capabilities include `refresh` before enabling your button. Resolving `refresh()` acknowledges the command. Continue listening for the query outcome. Subscribe to `stateChanged` separately for selections and call `dispose()` on unmount.
 
-For an expired viewer, [renew the session](/renew-embed-session). For a route change that removes the iframe, [save a private bookmark](/deep-links).
+For an expired viewer, [renew the session](https://flashboard.mintlify.app/renew-embed-session). For a route change that removes the iframe, [save a private bookmark](https://flashboard.mintlify.app/deep-links).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/iframe-events.md)

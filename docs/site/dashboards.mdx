@@ -6,7 +6,7 @@ description: "Choose fields and chart types, check a query and publish a dashboa
 
 Start with a question your data can answer. Your agent turns it into charts, checks the numbers and adds an interactive view to your application.
 
-You need the [FlashBoard Skill](/quickstart) and a [connected data source](/connectors). Continue in the same project and agent session so the agent can reuse your connection and application context.
+You need the [FlashBoard Skill](https://flashboard.mintlify.app/quickstart) and a [connected data source](https://flashboard.mintlify.app/connectors). Continue in the same project and agent session so the agent can reuse your connection and application context.
 
 ## Describe the result you want
 
@@ -60,7 +60,7 @@ Your application’s backend decides who can view the dashboard and which rows t
 
 The iframe is the straightforward integration path. If your application needs a React component, ask the agent to use FlashBoard’s React renderer instead. Both use short-lived sessions issued by your backend; database and admin credentials stay out of the browser.
 
-The generated iframe integration includes renewal and dashboard/query status notifications. Ask the agent to connect those events to your app’s loading or error UI if needed. See the [iframe integration guide](/embedding) for the exact host configuration and authentication adapter.
+The generated iframe integration includes renewal and dashboard/query status notifications. Ask the agent to connect those events to your app’s loading or error UI if needed. See the [iframe integration guide](https://flashboard.mintlify.app/embedding) for the exact host configuration and authentication adapter.
 
 ## Make changes later
 
@@ -68,7 +68,7 @@ Keep the dashboard ID and credential-free definitions with your project. In a la
 
 > Update our existing revenue dashboard. Add average order value beside revenue, preserve the current customer access rules, and verify the calculation before saving.
 
-Updates invalidate existing embed sessions. Ask the agent to obtain a fresh session and verify that the embedded view shows the saved revision. If source tables change, ask the agent to check the dataset and repair affected charts before updating the dashboard. See [CLI maintenance](/cli-workflow#modify-an-existing-dashboard-safely) for revision handling and schema checks.
+Updates invalidate existing embed sessions. Ask the agent to obtain a fresh session and verify that the embedded view shows the saved revision. If source tables change, ask the agent to check the dataset and repair affected charts before updating the dashboard. See [CLI maintenance](https://flashboard.mintlify.app/cli-workflow#modify-an-existing-dashboard-safely) for revision handling and schema checks.
 
 ## Handoff checklist
 
@@ -81,7 +81,7 @@ Before calling the work done, ask your agent to confirm:
 - For customer data, two different users see only their allowed rows, and logout clears the embedded view.
 - Any unfinished deployment or authentication work is stated explicitly.
 
-Before making the dashboard public, review [deployment](/deployment) and [deployment requirements](/readiness). For direct commands, use the [CLI workflow](/cli-workflow).
+Before making the dashboard public, review [deployment](https://flashboard.mintlify.app/deployment) and [deployment requirements](https://flashboard.mintlify.app/readiness). For direct commands, use the [CLI workflow](https://flashboard.mintlify.app/cli-workflow).
 
 ## Use one market filter across datasets
 
@@ -90,3 +90,6 @@ If revenue uses `country` and targets use `region`, ask your agent to map a sing
 ## Return to a useful view
 
 After selecting a market and applying dates, use **Undo** to restore the last selection or expand **Selection history** to return to an earlier step. **Reset all** restores author defaults and can itself be undone. Renewal preserves this local history; reload and changed controls clear it. Read [exploration history](https://github.com/NexusFox88/FlashBoard/blob/main/docs/FILTER_HISTORY.md) for scope, export and permission behavior.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/USER_GUIDE.md)

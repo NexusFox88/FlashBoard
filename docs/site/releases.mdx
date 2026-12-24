@@ -7,7 +7,7 @@ Use a release draft when a dataset, metric model and dashboard must change toget
 
 Available in 0.4.3. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
-**Already managing analytics in Git?** Start with [the CLI project workflow](/cli#review-analytics-in-git), then [preview and promote the reviewed change](#preview-and-promote-a-git-change). The steps below cover direct draft management for applications that own their release UI.
+**Already managing analytics in Git?** Start with [the CLI project workflow](https://flashboard.mintlify.app/cli#review-analytics-in-git), then [preview and promote the reviewed change](#preview-and-promote-a-git-change). The steps below cover direct draft management for applications that own their release UI.
 
 ## 1. Build a draft from the versions you inspected
 
@@ -240,7 +240,7 @@ The fixture simulates approval using fixed expectations. In a real application, 
 
 Start with a dedicated read-only test connection and an existing dashboard. Give that connection access only to test data. SQL authors can change column expressions and run author queries, so a viewer filter alone cannot isolate an untrusted author from production data.
 
-Issue separate [service credentials](/service-credentials) bound to the exact test connection IDs. Both need `catalog:read`, `datasets:read`, `dashboards:read`, `queries:execute` and `releases:read`. Add `releases:write` to the developer and `releases:publish` to the protected deployment job. The developer must have no other write scopes or publish scope. Keep the publisher credential out of the coding agent's environment.
+Issue separate [service credentials](https://flashboard.mintlify.app/service-credentials) bound to the exact test connection IDs. Both need `catalog:read`, `datasets:read`, `dashboards:read`, `queries:execute` and `releases:read`. Add `releases:write` to the developer and `releases:publish` to the protected deployment job. The developer must have no other write scopes or publish scope. Keep the publisher credential out of the coding agent's environment.
 
 Configure `FLASHBOARD_PROJECT_PREVIEW` on the server with a JSON array like this. Substitute your credential ID, connection IDs, dashboard ID, test tenant column and the browser origin used for embedding. Use the credential's public ID, never its token.
 
@@ -270,7 +270,7 @@ For parameterized SQL, inject `FLASHBOARD_PROJECT_VALIDATION` privately into the
 
 ### Open the draft in your app
 
-Use [the Git workflow](/cli#review-analytics-in-git) to pull before editing. Set the target URL and developer credential in the shell. From the application root after editing, run the following.
+Use [the Git workflow](https://flashboard.mintlify.app/cli#review-analytics-in-git) to pull before editing. Set the target URL and developer credential in the shell. From the application root after editing, run the following.
 
 ```sh
 flashboard validate
@@ -287,7 +287,7 @@ Replace `dashboard.one` with the dashboard file name without `.json`. For a cust
 
 ### Verify the proposal
 
-Compare the live and draft totals against the same frozen test data. Check a second tenant is denied and inspect both affected dashboards before approving the digest. [Automated acceptance suites](/analytics-tests) require a later development build. Do not add `acceptance.json` to a 0.4.3 project.
+Compare the live and draft totals against the same frozen test data. Check a second tenant is denied and inspect both affected dashboards before approving the digest. [Automated acceptance suites](https://flashboard.mintlify.app/analytics-tests) require a later development build. Do not add `acceptance.json` to a 0.4.3 project.
 
 ### Apply once and recover safely
 
@@ -316,3 +316,6 @@ Rollback restores the whole component, advances versions and requires new sessio
 | `RELEASE_ROLLED_BACK`                                   | Start a new review if you intend to publish again.                                      |
 
 A review is valid for one service and environment. Moving to a different target requires its own mapping and review. Keep previews restricted to isolated test data.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASE_WORKFLOW.md)

@@ -54,9 +54,9 @@ The generated `.flashboard.env` contains the service connection for the Skill. T
 
 ## 4. Connect your own application
 
-For an application with existing login, follow [Embed in your app](/embedding). The runnable OIDC example includes sign-in, callback validation, server-side tenant permissions, renewal and sign-out.
+For an application with existing login, follow [Embed in your app](https://flashboard.mintlify.app/embedding). The runnable OIDC example includes sign-in, callback validation, server-side tenant permissions, renewal and sign-out.
 
-For your own data, choose a [database connector](/connectors), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
+For your own data, choose a [database connector](https://flashboard.mintlify.app/connectors), provide a read-only connection privately and ask the agent to inspect its catalog before creating a dataset. The sample database is not used as a fallback when your real connection fails.
 
 ## Compare from the host toolbar
 
@@ -81,13 +81,13 @@ Open the printed URL. As **Finance**, select **US**, keep **10th only** and clic
 
 **US revenue · all dates** stays at 350. It and **Order details** each run once. Expand **Dashboard controls** inside the iframe and change Market to US. The outer filter follows. For a custom range outside the presets, the host hides the reference amounts.
 
-Switch **View as** to **Visitor**. The host clears the previous view, resets the totals and checks that the server returns HTTP 403 for order details. The visitor sees summaries without order rows or CSV downloads. The role selector simulates access on localhost. Never deploy it. For real users, [derive permissions from verified login](/embedding).
+Switch **View as** to **Visitor**. The host clears the previous view, resets the totals and checks that the server returns HTTP 403 for order details. The visitor sees summaries without order rows or CSV downloads. The role selector simulates access on localhost. Never deploy it. For real users, [derive permissions from verified login](https://flashboard.mintlify.app/embedding).
 
 Stop the host with Ctrl+C. From `comparison-demo/service` run `docker compose down`. Keep the generated credentials private.
 
 ## Take the dashboard into your application
 
-In your own authenticated host, [open an order](/embedding#open-an-order-from-a-dashboard-row) and [return to a saved selection](/embedding#return-to-the-same-view-after-closing-an-order). Your application supplies the order route and private view store. The local demo does not create either one.
+In your own authenticated host, [open an order](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) and [return to a saved selection](https://flashboard.mintlify.app/embedding#return-to-the-same-view-after-closing-an-order). Your application supplies the order route and private view store. The local demo does not create either one.
 
 ## Stop and resume
 
@@ -108,3 +108,6 @@ Your metadata and sample database remain. To resume, run `docker compose up -d` 
 | `DEMO_FAILED`                    | The command retains generated files and stops its containers where possible. Run `docker compose up -d` inside its `service` directory to inspect Docker's error. Check registry access and available disk space. Retry setup in a new directory. |
 | The host cannot bind its port    | Another process took the selected port after setup. Stop that process or choose a new example directory.                                                                                                                                          |
 | Blank iframe or permission error | Keep the generated service and host configuration together. Do not mix dashboard IDs or credentials from different examples.                                                                                                                      |
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/FIRST_DASHBOARD.md)

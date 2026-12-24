@@ -4,7 +4,7 @@ description: "Look up FlashBoard commands and JSON inputs for connections, dashb
 ---
 
 
-In 0.4.3 the generated `embed-events.mjs` supports [order actions and private views](/embedding#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
+In 0.4.3 the generated `embed-events.mjs` supports [order actions and private views](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
 
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
@@ -26,7 +26,7 @@ The commands below use `flashboard` as shorthand for `npx --no-install flashboar
 | `FLASHBOARD_TOKEN`             | Scoped token for testing an embedded view. Overrides admin credentials. |
 | `FLASHBOARD_ORIGIN`            | Exact renderer origin required when using a scoped token.               |
 
-The CLI reads process environment variables, not dotenv files. The [Skill runner](/agents) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
+The CLI reads process environment variables, not dotenv files. The [Skill runner](https://flashboard.mintlify.app/agents) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
 
 ## Discover and connect
 
@@ -78,7 +78,7 @@ Use the exact `updatedAt` returned by `get`. The update file contains the dashbo
 | `chart export DASHBOARD_ID CHART_ID report.csv` | Write bounded chart data to a new CSV file. Refuses overwrite.                                           |
 | `dashboard revoke-embeds DASHBOARD_ID`          | Invalidate all existing sessions for this dashboard.                                                     |
 
-Chart query, page and export also accept an optional filter JSON file or stdin. Inspect `truncated` before treating an export as complete. For a working host integration, follow [Build and embed](/dashboards).
+Chart query, page and export also accept an optional filter JSON file or stdin. Inspect `truncated` before treating an export as complete. For a working host integration, follow [Build and embed](https://flashboard.mintlify.app/dashboards).
 
 ## Errors and retries
 
@@ -90,7 +90,7 @@ Success produces one JSON value on stdout. Failure produces an error on stderr a
 
 Optional `details` can identify invalid fields or a resumable operation. Use the code and details rather than matching message text. After a request timeout, inspect saved state before retrying a write; it may have completed.
 
-For all commands, including resource updates and deletion, run `flashboard help`. For a worked sequence, see the [CLI workflow](/cli-workflow).
+For all commands, including resource updates and deletion, run `flashboard help`. For a worked sequence, see the [CLI workflow](https://flashboard.mintlify.app/cli-workflow).
 
 ## Create a complete local preview
 
@@ -102,7 +102,7 @@ Requires Node 22.20+ and running Docker Compose. Generates isolated service/host
 
 ### Compare from a host toolbar
 
-Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](/first-dashboard#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.4.3 packages and image.
+Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](https://flashboard.mintlify.app/first-dashboard#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.4.3 packages and image.
 
 ## Generate an OIDC application
 
@@ -114,7 +114,7 @@ Generates the complete login host and a provider setup guide. Configure your pro
 
 ## Date selections in chart requests
 
-For a service whose live `chartQuery` schema contains `dateFilters`, the optional chart input file may contain `{ "dateFilters": { "reporting": { "kind": "absolute", "start": "2026-03-01", "end": "2026-04-01" } } }`. Use the same file with `chart query`, `chart page` or `chart export`. The full object also accepts `filters`, `parameters` and `page`; the explicit `chart page` argument takes precedence. Existing filter-array files remain valid. A null control value clears that optional selection; omitted keys use saved defaults. See [date controls](/date-controls) for a complete dashboard and scoped export example.
+For a service whose live `chartQuery` schema contains `dateFilters`, the optional chart input file may contain `{ "dateFilters": { "reporting": { "kind": "absolute", "start": "2026-03-01", "end": "2026-04-01" } } }`. Use the same file with `chart query`, `chart page` or `chart export`. The full object also accepts `filters`, `parameters` and `page`; the explicit `chart page` argument takes precedence. Existing filter-array files remain valid. A null control value clears that optional selection; omitted keys use saved defaults. See [date controls](https://flashboard.mintlify.app/date-controls) for a complete dashboard and scoped export example.
 
 ## Explore a saved chart
 
@@ -130,13 +130,13 @@ Add `"explain": true` to the chart-query options file. A chart whose author enab
 
 ## Verify grain at execution time
 
-`views check VIEW_ID [context.json]` is an observation of current data; inspect `status` and `consistency`. To enforce grain during subsequent semantic queries, set `grain.enforce: true` in the saved view definition and update it using its observed asset version. Native PostgreSQL/DuckDB/SQLite expose `semanticGrainGuard` in connector capabilities. `SEMANTIC_GRAIN_VIOLATION` means the model/source must be repaired, not that the CLI should retry without enforcement. See [grain enforcement](/semantic-views#reject-incorrect-grain-during-execution).
+`views check VIEW_ID [context.json]` is an observation of current data; inspect `status` and `consistency`. To enforce grain during subsequent semantic queries, set `grain.enforce: true` in the saved view definition and update it using its observed asset version. Native PostgreSQL/DuckDB/SQLite expose `semanticGrainGuard` in connector capabilities. `SEMANTIC_GRAIN_VIOLATION` means the model/source must be repaired, not that the CLI should retry without enforcement. See [grain enforcement](https://flashboard.mintlify.app/semantic-views#reject-incorrect-grain-during-execution).
 
-Related semantic dimensions are part of the query JSON: `semantic.relatedDimensions: [{relationshipId, field, as}]`. Use the existing `query validate`, `query`, `dashboard validate/create` and `chart query/export` commands. Inspect `connectors` for `semanticLookups` and read the [lookup tutorial](/semantic-views#group-an-existing-metric-by-a-related-dimension) before composing sources.
+Related semantic dimensions are part of the query JSON: `semantic.relatedDimensions: [{relationshipId, field, as}]`. Use the existing `query validate`, `query`, `dashboard validate/create` and `chart query/export` commands. Inspect `connectors` for `semanticLookups` and read the [lookup tutorial](https://flashboard.mintlify.app/semantic-views#group-an-existing-metric-by-a-related-dimension) before composing sources.
 
 ## Asset history
 
-Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](/asset-history) for endpoints, permissions and recovery limitations.
+Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](https://flashboard.mintlify.app/asset-history) for endpoints, permissions and recovery limitations.
 
 ## Review analytics in Git
 
@@ -174,34 +174,37 @@ If you see `ENVIRONMENT_MISMATCH` or `REMOTE_CHANGED`, check the target and reco
 
 ### Preview, apply and recover a Git revision
 
-With 0.4.3, [configure the test tenant and separate publisher](/releases#preview-and-promote-a-git-change). The developer runs `flashboard preview test dashboard.one review.json PRIVATE_SESSION_FILE`. Review the changes and the private iframe. The protected publisher uses `flashboard apply test review.json APPROVED_SHA256` or `flashboard rollback test review.json APPROVED_SHA256`. The approved digest comes from the reviewed preview output. Never upload the session file.
+With 0.4.3, [configure the test tenant and separate publisher](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change). The developer runs `flashboard preview test dashboard.one review.json PRIVATE_SESSION_FILE`. Review the changes and the private iframe. The protected publisher uses `flashboard apply test review.json APPROVED_SHA256` or `flashboard rollback test review.json APPROVED_SHA256`. The approved digest comes from the reviewed preview output. Never upload the session file.
 
 ### Run dashboard acceptance tests
 
-On development builds, create [the reviewed suite and private viewer context](/analytics-tests) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
+On development builds, create [the reviewed suite and private viewer context](https://flashboard.mintlify.app/analytics-tests) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
 
-For a nonzero test result, read `summary` first and use [the failure path](/analytics-tests#find-the-first-fix) to decide whether to correct the model or restore the viewer context. The MCP tool returns the same report under `structuredContent.result`.
+For a nonzero test result, read `summary` first and use [the failure path](https://flashboard.mintlify.app/analytics-tests#find-the-first-fix) to decide whether to correct the model or restore the viewer context. The MCP tool returns the same report under `structuredContent.result`.
 
 Use `flashboard drafts project-preview DRAFT_ID OPTIONS_FILE NEW_SESSION_FILE` to renew the same preview. Include `expectedVersion`, the physical `dashboardId` and any required `validation`. The server controls the policy. The output file is private.
 
 ## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](https://flashboard.mintlify.app/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
 ## Inspect query runs
 
-`runs list`, `runs get REQUEST_ID` and `runs cancel REQUEST_ID` inspect/cancel runs owned by the configured service credential. The administrator can inspect all runs. Match `execution.requestId` in query results or `error.requestId` in failures. See [runtime diagnostics and quotas](/query-runtime) for status transitions, rate limits and cancellation boundaries.
+`runs list`, `runs get REQUEST_ID` and `runs cancel REQUEST_ID` inspect/cancel runs owned by the configured service credential. The administrator can inspect all runs. Match `execution.requestId` in query results or `error.requestId` in failures. See [runtime diagnostics and quotas](https://flashboard.mintlify.app/query-runtime) for status transitions, rate limits and cancellation boundaries.
 
 ### Revoke one embed login
 
-`flashboard dashboard revoke-session <dashboard-id> <target-file|->` accepts exactly `{ "sessionId": "<uuid>" }` or `{ "accessKey": "<trusted-login-key>" }`. It revokes existing sessions, not future issuance, and returns the count revoked. Use backend credentials with `embeds:write`; never use a viewer token. [Lifecycle example](/embedding#end-access-immediately).
+`flashboard dashboard revoke-session <dashboard-id> <target-file|->` accepts exactly `{ "sessionId": "<uuid>" }` or `{ "accessKey": "<trusted-login-key>" }`. It revokes existing sessions, not future issuance, and returns the count revoked. Use backend credentials with `embeds:write`; never use a viewer token. [Lifecycle example](https://flashboard.mintlify.app/embedding#end-access-immediately).
 
 ### Diagnose SQL and protect edits
 
-`flashboard query diagnose query.json` returns the author report; branch on `outcome`, then use `runs get REQUEST_ID` for lifecycle status. See [diagnosis](/query-runtime#diagnose-an-author-query). Dataset/view/dashboard update commands now require an observed version condition; `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` remains supported. Capture the baseline before editing, never immediately before submitting an old definition.
+`flashboard query diagnose query.json` returns the author report; branch on `outcome`, then use `runs get REQUEST_ID` for lifecycle status. See [diagnosis](https://flashboard.mintlify.app/query-runtime#diagnose-an-author-query). Dataset/view/dashboard update commands now require an observed version condition; `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` remains supported. Capture the baseline before editing, never immediately before submitting an old definition.
 
 ### Review an unpublished dashboard
 
-**New in 0.2.2.** Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_FILE`. Use a new private file for each issuance. Only the file contains the token and URL. See [review options and iframe example](/releases#review-the-draft-in-your-app).
+**New in 0.2.2.** Run `flashboard schema draftEmbed`, then `flashboard drafts embed DRAFT_ID review.json NEW_FILE`. Use a new private file for each issuance. Only the file contains the token and URL. See [review options and iframe example](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app).
 
-For [comparison drill](/drilldown#compare-the-rows-behind-two-periods), send `{"drill":{"values":["US"],"details":true,"period":"previous"}}` to both chart query and export for an eligible market chart.
+For [comparison drill](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods), send `{"drill":{"values":["US"],"details":true,"period":"previous"}}` to both chart query and export for an eligible market chart.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md)

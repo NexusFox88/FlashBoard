@@ -5,9 +5,9 @@ title: "Install the service"
 
 Run FlashBoard alongside your application. The service connects to your database and serves the embedded dashboard; your coding agent uses the CLI to create and update it.
 
-**Using the Skill?** Follow the [quickstart](/quickstart) and let your agent perform these steps. This page is for setting up the service yourself. No source checkout or build is needed.
+**Using the Skill?** Follow the [quickstart](https://flashboard.mintlify.app/quickstart) and let your agent perform these steps. This page is for setting up the service yourself. No source checkout or build is needed.
 
-For Git-managed analytics, configure a [private test tenant](/releases#preview-and-promote-a-git-change) after creating the test dashboard. No preview rule is enabled by default.
+For Git-managed analytics, configure a [private test tenant](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) after creating the test dashboard. No preview rule is enabled by default.
 
 ## 1. Prepare your environment
 
@@ -19,7 +19,7 @@ docker compose version
 docker info --format '{{.ServerVersion}}'
 ```
 
-The published containers support AMD64 and ARM64. Use a [read-only database account](/data-sources) for the data you want to query.
+The published containers support AMD64 and ARM64. Use a [read-only database account](https://flashboard.mintlify.app/data-sources) for the data you want to query.
 
 ## 2. Generate a private deployment
 
@@ -34,7 +34,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 ## 3. Choose the image before starting
 
-For the [database setup guides](/data-sources), edit `analytics-service/compose.yaml`:
+For the [database setup guides](https://flashboard.mintlify.app/data-sources), edit `analytics-service/compose.yaml`:
 
 - Pin the published `0.4.3-native` multi-platform image using `ghcr.io/nexusfox88/flashboard@sha256:d3d96955f32cbd40444028c5c9133fd03d2655c3c3e1f9e7dee0d28ead372a25`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
@@ -46,7 +46,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.4.3`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.4.3-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](/deployment#independent-connector-compose) and [connector reference](/connector-reference).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.4.3`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.4.3-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](https://flashboard.mintlify.app/deployment#independent-connector-compose) and [connector reference](https://flashboard.mintlify.app/connector-reference).
 
 ## 4. Start and check the service
 
@@ -57,7 +57,7 @@ docker compose --project-directory analytics-service up -d
 docker compose --project-directory analytics-service ps
 ```
 
-Open http://localhost:4170. The default deployment is bound to your machine. If it does not start, check the container status and [troubleshooting guide](/troubleshooting) before changing settings.
+Open http://localhost:4170. The default deployment is bound to your machine. If it does not start, check the container status and [troubleshooting guide](https://flashboard.mintlify.app/troubleshooting) before changing settings.
 
 Use `config --quiet` to validate Compose without printing private keys. Metadata persists in a Docker volume; do not remove that volume to retry a connection.
 
@@ -65,17 +65,17 @@ Use `config --quiet` to validate Compose without printing private keys. Metadata
 
 Return to your application directory. The installed Skill reads `analytics-service/.env` automatically, so you do not need to copy the admin token into chat or commands.
 
-Put your read-only database URI in the project's private `.flashboard.env`, as shown in [Connect your data](/connectors). Then ask:
+Put your read-only database URI in the project's private `.flashboard.env`, as shown in [Connect your data](https://flashboard.mintlify.app/connectors). Then ask:
 
 > Use the flashboard skill. My service is configured in analytics-service/.env and my database connection is in .flashboard.env. Verify the service, connect to my data, and build an interactive dashboard in this application. Reuse this deployment and keep credentials private.
 
-The next step is [building and embedding a dashboard](/dashboards). For direct CLI use without the Skill, see the [CLI workflow](/cli-workflow); the CLI itself does not automatically load dotenv files.
+The next step is [building and embedding a dashboard](https://flashboard.mintlify.app/dashboards). For direct CLI use without the Skill, see the [CLI workflow](https://flashboard.mintlify.app/cli-workflow); the CLI itself does not automatically load dotenv files.
 
 ## Before deploying beyond your laptop
 
 Configure HTTPS, the browser-visible service URL and allowed iframe parent origins. Your application's authenticated backend must issue sessions and derive each user's row permissions. The `init` preview has no login. Use `init-oidc` for the runnable existing-provider login example, or integrate the session adapter into your authenticated backend.
 
-Back up metadata and instance keys before upgrading. See [deployment](/deployment) for operation and recovery, and [deployment requirements](/readiness) for credential scope and single-writer requirements.
+Back up metadata and instance keys before upgrading. See [deployment](https://flashboard.mintlify.app/deployment) for operation and recovery, and [deployment requirements](https://flashboard.mintlify.app/readiness) for credential scope and single-writer requirements.
 
 ## Packages and upgrades
 
@@ -123,14 +123,17 @@ If upgrading from the old `@flashboard` archive packages, replace those dependen
 | Check                                                                                                                                                                                | What to verify in your app                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [PostgreSQL, default image](https://github.com/NexusFox88/FlashBoard/actions/runs/50850934973) and [native image](https://github.com/NexusFox88/FlashBoard/actions/runs/50850943508) | Register a SQL dataset, verify the tenant total and filter an iframe. Review both periods and export the previous rows. Publish, check the old draft is rejected, then roll back.                                                    |
-| [SQLite tutorial and OIDC](https://github.com/NexusFox88/FlashBoard/actions/runs/50850950386)                                                                                        | [Filter from the application toolbar](/first-dashboard#compare-from-the-host-toolbar). Check that only the trend runs again. [Switch accounts](/embedding#verify-access-in-one-browser) and verify old details are inaccessible. |
+| [SQLite tutorial and OIDC](https://github.com/NexusFox88/FlashBoard/actions/runs/50850950386)                                                                                        | [Filter from the application toolbar](https://flashboard.mintlify.app/first-dashboard#compare-from-the-host-toolbar). Check that only the trend runs again. [Switch accounts](https://flashboard.mintlify.app/embedding#verify-access-in-one-browser) and verify old details are inaccessible. |
 
-See [0.2.2 public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json) for the tested image digests, source commit and per-architecture checks. To verify your deployment, [compare two periods](/drilldown#compare-the-rows-behind-two-periods) inside a [draft iframe](/releases#review-the-draft-in-your-app), then publish and roll back in a test workspace. See [tested versions and limits](/connector-reference) for database coverage.
+See [0.2.2 public installation evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.2.2/release-evidence.json) for the tested image digests, source commit and per-architecture checks. To verify your deployment, [compare two periods](https://flashboard.mintlify.app/drilldown#compare-the-rows-behind-two-periods) inside a [draft iframe](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app), then publish and roll back in a test workspace. See [tested versions and limits](https://flashboard.mintlify.app/connector-reference) for database coverage.
 
 #### 0.2.2 workflow runs
 
 On an isolated PostgreSQL database the [default image](https://github.com/NexusFox88/FlashBoard/actions/runs/49563640409) and [native image](https://github.com/NexusFox88/FlashBoard/actions/runs/49563652814) use the same test data and application policy. The live KPI is 350 across all periods. The draft compares March 10 (120) with February 10 (100). Switching to previous rows should export only February 10 for the signed tenant. Publishing must invalidate the draft link. A fresh live session after rollback should show 350 again.
 
-The [SQLite demo and OIDC checks](https://github.com/NexusFox88/FlashBoard/actions/runs/49563665208) cover a different example with an isolated identity provider. Use the [first dashboard tutorial](/first-dashboard) for that fixture.
+The [SQLite demo and OIDC checks](https://github.com/NexusFox88/FlashBoard/actions/runs/49563665208) cover a different example with an isolated identity provider. Use the [first dashboard tutorial](https://flashboard.mintlify.app/first-dashboard) for that fixture.
 
-Maintaining a release? Use the [publishing reference](/registry-publishing).
+Maintaining a release? Use the [publishing reference](https://flashboard.mintlify.app/registry-publishing).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/REGISTRY_INSTALL.md)

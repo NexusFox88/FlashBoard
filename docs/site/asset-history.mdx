@@ -72,7 +72,7 @@ Dataset/view history requires `datasets:read`. Full dashboard history requires b
 
 A service credential must permit **the current asset's connections and the selected historical version's connections**. After a dataset moves to a new connection, a credential for only the old connection loses access. A new-connection-only credential can inspect the current definition but cannot read earlier definitions on the old connection. Current dependent views follow the dataset's current connection even when their own definition version did not change. Lists omit inaccessible historical versions. Retained deletion records require their retained connection scope; if that record has been evicted, scoped history access is denied.
 
-Historical definitions can contain authored SQL and private fixed conditions. Keep them within the authoring boundary. Connection credentials, token hashes, query results and temporary validation values are not captured. Audit events remain value-free as described in [asset audit](/asset-versions).
+Historical definitions can contain authored SQL and private fixed conditions. Keep them within the authoring boundary. Connection credentials, token hashes, query results and temporary validation values are not captured. Audit events remain value-free as described in [asset audit](https://flashboard.mintlify.app/asset-versions).
 
 ## Retention and recovery limits
 
@@ -80,8 +80,11 @@ The history journal retains at most **20 snapshots per asset, 1,000 snapshots pe
 
 `capturedAt` is capture time, not a reconstructed creation time. An imported asset's prior definition is first captured when it changes; edits made before history existed cannot be reconstructed. Use metadata backups and version-controlled model files for long-term recovery.
 
-Definitions, revisions and mutation audit events commit together on JSON and SQLite storage. Metadata format 24 introduces history; earlier formats cannot contain a history field. History is included in metadata backups and copy migration. Restore records an ordinary update audit event with the resulting version. For coordinated publication and rollback across a dependency component, use the separate [release workflow](/releases).
+Definitions, revisions and mutation audit events commit together on JSON and SQLite storage. Metadata format 24 introduces history; earlier formats cannot contain a history field. History is included in metadata backups and copy migration. Restore records an ordinary update audit event with the resulting version. For coordinated publication and rollback across a dependency component, use the separate [release workflow](https://flashboard.mintlify.app/releases).
 
 Implementation reuses [fast-json-patch](https://github.com/Starcounter-Jack/JSON-Patch) 3.1.2 for read-only comparison and the existing metadata transaction/update paths for restoration. Its MIT notice ships with the server; no patch interpreter or new persistence service is introduced.
 
 `tests/asset-history.test.ts` exercises real SQLite sources with both storage backends, connection-scope changes, SQL identity/field validation, SDK/CLI restore, concurrent conflicts, session invalidation, restart and a trigger-induced commit failure. `tests/mcp.test.mjs` exercises restore over the real MCP stdio transport. These are scoped verification evidence, not a claim of production HA or complete release management.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/ASSET_HISTORY.md)

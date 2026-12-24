@@ -4,7 +4,7 @@ description: "Connect a read-only data source, check a dashboard and embed it wi
 ---
 
 
-Claude Code and Codex can use the FlashBoard CLI directly. This path works without an installed Skill. To try five sample orders before connecting your database, [run the local tutorial](/first-dashboard).
+Claude Code and Codex can use the FlashBoard CLI directly. This path works without an installed Skill. To try five sample orders before connecting your database, [run the local tutorial](https://flashboard.mintlify.app/first-dashboard).
 
 ## Install in your app
 
@@ -15,11 +15,11 @@ npm install @flash_board/cli@0.4.3
 npx --no-install flashboard version
 ```
 
-Use a running FlashBoard service or [deploy the published container](/installation). If you have already installed the CLI, start with the deployment command.
+Use a running FlashBoard service or [deploy the published container](https://flashboard.mintlify.app/installation). If you have already installed the CLI, start with the deployment command.
 
 ## Before authoring
 
-Supply `FLASHBOARD_URL` and a [scoped service credential](/service-credentials) in `FLASHBOARD_TOKEN` through the CLI process environment. For a new source, supply `FLASHBOARD_CONNECTION_STRING` for the [read-only connector](/data-sources). The CLI does not load `.flashboard.env` automatically. Use your project's private environment injection. Keep values out of prompts, browser variables, logs and Git.
+Supply `FLASHBOARD_URL` and a [scoped service credential](https://flashboard.mintlify.app/service-credentials) in `FLASHBOARD_TOKEN` through the CLI process environment. For a new source, supply `FLASHBOARD_CONNECTION_STRING` for the [read-only connector](https://flashboard.mintlify.app/data-sources). The CLI does not load `.flashboard.env` automatically. Use your project's private environment injection. Keep values out of prompts, browser variables, logs and Git.
 
 ```sh
 npx --no-install flashboard doctor
@@ -98,7 +98,7 @@ Keep a stable iframe element and update its src on renewal. The renderer validat
 
 On logout or user switching, proactively clear/unmount the iframe. The generated host also clears it on session endpoint HTTP 401/403 and waits for explicit retry. Transient network/5xx failures retain the current frame during bounded retries. Login removal prevents new sessions but does not revoke copied existing bearer tokens; use a short expiry and, when intended, dashboard-wide revocation. There is no individual-token revocation.
 
-Use [GETTING_STARTED](https://github.com/NexusFox88/FlashBoard/blob/main/docs/GETTING_STARTED.md#4-configure-the-iframe-host-or-adapt-your-existing-app) for setup and [deployment](/deployment#restrict-iframe-parent-websites) for framing. A React component embedding alternative is documented in [AGENT.md](https://github.com/NexusFox88/FlashBoard/blob/main/docs/AGENT.md); database credentials remain on the server in either case.
+Use [GETTING_STARTED](https://github.com/NexusFox88/FlashBoard/blob/main/docs/GETTING_STARTED.md#4-configure-the-iframe-host-or-adapt-your-existing-app) for setup and [deployment](https://flashboard.mintlify.app/deployment#restrict-iframe-parent-websites) for framing. A React component embedding alternative is documented in [AGENT.md](https://github.com/NexusFox88/FlashBoard/blob/main/docs/AGENT.md); database credentials remain on the server in either case.
 
 ## Modify an existing dashboard safely
 
@@ -137,4 +137,7 @@ Revocation invalidates all existing sessions for that dashboard, not just one pe
 - Renew a session while filters are active; verify revocation and authorized recovery.
 - Back up metadata and its encryption key separately; document upgrade/rollback ownership.
 
-Record any unperformed check. Use scoped credentials and run a single metadata writer. Review [deployment requirements](/readiness). Use [troubleshooting](/troubleshooting) for failures rather than weakening permissions to make a demo pass.
+Record any unperformed check. Use scoped credentials and run a single metadata writer. Review [deployment requirements](https://flashboard.mintlify.app/readiness). Use [troubleshooting](https://flashboard.mintlify.app/troubleshooting) for failures rather than weakening permissions to make a demo pass.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CLI_WORKFLOW.md)

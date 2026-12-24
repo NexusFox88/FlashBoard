@@ -3,7 +3,7 @@ title: "FlashBoard for embedded analytics"
 description: "Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git."
 ---
 
-[FlashBoard](https://nexusfox88.github.io/FlashBoard/) is open-source embedded analytics. Claude Code or Codex builds the dashboard. Your backend decides which rows each customer can see. Embed the result with React or an iframe and keep your existing login.
+[FlashBoard](https://nexusfox88.github.io/FlashBoard/) is open-source embedded analytics for SaaS, maintained in [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). Claude Code or Codex builds the dashboard. Your backend decides which rows each customer can see. Embed the result with React or an iframe and keep your existing login.
 
 [Connect an MCP client or choose a task-specific Skill](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) for dashboard creation, React charts, tenant isolation or Git reviews.
 
@@ -36,9 +36,9 @@ In your application directory with Node.js 22.20+, select Claude Code or Codex a
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
-Review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) before installing. Check that `npx skills list` shows `flashboard` for your agent, then start a new session. If you cancel, [use the CLI directly](/cli-workflow) or [try sample orders](#try-sample-orders-locally).
+Review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) before installing. Check that `npx skills list` shows `flashboard` for your agent, then start a new session. If you cancel, [use the CLI directly](https://flashboard.mintlify.app/cli-workflow) or [try sample orders](#try-sample-orders-locally).
 
-The Skill guides your agent. [Install the service](/installation) to run queries or use your existing deployment. [Configure a read-only source](/quickstart) in a private `.flashboard.env` file. Never put credentials in chat or Git.
+The Skill guides your agent. [Install the service](https://flashboard.mintlify.app/installation) to run queries or use your existing deployment. [Configure a read-only source](https://flashboard.mintlify.app/quickstart) in a private `.flashboard.env` file. Never put credentials in chat or Git.
 
 > Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
 
@@ -52,11 +52,11 @@ cd analytics-demo/host
 npm start
 ```
 
-Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter **US** in Country and check **$2,600**. [Export the matching rows](/first-dashboard) or [use your existing login](/embedding) with the OIDC host.
+Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter **US** in Country and check **$2,600**. [Export the matching rows](https://flashboard.mintlify.app/first-dashboard) or [use your existing login](https://flashboard.mintlify.app/embedding) with the OIDC host.
 
 ## Choose an integration
 
-[Give your agent a connection ID instead of the database password](/agent-embedding). Test the author and issuer separately. For an existing dashboard, [switch between ECharts and a table with one metric query](/query-analytics).
+[Give your agent a connection ID instead of the database password](https://flashboard.mintlify.app/agent-embedding). Test the author and issuer separately. For an existing dashboard, [switch between ECharts and a table with one metric query](https://flashboard.mintlify.app/query-analytics).
 
 The official repository is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). The JavaScript SDK is [@flash_board/client](https://www.npmjs.com/package/@flash_board/client).
 
@@ -75,13 +75,13 @@ The official repository is [NexusFox88/FlashBoard](https://github.com/NexusFox88
 
 When a customer asks why revenue rose from $100 to $120, let them open **Current rows** and **Previous rows** inside the chart. They can inspect the orders and export one period without leaving your app.
 
-Have your agent prepare the new chart in a draft. Open the [signed preview](/releases#review-the-draft-in-your-app) next to the live iframe, check the totals as a test tenant, then publish and renew the live session. If you need to undo the change, [roll back the release](/releases#5-roll-back-the-whole-release).
+Have your agent prepare the new chart in a draft. Open the [signed preview](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) next to the live iframe, check the totals as a test tenant, then publish and renew the live session. If you need to undo the change, [roll back the release](https://flashboard.mintlify.app/releases#5-roll-back-the-whole-release).
 
-[Model SQL datasets](/sql) · [Connect through MCP](/mcp-integration) · [Upgrade an existing installation](/upgrade)
+[Model SQL datasets](https://flashboard.mintlify.app/sql) · [Connect through MCP](https://flashboard.mintlify.app/mcp-integration) · [Upgrade an existing installation](https://flashboard.mintlify.app/upgrade)
 
 ## Review dashboard changes with your code
 
-[Pull existing definitions and check a plan](/cli#review-analytics-in-git) to see which dashboards depend on a metric. [Preview the change in your own app](/releases#preview-and-promote-a-git-change) under a test login. The publisher can deploy the reviewed change and restore all affected definitions together.
+[Pull existing definitions and check a plan](https://flashboard.mintlify.app/cli#review-analytics-in-git) to see which dashboards depend on a metric. [Preview the change in your own app](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) under a test login. The publisher can deploy the reviewed change and restore all affected definitions together.
 
 ## Where FlashBoard fits
 
@@ -90,7 +90,7 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
   alt="FlashBoard between your coding agent, your application and read-only data sources"
 />
 
-[Choose your database and configure its connector](/data-sources). Each recipe identifies its runtime profile, URI, access requirements and verification steps.
+[Choose your database and configure its connector](https://flashboard.mintlify.app/data-sources). Each recipe identifies its runtime profile, URI, access requirements and verification steps.
 
 ## From request to embedded analytics
 
@@ -119,16 +119,18 @@ Have your agent prepare the new chart in a draft. Open the [signed preview](/rel
 ## Deploy with your own login
 
 The local demo uses a fixed tenant. Connect your identity provider with
-[`init-oidc`](/embedding) and derive each viewer’s access on the server.
-Use separate [service credentials](/service-credentials) for your agent and
+[`init-oidc`](https://flashboard.mintlify.app/embedding) and derive each viewer’s access on the server.
+Use separate [service credentials](https://flashboard.mintlify.app/service-credentials) for your agent and
 publisher.
 
 Run one writer per metadata directory. Before rollout, check the
-[deployment requirements](/readiness) and [release evidence](/downloads).
+[deployment requirements](https://flashboard.mintlify.app/readiness) and [release evidence](https://flashboard.mintlify.app/downloads).
+
+[Read the documentation on GitHub](https://github.com/NexusFox88/FlashBoard/tree/main/docs)
 
 ## Find the next step
 
-- **Working from a terminal?** [Set up the service](/skill-service), follow the [authoring workflow](/skill-workflow) or look up a [CLI command](/cli). [Resume a failed run](/skill-recovery) without duplicating assets.
-- **Checking a number?** Review the [SQL dataset](/sql), [date controls](/date-controls) and [metric explanation](/explanations). Turn the result into a [regression test](/analytics-tests).
-- **Integrating with an existing login?** Choose the [allowed origin](/allowed-origins), [issue a grant](/create-embed-session) and [wait for query completion](/iframe-events). [Renew access](/renew-embed-session) or [remove it](/revoke-user-access) when membership changes.
-- **Operating a deployment?** Review [metadata recovery](/metadata) before an [upgrade](/upgrade). Release maintainers can check the [registry publishing procedure](/registry-publishing).
+- **Working from a terminal?** [Set up the service](https://flashboard.mintlify.app/skill-service), follow the [authoring workflow](https://flashboard.mintlify.app/skill-workflow) or look up a [CLI command](https://flashboard.mintlify.app/cli). [Resume a failed run](https://flashboard.mintlify.app/skill-recovery) without duplicating assets.
+- **Checking a number?** Review the [SQL dataset](https://flashboard.mintlify.app/sql), [date controls](https://flashboard.mintlify.app/date-controls) and [metric explanation](https://flashboard.mintlify.app/explanations). Turn the result into a [regression test](https://flashboard.mintlify.app/analytics-tests).
+- **Integrating with an existing login?** Choose the [allowed origin](https://flashboard.mintlify.app/allowed-origins), [issue a grant](https://flashboard.mintlify.app/create-embed-session) and [wait for query completion](https://flashboard.mintlify.app/iframe-events). [Renew access](https://flashboard.mintlify.app/renew-embed-session) or [remove it](https://flashboard.mintlify.app/revoke-user-access) when membership changes.
+- **Operating a deployment?** Review [metadata recovery](https://flashboard.mintlify.app/metadata) before an [upgrade](https://flashboard.mintlify.app/upgrade). Release maintainers can check the [registry publishing procedure](https://flashboard.mintlify.app/registry-publishing).

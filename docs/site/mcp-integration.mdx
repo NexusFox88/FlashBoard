@@ -14,7 +14,7 @@ Your coding agent can discover a database, reuse semantic metrics, verify a quer
 
 ## Connect an MCP-capable agent
 
-Start a matching FlashBoard service and obtain a private service credential with the required [operation and connection scopes](/service-credentials). A scoped agent can use an existing connection without receiving its database password. Creating a new connection additionally requires `connections:write` with all-connection authority; provide its read-only database URI privately as `FLASHBOARD_CONNECTION_STRING`. Issuing sessions requires `embeds:write`. Avoid using the bootstrap administration token for routine authoring.
+Start a matching FlashBoard service and obtain a private service credential with the required [operation and connection scopes](https://flashboard.mintlify.app/service-credentials). A scoped agent can use an existing connection without receiving its database password. Creating a new connection additionally requires `connections:write` with all-connection authority; provide its read-only database URI privately as `FLASHBOARD_CONNECTION_STRING`. Issuing sessions requires `embeds:write`. Avoid using the bootstrap administration token for routine authoring.
 
 Install the published CLI in your application directory:
 
@@ -30,7 +30,7 @@ FLASHBOARD_TOKEN=REPLACE_WITH_PRIVATE_SERVICE_CREDENTIAL
 FLASHBOARD_MCP_OUTPUT_DIR=/absolute/path/to/private-artifacts
 ```
 
-Create the output directory first and restrict access to it and the environment file. For a new source, add `FLASHBOARD_CONNECTION_STRING` using the [database's URI recipe](/data-sources). The source path in a SQLite/DuckDB URI must be accessible to the **service**, which may be in a container; the output directory belongs to the local **MCP process**.
+Create the output directory first and restrict access to it and the environment file. For a new source, add `FLASHBOARD_CONNECTION_STRING` using the [database's URI recipe](https://flashboard.mintlify.app/data-sources). The source path in a SQLite/DuckDB URI must be accessible to the **service**, which may be in a container; the output directory belongs to the local **MCP process**.
 
 Configure your agent's MCP launcher to run Node 22.20+ with these arguments. Replace the absolute paths with your actual private environment file and installed CLI entry:
 
@@ -69,7 +69,7 @@ args = [
 
 Start a new session. Ask the agent to list the connections it can see, inspect one catalog and validate a query against a known total. Use a disposable project for your first write.
 
-If validation succeeds but saving fails, check the client's approval for `flashboard_dashboard_create` and the service credential's `dashboards:write` scope separately. A client may require an interactive decision before sending the request. Check the saved dashboards before retrying a write with an uncertain outcome. Keep production approval requirements in place. See [Codex MCP settings](https://developers.openai.com/codex/config-reference/) and [service scopes](/service-credentials).
+If validation succeeds but saving fails, check the client's approval for `flashboard_dashboard_create` and the service credential's `dashboards:write` scope separately. A client may require an interactive decision before sending the request. Check the saved dashboards before retrying a write with an uncertain outcome. Keep production approval requirements in place. See [Codex MCP settings](https://developers.openai.com/codex/config-reference/) and [service scopes](https://flashboard.mintlify.app/service-credentials).
 
 When automating Codex CLI with a child process, close the child's input after supplying the prompt. The launcher may wait for additional input. Keep the MCP server's own stdio pipes open for the duration of the session.
 
@@ -103,7 +103,7 @@ These files remain sensitive: the agent should not read their token contents int
 - `mode: "local"` generates the fixed-policy, loopback development host and existing-backend integration modules. It has **no application login**.
 - `mode: "oidc"` generates the OIDC host. It needs the user's real issuer/client configuration and trusted identity-to-tenant mapping.
 
-Follow the generated README and [iframe integration guide](/embedding). In production, your backend authenticates its user, determines dashboard access and row restrictions, and issues short-lived sessions. An agent's author-time identity simulation or a browser-provided tenant field is never that authorization.
+Follow the generated README and [iframe integration guide](https://flashboard.mintlify.app/embedding). In production, your backend authenticates its user, determines dashboard access and row restrictions, and issues short-lived sessions. An agent's author-time identity simulation or a browser-provided tenant field is never that authorization.
 
 To verify an existing session through MCP, start a separate client with its private `FLASHBOARD_TOKEN` and exact `FLASHBOARD_ORIGIN`. Only viewer operations such as `chart_query` and `chart_export` are permitted; catalog, SQL authoring and metadata writes remain denied. `chart_query` uses the saved chart's declared filters, dates, drill paths and opt-in explanation contract. A service credential is administrative and is **not** a substitute for this tenant-scoped verification.
 
@@ -124,22 +124,25 @@ The adapter reuses the [official TypeScript MCP SDK](https://github.com/modelcon
 
 ## Restore a retained definition
 
-The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset_restore` share the CLI/SDK [history workflow](/asset-history). Pass `{kind,id,version,options:{expectedVersion,validation?}}` to restore. Review differences and dependencies first, then query and renew host sessions after a successful change. History can contain private SQL/model conditions; embed credentials cannot read it. A stale expectedVersion returns REVISION_CONFLICT. Missing history, deleted assets and source data cannot be reconstructed by this operation.
+The development tools `asset_history`, `asset_snapshot`, `asset_diff` and `asset_restore` share the CLI/SDK [history workflow](https://flashboard.mintlify.app/asset-history). Pass `{kind,id,version,options:{expectedVersion,validation?}}` to restore. Review differences and dependencies first, then query and renew host sessions after a successful change. History can contain private SQL/model conditions; embed credentials cannot read it. A stale expectedVersion returns REVISION_CONFLICT. Missing history, deleted assets and source data cannot be reconstructed by this operation.
 
 ## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](https://flashboard.mintlify.app/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
 ## Diagnose execution
 
-Use `flashboard_runs_list`, `flashboard_run_get` and `flashboard_run_cancel` with the server request ID from query results or errors. Reads/cancellation are restricted to the configured credential, except the bootstrap administrator. A cancelled tool transport is not a confirmed database cancellation: inspect the run. See [query diagnostics](/query-runtime).
+Use `flashboard_runs_list`, `flashboard_run_get` and `flashboard_run_cancel` with the server request ID from query results or errors. Reads/cancellation are restricted to the configured credential, except the bootstrap administrator. A cancelled tool transport is not a confirmed database cancellation: inspect the run. See [query diagnostics](https://flashboard.mintlify.app/query-runtime).
 
-FlashBoard exposes `flashboard_query_diagnose({input})`: runs an authorized query and returns private author SQL, parameter types, safe driver codes, next actions and correlated execution status without bound values or result rows. Check `outcome`; never forward this report to a viewer. Both `datasets:read` and `queries:execute` are required. Asset update tools require the version observed before editing; the service now rejects unconditional updates. [Diagnostic guide](/query-runtime#diagnose-an-author-query).
+FlashBoard exposes `flashboard_query_diagnose({input})`: runs an authorized query and returns private author SQL, parameter types, safe driver codes, next actions and correlated execution status without bound values or result rows. Check `outcome`; never forward this report to a viewer. Both `datasets:read` and `queries:execute` are required. Asset update tools require the version observed before editing; the service now rejects unconditional updates. [Diagnostic guide](https://flashboard.mintlify.app/query-runtime#diagnose-an-author-query).
 
 ### Review an unpublished dashboard
 
-**New in 0.2.2.** If the server advertises `draftEmbed`, use `flashboard_draft_embed` with `{id,input,file}`. Pass the draft ID, [review options](/releases#review-the-draft-in-your-app) and a fresh filename inside the MCP output directory. The tool returns the path and session receipt. Let your trusted host read the private file. Never paste its contents into the conversation.
+**New in 0.2.2.** If the server advertises `draftEmbed`, use `flashboard_draft_embed` with `{id,input,file}`. Pass the draft ID, [review options](https://flashboard.mintlify.app/releases#review-the-draft-in-your-app) and a fresh filename inside the MCP output directory. The tool returns the path and session receipt. Let your trusted host read the private file. Never paste its contents into the conversation.
 
 ## Check a draft before handoff
 
-With a development CLI advertising `flashboard_test`, start MCP at the application root with the operator-provided `FLASHBOARD_TEST_CONTEXT` and `FLASHBOARD_URL`. Call `flashboard_test` with `{}`. It reads [the same reviewed suite](/analytics-tests) from `analytics/acceptance.json` as the CLI. Session data stays in private files. Check `structuredContent.result.exitCode` on every successful tool response. On 1, use the field path and request ID to fix the model and preview again. On 2, resolve the missing or mismatched test context. Only hand off a passing revision to the publisher.
+With a development CLI advertising `flashboard_test`, start MCP at the application root with the operator-provided `FLASHBOARD_TEST_CONTEXT` and `FLASHBOARD_URL`. Call `flashboard_test` with `{}`. It reads [the same reviewed suite](https://flashboard.mintlify.app/analytics-tests) from `analytics/acceptance.json` as the CLI. Session data stays in private files. Check `structuredContent.result.exitCode` on every successful tool response. On 1, use the field path and request ID to fix the model and preview again. On 2, resolve the missing or mismatched test context. Only hand off a passing revision to the publisher.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/MCP.md)

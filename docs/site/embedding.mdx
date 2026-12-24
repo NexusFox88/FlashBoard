@@ -5,7 +5,7 @@ title: "Embed with iframe"
 
 [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) using local sample logins. Filter Acme to US, check the two exported rows, then revoke detail access and verify the service returns 403.
 
-Start with [tenant row policies](/row-level-security), [create a viewer](/create-embed-session) and [check the renderer origin](/allowed-origins). On logout, [revoke existing access](/revoke-embed-session) before reporting success.
+Start with [tenant row policies](https://flashboard.mintlify.app/row-level-security), [create a viewer](https://flashboard.mintlify.app/create-embed-session) and [check the renderer origin](https://flashboard.mintlify.app/allowed-origins). On logout, [revoke existing access](https://flashboard.mintlify.app/revoke-embed-session) before reporting success.
 
 ## Start with a complete login example
 
@@ -19,7 +19,7 @@ npx --yes @flash_board/cli@0.4.3 init-oidc analytics-app
 
 The generated `README.md` walks through your identity provider, callback URL, private credentials and tenant grants. The host implements authorization-code login with PKCE, verified ID tokens, HttpOnly application sessions, permission checks on every renewal, and sign-out. It uses the same iframe integration described below.
 
-Start with [Your first dashboard](/first-dashboard) to obtain a working service and dataset without editing deployment configuration. Copy that example's private `host/.env` into your new application, stop the preview host, then follow the generated guide to add your real OIDC provider. Identity-provider credentials and user permissions necessarily come from your own application; the example does not invent them.
+Start with [Your first dashboard](https://flashboard.mintlify.app/first-dashboard) to obtain a working service and dataset without editing deployment configuration. Copy that example's private `host/.env` into your new application, stop the preview host, then follow the generated guide to add your real OIDC provider. Identity-provider credentials and user permissions necessarily come from your own application; the example does not invent them.
 
 The application maps verified **issuer + subject** to `tenant_id` in its private `permissions.json`. An authenticated user without a grant gets no dashboard session. A browser-supplied tenant, dashboard ID or empty row filter never replaces server policy.
 
@@ -37,9 +37,9 @@ Add a saved dashboard to your product using an iframe. Your backend authenticate
 
 ## Before you start
 
-You need a running FlashBoard service, a saved dashboard and an application with a backend. Complete [your first dashboard](/first-dashboard) for a local preview. Production customer access also needs your application's existing login and permissions.
+You need a running FlashBoard service, a saved dashboard and an application with a backend. Complete [your first dashboard](https://flashboard.mintlify.app/first-dashboard) for a local preview. Production customer access also needs your application's existing login and permissions.
 
-Use an iframe when you want a separate analytics view that works in any web framework. Use the [React component](/react-embedding) when you want to render within your React component tree.
+Use an iframe when you want a separate analytics view that works in any web framework. Use the [React component](https://flashboard.mintlify.app/react-embedding) when you want to render within your React component tree.
 
 ## 1. Generate the integration files
 
@@ -182,7 +182,7 @@ Provide the button, status display and error handler in your application. Refres
 
 ### Drive a comparison from your application
 
-[Try the sample toolbar](/first-dashboard#compare-from-the-host-toolbar). If the host already provides filters, issue the signed session with `theme: { controls: "collapsed" }`. Authorized users can still expand **Dashboard controls**. Omitted or `"expanded"` keeps the original layout. Only the signed permissions determine access.
+[Try the sample toolbar](https://flashboard.mintlify.app/first-dashboard#compare-from-the-host-toolbar). If the host already provides filters, issue the signed session with `theme: { controls: "collapsed" }`. Authorized users can still expand **Dashboard controls**. Omitted or `"expanded"` keeps the original layout. Only the signed permissions determine access.
 
 Give the signed session `controlOrigin` as described above. Start with the exact filter field and date control ID in your saved dashboard. Keep tenant restrictions in the backend. For the sample below the dashboard has a text field named `market` and a comparison control named `comparison-period`.
 
@@ -303,7 +303,7 @@ The [React example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/
 
 ### Use your own chart library
 
-[Follow the queryAnalytics reference](/query-analytics) for a reusable table and chart pair. [Separate author and issuer credentials](/agent-embedding) before letting an agent change dashboard definitions.
+[Follow the queryAnalytics reference](https://flashboard.mintlify.app/query-analytics) for a reusable table and chart pair. [Separate author and issuer credentials](https://flashboard.mintlify.app/agent-embedding) before letting an agent change dashboard definitions.
 
 [Run the React and ECharts example](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) to compare a custom chart and a table using one result. The [Next.js Route Handler](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/) issues separate grants for the iframe and the custom view. Keep distinct access keys when grants have different permissions. Revoke both on logout or account change. The sample uses synthetic sign-ins and enforces the tenant filter in FlashBoard, without PostgreSQL RLS.
 
@@ -335,7 +335,7 @@ const theme = {
 
 Use six-digit hex colors. Supply one to eight palette entries. Explicit series colors take precedence over the palette. Font choices are `system`, `serif` and `mono`. Radius accepts 0–32 pixels and card padding accepts 4–36 pixels. Check contrast when overriding the defaults.
 
-When your app already has a filter bar, use `theme: { controls: "collapsed" }` in 0.4.3. Viewers can expand **Dashboard controls** for permitted selections. Omit this setting or use `"expanded"` for the usual layout. Authorization stays on the server. [Run the comparison demo](/first-dashboard#compare-from-the-host-toolbar) to check both directions.
+When your app already has a filter bar, use `theme: { controls: "collapsed" }` in 0.4.3. Viewers can expand **Dashboard controls** for permitted selections. Omit this setting or use `"expanded"` for the usual layout. Authorization stays on the server. [Run the comparison demo](https://flashboard.mintlify.app/first-dashboard#compare-from-the-host-toolbar) to check both directions.
 
 ## 4. Mount the iframe and renew its session
 
@@ -422,7 +422,7 @@ A country filter is a viewer control, not authorization. Signed tenant restricti
 | CSV does not download             | If you added iframe sandboxing, include `allow-downloads` and verify browser behavior. |
 | Filters reset during renewal      | Keep the same iframe and dashboard path; do not key/remount it on each token.          |
 
-For field definitions and response formats, use [API and SDK](/api). For HTTPS and service operations, see [deployment](/deployment).
+For field definitions and response formats, use [API and SDK](https://flashboard.mintlify.app/api). For HTTPS and service operations, see [deployment](https://flashboard.mintlify.app/deployment).
 
 ## End access immediately
 
@@ -457,7 +457,7 @@ Each instance retains at most 10,000 active issued sessions in its existing meta
 
 ### Signing rotation and recovery
 
-Routine rotation can retain the old signing key for a fixed, bounded overlap as described in [deployment](/deployment). Session revocation is checked even when an old signature is accepted. Restoring an older metadata backup can restore an earlier authorization state: before exposing a recovered service, set a **fresh `TOKEN_SECRET` with no previous keys**, then issue new sessions after verifying current application membership and service credentials. Do not reuse signing keys and claim that revocations survive rolling back their storage. Restoring metadata does not restore source data or external login state.
+Routine rotation can retain the old signing key for a fixed, bounded overlap as described in [deployment](https://flashboard.mintlify.app/deployment). Session revocation is checked even when an old signature is accepted. Restoring an older metadata backup can restore an earlier authorization state: before exposing a recovered service, set a **fresh `TOKEN_SECRET` with no previous keys**, then issue new sessions after verifying current application membership and service credentials. Do not reuse signing keys and claim that revocations survive rolling back their storage. Restoring metadata does not restore source data or external login state.
 
 Backend CLI equivalent:
 
@@ -466,3 +466,6 @@ printf '%s\n' '{"sessionId":"<issued-session-uuid>"}' | flashboard dashboard rev
 ```
 
 For MCP, use `flashboard_embed_session_revoke` with `dashboardId` and `target: { sessionId }` or `target: { accessKey }`. Keep bearer tokens in private artifacts, never model output. Dashboard-wide `revokeEmbeds` remains available for incidents affecting every viewer of one dashboard.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/EMBEDDING.md)

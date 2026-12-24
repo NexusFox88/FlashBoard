@@ -6,20 +6,20 @@ description: "Find the FlashBoard SDK methods and HTTP endpoints for viewer acce
 
 ## Embed API by task
 
-[Separate coding agent permissions from viewer issuance](/agent-embedding) or [query a semantic metric and reuse its rows](/query-analytics).
+[Separate coding agent permissions from viewer issuance](https://flashboard.mintlify.app/agent-embedding) or [query a semantic metric and reuse its rows](https://flashboard.mintlify.app/query-analytics).
 
-- [Create an embed session](/create-embed-session)
-- [Renew an iframe session](/renew-embed-session)
-- [Revoke an embed session](/revoke-embed-session)
-- [Remove a customer's dashboard access](/revoke-user-access)
-- [Enforce tenant row filters](/row-level-security)
-- [Configure iframe and React origins](/allowed-origins)
-- [Query a saved chart](/query-chart)
-- [Control dashboard CSV exports](/export-permissions)
-- [Listen for iframe query completion](/iframe-events)
-- [Link to a private dashboard view](/deep-links)
+- [Create an embed session](https://flashboard.mintlify.app/create-embed-session)
+- [Renew an iframe session](https://flashboard.mintlify.app/renew-embed-session)
+- [Revoke an embed session](https://flashboard.mintlify.app/revoke-embed-session)
+- [Remove a customer's dashboard access](https://flashboard.mintlify.app/revoke-user-access)
+- [Enforce tenant row filters](https://flashboard.mintlify.app/row-level-security)
+- [Configure iframe and React origins](https://flashboard.mintlify.app/allowed-origins)
+- [Query a saved chart](https://flashboard.mintlify.app/query-chart)
+- [Control dashboard CSV exports](https://flashboard.mintlify.app/export-permissions)
+- [Listen for iframe query completion](https://flashboard.mintlify.app/iframe-events)
+- [Link to a private dashboard view](https://flashboard.mintlify.app/deep-links)
 
-For the 0.4.3 browser SDK see [order actions](/embedding#open-an-order-from-a-dashboard-row) and [private return links](/embedding#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
+For the 0.4.3 browser SDK see [order actions](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) and [private return links](https://flashboard.mintlify.app/embedding#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
 
 Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
 
@@ -150,41 +150,41 @@ With `dashboard.filters[].targets`, `queryChart` and `exportChart` still accept 
 
 ## Category drill
 
-`queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](/drilldown) for a complete definition, semantic constraints and tenant-scoped verification.
+`queryChart(id, chartId, filters, {drill: {values: ["US"], details: true}, page: 0})` returns the saved detail columns for the selected path. `exportChart` accepts the same options. Declare fields on the saved chart; viewers provide only values. See [category drill and source rows](https://flashboard.mintlify.app/drilldown) for a complete definition, semantic constraints and tenant-scoped verification.
 
 ## Explain a result
 
-For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, filters, {explain: true})`. The optional response `explanation` includes permitted metric dependencies, source versions, caller selections and execution metadata. It never elevates access to SQL, models or audit logs. See [result explanations](/explanations) for disclosure and unknown freshness semantics.
+For a saved chart with `showExplanation: true`, call `queryChart(id, chartId, filters, {explain: true})`. The optional response `explanation` includes permitted metric dependencies, source versions, caller selections and execution metadata. It never elevates access to SQL, models or audit logs. See [result explanations](https://flashboard.mintlify.app/explanations) for disclosure and unknown freshness semantics.
 
 ## Runtime grain checks
 
-Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](/semantic-views#reject-incorrect-grain-during-execution) for scope, failures and cost.
+Set `grain.enforce: true` when creating or updating a semantic view to reject duplicate/NULL keys during semantic queries, chart queries, detail drill and CSV. No new query endpoint or viewer permission is added. Discover `capabilities.semanticGrainGuard` before enabling it; current native PostgreSQL/DuckDB/SQLite paths support it. `checkSemanticView` reports `consistency: "single-statement"` on those paths and `"separate-read-queries"` on fallback adapters. See [runtime grain enforcement](https://flashboard.mintlify.app/semantic-views#reject-incorrect-grain-during-execution) for scope, failures and cost.
 
 ## Related semantic dimensions
 
-Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](/semantic-views#group-an-existing-metric-by-a-related-dimension).
+Use `semantic.relatedDimensions: [{relationshipId, field, as}]` in the existing query or saved chart. Native PostgreSQL/DuckDB/SQLite advertise `semanticLookups`. Aliases work as dimensions, permitted filters and declared drill/detail fields; same-statement grain enforcement is mandatory. Target updates validate dependent dashboards and invalidate previous sessions. Opt-in explanations add `source.related` with selected names/versions/aliases. See the [related dimension tutorial](https://flashboard.mintlify.app/semantic-views#group-an-existing-metric-by-a-related-dimension).
 
 ## Asset history
 
-Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](/asset-history) for endpoints, permissions and recovery limitations.
+Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND ID FROM TO`. `history restore KIND ID VERSION options.json` requires the observed `expectedVersion` in the options file; SQL can also require fresh `validation` context. `KIND` is `dataset`, `semanticView` or `dashboard`. SDK methods are `listAssetHistory`, `getAssetSnapshot`, `diffAssetVersions` and `restoreAssetVersion`. History is author-only and bounded. See the [worked restore procedure](https://flashboard.mintlify.app/asset-history) for endpoints, permissions and recovery limitations.
 
 ## Publish a coordinated change
 
-Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
+Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](https://flashboard.mintlify.app/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
 ## Runtime diagnostics
 
-`GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](/query-runtime) for signed `quotaKey`, limits and operational boundaries.
+`GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](https://flashboard.mintlify.app/query-runtime) for signed `quotaKey`, limits and operational boundaries.
 
 ### Revoke one login
 
-`POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](/embedding#end-access-immediately).
+`POST /dashboards/:id/embed/sessions/revoke` / `revokeEmbedSessions(id, target)` requires `embeds:write` with source access. `target` is exactly `{sessionId: UUID}` or `{accessKey: string}`; the result is `{dashboardId, revoked: number}`. New `createEmbed` results contain `sessionId`; input accepts optional trusted `accessKey`. This is separate from dashboard-wide revocation and query `quotaKey`. See [logout, expiry, rotation and recovery](https://flashboard.mintlify.app/embedding#end-access-immediately).
 
 ### Conditional updates and author diagnostics
 
-Dataset, semantic-view and dashboard PUT requests require the observed `If-Match` condition. Missing conditions return 428 `PRECONDITION_REQUIRED`; stale conditions return 412 `REVISION_CONFLICT`. SDK callers pass `expectedVersion`, or the dashboard definition’s `expectedRevision`. Never replace a stale version without merging. See [editing baselines](/asset-versions#preserve-the-editing-baseline).
+Dataset, semantic-view and dashboard PUT requests require the observed `If-Match` condition. Missing conditions return 428 `PRECONDITION_REQUIRED`; stale conditions return 412 `REVISION_CONFLICT`. SDK callers pass `expectedVersion`, or the dashboard definition’s `expectedRevision`. Never replace a stale version without merging. See [editing baselines](https://flashboard.mintlify.app/asset-versions#preserve-the-editing-baseline).
 
-`POST /query/diagnose` / `diagnoseQuery(queryExecution)` executes an author query and returns an `AuthorDiagnostic` report with outcome, captured SQL/parameter types, request timings and safe driver diagnostics. Requires `datasets:read` + `queries:execute` and source access. It returns no bound values or result rows and is inaccessible to embeds. [Report fields and examples](/query-runtime#diagnose-an-author-query).
+`POST /query/diagnose` / `diagnoseQuery(queryExecution)` executes an author query and returns an `AuthorDiagnostic` report with outcome, captured SQL/parameter types, request timings and safe driver diagnostics. Requires `datasets:read` + `queries:execute` and source access. It returns no bound values or result rows and is inaccessible to embeds. [Report fields and examples](https://flashboard.mintlify.app/query-runtime#diagnose-an-author-query).
 
 ## Custom chart queries
 
@@ -193,3 +193,6 @@ Dataset, semantic-view and dashboard PUT requests require the observed `If-Match
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
 
 See the [JavaScript example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.3/examples/analytics) for the request and comparison fields.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/API.md)

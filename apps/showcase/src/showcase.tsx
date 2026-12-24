@@ -472,11 +472,12 @@ export function Showcase() {
             </div>
           </section>
           <p className="project-source">
-            FlashBoard is maintained at <a href={repo}>NexusFox88/FlashBoard</a>
-            . Find the <a href={docs + "agent-embedding"}>agent integration</a>{" "}
-            and the{" "}
+            FlashBoard embedded analytics is maintained at{" "}
+            <a href={repo}>NexusFox88/FlashBoard</a>. Find the{" "}
+            <a href={docs + "agent-embedding"}>agent integration</a> and the{" "}
             <a href={docs + "query-analytics"}>headless JavaScript API</a> in
-            the official docs.
+            the official docs.{" "}
+            <a href={repo + "/tree/main/docs"}>Read on GitHub</a>.
           </p>
         </main>
       </div>

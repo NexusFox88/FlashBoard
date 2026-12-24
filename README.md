@@ -6,7 +6,7 @@
 
 **Embedded analytics, built by your agent.**
 
-Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
+FlashBoard helps you build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
 
 [**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill)
 
@@ -23,12 +23,14 @@ In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **
 
 ## Two checks for a customer dashboard
 
-| Your question                                                         | Run it                                                                                | What to verify                                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Can a coding agent build the dashboard without the database password? | [Scoped author and Next.js issuer](https://flashboard.mintlify.app/agent-embedding)   | Creating a viewer grant as the author returns 403. The app continues to work after author access is revoked. |
-| Can ECharts and a table share a single query?                         | [JavaScript SDK and React component](https://flashboard.mintlify.app/query-analytics) | The first view adds one PostgreSQL aggregate. Three round trips between views add zero.                      |
+| Your question                                                         | Run it                                                                                                                 | What to verify                                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Can a coding agent build the dashboard without the database password? | [Scoped author and Next.js issuer](docs/AGENT_EMBEDDING.md) · [Web](https://flashboard.mintlify.app/agent-embedding)   | Creating a viewer grant as the author returns 403. The app continues to work after author access is revoked. |
+| Can ECharts and a table share a single query?                         | [JavaScript SDK and React component](docs/QUERY_ANALYTICS.md) · [Web](https://flashboard.mintlify.app/query-analytics) | The first view adds one PostgreSQL aggregate. Three round trips between views add zero.                      |
 
 [Download the runnable example](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) or inspect the [test and SQL fixture](examples/next-postgres/). The official project is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). Its packages use the `@flash_board` scope on npm.
+
+**Already have the data in React?** [Add a task dashboard](examples/task-analytics/) to render weekly completions, backlog and workload from authorized rows. It works locally without a database connection. [Browse the full API and guide index on GitHub](docs/README.md).
 
 ## Install the Skill
 

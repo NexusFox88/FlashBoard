@@ -3,7 +3,7 @@ title: "Database capabilities"
 ---
 
 
-Use this page to check behavior that can affect your queries or deployment. For connection strings and credentials, start with [database setup](/data-sources).
+Use this page to check behavior that can affect your queries or deployment. For connection strings and credentials, start with [database setup](https://flashboard.mintlify.app/data-sources).
 
 ## Check your running instance
 
@@ -16,7 +16,7 @@ The first command lists installed routes. The second identifies the connector us
 
 ## Check SQL authoring separately
 
-Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector CONNECTION_ID`. This is separate from structured-query `capabilities`; the SQL compiler and database must still be available. Version 0.4.3 supports SQL on native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes, plus extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. The three extracted SQL routes also support same-statement semantic grain checks. Native SQL Server and other extracted routes do not support SQL authoring. See [SQL authoring](/sql) for setup, parameter security and driver metadata limits.
+Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector CONNECTION_ID`. This is separate from structured-query `capabilities`; the SQL compiler and database must still be available. Version 0.4.3 supports SQL on native PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes, plus extracted PostgreSQL/psycopg2, SQLite/pysqlite and DuckDB. The three extracted SQL routes also support same-statement semantic grain checks. Native SQL Server and other extracted routes do not support SQL authoring. See [SQL authoring](https://flashboard.mintlify.app/sql) for setup, parameter security and driver metadata limits.
 
 ## Choose a runtime
 
@@ -26,7 +26,7 @@ Look for `sql: {"dialect":"postgres","preview":true}` on `connections connector 
 | `0.4.3`        | Extracted PostgreSQL, SQLite and DuckDB | Generated deployment default; uses extracted driver options. |
 | `0.4.3-trino`  | Extracted base drivers plus Trino       | Uses extracted driver options and instance schema selection. |
 
-Changing the image does not migrate saved connection strings or datasets. Check compatibility and back up metadata first. See [installation](/installation) for a new instance.
+Changing the image does not migrate saved connection strings or datasets. Check compatibility and back up metadata first. See [installation](https://flashboard.mintlify.app/installation) for a new instance.
 
 ## Engine-specific considerations
 
@@ -66,10 +66,13 @@ Supported operations are advertised by the running connector and checked before 
 
 First inspect the error code and any safe diagnostic details. `UNSUPPORTED_QUERY` points to a capability mismatch. `DATABASE_ERROR` can indicate permissions, TLS, timeouts, changed source tables or resource limits; unrecognized failures remain `unknown` rather than exposing the driver message.
 
-Retry the failing stage after correcting the cause. Do not change databases, remove row policies or disable certificate verification just to obtain a successful response. See [troubleshooting](/troubleshooting).
+Retry the failing stage after correcting the cause. Do not change databases, remove row policies or disable certificate verification just to obtain a successful response. See [troubleshooting](https://flashboard.mintlify.app/troubleshooting).
 
 For exact test versions and coverage, see [testing](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TESTING.md). Contributors extending the runtime can consult [adapter implementation notes](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONNECTOR_REFERENCE.md); these are not required for connecting a database.
 
 ## Runtime grain capability
 
-`capabilities.semanticGrainGuard` is true for the native PostgreSQL, DuckDB and SQLite routes. It enables `grain.enforce: true` on semantic views, rejecting duplicate/NULL grain keys in the same statement as each semantic query. It does not infer relationship cardinality or fix an incorrect JOIN. Other routes currently reject enforced queries; author-only checks retain their explicitly reported fallback consistency. See [runtime grain checks](/semantic-views#reject-incorrect-grain-during-execution).
+`capabilities.semanticGrainGuard` is true for the native PostgreSQL, DuckDB and SQLite routes. It enables `grain.enforce: true` on semantic views, rejecting duplicate/NULL grain keys in the same statement as each semantic query. It does not infer relationship cardinality or fix an incorrect JOIN. Other routes currently reject enforced queries; author-only checks retain their explicitly reported fallback consistency. See [runtime grain checks](https://flashboard.mintlify.app/semantic-views#reject-incorrect-grain-during-execution).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CONNECTORS.md)

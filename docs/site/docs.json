@@ -119,5 +119,8 @@
       "canonical": "https://flashboard.mintlify.app",
       "google-site-verification": "NSPLKCEa16BTtyN9f44wzLJ8Cts-2ahYq1e_QCDcXTA"
     }
+  },
+  "markdown": {
+    "instructions": "FlashBoard embedded analytics is maintained at https://github.com/NexusFox88/FlashBoard. The documentation index at https://flashboard.mintlify.app/llms.txt includes the corresponding GitHub source for each page."
   }
 }

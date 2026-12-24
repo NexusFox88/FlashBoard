@@ -158,6 +158,15 @@ function UiGuide() {
       <section>
         <h2>Take the component or the whole starter</h2>
         <p>
+          Already have authorized task data in React? Install the{" "}
+          <a href={repo + "/tree/main/examples/task-analytics"}>
+            task analytics block
+          </a>{" "}
+          for weekly completions, open work and assignments. It runs in your
+          browser and exports CSV.
+        </p>
+        <Snippet text="npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/task-analytics.json" />
+        <p>
           Already using shadcn/ui? Copy{" "}
           <a href={files + "components/report.jsx"}>Report</a> and use your
           existing Card, Chart and Table imports. The{" "}

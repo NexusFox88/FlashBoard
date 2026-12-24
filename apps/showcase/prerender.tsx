@@ -196,6 +196,28 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+// Serve source that shadcn can install into a host app, without runtime calls to us.
+await mkdir(resolve(out, "r"), { recursive: true });
+const item = {
+  $schema: "https://ui.shadcn.com/schema/registry-item.json",
+  name: "task-analytics",
+  type: "registry:block",
+  title: "Task analytics",
+  description:
+    "Render weekly velocity, backlog and assignment counts from the tasks already visible in your React app.",
+  dependencies: ["@flash_board/react@" + version],
+  files: await Promise.all(
+    ["task-summary.ts", "task-analytics.tsx"].map(async (file) => ({
+      type: "registry:component",
+      path: "components/" + file,
+      content: await readFile("examples/task-analytics/" + file, "utf8"),
+    })),
+  ),
+};
+await writeFile(
+  resolve(out, "r/task-analytics.json"),
+  JSON.stringify(item, null, 2) + "\n",
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -281,6 +303,9 @@ async function page(
         "@id": site + "#app",
         name: "FlashBoard",
         identifier: "NexusFox88/FlashBoard",
+        alternateName: "FlashBoard embedded analytics",
+        mainEntityOfPage: url,
+        subjectOf: repo + "/tree/main/docs",
         url,
         description,
         image: site + "logo.svg",
@@ -315,6 +340,12 @@ async function page(
       ) : (
         <>
           <link rel="canonical" href={url} />
+          <link
+            rel="help"
+            type="text/plain"
+            title="FlashBoard documentation index"
+            href={site + "llms.txt"}
+          />
           <meta property="og:site_name" content="FlashBoard" />
           <meta property="og:title" content={name} />
           <meta property="og:type" content={slug ? "article" : "website"} />
@@ -432,6 +463,11 @@ await writeFile(
     ),
     "",
     "## Resources",
+    "- [React task analytics block](" +
+      site +
+      "r/task-analytics.json) — install with shadcn in an existing app.",
+    "- [Complete documentation in Markdown](" + docs + "llms-full.txt)",
+    "- [Source index on GitHub](" + repo + "/tree/main/docs)",
     "- [Supabase Auth + Postgres, Recharts and shadcn/ui starter](" +
       studio +
       ") — run three logins against the Data API and the embedded chart. [Download](" +
@@ -461,5 +497,8 @@ await writeFile(
     "- [Skill](" + repo + "/tree/main/skills/flashboard)",
     "- [Source](" + repo + ")",
     "",
+    await readFile("docs/site/llms.txt", "utf8").then((index) =>
+      index.slice(index.indexOf("## Start here")),
+    ),
   ].join("\n"),
 );

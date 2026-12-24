@@ -35,7 +35,7 @@ The control changes only the current range and baseline. It retains the saved co
 
 ## Use the embedded control
 
-The renderer adds a reporting-period selector and a **Compare with** selector. Viewers can choose the previous period, previous year or custom comparison dates. Both date ends are exclusive. Current-period presets use the same reporting-calendar rules as [date controls](/date-controls).
+The renderer adds a reporting-period selector and a **Compare with** selector. Viewers can choose the previous period, previous year or custom comparison dates. Both date ends are exclusive. Current-period presets use the same reporting-calendar rules as [date controls](https://flashboard.mintlify.app/date-controls).
 
 Edits remain drafts until **Apply dates**. Applying submits the current range and baseline together, so a chart does not briefly display one new period against an old one. **Reset dates** restores the author's defaults. Comparison controls have no “All available dates” option: a comparison always needs a defined current window and baseline.
 
@@ -105,3 +105,6 @@ Only targeted charts re-query when this control changes. Same-dashboard session 
 React's existing `onDateFilterChange` callback now includes the comparison selection object. The generated iframe host receives the existing `calendar` changed notification with an active control count, followed separately by chart-query notifications. It receives no dates, baseline, filters, results or credentials through the notification channel. Reuse the standard generated host; no extra cross-window protocol is needed.
 
 Real execution tests cover native PostgreSQL/DuckDB/SQLite and extracted PostgreSQL/DuckDB, including reversed custom periods, prior-year values, fixed-range intersections, semantic formats, signed tenant scope, invalid selections, metadata downgrade rejection and CSV. Real Chromium checks cover desktop/narrow controls, draft/apply/reset, unmapped charts, host notification, filtering, renewal and export. Other calendar engines remain subject to their declared capabilities.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/COMPARISON_CONTROLS.md)

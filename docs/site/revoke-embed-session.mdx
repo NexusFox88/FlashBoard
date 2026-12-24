@@ -11,7 +11,7 @@ End access to one open viewer without interrupting other customers. Use this whe
 
 | JSON field  | Effect                                                                    |
 | ----------- | ------------------------------------------------------------------------- |
-| `sessionId` | The single UUID returned by [createEmbed](/create-embed-session)        |
+| `sessionId` | The single UUID returned by [createEmbed](https://flashboard.mintlify.app/create-embed-session)        |
 | `accessKey` | Existing sessions for this login key on the dashboard, including renewals |
 
 ```ts
@@ -39,3 +39,6 @@ For a one-off server query use `await issuer.revokeEmbedSessions(dashboardId, { 
 4. Replay the previous viewer request with the original renderer origin. Expect 403. A separate authorized customer should still succeed.
 
 [Run the two-tenant replay](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/). Revocation prevents future reads. It cannot recall data already delivered. The dashboard-wide `POST /api/dashboards/:id/embed/revoke` affects other viewers too.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/revoke-embed-session.md)

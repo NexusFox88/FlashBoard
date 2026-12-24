@@ -6,18 +6,18 @@ description: "Check deployment requirements and limits before serving customer d
 
 FlashBoard 0.4.3 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
 
-[Run the first dashboard](/first-dashboard) · [Deploy the service](/deployment) · [Upgrade an existing installation](/upgrade)
+[Run the first dashboard](https://flashboard.mintlify.app/first-dashboard) · [Deploy the service](https://flashboard.mintlify.app/deployment) · [Upgrade an existing installation](https://flashboard.mintlify.app/upgrade)
 
 ## What you can use
 
-- [Order actions and private return links](/embedding#open-an-order-from-a-dashboard-row) with application-owned authorization and bookmark storage. An opaque reference alone never grants access.
+- [Order actions and private return links](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) with application-owned authorization and bookmark storage. An opaque reference alone never grants access.
 
 - Versioned CLI, schema, client and React packages, plus base/native/Trino container profiles for AMD64 and ARM64.
 - Skill, CLI, API and stdio MCP authoring; scoped, expiring service credentials separate modeling, querying, embedding and publication permissions.
 - Registered table and supported SQL datasets; reusable semantic metrics, declared grain checks and bounded related dimensions. Features vary by connector: inspect the live capability inventory.
 - Interactive iframe/React charts, dates, comparison drill with separate period details, mapped filters, drill paths, source rows, CSV, selection history and opt-in explanations.
 - Required editing versions, bounded definition history, dependency-aware drafts, signed iframe review (five minutes maximum), atomic publication and whole-component rollback.
-- [Host toolbar and viewer permissions](/embedding#drive-a-comparison-from-your-application) for signed iframes. Change filters and comparison dates in one request, check which charts ran and limit details and exports per viewer.
+- [Host toolbar and viewer permissions](https://flashboard.mintlify.app/embedding#drive-a-comparison-from-your-application) for signed iframes. Change filters and comparison dates in one request, check which charts ran and limit details and exports per viewer.
 - Host-owned identity and row policies, OIDC integration example, renewal and individual/login-group session revocation.
 - Request IDs, queue/execution timing, cancellation, private author diagnostics and per-identity query quotas.
 
@@ -36,6 +36,9 @@ The generated local demo has a fixed policy and no login. The generated OIDC hos
 
 ## What the release checks cover
 
-Release gates require source-matched independent distribution, connector runtime and onboarding CI. Public acceptance installs npm packages and anonymously pulls images on AMD64/ARM64, without building FlashBoard source. See [release evidence](/downloads#download-flashboard) and [test scope](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TESTING.md). These controlled checks do not replace independent, unassisted customer onboarding, sustained workload tests or a production security assessment.
+Release gates require source-matched independent distribution, connector runtime and onboarding CI. Public acceptance installs npm packages and anonymously pulls images on AMD64/ARM64, without building FlashBoard source. See [release evidence](https://flashboard.mintlify.app/downloads#download-flashboard) and [test scope](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TESTING.md). These controlled checks do not replace independent, unassisted customer onboarding, sustained workload tests or a production security assessment.
 
-Backups include authorization state. Restoring an older backup cannot preserve later revocations: rotate the signing key without overlap, revalidate grants and issue fresh sessions before reopening access. See [session recovery](/embedding#end-access-immediately).
+Backups include authorization state. Restoring an older backup cannot preserve later revocations: rotate the signing key without overlap, revalidate grants and issue fresh sessions before reopening access. See [session recovery](https://flashboard.mintlify.app/embedding#end-access-immediately).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/PRODUCT_READINESS.md)

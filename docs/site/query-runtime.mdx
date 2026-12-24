@@ -153,3 +153,6 @@ Native PostgreSQL, MySQL-family, SQLite, DuckDB, ClickHouse, Trino and SQL Serve
 For example, after a source column is renamed, inspect the failure category and captured SQL, refresh the connection catalog, then inspect `datasets check`. Update the dataset/semantic view with the version you inspected, validate dependent charts and publish a checked draft. If a SQL parameter causes `22012`, repair the denominator logic or input and rerun diagnostics. Do not remove tenant predicates, identity parameters or version conditions to make the query succeed.
 
 Private model SQL can contain authored literals and internal identifiers. Keep this report in the backend/author channel; never forward it to iframe viewers. Captured SQL and driver diagnostics are request-local and are not added to the public run list or audit journal. No diagnostic service or storage is introduced.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/QUERY_RUNTIME.md)

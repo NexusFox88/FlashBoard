@@ -4,7 +4,7 @@ description: "Upgrade an existing deployment and check metadata compatibility be
 ---
 
 
-**From 0.4.2** · This maintenance release updates package descriptions, examples and discovery links. Keep the same service configuration and review the [package guide](/installation#packages-and-upgrades).
+**From 0.4.2** · This maintenance release updates package descriptions, examples and discovery links. Keep the same service configuration and review the [package guide](https://flashboard.mintlify.app/installation#packages-and-upgrades).
 
 **From 0.4.0** · This patch updates package discovery and the MCP registry identity. Update the CLI and packages together with the matching service image. No metadata conversion is required for this patch. Historical studies keep their measured versions.
 
@@ -22,7 +22,7 @@ Use React 19 and the matching service and SDK. Add your app origin to the signed
 
 From 0.3.0, upgrade the browser controller as well as the service. If you copied `embed-events.mjs`, generate a new host in an empty directory and update the copy your app serves. Keep your existing login code and private configuration.
 
-[Order actions](/embedding#open-an-order-from-a-dashboard-row) require explicit grants. [Return links](/embedding#return-to-the-same-view-after-closing-an-order) require a host store and a fresh session on restore. Enable these features only after checking the controller handshake. Disable the buttons and links before rolling back to 0.3.0.
+[Order actions](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) require explicit grants. [Return links](https://flashboard.mintlify.app/embedding#return-to-the-same-view-after-closing-an-order) require a host store and a fresh session on restore. Enable these features only after checking the controller handshake. Disable the buttons and links before rolling back to 0.3.0.
 
 Back up the service and upgrade the server, renderer and author tools together. Keep your original host until you have tested a second host against the new service.
 
@@ -32,7 +32,7 @@ Record the current image tag/digest, package lockfile and metadata directory. Ba
 
 Stop authoring and the single service writer during the cutover. Metadata remains **26**, unchanged from 0.2.0; older formats are normalized through the shared parser, while unknown future formats are rejected. Once new-format state is written, an older binary must not open that directory. Keep a stopped original copy for rollback. Source reporting data stays in its database.
 
-**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.4.3 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](/deployment#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
+**Restoring a backup is different from upgrading a copy.** Load the original `CONNECTION_KEY` for recovery. In 0.4.3 the restored directory starts with saved service credentials disabled and previous viewer sessions cleared. [Follow the recovery checklist](https://flashboard.mintlify.app/deployment#restore-into-a-separate-directory) to rotate secrets and reauthorize the host before reopening traffic.
 
 ## 1. Pull the matching profile
 
@@ -66,7 +66,7 @@ The existing `CONNECTION_KEY` is inherited from private service configuration. T
 docker compose up -d --no-build flashboard
 ```
 
-Copy upgrade writes the validated current envelope in JSON form; SQLite operators can separately use the [documented SQLite migration](/metadata). If validation fails before new writes are accepted, stop the new service and restore the original image and metadata path together. After new writes, the original is stale. Restoring old authorization state also requires fresh signing keys without overlap and grant review; it cannot preserve later revocations.
+Copy upgrade writes the validated current envelope in JSON form; SQLite operators can separately use the [documented SQLite migration](https://flashboard.mintlify.app/metadata). If validation fails before new writes are accepted, stop the new service and restore the original image and metadata path together. After new writes, the original is stale. Restoring old authorization state also requires fresh signing keys without overlap and grant review; it cannot preserve later revocations.
 
 ## 2. Update your application's packages
 
@@ -92,7 +92,7 @@ flashboard views update VIEW_ID edited-view.json --if-version 2
 flashboard dashboard update DASHBOARD_ID edited-dashboard.json --if-version 7
 ```
 
-The numbers above are examples: use the version you actually inspected. With the SDK, pass `{expectedVersion: version}` or, for a dashboard, `{expectedRevision: loaded.updatedAt}` as the options object. Raw HTTP uses `If-Match: "v7"`. On conflict, read the current definition and merge the intended change; fetching a new version just to resend stale JSON defeats the protection. See [asset versions](/asset-versions).
+The numbers above are examples: use the version you actually inspected. With the SDK, pass `{expectedVersion: version}` or, for a dashboard, `{expectedRevision: loaded.updatedAt}` as the options object. Raw HTTP uses `If-Match: "v7"`. On conflict, read the current definition and merge the intended change; fetching a new version just to resend stale JSON defeats the protection. See [asset versions](https://flashboard.mintlify.app/asset-versions).
 
 ## 4. Verify before reopening authoring
 
@@ -109,4 +109,7 @@ The numbers above are examples: use the version you actually inspected. With the
 - Try a deliberately stale edit: the first writer succeeds and the second receives 412 without changing the saved definition.
 - Run `query diagnose query.json`; inspect `outcome`, SQL availability and `requestId`. Keep the diagnostic in the author channel, never in viewer responses.
 
-Run only one service instance against the upgraded metadata. See [limitations](/readiness), [query diagnostics](/query-runtime) and [release downloads](/downloads#download-flashboard).
+Run only one service instance against the upgraded metadata. See [limitations](https://flashboard.mintlify.app/readiness), [query diagnostics](https://flashboard.mintlify.app/query-runtime) and [release downloads](https://flashboard.mintlify.app/downloads#download-flashboard).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/UPGRADE.md)

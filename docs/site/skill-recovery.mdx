@@ -39,10 +39,13 @@ If live schemas include releaseDraft/releaseOptions/draftPreview, use a draft fo
 
 ## Queued, failed or cancelled queries
 
-Capture `execution.requestId` or `error.requestId`, then use `runs get REQUEST_ID` (MCP `flashboard_run_get`). Use `runs list` to discover active owned requests and `runs cancel REQUEST_ID` only when cancellation is intended. Do not retry 429 in a loop, expose private SQL, or claim a remote query stopped merely because the caller timed out. Respect Retry-After; cancellation releases capacity after adapter cleanup. Embed quotaKey comes from stable trusted host membership, never browser input or a fresh per-request ID. See [runtime diagnostics](/query-runtime).
+Capture `execution.requestId` or `error.requestId`, then use `runs get REQUEST_ID` (MCP `flashboard_run_get`). Use `runs list` to discover active owned requests and `runs cancel REQUEST_ID` only when cancellation is intended. Do not retry 429 in a loop, expose private SQL, or claim a remote query stopped merely because the caller timed out. Respect Retry-After; cancellation releases capacity after adapter cleanup. Embed quotaKey comes from stable trusted host membership, never browser input or a fresh per-request ID. See [runtime diagnostics](https://flashboard.mintlify.app/query-runtime).
 
 ## Diagnose SQL and version conflicts
 
 Use `query diagnose query.json` for a real bounded author query. Inspect `outcome`, `requestId`, captured SQL availability, parameter types and safe driver codes. Keep reports in the private author channel; never send them to iframe viewers. `428 PRECONDITION_REQUIRED` means the editing baseline is missing. `412 REVISION_CONFLICT` means someone changed the asset: reload the current definition, compare your intended change and merge it explicitly. Never silently substitute the latest version for an old full definition.
 
 If the live schema lists `draftEmbed`, review the actual iframe before publication with `drafts embed ID review.json NEW_FILE` or `flashboard_draft_embed` using `{id,input,file}`. Supply expectedVersion, dashboardId, fresh validation context when required and a separate trusted host policy. Keep the private bearer file out of prompts and source control. Verify the unpublished version, tenant filters and CSV alongside the live frame. Renew only through draft issuance. If the draft changes or access ends, recheck before requesting another preview. Never switch to a live session automatically.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/references/recovery.md)

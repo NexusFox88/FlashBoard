@@ -3,7 +3,7 @@ title: "Deployment"
 ---
 
 
-FlashBoard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](/installation).
+FlashBoard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](https://flashboard.mintlify.app/installation).
 
 ## Build and run
 
@@ -48,7 +48,7 @@ Use the public origin for FLASHBOARD_IFRAME_ORIGIN and an API-reachable URL for 
 
 ## Limits
 
-The bootstrap administrator controls a single service process. The service enforces per-identity query limits and records bounded diagnostics. The host owns login, tenant membership and session renewal. Plan for one writer, offline recovery and external monitoring. See [query diagnostics](/query-runtime) for the available counters and limits.
+The bootstrap administrator controls a single service process. The service enforces per-identity query limits and records bounded diagnostics. The host owns login, tenant membership and session renewal. Plan for one writer, offline recovery and external monitoring. See [query diagnostics](https://flashboard.mintlify.app/query-runtime) for the available counters and limits.
 
 ## Verified metadata snapshots
 
@@ -149,7 +149,7 @@ Both counts can be zero. Older builds, raw copies and metadata migrations do not
 
 Keep traffic closed through the following checks.
 
-1. Set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private environment file. Retain that snapshot's `CONNECTION_KEY`. For SQLite, [migrate the restored JSON copy](/metadata#backup-restore-and-rotation) and select the migrated directory.
+1. Set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private environment file. Retain that snapshot's `CONNECTION_KEY`. For SQLite, [migrate the restored JSON copy](https://flashboard.mintlify.app/metadata#backup-restore-and-rotation) and select the migrated directory.
 2. Replace `ADMIN_TOKEN` and `TOKEN_SECRET`. Set `PREVIOUS_TOKEN_SECRETS` to `[]` even if all saved sessions were discarded. Older signed tokens may have no stored session record.
 3. Start exactly one writer with the new configuration.
 
@@ -273,8 +273,11 @@ For Docker without Compose, build with `docker build --target upstream --build-a
 5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
 6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
 
-Schedule a maintenance window for the single writer. Replicated and zero-downtime upgrades are unsupported. See [user acceptance](/cli-workflow#handoff-checklist) and [troubleshooting](/troubleshooting).
+Schedule a maintenance window for the single writer. Replicated and zero-downtime upgrades are unsupported. See [user acceptance](https://flashboard.mintlify.app/cli-workflow#handoff-checklist) and [troubleshooting](https://flashboard.mintlify.app/troubleshooting).
 
 ## Bound query load
 
-The service now bounds global and per-identity database concurrency, queue size, queue wait and requests per minute. Supply `QUERY_*` environment variables to the service container/process and restart to apply them. Configure a stable trusted embed `quotaKey` for tenant fairness; otherwise viewers of one dashboard share a quota. See [query runtime limits](/query-runtime) for defaults and operating boundaries. These are per-process controls, not a distributed scheduler.
+The service now bounds global and per-identity database concurrency, queue size, queue wait and requests per minute. Supply `QUERY_*` environment variables to the service container/process and restart to apply them. Configure a stable trusted embed `quotaKey` for tenant fairness; otherwise viewers of one dashboard share a quota. See [query runtime limits](https://flashboard.mintlify.app/query-runtime) for defaults and operating boundaries. These are per-process controls, not a distributed scheduler.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/DEPLOYMENT.md)

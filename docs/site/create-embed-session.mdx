@@ -34,10 +34,13 @@ export async function issue(
 }
 ```
 
-Use an opaque, server-generated login key for revocation. Session lifetime is in seconds, from 1 to 3600. The empty permissions object limits this viewer to fixed summaries. See [export permissions](/export-permissions) before enabling downloads.
+Use an opaque, server-generated login key for revocation. Session lifetime is in seconds, from 1 to 3600. The empty permissions object limits this viewer to fixed summaries. See [export permissions](https://flashboard.mintlify.app/export-permissions) before enabling downloads.
 
 ## What to send back
 
-The result contains `sessionId`, `url`, `token` and `expiresAt`. Keep a server-side reference for [revocation](/revoke-embed-session). Respond with `Cache-Control: private, no-store`. For iframe rendering return the URL and expiry. For React pass the scoped token through the authenticated endpoint. Avoid logging either credential.
+The result contains `sessionId`, `url`, `token` and `expiresAt`. Keep a server-side reference for [revocation](https://flashboard.mintlify.app/revoke-embed-session). Respond with `Cache-Control: private, no-store`. For iframe rendering return the URL and expiry. For React pass the scoped token through the authenticated endpoint. Avoid logging either credential.
 
-If the page loads but its chart requests fail, check [renderer and parent origins](/allowed-origins). Recheck membership on [renewal](/renew-embed-session).
+If the page loads but its chart requests fail, check [renderer and parent origins](https://flashboard.mintlify.app/allowed-origins). Recheck membership on [renewal](https://flashboard.mintlify.app/renew-embed-session).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/create-embed-session.md)

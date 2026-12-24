@@ -8,7 +8,7 @@ Build customer dashboards with Claude Code or Codex. Embed with React or an ifra
 
 **Try the dashboard** in the [browser sample](https://nexusfox88.github.io/FlashBoard/#try). Select United States to filter $280,200 down to $105,900. No setup required.
 
-**No database yet?** [Run the five-order SQLite tutorial](/first-dashboard) with Docker Compose. The local iframe shows Acme only. Check $4,000 before filtering and $2,600 for US.
+**No database yet?** [Run the five-order SQLite tutorial](https://flashboard.mintlify.app/first-dashboard) with Docker Compose. The local iframe shows Acme only. Check $4,000 before filtering and $2,600 for US.
 
 Use the steps below for your own application and read-only orders database.
 
@@ -20,7 +20,7 @@ In your application's project directory, with Node 22.20+:
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
-Select Claude Code or Codex, choose **Project**, then review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) and the [Skill instructions](/agents). If you see a warning you cannot resolve, cancel. You can [use the CLI directly](/cli-workflow) or [try the local sample](/first-dashboard) without installing a Skill.
+Select Claude Code or Codex, choose **Project**, then review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) and the [Skill instructions](https://flashboard.mintlify.app/agents). If you see a warning you cannot resolve, cancel. You can [use the CLI directly](https://flashboard.mintlify.app/cli-workflow) or [try the local sample](https://flashboard.mintlify.app/first-dashboard) without installing a Skill.
 
 Check the result in the same application directory.
 
@@ -32,7 +32,7 @@ Look for `flashboard` under your selected agent. A cancelled install can exit su
 
 ## 2. Make your data available privately
 
-First [choose your database](/data-sources). Each recipe lists its image profile, connection URI, access requirements and verification steps.
+First [choose your database](https://flashboard.mintlify.app/data-sources). Each recipe lists its image profile, connection URI, access requirements and verification steps.
 
 You need a read-only account for the data system you want to query. Put its connector URI in a private .flashboard.env file in your application directory:
 
@@ -42,9 +42,9 @@ FLASHBOARD_CONNECTION_STRING=your-read-only-connector-uri
 
 Add .flashboard.env to .gitignore and restrict its permissions (chmod 600 .flashboard.env). Never paste credentials into a prompt. You can instead provide the variable through your agent's execution environment. Tell the agent the configuration path, not the secret.
 
-For a new local service, [install the CLI and service](/installation) with Docker Compose in your application project. If you already have FlashBoard, configure the origin and a [scoped service credential](/service-credentials) privately. The Skill runner’s `config-status` command checks credential presence without displaying any values.
+For a new local service, [install the CLI and service](https://flashboard.mintlify.app/installation) with Docker Compose in your application project. If you already have FlashBoard, configure the origin and a [scoped service credential](https://flashboard.mintlify.app/service-credentials) privately. The Skill runner’s `config-status` command checks credential presence without displaying any values.
 
-Database addresses are resolved by the service, not the browser. A container cannot reach your laptop's database through localhost; file databases need service-side mounts. The Skill guides the agent through these checks. See [connector coverage](/connectors) for profiles and tested capabilities.
+Database addresses are resolved by the service, not the browser. A container cannot reach your laptop's database through localhost; file databases need service-side mounts. The Skill guides the agent through these checks. See [connector coverage](https://flashboard.mintlify.app/connectors) for profiles and tested capabilities.
 
 ## 3. Ask for the result
 
@@ -52,7 +52,7 @@ Paste this into your coding agent and adapt the business question:
 
 > Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
 
-If the service is missing and you want local setup, explicitly ask your agent to install the published CLI and provision the service with Docker Compose. Use the [profile for your database](/data-sources).
+If the service is missing and you want local setup, explicitly ask your agent to install the published CLI and provision the service with Docker Compose. Use the [profile for your database](https://flashboard.mintlify.app/data-sources).
 
 If your app has no authentication yet, ask for a **local preview** instead. The generated host binds to loopback and uses a fixed explicit policy; it is not a public multi-user application.
 
@@ -72,15 +72,15 @@ Choose the smallest integration that gives your customers the controls they need
 
 ### Add one revenue card
 
-> Put the [saved revenue card](/embedding#put-one-chart-in-a-react-page) on our customer page. Use the current login, match our theme and show that only the selected chart runs. Verify with a second account.
+> Put the [saved revenue card](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) on our customer page. Use the current login, match our theme and show that only the selected chart runs. Verify with a second account.
 
 ### Keep our chart library
 
-> Render the same metric with [our existing chart library](/embedding#use-your-own-chart-library). Check the authorized catalog. Compare the total and two groups with known results. Reject an unapproved grouping. Switch to a table without another query.
+> Render the same metric with [our existing chart library](https://flashboard.mintlify.app/embedding#use-your-own-chart-library). Check the authorized catalog. Compare the total and two groups with known results. Reject an unapproved grouping. Switch to a table without another query.
 
 ### Review a change before shipping
 
-> [Pull definitions](/cli#review-analytics-in-git) from our test service into a clean directory. Show which dashboards would change if we updated this metric. Validate locally, run a read-only plan and open a [private preview](/releases#preview-and-promote-a-git-change). Keep the session out of Git and stop before applying.
+> [Pull definitions](https://flashboard.mintlify.app/cli#review-analytics-in-git) from our test service into a clean directory. Show which dashboards would change if we updated this metric. Validate locally, run a read-only plan and open a [private preview](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change). Keep the session out of Git and stop before applying.
 
 A private preview needs a server rule, test-only data and a scoped developer credential. Your publisher should compare the live and draft numbers against the same source before approving the review digest.
 
@@ -90,4 +90,7 @@ The Skill is a small set of instructions, references and a Node helper. The help
 
 For real analytics, the published FlashBoard service executes queries and serves the renderer. Your agent authors resources through JSON CLI/API operations; your application's backend issues short-lived embed sessions. The browser never needs database or admin credentials.
 
-Review [deployment requirements](/readiness) and [deployment](/deployment) before exposing it publicly. For command-level details, use the [agent reference](https://github.com/NexusFox88/FlashBoard/blob/main/docs/AGENT.md).
+Review [deployment requirements](https://flashboard.mintlify.app/readiness) and [deployment](https://flashboard.mintlify.app/deployment) before exposing it publicly. For command-level details, use the [agent reference](https://github.com/NexusFox88/FlashBoard/blob/main/docs/AGENT.md).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/QUICKSTART.md)

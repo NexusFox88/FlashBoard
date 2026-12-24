@@ -5,7 +5,7 @@ title: "Troubleshooting"
 
 With the API URL and administrator token configured, run `flashboard doctor` to identify a failing health, connector-discovery or schema-discovery stage without creating resources. DIAGNOSTIC_FAILED includes the passed checks, failing stage, cause code and retry command. An INVALID_RESPONSE cause can indicate the wrong service URL, an incompatible server or a proxy returning a different JSON document with HTTP 200. Check routing before retrying. This is not a database readiness or embed check.
 
-Start with the error code, the failing command and the operation stage. Do not collect tokens, database URIs or raw private driver logs in issues. Commands below assume the installed CLI and configured environment; see [the Skill quickstart](/quickstart) and [published installation](/installation).
+Start with the error code, the failing command and the operation stage. Do not collect tokens, database URIs or raw private driver logs in issues. Commands below assume the installed CLI and configured environment; see [the Skill quickstart](https://flashboard.mintlify.app/quickstart) and [published installation](https://flashboard.mintlify.app/installation).
 
 | Symptom/code                          | Check                                                        | Next action                                                                                                                           |
 | ------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,7 +50,7 @@ docker compose -f compose.yaml -f compose.connectors.yaml logs --tail=100 flashb
 
 Review logs privately and redact before sharing. Keep the same driver profile and deployment environment used to start the service. Configuration inspection can reveal secrets; do not paste full `docker compose config` output into a public issue.
 
-For stale writer locks, backups, restoring into a new directory, encryption-key rotation or metadata upgrades, follow the specific [deployment procedure](/deployment). Do not remove a live writer lock or run multiple instances against the same metadata directory.
+For stale writer locks, backups, restoring into a new directory, encryption-key rotation or metadata upgrades, follow the specific [deployment procedure](https://flashboard.mintlify.app/deployment). Do not remove a live writer lock or run multiple instances against the same metadata directory.
 
 ## Report a reproducible issue
 
@@ -61,3 +61,6 @@ Include the commit/version, runtime/profile, database type/version, command name
 ## Client-side request deadline
 
 Optional FLASHBOARD_TIMEOUT_MS sets a per-request deadline from 1 to 300000 milliseconds, including response body reading. Use decimal digits only; invalid values fail before network requests. If omitted, the existing transport-default behavior remains. REQUEST_TIMEOUT does not prove that a write was cancelled; inspect saved state before retrying. No automatic retries are added. The connect command contains several requests, so this is not a total command deadline; a timeout after registration can appear inside CONNECTION_SETUP_INCOMPLETE and its resume instructions. Offline help/version/init/validation do not use this network setting.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/TROUBLESHOOTING.md)

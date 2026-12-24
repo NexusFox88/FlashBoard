@@ -129,7 +129,7 @@ Copy the returned dataset ID for the next step. Creation executes a bounded quer
 
 SQL datasets cannot also contain `schema`, `table` or structured `joins`. Put the required JOIN in the SQL, or keep using a table dataset. SQL datasets are logical saved queries, not materialized database views: each chart executes the source query and its outer analysis. A saved query that already aggregates by country cannot later provide order-level details or dates it discarded.
 
-For reusable business metrics above a row-level dataset, see [semantic views](/semantic-views). A dataset already aggregated by country cannot recover the order grain needed for order counts.
+For reusable business metrics above a row-level dataset, see [semantic views](https://flashboard.mintlify.app/semantic-views). A dataset already aggregated by country cannot recover the order grain needed for order counts.
 
 ## 5. Build a chart from that dataset
 
@@ -179,7 +179,7 @@ const session = await client.createEmbed(dashboardId, {
 });
 ```
 
-`authorizedTenantId` must come from verified application state. Do not copy an identity, dashboard ID or policy from the browser request. `allowedOrigins` contains the **renderer document's origin**; the host page's framing policy is configured separately. Return only the session URL and expiry to the browser and use the standard iframe/session integration from [authenticated embedding](/embedding).
+`authorizedTenantId` must come from verified application state. Do not copy an identity, dashboard ID or policy from the browser request. `allowedOrigins` contains the **renderer document's origin**; the host page's framing policy is configured separately. Return only the session URL and expiry to the browser and use the standard iframe/session integration from [authenticated embedding](https://flashboard.mintlify.app/embedding).
 
 Identity is keyed by dataset ID so a dashboard can use multiple SQL datasets with different parameter names. Session issuance rejects unrelated datasets, wrong types, user parameters passed as identity, and missing required identity values. Every chart execution combines the saved query, permitted viewer filters and user parameters with this signed identity. The chart endpoint does not accept an identity override. JSON queries and CSV exports use the same path. Refresh sessions through the backend after rechecking the current user's permissions.
 
@@ -236,7 +236,7 @@ When replacing connection credentials, include `sqlValidation: {"DATASET_ID": {"
 
 Connection scopes apply to every operation. Embedded viewers can only read their scoped dashboard and execute its saved charts; they cannot use SQL authoring or modeling endpoints. The service rechecks credentials and resource revisions around asynchronous work. Already-running database reads are not forcibly cancelled on revocation.
 
-Use `flashboard schemas` for discoverable inputs, including `dataset`, `sqlValidate`, `sqlPreview`, `queryExecution`, `chartQuery`, `connectionUpdate` and `embed`. Query audits record the actor, request ID, target and outcome, without SQL, sample identity, parameter values or result rows. See [bounded audit journal](/asset-versions).
+Use `flashboard schemas` for discoverable inputs, including `dataset`, `sqlValidate`, `sqlPreview`, `queryExecution`, `chartQuery`, `connectionUpdate` and `embed`. Query audits record the actor, request ID, target and outcome, without SQL, sample identity, parameter values or result rows. See [bounded audit journal](https://flashboard.mintlify.app/asset-versions).
 
 ## Execution limits and troubleshooting
 
@@ -268,3 +268,6 @@ In 0.4.3, extracted PostgreSQL reports database type names and DuckDB reports it
 Saved dataset validation still checks output names and known types before accepting an update. A successful check cannot prove compatibility for metadata the driver does not expose. Verify downstream metrics when changing SQLite expressions or PostgreSQL precision/length constraints.
 
 The extracted execution path uses read-only PostgreSQL transactions, SQLite query-only connections and read-only DuckDB files, plus the existing process timeout, cancellation and response budget. Continue to use source-side read-only credentials; these controls do not grant tenant isolation on their own. Put identity predicates inside SQL before joins, aggregation or windows when those operations must remain tenant-scoped.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SQL_AUTHORING.md)

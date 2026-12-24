@@ -93,6 +93,28 @@ await check("product", async () => {
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), expected);
   const index = await product("llms.txt");
+  const sources = await readFile("docs/site/llms.txt", "utf8");
+  for (const line of sources.split("\n").filter((l) => l.startsWith("- ["))) {
+    assert(
+      line.includes("https://github.com/NexusFox88/FlashBoard/blob/main/") &&
+        index.includes(line),
+      "Missing source mapping: " + line,
+    );
+  }
+  assert.equal(
+    sources.split("\n").filter((l) => l.startsWith("- [")).length,
+    routes.length,
+  );
+  const item = JSON.parse(await product("r/task-analytics.json"));
+  assert.equal(item.type, "registry:block");
+  assert.deepEqual(item.dependencies, ["@flash_board/react@" + version]);
+  assert.equal(item.files.length, 2);
+  for (const file of ["task-summary.ts", "task-analytics.tsx"]) {
+    assert.equal(
+      item.files.find((f) => f.path === "components/" + file)?.content,
+      await readFile("examples/task-analytics/" + file, "utf8"),
+    );
+  }
   const titles = new Set();
   const guideReferences = new Set();
   for (const url of expected) {
@@ -499,6 +521,23 @@ if (!live) {
       urls.length >= 30 &&
         urls.every((url) => url === docs.slice(0, -1) || url.startsWith(docs)),
     );
+    for (const route of ["agent-embedding", "query-analytics"]) {
+      const doc = await remote(docs + route + ".md");
+      const src =
+        "https://github.com/NexusFox88/FlashBoard/blob/main/docs/" +
+        route.replace("-", "_").toUpperCase() +
+        ".md";
+      assert(
+        doc.includes(src) && index.includes(src),
+        "Missing direct Markdown source: " + route,
+      );
+      assert(
+        doc.includes(
+          route === "agent-embedding" ? "403" : "pg_stat_statements",
+        ),
+        "Missing example: " + route,
+      );
+    }
     const sitemap = new Set(urls.map((u) => new URL(u).href));
     for (const slug of routes) {
       const url = docs + (slug === "index" ? "" : slug);

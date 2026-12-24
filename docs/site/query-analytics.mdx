@@ -8,7 +8,7 @@ Call `client.queryAnalytics(dashboardId, input, { signal })` once per authorized
 
 ## Request revenue by country
 
-Install `@flash_board/client` and supply a [viewer session](/create-embed-session) with an analytics grant. The dashboard and the session must both allow this view, metric and dimension. For an interactive field picker, read `client.analyticsCatalog(dashboardId)` first. The sample uses a fixed view ID and a fixed selection.
+Install `@flash_board/client` and supply a [viewer session](https://flashboard.mintlify.app/create-embed-session) with an analytics grant. The dashboard and the session must both allow this view, metric and dimension. For an interactive field picker, read `client.analyticsCatalog(dashboardId)` first. The sample uses a fixed view ID and a fixed selection.
 
 ```js
 import { createClient } from "@flash_board/client";
@@ -59,4 +59,7 @@ Call the loader when the selection changes. Cancel pending requests, clear old r
 
 The [test runner](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/run.mjs) reads the difference in `pg_stat_statements.calls` for the fixture reporting role and statements containing both `orders` and `SUM(`. It excludes metadata reads and runs in a fresh isolated database. Concurrent queries by another app on the same role could change the count. The test does not enable statistics on your database.
 
-If a metric returns 403, compare the viewer catalog with the signed grant. For a fixed breakdown, [query a saved chart](/query-chart) instead. [Explore the headless example](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) or [embed one React chart](/react-embedding).
+If a metric returns 403, compare the viewer catalog with the signed grant. For a fixed breakdown, [query a saved chart](https://flashboard.mintlify.app/query-chart) instead. [Explore the headless example](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) or [embed one React chart](https://flashboard.mintlify.app/react-embedding).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/QUERY_ANALYTICS.md)

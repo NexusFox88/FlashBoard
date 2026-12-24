@@ -176,7 +176,7 @@ const pages = {
   ],
 };
 // Mintlify omits files outside the navigation from its sitemap and llms.txt.
-const { navigation } = JSON.parse(
+const { navigation, seo } = JSON.parse(
   await readFile(resolve(out, "docs.json"), "utf8"),
 );
 assert.deepEqual(
@@ -212,6 +212,66 @@ await emit(
       "](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CONNECTOR_REUSE.md)",
     ),
 );
+// A single route table drives the hosted Markdown and the source fallback.
+// Keep the fallback on github.com so it survives a docs host outage.
+const canonical = seo.metatags.canonical;
+const repository = "https://github.com/NexusFox88/FlashBoard";
+const sources = {
+  index: ["docs/site/index.mdx", "FlashBoard for embedded analytics"],
+  ...pages,
+};
+const introduction = [
+  "# FlashBoard embedded analytics",
+  "",
+  "> Open-source dashboards for SaaS products. Your backend manages access. Codex or Claude Code can build the dashboards.",
+  "",
+  "[NexusFox88/FlashBoard](" +
+    repository +
+    ") · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](" +
+    canonical +
+    "/)",
+  "",
+];
+const listing = [...introduction];
+const fallback = [...introduction];
+for (const { group, pages: slugs } of navigation.groups) {
+  listing.push("## " + group, "");
+  fallback.push("## " + group, "");
+  for (const slug of slugs) {
+    const [path, name] = sources[slug];
+    await readFile(path);
+    const web = canonical + "/" + (slug === "index" ? "" : slug);
+    const source = repository + "/blob/main/" + path;
+    const summary = descriptions[slug] ? " — " + descriptions[slug] : "";
+    listing.push(
+      "- [" +
+        name +
+        "](" +
+        canonical +
+        "/" +
+        slug +
+        ".md)" +
+        summary +
+        " · [GitHub](" +
+        source +
+        ")",
+    );
+    fallback.push(
+      "- [" +
+        name +
+        "](" +
+        relative("docs", path) +
+        ") · [Hosted guide](" +
+        web +
+        ")",
+    );
+  }
+  listing.push("");
+  fallback.push("");
+}
+await emit(resolve(out, "llms.txt"), listing.join("\n"));
+await emit(resolve("docs/README.md"), fallback.join("\n"));
+
 for (const [route, [file, title]] of Object.entries(pages)) {
   let text = await readFile(file, "utf8");
   text = text.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/^# .*\n/, "");
@@ -220,7 +280,7 @@ for (const [route, [file, title]] of Object.entries(pages)) {
     const [path, hash] = target.split("#");
     const absolute = resolve(dirname(resolve(file)), path);
     const dest = routes.get(absolute);
-    return `](${dest ? "/" + dest : "https://github.com/NexusFox88/FlashBoard/blob/main/" + relative(root, absolute)}${hash ? "#" + hash : ""})`;
+    return `](${dest ? (dest.startsWith("images/") ? "" : canonical) + "/" + dest : "https://github.com/NexusFox88/FlashBoard/blob/main/" + relative(root, absolute)}${hash ? "#" + hash : ""})`;
   });
   let fenced = false;
   text = text
@@ -246,7 +306,7 @@ for (const [route, [file, title]] of Object.entries(pages)) {
     .join("\n");
   await emit(
     resolve(out, route + ".mdx"),
-    `---\ntitle: ${JSON.stringify(title)}\n${descriptions[route] ? "description: " + JSON.stringify(descriptions[route]) + "\n" : ""}---\n\n${text}`,
+    `---\ntitle: ${JSON.stringify(title)}\n${descriptions[route] ? "description: " + JSON.stringify(descriptions[route]) + "\n" : ""}---\n\n${text}\n\n[View source on GitHub](${repository}/blob/main/${file})\n`,
   );
 }
 if (!check) await mkdir(resolve(out, "images"), { recursive: true });
