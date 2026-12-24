@@ -334,7 +334,7 @@ async function page(
       <meta name="description" content={summary} />
       <meta name="theme-color" content="#fdfdfb" />
 
-      <link rel="icon" href={prefix + "favicon.svg"} />
+      <link rel="icon" href={prefix + "favicon.svg?v=2"} />
       {sample ? (
         <meta name="robots" content="noindex,follow" />
       ) : (

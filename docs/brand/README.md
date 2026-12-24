@@ -2,9 +2,11 @@
 
 logo-source.jpg is the user's original 1792 × 1008 JPEG, retained unchanged. The approved identity combines a lightning-shaped F with lashBoard; do not add another F or substitute a typeset wordmark.
 
-Run node scripts/brand-assets.mjs from the repository root to regenerate the public logo.svg and favicon.svg. The generator requires jpegtran (libjpeg-turbo). It losslessly crops on JPEG MCU boundaries and optimizes entropy coding, then embeds only the required region in each SVG. No resizing or quality reduction is applied. The visible decoded RGB pixels match the original exactly; the favicon isolates the existing F without redrawing it. These are self-contained SVG containers, not resolution-independent path artwork. They preserve the source's white background, compression and detail. Scaling still uses raster interpolation. A genuinely lossless path-only reconstruction cannot be established from a JPEG alone.
+Run `node scripts/brand-assets.mjs` to regenerate the studio wordmark and sync the showcase icon. The wordmark uses jpegtran (libjpeg-turbo) to losslessly crop the source JPEG on MCU boundaries and embed the result in an SVG. The visible region is 318 414 1160 190 in the original and 14 14 1160 190 after padding. Keep this wordmark on white, separate from customer-owned iframe content.
 
-The original logo region is 318 414 1160 190; the icon region is 316 419 174 174. After padded lossless crops, their SVG viewports are 14 14 1160 190 and 12 3 174 174. Logo SVG is 66,340 bytes and favicon SVG is 10,768 bytes, down from about 230 KB each. Keep the original aspect ratios, colors and white background. Do not invert or recolor the logo in dark mode. Use the wordmark on white and keep it separate from customer-owned iframe content.
+## Browser icon
+
+The canonical icon in `apps/playground/public/favicon.svg` uses two blue vector paths on a transparent canvas. It follows the lightning F from the wordmark, with brighter fills for dark tabs. Keep the background and cutouts transparent. Run the brand script above and `npm run docs:site` after editing it to sync the showcase and Mintlify.
 
 UI primary blue is #0756b8; supporting teal is #009da5, with #008b92 for chart contrast on light surfaces. These are interface palette choices, not claims that the JPEG contains a single flat color. Preserve semantic error/warning colors and additional categorical chart colors. The studio, renderer and generated host share this direction without changing protocol/package names.
 

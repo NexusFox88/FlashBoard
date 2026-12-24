@@ -633,3 +633,35 @@ test("embedded BI comparison gives source links and review criteria", async ({
     page.getByRole("link", { name: "Superset embedding" }),
   ).toHaveAttribute("href", /^https:\/\/superset.apache.org\//);
 });
+
+test("tab icon keeps a transparent canvas at browser sizes", async ({
+  page,
+}) => {
+  await page.goto("./");
+  for (const colorScheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme });
+    const transparent = await page
+      .locator('link[rel="icon"]')
+      .evaluate(async (link) => {
+        const icon = new Image();
+        icon.src = link.href;
+        await icon.decode();
+        return [16, 32].every((size) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(icon, 0, 0, size, size);
+          const alpha = (x, y) => ctx.getImageData(x, y, 1, 1).data[3];
+          const end = size - 1;
+          return (
+            alpha(0, 0) === 0 &&
+            alpha(end, 0) === 0 &&
+            alpha(0, end) === 0 &&
+            alpha(end, end) === 0 &&
+            alpha(size / 2, size / 8) > 200
+          );
+        });
+      });
+    expect(transparent).toBe(true);
+  }
+});

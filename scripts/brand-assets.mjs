@@ -6,49 +6,27 @@ const sourceUrl = new URL("../docs/brand/logo-source.jpg", import.meta.url);
 const source = await readFile(sourceUrl);
 // jpegtran preserves JPEG coefficients: no resize, quality reduction or re-encoding.
 // Crop on 16-pixel MCU boundaries with padding outside the visible SVG viewport.
-const variants = [
-  {
-    name: "logo",
-    crop: "1184x208+304+400",
-    imageWidth: 1184,
-    imageHeight: 208,
-    viewBox: "14 14 1160 190",
-    width: 1160,
-    height: 190,
-    title: "FlashBoard",
-  },
-  {
-    name: "favicon",
-    crop: "192x192+304+416",
-    imageWidth: 192,
-    imageHeight: 192,
-    viewBox: "12 3 174 174",
-    width: 174,
-    height: 174,
-    title: "FlashBoard lightning F",
-  },
-];
-const sizes = {};
-for (const v of variants) {
-  const jpeg = execFileSync("jpegtran", [
-    "-copy",
-    "none",
-    "-optimize",
-    "-crop",
-    v.crop,
-    fileURLToPath(sourceUrl),
-  ]);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${v.viewBox}" width="${v.width}" height="${v.height}" role="img" aria-label="${v.title}"><title>${v.title}</title><image width="${v.imageWidth}" height="${v.imageHeight}" xlink:href="data:image/jpeg;base64,${jpeg.toString("base64")}"/></svg>\n`;
-  await writeFile(
-    new URL(`../apps/playground/public/${v.name}.svg`, import.meta.url),
-    svg,
-  );
-  sizes[v.name] = Buffer.byteLength(svg);
-}
+const jpeg = execFileSync("jpegtran", [
+  "-copy",
+  "none",
+  "-optimize",
+  "-crop",
+  "1184x208+304+400",
+  fileURLToPath(sourceUrl),
+]);
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="14 14 1160 190" width="1160" height="190" role="img" aria-label="FlashBoard"><title>FlashBoard</title><image width="1184" height="208" xlink:href="data:image/jpeg;base64,${jpeg.toString("base64")}"/></svg>\n`;
+const studio = new URL("../apps/playground/public/", import.meta.url);
+await writeFile(new URL("logo.svg", studio), svg);
+
+// The vector icon is separate from the white JPEG wordmark.
+const icon = await readFile(new URL("favicon.svg", studio));
+await writeFile(
+  new URL("../apps/showcase/public/favicon.svg", import.meta.url),
+  icon,
+);
 console.log(
   JSON.stringify({
     sourceSha256: createHash("sha256").update(source).digest("hex"),
-    bytes: sizes,
-    format: "SVG with losslessly cropped JPEG; not path-only vector artwork",
+    bytes: { logo: Buffer.byteLength(svg), favicon: icon.length },
   }),
 );
