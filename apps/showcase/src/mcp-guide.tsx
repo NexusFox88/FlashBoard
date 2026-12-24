@@ -69,6 +69,13 @@ export function McpGuide() {
           metric and embed a dashboard in your app. Your backend decides what
           each customer can see.
         </p>
+        <p>
+          Already have a database?{" "}
+          <a href={docs + "agent-embedding"}>
+            Register it outside the agent session
+          </a>{" "}
+          and let the agent work with a connection ID.
+        </p>
         <div className="case-links">
           <a className="button primary" href="#connect">
             Connect your agent ↓

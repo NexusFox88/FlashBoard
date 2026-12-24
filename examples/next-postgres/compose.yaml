@@ -1,6 +1,7 @@
 services:
   warehouse:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:
       POSTGRES_PASSWORD: ${PG_OWNER:?}
       READER_PASSWORD: ${PG_READER:?}

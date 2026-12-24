@@ -300,6 +300,8 @@ The [React example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/
 
 ### Use your own chart library
 
+[Follow the queryAnalytics reference](QUERY_ANALYTICS.md) for a reusable table and chart pair. [Separate author and issuer credentials](AGENT_EMBEDDING.md) before letting an agent change dashboard definitions.
+
 [Run the React and ECharts example](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) to compare a custom chart and a table using one result. The [Next.js Route Handler](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/) issues separate grants for the iframe and the custom view. Keep distinct access keys when grants have different permissions. Revoke both on logout or account change. The sample uses synthetic sign-ins and enforces the tenant filter in FlashBoard, without PostgreSQL RLS.
 
 If your product already has a chart library, keep the chart code in your app. The [ECharts example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/analytics) uses an authorized semantic metric to render a total, a market breakdown and a table. Switching renderers needs no new query.

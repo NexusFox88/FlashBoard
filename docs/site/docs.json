@@ -35,7 +35,12 @@
       },
       {
         "group": "Embed in your app",
-        "pages": ["embedding", "react-embedding"]
+        "pages": [
+          "agent-embedding",
+          "embedding",
+          "react-embedding",
+          "query-analytics"
+        ]
       },
       {
         "group": "Embed API",

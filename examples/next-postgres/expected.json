@@ -12,7 +12,11 @@
     "iframeRevoked": 403,
     "revoked": 403,
     "logout": 403,
-    "signedOut": 401
+    "signedOut": 401,
+    "postgresInitial": 1,
+    "postgresToggle": 0,
+    "postgresAccount": 1,
+    "browserSecretMatches": 0
   },
   {
     "width": 390,
@@ -27,6 +31,10 @@
     "iframeRevoked": 403,
     "revoked": 403,
     "logout": 403,
-    "signedOut": 401
+    "signedOut": 401,
+    "postgresInitial": 1,
+    "postgresToggle": 0,
+    "postgresAccount": 1,
+    "browserSecretMatches": 0
   }
 ]

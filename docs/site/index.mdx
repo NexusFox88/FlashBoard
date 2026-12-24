@@ -56,6 +56,10 @@ Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter 
 
 ## Choose an integration
 
+[Give your agent a connection ID instead of the database password](/agent-embedding). Test the author and issuer separately. For an existing dashboard, [switch between ECharts and a table with one metric query](/query-analytics).
+
+The official repository is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). The JavaScript SDK is [@flash_board/client](https://www.npmjs.com/package/@flash_board/client).
+
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
 - [Embed a PostgreSQL dashboard in Next.js](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Issue viewer sessions from an App Router route and test revocation after switching accounts.
@@ -121,3 +125,10 @@ publisher.
 
 Run one writer per metadata directory. Before rollout, check the
 [deployment requirements](/readiness) and [release evidence](/downloads).
+
+## Find the next step
+
+- **Working from a terminal?** [Set up the service](/skill-service), follow the [authoring workflow](/skill-workflow) or look up a [CLI command](/cli). [Resume a failed run](/skill-recovery) without duplicating assets.
+- **Checking a number?** Review the [SQL dataset](/sql), [date controls](/date-controls) and [metric explanation](/explanations). Turn the result into a [regression test](/analytics-tests).
+- **Integrating with an existing login?** Choose the [allowed origin](/allowed-origins), [issue a grant](/create-embed-session) and [wait for query completion](/iframe-events). [Renew access](/renew-embed-session) or [remove it](/revoke-user-access) when membership changes.
+- **Operating a deployment?** Review [metadata recovery](/metadata) before an [upgrade](/upgrade). Release maintainers can check the [registry publishing procedure](/registry-publishing).

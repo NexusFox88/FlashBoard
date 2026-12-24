@@ -73,7 +73,11 @@ for (const s of ["SIGTERM", "SIGINT"])
 const check = process.argv.includes("--verify");
 try {
   const cli = "node_modules/next/dist/bin/next";
-  const nodeEnv = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
+  const nodeEnv = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    NEXT_TELEMETRY_DISABLED: "1",
+  };
   await run(process.execPath, [cli, "build", "--webpack"], {
     env: nodeEnv,
     timeout: 240000,
@@ -114,7 +118,7 @@ try {
   stage = "service health";
   await ready(base + "/api/health");
   stage = "dashboard provisioning";
-  const config = await provision(base, env);
+  const { config, authorToken } = await provision(base, env);
   controller.signal.throwIfAborted();
   stage = "Next.js host";
   next = spawn(
@@ -129,8 +133,25 @@ try {
       " · synthetic accounts only · Ctrl+C removes this sample.",
   );
   stage = "browser verification";
-  if (check) await (await import("./verify.mjs")).verify(origin, config);
-  else if (!controller.signal.aborted)
+  if (check) {
+    const countReads = async () =>
+      Number(
+        await sql(
+          "SELECT COALESCE(SUM(calls),0) FROM pg_stat_statements WHERE userid = 'reporter'::regrole AND query ILIKE '%orders%' AND query ILIKE '%sum(%';",
+        ),
+      );
+    await (
+      await import("./verify.mjs")
+    ).verify(origin, config, countReads, [
+      env.PG_OWNER,
+      env.PG_READER,
+      env.BOOTSTRAP,
+      env.SIGNING,
+      env.ENCRYPTION,
+      config.ISSUER,
+      authorToken,
+    ]);
+  } else if (!controller.signal.aborted)
     await Promise.race([once(next, "exit"), once(controller.signal, "abort")]);
 } catch (error) {
   if (!controller.signal.aborted) {
@@ -138,6 +159,7 @@ try {
       "Failed during",
       stage,
       error.code ?? error.name,
+      error.stack?.match(/(?:verify|provision)\.mjs:\d+/)?.[0] ?? "",
       error.status ?? "",
       error.details?.issues?.map?.((i) => i.path) ?? "",
     );

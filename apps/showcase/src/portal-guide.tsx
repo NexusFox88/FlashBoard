@@ -97,14 +97,17 @@ export function PortalGuide({ custom }: { custom: boolean }) {
         <h1>{entry.headline}</h1>
         <p className="lede">
           {custom
-            ? "Fetch revenue by country once. Feed those same rows to ECharts and an accessible table. Switching between them adds zero analytics requests."
-            : "Use a Next.js Route Handler to look up membership, issue a five-minute viewer session and return the iframe URL. PostgreSQL credentials stay on the server."}
+            ? "Call FlashBoard’s queryAnalytics once. Give the rows to ECharts and a React table. Check the PostgreSQL statement count before and after switching views."
+            : "Let a coding agent add a dashboard to your SaaS without giving it the database password. Register PostgreSQL in FlashBoard first. Your Next.js backend checks membership and issues a five-minute viewer session."}
         </p>
         <div className="case-links">
           <a className="button primary" href="#run">
             Run the example ↓
           </a>
           <a href={source}>View source ↗</a>
+          <a href={docs + (custom ? "query-analytics" : "agent-embedding")}>
+            {custom ? "queryAnalytics API" : "Agent setup"} ↗
+          </a>
         </div>
         <Receipt custom={custom} />
         <p className="mcp-note">
@@ -135,6 +138,21 @@ export function PortalGuide({ custom }: { custom: boolean }) {
               is disposed on unmount. On account change the page removes the old
               result before requesting a new session.
             </p>
+            <h2 id="sql-count">Does switching views run another SQL query?</h2>
+            <p>
+              Open the local app with <code>?view=headless</code> to omit the
+              iframe. The test counts the reporting role’s revenue aggregates in{" "}
+              <code>pg_stat_statements</code>. Loading Ada adds one. Three
+              chart-to-table round trips add zero. Switching to Ben adds one.
+              The iframe has its own queries, so we test it separately.
+            </p>
+            <p>
+              <a href={source + "/app/ResultSwitch.jsx"}>
+                Copy the React component
+              </a>{" "}
+              to use it with your own rows. It takes no token and has no
+              database dependency.
+            </p>
             <h2>When should I use a saved chart instead?</h2>
             <p>
               If a customer may see only one fixed breakdown, embed a{" "}
@@ -146,6 +164,22 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           </section>
         ) : (
           <section id="session">
+            <h2 id="agent-access">What does the coding agent need?</h2>
+            <p>
+              Give it a registered connection ID and a{" "}
+              <a href={docs + "service-credentials"}>
+                scoped author credential
+              </a>{" "}
+              through its private runtime. Keep the issuer in the backend. The
+              sample provisions its own fixture, then scans browser documents,
+              scripts and API traffic for the seven server-only values used in
+              the test.
+            </p>
+            <p>
+              Run the <a href={docs + "cli-workflow"}>CLI workflow</a> or{" "}
+              <a href={docs + "mcp-integration"}>connect MCP</a>. A viewer token
+              authorizes reads until expiry or revocation. Keep it out of logs.
+            </p>
             <h2>Where does the tenant ID come from?</h2>
             <p>
               Ada belongs to Acme. Ben belongs to Beta. Both open the same
@@ -223,12 +257,16 @@ export function PortalGuide({ custom }: { custom: boolean }) {
             <tbody>
               {(custom
                 ? [
-                    ["First grouped query", "1 POST"],
-                    ["Chart → table → chart", "0 extra POSTs"],
+                    ["First grouped query", "1 POST · 1 SQL aggregate"],
+                    [
+                      "Chart → table → chart",
+                      "0 extra POSTs · 0 SQL aggregates",
+                    ],
                     ["Switch customer", "1 new POST"],
                     ["Hidden metric", "403"],
                   ]
                 : [
+                    ["Server secrets found in browser traffic", "0 of 7"],
                     ["Ada · Acme", "$4,000"],
                     ["Ben · Beta", "$9,000"],
                     ["Replay both old grants", "403"],
@@ -245,10 +283,10 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           <p>
             Inspect the <a href="../next-postgres.json">browser results</a>,{" "}
             <a href={source + "/orders.sql"}>five source rows</a> and{" "}
-            <a href={source + "/verify.mjs"}>test code</a>. Counts cover browser
-            POSTs to <code>/analytics/query</code>. The iframe runs its own
-            chart queries. These counts do not measure database executions or
-            latency.
+            <a href={source + "/verify.mjs"}>test code</a>. The browser counts
+            POSTs to <code>/analytics/query</code>. The separate headless test
+            counts PostgreSQL revenue aggregates on the orders table. It
+            excludes catalog lookups and does not measure latency.
           </p>
         </section>
         <section>

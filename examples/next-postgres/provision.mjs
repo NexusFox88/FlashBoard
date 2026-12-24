@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createClient } from "@flash_board/client";
 
 export async function provision(baseUrl, env) {
@@ -7,14 +8,67 @@ export async function provision(baseUrl, env) {
     connectionString:
       "postgresql://reporter:" + env.PG_READER + "@warehouse:5432/postgres",
   });
-  const dataset = await admin.createDataset({
+  const grant = await admin.createServiceCredential({
+    name: "Sample dashboard author",
+    scopes: [
+      "catalog:read",
+      "datasets:read",
+      "datasets:write",
+      "dashboards:read",
+      "dashboards:write",
+      "queries:execute",
+    ],
+    connectionIds: [connection.id],
+    expiresIn: 900,
+  });
+  const author = createClient({ baseUrl, token: grant.token });
+  const visible = await author.listConnections();
+  assert.deepEqual(
+    visible.map((c) => c.id),
+    [connection.id],
+  );
+  assert(!JSON.stringify(visible).includes(env.PG_READER));
+  const { id: boardId, analytics } = await authorDashboard(
+    author,
+    connection.id,
+  );
+  await assert.rejects(
+    () =>
+      author.createEmbed(boardId, {
+        expiresIn: 300,
+        allowedOrigins: [baseUrl],
+        permissions: {},
+      }),
+    { status: 403 },
+  );
+  await admin.revokeServiceCredential(grant.credential.id);
+  await assert.rejects(() => author.listConnections(), { status: 401 });
+  const issuer = await admin.createServiceCredential({
+    name: "Next.js host",
+    connectionIds: [connection.id],
+    scopes: ["embeds:write"],
+    expiresIn: 3600,
+  });
+  return {
+    authorToken: grant.token,
+    config: {
+      BI_URL: baseUrl,
+      ISSUER: issuer.token,
+      DASHBOARD: boardId,
+      GRANT: JSON.stringify(analytics),
+    },
+  };
+}
+
+async function authorDashboard(author, connectionId) {
+  const dataset = await author.createDataset({
     name: "Sales",
-    connectionId: connection.id,
+    connectionId,
     schema: "public",
     table: "orders",
     columns: ["id", "tenant", "country", "amount"],
   });
-  const view = await admin.createSemanticView({
+  const view = await author.createSemanticView({
     name: "Order revenue",
     datasetId: dataset.id,
     grain: { kind: "rows", keys: ["id"] },
@@ -46,7 +100,7 @@ export async function provision(baseUrl, env) {
     datasetId: dataset.id,
     semantic: { viewId: view.id, metrics: ["revenue"] },
   };
-  const board = await admin.createDashboard({
+  const board = await author.createDashboard({
     title: "Order revenue",
     permissions: { analytics, filters: true },
     charts: [
@@ -61,16 +115,5 @@ export async function provision(baseUrl, env) {
       },
     ],
   });
-  const issuer = await admin.createServiceCredential({
-    name: "Next.js host",
-    connectionIds: [connection.id],
-    scopes: ["embeds:write"],
-    expiresIn: 3600,
-  });
-  return {
-    BI_URL: baseUrl,
-    ISSUER: issuer.token,
-    DASHBOARD: board.id,
-    GRANT: JSON.stringify(analytics),
-  };
+  return { id: board.id, analytics };
 }

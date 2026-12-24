@@ -136,6 +136,7 @@ execFileSync(
     "examples/next-postgres",
     "app/api/viewer/route.js",
     "app/page.jsx",
+    "app/ResultSwitch.jsx",
     "app/layout.jsx",
     "app/style.css",
     "compose.yaml",
@@ -268,7 +269,12 @@ async function page(
           : {}),
         description: summary,
         url,
-        about: { "@id": site + "#app" },
+        about: {
+          "@type": "SoftwareApplication",
+          "@id": site + "#app",
+          name: "FlashBoard",
+          url: site,
+        },
       }
     : {
         "@type": "SoftwareApplication",
@@ -277,7 +283,16 @@ async function page(
         identifier: "NexusFox88/FlashBoard",
         url,
         description,
+        image: site + "logo.svg",
+        softwareHelp: docs,
+        downloadUrl: repo + "/releases/tag/v" + version,
         softwareVersion: version,
+        hasPart: ["client", "react", "cli", "schema"].map((pkg) => ({
+          "@type": "SoftwareSourceCode",
+          name: "@flash_board/" + pkg,
+          codeRepository: repo + "/tree/main/packages/" + pkg,
+          url: "https://www.npmjs.com/package/@flash_board/" + pkg,
+        })),
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Cross-platform",
         license: repo + "/blob/main/LICENSE",
@@ -300,6 +315,7 @@ async function page(
       ) : (
         <>
           <link rel="canonical" href={url} />
+          <meta property="og:site_name" content="FlashBoard" />
           <meta property="og:title" content={name} />
           <meta property="og:type" content={slug ? "article" : "website"} />
           <meta property="og:description" content={summary} />
@@ -394,6 +410,20 @@ await writeFile(
     "# FlashBoard",
     "",
     "> " + description,
+    "",
+    "[FlashBoard embedded analytics](" +
+      site +
+      ") is maintained in [NexusFox88/FlashBoard](" +
+      repo +
+      "). The npm packages use the @flash_board scope.",
+    "",
+    "## Integration questions",
+    "- [How can a coding agent add a dashboard without receiving the database password?](" +
+      docs +
+      "agent-embedding) — separate the author, issuer and viewer. Test the signed-in and signed-out paths.",
+    "- [How can ECharts and a React table share a single metric query?](" +
+      docs +
+      "query-analytics) — queryAnalytics, PostgreSQL statement counts and a reusable renderer.",
     "",
     "## Product",
     "",

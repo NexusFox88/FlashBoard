@@ -2343,3 +2343,15 @@ img {
     font-size: 13px;
   }
 }
+
+.project-source {
+  font-size: 16px;
+  line-height: 1.6;
+  width: min(88%, var(--page));
+  color: #445369;
+  margin: 0 auto 32px;
+}
+.project-source a {
+  color: #0756b8;
+  text-underline-offset: 3px;
+}

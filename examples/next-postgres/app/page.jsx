@@ -1,56 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createClient } from "@flash_board/client";
-import { init, use } from "echarts/core";
-import { BarChart } from "echarts/charts";
-import { GridComponent } from "echarts/components";
-import { SVGRenderer } from "echarts/renderers";
-use([BarChart, GridComponent, SVGRenderer]);
+import { ResultSwitch } from "./ResultSwitch";
 const usd = (value) => "$" + Number(value).toLocaleString("en-US");
-function Bars({ rows }) {
-  const root = useRef(null);
-  useEffect(() => {
-    const plot = init(root.current, undefined, { renderer: "svg" });
-    plot.setOption({
-      animation: false,
-      grid: { left: 36, right: 80, top: 5, bottom: 0 },
-      xAxis: { type: "value", show: false },
-      yAxis: {
-        type: "category",
-        data: rows.map((r) => r.country),
-        axisTick: { show: false },
-        axisLine: { show: false },
-      },
-      series: [
-        {
-          type: "bar",
-          barWidth: 28,
-          data: rows.map((r) => Number(r.revenue)),
-          itemStyle: { color: "#1765cf" },
-          label: {
-            show: true,
-            position: "right",
-            formatter: (p) => usd(p.value),
-          },
-        },
-      ],
-    });
-    const observer = new ResizeObserver(() => plot.resize());
-    observer.observe(root.current);
-    return () => {
-      observer.disconnect();
-      plot.dispose();
-    };
-  }, [rows]);
-  return (
-    <div
-      ref={root}
-      role="img"
-      aria-label="Revenue by country"
-      style={{ height: 160 }}
-    />
-  );
-}
 async function send(action, account) {
   const response = await fetch("/api/viewer", {
     method: "POST",
@@ -63,20 +15,21 @@ async function send(action, account) {
 export default function Home() {
   const [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(false),
-    [table, setTable] = useState(false);
+    [error, setError] = useState(false);
   async function select(account) {
     setData(null);
     setBusy(true);
     setError(false);
-    setTable(false);
+
     try {
       if (!account) {
         await send("logout");
         return;
       }
       await send("login", account);
-      const frame = await send("iframe");
+      const headless =
+        new URLSearchParams(window.location.search).get("view") === "headless";
+      const frame = headless ? null : await send("iframe");
       const viewer = await send("custom");
       const client = createClient({
         baseUrl: viewer.baseUrl,
@@ -127,44 +80,32 @@ export default function Home() {
       {data && (
         <>
           <section>
-            <header>
-              <strong>Custom chart</strong>
-              <button onClick={() => setTable(!table)}>
-                {table ? "Chart" : "Table"}
-              </button>
-            </header>
             <output>
               {usd(
                 data.rows.reduce((total, r) => total + Number(r.revenue), 0),
               )}
             </output>
-            {table ? (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Country</th>
-                    <th>Revenue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((r) => (
-                    <tr key={r.country}>
-                      <td>{r.country}</td>
-                      <td>{usd(r.revenue)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <Bars rows={data.rows} />
-            )}
+            <ResultSwitch
+              label="Revenue by country"
+              dimension="Country"
+              metric="Revenue"
+              format={usd}
+              rows={data.rows.map((r) => ({
+                name: r.country,
+                value: Number(r.revenue),
+              }))}
+            />
           </section>
-          <h2>Embedded dashboard</h2>
-          <iframe
-            title="Order revenue"
-            src={data.frame.url}
-            referrerPolicy="no-referrer"
-          />
+          {data.frame && (
+            <>
+              <h2>Embedded dashboard</h2>
+              <iframe
+                title="Order revenue"
+                src={data.frame.url}
+                referrerPolicy="no-referrer"
+              />
+            </>
+          )}
         </>
       )}
     </main>

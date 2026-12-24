@@ -21,6 +21,15 @@ Build customer dashboards with Claude Code or Codex. Embed with React or an ifra
 
 In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **United States**. Revenue drops from **$280,200** to **$105,900**. Export the filtered result to check the total. The sample runs in your browser. The video shows a condensed Codex session with synthetic PostgreSQL orders and the resulting app.
 
+## Two checks for a customer dashboard
+
+| Your question                                                         | Run it                                                                                | What to verify                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Can a coding agent build the dashboard without the database password? | [Scoped author and Next.js issuer](https://flashboard.mintlify.app/agent-embedding)   | Creating a viewer grant as the author returns 403. The app continues to work after author access is revoked. |
+| Can ECharts and a table share a single query?                         | [JavaScript SDK and React component](https://flashboard.mintlify.app/query-analytics) | The first view adds one PostgreSQL aggregate. Three round trips between views add zero.                      |
+
+[Download the runnable example](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) or inspect the [test and SQL fixture](examples/next-postgres/). The official project is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). Its packages use the `@flash_board` scope on npm.
+
 ## Install the Skill
 
 From your application directory with Node.js 22.20+, select Claude Code or Codex and choose **Project** in the installer.

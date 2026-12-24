@@ -114,6 +114,15 @@ await check("product", async () => {
     );
     assert.equal(entity.url, url);
     assert.equal(
+      d.querySelector('meta[property="og:site_name"]')?.content,
+      "FlashBoard",
+    );
+    if (url !== site) {
+      assert.equal(entity.about["@id"], site + "#app");
+      assert.equal(entity.about.url, site);
+      assert.equal(entity.about.name, "FlashBoard");
+    }
+    assert.equal(
       entity["@type"],
       url === site ? "SoftwareApplication" : "TechArticle",
     );
@@ -127,6 +136,29 @@ await check("product", async () => {
     }
     if (url === site) {
       assert.equal(entity.identifier, "NexusFox88/FlashBoard");
+      assert.equal(entity["@id"], site + "#app");
+      assert.equal(entity.softwareHelp, docs);
+      assert.equal(entity.downloadUrl, releaseUrl);
+      assert(
+        entity.sameAs.includes("https://github.com/NexusFox88/FlashBoard"),
+      );
+      assert.equal(entity.hasPart.length, 4);
+      for (const pkg of ["client", "react", "cli", "schema"]) {
+        assert(
+          entity.hasPart.some(
+            (part) =>
+              part.name === "@flash_board/" + pkg &&
+              part.url === "https://www.npmjs.com/package/" + part.name &&
+              part.codeRepository ===
+                "https://github.com/NexusFox88/FlashBoard/tree/main/packages/" +
+                  pkg,
+          ),
+        );
+      }
+      for (const route of ["agent-embedding", "query-analytics"]) {
+        assert(index.includes(docs + route));
+        assert([...d.links].some((a) => a.href === docs + route));
+      }
       assert(entity.sameAs.includes(docs) && entity.sameAs.includes(skill));
     } else if (url === site + "embedded-analytics-mcp/") {
       assert.equal(
@@ -175,6 +207,11 @@ await check("product", async () => {
       for (const r of receipt) {
         assert.equal(r.iframeRevoked, 403);
         assert.equal(r.rendererSwitch, 0);
+        assert.deepEqual(
+          [r.postgresInitial, r.postgresToggle, r.postgresAccount],
+          [1, 0, 1],
+        );
+        assert.equal(r.browserSecretMatches, 0);
         assert.equal(r.hiddenMetric, 403);
       }
       assert(d.querySelector("main").textContent.includes("npm test"));
@@ -310,7 +347,7 @@ await check("product", async () => {
     }
     report.pages.push(url);
   }
-  for (const slug of embedPages)
+  for (const slug of [...embedPages, "query-analytics", "agent-embedding"])
     assert(
       guideReferences.has(docs + slug),
       "Missing guide link to " + docs + slug,
@@ -478,6 +515,8 @@ if (!live) {
       "agents",
       "react-embedding",
       ...embedPages,
+      "agent-embedding",
+      "query-analytics",
       "releases",
       "mcp-integration",
       "data-sources",

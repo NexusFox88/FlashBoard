@@ -552,6 +552,15 @@ for (const slug of [
         "href",
         "https://github.com/NexusFox88/saas-starter/tree/flashboard-activity",
       );
+      const api = slug.startsWith("headless")
+        ? "query-analytics"
+        : "agent-embedding";
+      await expect(
+        page.locator('.case-links a[href$="/' + api + '"]'),
+      ).toBeVisible();
+      await expect(page.locator(".case-data")).toContainText(
+        api === "query-analytics" ? "0 SQL aggregates" : "0 of 7",
+      );
       const card = page.locator(".receipt");
       await expect(card.locator("output")).toHaveText("$4,000");
       await card.getByRole("button", { name: "Table" }).click();

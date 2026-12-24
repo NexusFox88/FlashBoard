@@ -18,7 +18,69 @@ async function emit(path, content) {
 }
 const root = resolve(".");
 const out = resolve("docs/site");
+const descriptions = {
+  "agent-embedding":
+    "Give a coding agent a registered data source and scoped author access. Verify that only the application can issue viewer grants.",
+  "query-analytics":
+    "Call the FlashBoard JavaScript SDK once and render the same revenue rows with ECharts and a React table. Verify the aggregate count in PostgreSQL.",
+  "cli-workflow":
+    "Connect a read-only data source, check a dashboard and embed it with the FlashBoard CLI from a terminal or coding agent.",
+  "registry-publishing":
+    "Release maintainers can check package ownership, registry versions and published artifacts before announcing a release.",
+  "skill-recovery":
+    "Recover an interrupted agent workflow by checking existing connections, dataset IDs and saved dashboards before retrying.",
+  "skill-workflow":
+    "Guide a coding agent from a registered database to a tested, interactive dashboard inside your application.",
+  "skill-service":
+    "Set up the service and private configuration your coding agent needs to work with FlashBoard.",
+  api: "Find the FlashBoard SDK methods and HTTP endpoints for viewer access, dashboard queries and embedding.",
+  "first-dashboard":
+    "Run a five-order example locally, filter the dashboard and check the exported rows against a known revenue total.",
+  quickstart:
+    "Connect your own database and give Codex or Claude Code a verifiable dashboard task. Keep the login in your app.",
+  "react-embedding":
+    "Embed a dashboard or a single saved chart with the React package and a short-lived viewer session.",
+  sql: "Use reviewed SQL for a reusable dataset and test the result before granting access to a customer dashboard.",
+  "mcp-integration":
+    "Configure the FlashBoard MCP server and check which authoring tools your coding agent can call.",
+  "analytics-tests":
+    "Check a dashboard against known numbers and prove tenant isolation before applying a change.",
+  cli: "Look up FlashBoard commands and JSON inputs for connections, dashboards, queries and releases.",
+  dashboards:
+    "Choose fields and chart types, check a query and publish a dashboard that uses your application login.",
+  "date-controls":
+    "Set the date range, time grain and presets available to a viewer in an embedded dashboard.",
+  downloads:
+    "Find the published npm packages, container images and downloadable files for installing FlashBoard.",
+  explanations:
+    "Trace a result back to the metric definition and filters that produced it without exposing raw credentials.",
+  metadata:
+    "Choose metadata storage, understand the writer lock and plan backup and restore for a self-hosted service.",
+  readiness:
+    "Check deployment requirements and limits before serving customer dashboards with FlashBoard.",
+  "service-credentials":
+    "Limit an agent to specific operations and data connections. Issue a separate credential for the backend and revoke unused credentials.",
+  upgrade:
+    "Upgrade an existing deployment and check metadata compatibility before switching client versions.",
+  "create-embed-session":
+    "Issue a short-lived viewer grant from a verified login. Bind the dashboard to an allowed origin and tenant policy.",
+  "revoke-user-access":
+    "End dashboard access when a customer leaves a team. Revoke active viewer grants and prevent reissue.",
+  "allowed-origins":
+    "Choose the correct browser origin for an iframe or a React chart and diagnose cross-origin errors.",
+  "deep-links":
+    "Restore approved filters and a private dashboard view when a customer follows a link back to your application.",
+  "iframe-events":
+    "Listen for iframe state and chart completion events and verify the sending window and origin.",
+  "renew-embed-session":
+    "Refresh a viewer session before it expires and preserve allowed dashboard state after rechecking the current login.",
+};
 const pages = {
+  "agent-embedding": ["docs/AGENT_EMBEDDING.md", "Embed with a coding agent"],
+  "query-analytics": [
+    "docs/QUERY_ANALYTICS.md",
+    "queryAnalytics with ECharts and React",
+  ],
   "create-embed-session": [
     "docs/embed/create-embed-session.md",
     "Create an embed session",
@@ -184,7 +246,7 @@ for (const [route, [file, title]] of Object.entries(pages)) {
     .join("\n");
   await emit(
     resolve(out, route + ".mdx"),
-    `---\ntitle: ${JSON.stringify(title)}\n---\n\n${text}`,
+    `---\ntitle: ${JSON.stringify(title)}\n${descriptions[route] ? "description: " + JSON.stringify(descriptions[route]) + "\n" : ""}---\n\n${text}`,
   );
 }
 if (!check) await mkdir(resolve(out, "images"), { recursive: true });

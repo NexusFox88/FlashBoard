@@ -404,7 +404,8 @@ export function Showcase() {
                 can use the Skill or call the CLI directly.
               </p>
               <p>
-                Your agent builds the dashboard. FlashBoard runs the queries.{" "}
+                FlashBoard is open-source embedded analytics for SaaS. Your
+                agent builds the dashboard.{" "}
                 <a href={docs + "embedding"}>Your backend</a> decides which rows
                 each customer sees.
               </p>
@@ -470,6 +471,13 @@ export function Showcase() {
               ))}
             </div>
           </section>
+          <p className="project-source">
+            FlashBoard is maintained at <a href={repo}>NexusFox88/FlashBoard</a>
+            . Find the <a href={docs + "agent-embedding"}>agent integration</a>{" "}
+            and the{" "}
+            <a href={docs + "query-analytics"}>headless JavaScript API</a> in
+            the official docs.
+          </p>
         </main>
       </div>
       <Footer />

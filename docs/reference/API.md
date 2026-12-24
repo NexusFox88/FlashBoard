@@ -2,6 +2,8 @@
 
 ## Embed API by task
 
+[Separate coding agent permissions from viewer issuance](../AGENT_EMBEDDING.md) or [query a semantic metric and reuse its rows](../QUERY_ANALYTICS.md).
+
 - [Create an embed session](../embed/create-embed-session.md)
 - [Renew an iframe session](../embed/renew-embed-session.md)
 - [Revoke an embed session](../embed/revoke-embed-session.md)

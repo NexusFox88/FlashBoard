@@ -4,7 +4,7 @@ export const repo = "https://github.com/NexusFox88/FlashBoard";
 export const title =
   "FlashBoard — Open-source embedded analytics for coding agents";
 export const description =
-  "Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.";
+  "FlashBoard is open-source embedded analytics for SaaS. Build dashboards with Codex or Claude Code, then embed them with React or an iframe using your own login.";
 export const pages = [
   {
     slug: "multi-tenant-analytics",
@@ -53,7 +53,7 @@ export const pages = [
     name: "Next.js and PostgreSQL",
     headline: "Embed a PostgreSQL dashboard in Next.js",
     intro:
-      "Connect a Next.js App Router project to PostgreSQL. Switch customers and prove both old viewer grants are revoked.",
+      "Let a coding agent embed a dashboard without sharing database credentials. Verify the login, switch tenants and test logout.",
     film: undefined,
   },
   {
@@ -61,7 +61,7 @@ export const pages = [
     name: "Headless embedded analytics",
     headline: "Headless embedded analytics with React and ECharts",
     intro:
-      "Use one governed revenue metric for a custom chart and a table. Count requests and test a forbidden metric.",
+      "Query revenue once. Switch between ECharts and a React table, then count the SQL statements in PostgreSQL.",
     film: undefined,
   },
   {
