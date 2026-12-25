@@ -2,6 +2,8 @@
 
 **From 0.5.0** · Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`. Upgrade the CLI, renderer and service together. Preserve a pre-upgrade copy and the original secrets. Protection is opt-in. Freeze writes before reverting to a server without the review gate. Replace subpath imports before downgrading the SDK.
 
+**From 0.4.3** · Update the service and CLI together. Run `flashboard test` on the draft against independent expected totals before promotion. Stop on exit 1 (mismatch) or 2 (missing evidence). Check the request ID in the query diagnostics for failures. Follow the 0.5.0 instructions above to enable server-side protection in 0.6.0.
+
 **From 0.4.2** · This maintenance release updates package descriptions, examples and discovery links. Keep the same service configuration and review the [package guide](REGISTRY_INSTALL.md#packages-and-upgrades).
 
 **From 0.4.0** · This patch updates package discovery and the MCP registry identity. Update the CLI and packages together with the matching service image. No metadata conversion is required for this patch. Historical studies keep their measured versions.
