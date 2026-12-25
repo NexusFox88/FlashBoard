@@ -137,6 +137,9 @@ execFileSync(
     "app/api/viewer/route.js",
     "app/page.jsx",
     "app/ResultSwitch.jsx",
+    "app/result-switch.tsx",
+    "app/result-view.tsx",
+    "tsconfig.json",
     "app/layout.jsx",
     "app/style.css",
     "compose.yaml",
@@ -217,6 +220,30 @@ const item = {
 await writeFile(
   resolve(out, "r/task-analytics.json"),
   JSON.stringify(item, null, 2) + "\n",
+);
+const chart = {
+  $schema: item.$schema,
+  name: "result-switch",
+  type: "registry:component",
+  title: "React ECharts and table switch",
+  description:
+    "Render the same grouped result as an SVG bar chart or an accessible HTML table. No network calls.",
+  dependencies: [
+    "echarts@" +
+      JSON.parse(await readFile("examples/next-postgres/package.json", "utf8"))
+        .dependencies.echarts,
+  ],
+  files: await Promise.all(
+    ["result-view.tsx", "result-switch.tsx"].map(async (file) => ({
+      type: "registry:component",
+      path: "components/" + file,
+      content: await readFile("examples/next-postgres/app/" + file, "utf8"),
+    })),
+  ),
+};
+await writeFile(
+  resolve(out, "r/result-switch.json"),
+  JSON.stringify(chart, null, 2) + "\n",
 );
 const map: string[] = [];
 async function page(
@@ -463,6 +490,11 @@ await writeFile(
     ),
     "",
     "## Resources",
+    "- [React ECharts and table switch](" +
+      site +
+      "r/result-switch.json) — shadcn source component for grouped rows. [Test the Next.js App Router and PostgreSQL tenant boundary](" +
+      site +
+      "nextjs-postgres-embedded-analytics/).",
     "- [React task analytics block](" +
       site +
       "r/task-analytics.json) — install with shadcn in an existing app.",

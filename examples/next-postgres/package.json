@@ -12,12 +12,15 @@
   },
   "dependencies": {
     "@flash_board/client": "0.4.3",
+    "echarts": "6.0.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "echarts": "6.0.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "playwright": "1.65.2"
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Header, Footer, Copy } from "./showcase";
 import { docs, pages, repo } from "./content";
 const source = repo + "/tree/main/examples/next-postgres";
@@ -22,64 +22,109 @@ const query = `const { rows } = await client.queryAnalytics(dashboardId, {
   viewId, metrics: ["revenue"], dimensions: ["country"],
   orderBy: [{ field: "country", direction: "asc" }]
 })
-// In the React render function
-return table ? <Table rows={rows} /> : <Bars rows={rows} />`;
+// In a client component
+return <ResultSwitch
+  label="Revenue by country" dimension="Country" metric="Revenue"
+  rows={rows.map(r => ({
+    name: String(r.country),
+    value: r.revenue == null ? null : Number(r.revenue)
+  }))}
+/>`;
+const install =
+  "npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.json";
 const money = (n: number) => "$" + n.toLocaleString("en-US");
-function Receipt({ custom }: { custom: boolean }) {
-  const [beta, setBeta] = useState(false),
-    [table, setTable] = useState(false);
-  const rows = beta
-    ? ([
-        ["US", 5200],
-        ["GB", 3800],
-      ] as const)
-    : ([
-        ["US", 2600],
-        ["GB", 1400],
-      ] as const);
+const sample = [
+  {
+    name: "Acme",
+    owner: "Ada",
+    rows: [
+      { name: "GB", value: 1400 },
+      { name: "US", value: 2600 },
+    ],
+  },
+  {
+    name: "Beta",
+    owner: "Ben",
+    rows: [
+      { name: "GB", value: 3800 },
+      { name: "US", value: 5200 },
+    ],
+  },
+];
+type Switch =
+  typeof import("../../../examples/next-postgres/app/result-switch").ResultSwitch;
+function Receipt() {
+  const [tenant, setTenant] = useState(0);
+  const [market, setMarket] = useState("");
+  const [Switch, setSwitch] = useState<Switch>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    import("../../../examples/next-postgres/app/result-switch").then(
+      (m) => setSwitch(() => m.ResultSwitch),
+      () => setFailed(true),
+    );
+  }, []);
+  const account = sample[tenant];
+  const rows = account.rows.filter((r) => !market || r.name === market);
   return (
     <div className="receipt">
       <div className="receipt-toolbar">
         <div className="mcp-switch" role="group" aria-label="Sample customer">
-          {["Acme", "Beta"].map((name, i) => (
+          {sample.map((customer, i) => (
             <button
-              key={name}
-              onClick={() => setBeta(i === 1)}
-              aria-pressed={beta === (i === 1)}
+              key={customer.name}
+              onClick={() => {
+                setTenant(i);
+                setMarket("");
+              }}
+              aria-pressed={i === tenant}
             >
-              {name}
+              {customer.name}
             </button>
           ))}
         </div>
-        <button className="receipt-alt" onClick={() => setTable(!table)}>
-          {table ? "Bar chart" : "Table"}
-        </button>
+        <select
+          aria-label="Chart market"
+          value={market}
+          onChange={(e) => setMarket(e.target.value)}
+        >
+          <option value="">All markets</option>
+          <option>GB</option>
+          <option>US</option>
+        </select>
       </div>
       <div className="receipt-grid">
         <div>
           <small>Order revenue</small>
-          <output aria-live="polite">{money(rows[0][1] + rows[1][1])}</output>
-          <small>{beta ? "Ben · Beta" : "Ada · Acme"}</small>
+          <output aria-live="polite">
+            {money(rows.reduce((sum, r) => sum + r.value, 0))}
+          </output>
+          <small>
+            {account.owner} · {account.name}
+          </small>
         </div>
-        <div className="receipt-plot" data-table={table}>
-          {rows.map(([key, value]) => (
-            <div key={key}>
-              <span>{key}</span>
-              <span>
-                {!table && <i style={{ width: (value / 5200) * 100 + "%" }} />}
-              </span>
-              <b>{money(value)}</b>
-            </div>
-          ))}
-        </div>
+        {Switch ? (
+          <Switch
+            rows={rows}
+            label="Revenue by country"
+            dimension="Country"
+            metric="Revenue"
+            format={money}
+          />
+        ) : (
+          <div className="receipt-fallback">
+            {rows.map((r) => (
+              <p key={r.name}>
+                {r.name} · {money(r.value)}
+              </p>
+            ))}
+            {failed && <small>Chart unavailable. Reload to try again.</small>}
+          </div>
+        )}
       </div>
       <div className="receipt-foot">
-        <span>Local illustration</span>
-        <span>
-          {custom
-            ? "One result · two views"
-            : "Tenant policy · " + (beta ? "beta" : "acme")}
-        </span>
+        <span>Sample rows · in memory</span>
+        <a href="#run">Check SQL counts ↓</a>
       </div>
     </div>
   );
@@ -98,7 +143,7 @@ export function PortalGuide({ custom }: { custom: boolean }) {
         <p className="lede">
           {custom
             ? "Call FlashBoard’s queryAnalytics once. Give the rows to ECharts and a React table. Check the PostgreSQL statement count before and after switching views."
-            : "Let a coding agent add a dashboard to your SaaS without giving it the database password. Register PostgreSQL in FlashBoard first. Your Next.js backend checks membership and issues a five-minute viewer session."}
+            : "Use your existing login to scope a dashboard to each customer. A Next.js App Router handler issues a five-minute session. PostgreSQL credentials stay out of React and your coding agent’s workspace."}
         </p>
         <div className="case-links">
           <a className="button primary" href="#run">
@@ -109,11 +154,33 @@ export function PortalGuide({ custom }: { custom: boolean }) {
             {custom ? "queryAnalytics API" : "Agent setup"} ↗
           </a>
         </div>
-        <Receipt custom={custom} />
+        <Receipt />
         <p className="mcp-note">
-          Five synthetic orders. The downloadable test checks the same values
-          against PostgreSQL at 390 and 1440 pixels.
+          Switch between chart and table. Then select US and change customers.
+          This preview uses the installable component with local rows. The
+          download runs the same checks against PostgreSQL.
         </p>
+        <section id="install-chart">
+          <h2>Install the ECharts and table switch</h2>
+          <p>
+            Already have grouped rows in React? Run this in a shadcn project.
+            You get two TypeScript files and Apache ECharts 6. The component
+            accepts rows and makes no requests.
+          </p>
+          <div className="mcp-code">
+            <pre>
+              <code>{install}</code>
+            </pre>
+            <Copy value={install} label="Copy chart install command" />
+          </div>
+          <p>
+            <a href="../r/result-switch.json">Inspect the registry item</a> or{" "}
+            <a href={source + "/app/result-switch.tsx"}>read the source</a>.
+            Pass the same authorized rows to both views. Use the{" "}
+            <a href={docs + "query-analytics"}>queryAnalytics example</a> for a
+            FlashBoard metric.
+          </p>
+        </section>
         {custom ? (
           <section id="query">
             <h2>What does the browser get to query?</h2>
@@ -143,15 +210,15 @@ export function PortalGuide({ custom }: { custom: boolean }) {
               Open the local app with <code>?view=headless</code> to omit the
               iframe. The test counts the reporting role’s revenue aggregates in{" "}
               <code>pg_stat_statements</code>. Loading Ada adds one. Three
-              chart-to-table round trips add zero. Switching to Ben adds one.
-              The iframe has its own queries, so we test it separately.
+              chart-to-table round trips add zero. Selecting US adds one, and
+              switching to Ben resets the filter and adds one more. The iframe
+              has its own queries, so we test it separately.
             </p>
             <p>
-              <a href={source + "/app/ResultSwitch.jsx"}>
-                Copy the React component
-              </a>{" "}
-              to use it with your own rows. It takes no token and has no
-              database dependency.
+              Check the <a href={docs + "api"}>API and SDK reference</a> for the
+              allowed request shape. To trace a total,{" "}
+              <a href={docs + "explanations"}>inspect its metric definition</a>{" "}
+              before changing the query.
             </p>
             <h2>When should I use a saved chart instead?</h2>
             <p>
@@ -164,6 +231,34 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           </section>
         ) : (
           <section id="session">
+            <h2>How do I reuse an existing Next.js login?</h2>
+            <p>
+              In your App Router POST handler, verify the session cookie and
+              look up the active team on the server. Return 401 for a missing
+              login and 403 for a former member. The browser sends the requested
+              view. The server supplies the tenant identifier.
+            </p>
+            <p>
+              Try the same US filter with both accounts. In PostgreSQL, Acme has
+              two US orders worth $1,600 and $1,000. Beta has one worth $5,200.
+              An unscoped query would return $7,800. The first customer should
+              see $2,600.
+            </p>
+            <pre>
+              <code>{`SELECT tenant, SUM(amount) AS revenue
+FROM orders
+WHERE country = 'US'
+GROUP BY tenant
+ORDER BY tenant;`}</code>
+            </pre>
+            <p>
+              Run this cross-check only on the five fixture orders. For your own
+              data,{" "}
+              <a href={docs + "quickstart"}>register a read-only connection</a>{" "}
+              and <a href={docs + "sql"}>model a SQL dataset</a> that retains
+              the tenant column. Apply the mandatory restriction before
+              aggregation.
+            </p>
             <h2 id="agent-access">What does the coding agent need?</h2>
             <p>
               Give it a registered connection ID and a{" "}
@@ -242,9 +337,10 @@ export function PortalGuide({ custom }: { custom: boolean }) {
             <Copy value={run} label="Copy project commands" />
           </div>
           <p>
-            Open the printed URL. Choose Ada, switch the chart to Table, then
-            select Ben. Compare the total in the iframe with the custom chart
-            above it. Press Ctrl+C to stop the sample.
+            Choose Ada, switch to the table, then select US. The custom total
+            changes from $4,000 to $2,600. The separate iframe still covers all
+            markets. Choose Ben to clear the filter and load $9,000. Press
+            Ctrl+C to stop the sample.
           </p>
           <table className="case-data">
             <caption>Expected assertions at both widths</caption>
@@ -262,13 +358,15 @@ export function PortalGuide({ custom }: { custom: boolean }) {
                       "Chart → table → chart",
                       "0 extra POSTs · 0 SQL aggregates",
                     ],
-                    ["Switch customer", "1 new POST"],
+                    ["Filter by US", "1 POST · 1 SQL aggregate"],
+                    ["Switch customer", "1 POST · 1 SQL aggregate"],
                     ["Hidden metric", "403"],
                   ]
                 : [
                     ["Server secrets found in browser traffic", "0 of 7"],
                     ["Ada · Acme", "$4,000"],
                     ["Ben · Beta", "$9,000"],
+                    ["US only · Acme / Beta", "$2,600 / $5,200"],
                     ["Replay both old grants", "403"],
                     ["Signed out · new grant", "401"],
                   ]
@@ -310,6 +408,15 @@ export function PortalGuide({ custom }: { custom: boolean }) {
         </section>
         <section>
           <h2>Bring this into your app</h2>
+          <p>
+            For a first run without PostgreSQL,{" "}
+            <a href={docs + "first-dashboard"}>embed five SQLite orders</a>.
+            When you bring your own data,{" "}
+            <a href={docs + "analytics-tests"}>
+              test tenant totals and access denials
+            </a>{" "}
+            before publishing.
+          </p>
           <p>
             Replace the test login with your authenticated session and live
             membership checks. Keep the issuer scoped to this connection on the

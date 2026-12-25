@@ -25,7 +25,10 @@ export async function loadRevenue(viewer, signal) {
     },
     { signal },
   );
-  return rows.map((r) => ({ name: r.country, value: Number(r.revenue) }));
+  return rows.map((r) => ({
+    name: r.country,
+    value: r.revenue == null ? null : Number(r.revenue),
+  }));
 }
 ```
 
@@ -33,16 +36,31 @@ The SDK sends `POST /api/dashboards/{id}/analytics/query`. The example returns G
 
 ## Render without fetching again
 
-Copy [ResultSwitch.jsx](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/ResultSwitch.jsx) into a React project with ECharts 6. It accepts unique category names and finite numeric values. The chart uses SVG, resizes with its container and disposes its instance when the table mounts.
+In a React app with shadcn configured, install the component and ECharts 6. You can also copy [the chart](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/result-switch.tsx) and [the table switch](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/result-view.tsx) into the same directory and install `echarts@6.0.0`.
 
-```jsx
-<ResultSwitch
-  rows={rows}
-  label="Revenue by country"
-  dimension="Country"
-  metric="Revenue"
-  format={(value) => "$" + value.toLocaleString("en-US")}
-/>
+```sh
+npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.json
+```
+
+Use one row per category. A missing value (`null`) leaves a blank cell. Zero displays as 0. The SVG chart resizes with its container and releases its instance when you switch to the table. If you pass a formatter, declare it inside a client component.
+
+```tsx
+import { ResultSwitch } from "@/components/result-switch";
+
+export function Revenue({
+  rows,
+}: {
+  rows: { name: string; value: number | null }[];
+}) {
+  return (
+    <ResultSwitch
+      rows={rows}
+      label="Revenue by country"
+      dimension="Country"
+      metric="Revenue"
+    />
+  );
+}
 ```
 
 Call the loader when the selection changes. Cancel pending requests, clear old rows and ignore late results on logout or account changes. The [sample page](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/page.jsx) serializes account switches and unmounts the old view before requesting fresh credentials. Avoid sharing a result cache across sessions.
@@ -55,7 +73,10 @@ Call the loader when the selection changes. Cancel pending requests, clear old r
 | ---------------------------------------- | -------------------------: | ---------------------------------------: |
 | Load Acme                                |                          1 |                                        1 |
 | Switch chart → table → chart three times |                          0 |                                        0 |
-| Switch to Beta                           |                          1 |                                        1 |
+| Filter Acme to US                        |                          1 |                                        1 |
+| Switch to Beta (all markets)             |                          1 |                                        1 |
+
+Select US by adding `filters: [{ field: "country", op: "eq", value: "US" }]` to the query input. Acme sees 2,600. The independent iframe keeps its all-market total of 4,000. Switching to Beta clears the selection and shows 9,000.
 
 The [test runner](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/run.mjs) reads the difference in `pg_stat_statements.calls` for the fixture reporting role and statements containing both `orders` and `SUM(`. It excludes metadata reads and runs in a fresh isolated database. Concurrent queries by another app on the same role could change the count. The test does not enable statistics on your database.
 

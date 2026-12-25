@@ -51,17 +51,17 @@ export const pages = [
   {
     slug: "nextjs-postgres-embedded-analytics",
     name: "Next.js and PostgreSQL",
-    headline: "Embed a PostgreSQL dashboard in Next.js",
+    headline: "Embed a multi-tenant PostgreSQL dashboard in Next.js",
     intro:
-      "Let a coding agent embed a dashboard without sharing database credentials. Verify the login, switch tenants and test logout.",
+      "Use your existing login in a Next.js App Router route. Filter PostgreSQL orders per tenant and verify that logout revokes both views.",
     film: undefined,
   },
   {
     slug: "headless-embedded-analytics",
     name: "Headless embedded analytics",
-    headline: "Headless embedded analytics with React and ECharts",
+    headline: "React and ECharts: one query, two views",
     intro:
-      "Query revenue once. Switch between ECharts and a React table, then count the SQL statements in PostgreSQL.",
+      "Install the React component. Switch from ECharts to an HTML table without another query, then verify the SQL count in PostgreSQL.",
     film: undefined,
   },
   {

@@ -76,3 +76,27 @@ td:last-child,
 th:last-child {
   text-align: right;
 }
+.fb-result {
+  margin-top: 12px;
+}
+.fb-result > strong {
+  float: left;
+  padding: 8px 0;
+}
+.fb-result button {
+  display: block;
+  margin-left: auto;
+}
+.fb-result [role="region"],
+.fb-result [role="img"] {
+  clear: both;
+}
+section label {
+  display: block;
+  margin-bottom: 10px;
+}
+select {
+  border-radius: 6px;
+  padding: 6px;
+  font: inherit;
+}

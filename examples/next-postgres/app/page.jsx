@@ -16,6 +16,20 @@ export default function Home() {
   const [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(false);
+  async function changeCountry(country) {
+    if (!data || busy || country === data.country) return;
+    setBusy(true);
+    setData({ ...data, country, rows: null });
+    try {
+      const rows = await data.load(country);
+      setData({ ...data, country, rows });
+    } catch {
+      setData(null);
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function select(account) {
     setData(null);
     setBusy(true);
@@ -35,13 +49,19 @@ export default function Home() {
         baseUrl: viewer.baseUrl,
         token: viewer.token,
       });
-      const { rows } = await client.queryAnalytics(viewer.dashboardId, {
-        viewId: viewer.viewId,
-        metrics: ["revenue"],
-        dimensions: ["country"],
-        orderBy: [{ field: "country", direction: "asc" }],
-      });
-      setData({ account, frame, rows });
+      async function load(country) {
+        const { rows } = await client.queryAnalytics(viewer.dashboardId, {
+          ...(country
+            ? { filters: [{ field: "country", op: "eq", value: country }] }
+            : {}),
+          viewId: viewer.viewId,
+          metrics: ["revenue"],
+          dimensions: ["country"],
+          orderBy: [{ field: "country", direction: "asc" }],
+        });
+        return rows;
+      }
+      setData({ account, frame, load, country: "", rows: await load("") });
     } catch {
       setError(true);
     } finally {
@@ -70,7 +90,7 @@ export default function Home() {
           Sign out
         </button>
       </nav>
-      {busy && <p role="status">Checking membership…</p>}
+      {busy && <p role="status">Loading report…</p>}
       {error && (
         <p role="alert">
           Session unavailable. Restart the sample and try again.
@@ -80,25 +100,44 @@ export default function Home() {
       {data && (
         <>
           <section>
-            <output>
-              {usd(
-                data.rows.reduce((total, r) => total + Number(r.revenue), 0),
-              )}
-            </output>
-            <ResultSwitch
-              label="Revenue by country"
-              dimension="Country"
-              metric="Revenue"
-              format={usd}
-              rows={data.rows.map((r) => ({
-                name: r.country,
-                value: Number(r.revenue),
-              }))}
-            />
+            <label>
+              Chart market{" "}
+              <select
+                value={data.country}
+                disabled={busy}
+                onChange={(e) => changeCountry(e.target.value)}
+              >
+                <option value="">All markets</option>
+                <option value="GB">GB</option>
+                <option value="US">US</option>
+              </select>
+            </label>
+            {data.rows && (
+              <>
+                <output>
+                  {usd(
+                    data.rows.reduce(
+                      (total, r) => total + Number(r.revenue),
+                      0,
+                    ),
+                  )}
+                </output>
+                <ResultSwitch
+                  label="Revenue by country"
+                  dimension="Country"
+                  metric="Revenue"
+                  format={usd}
+                  rows={data.rows.map((r) => ({
+                    name: r.country,
+                    value: r.revenue == null ? null : Number(r.revenue),
+                  }))}
+                />
+              </>
+            )}
           </section>
           {data.frame && (
             <>
-              <h2>Embedded dashboard</h2>
+              <h2>Embedded dashboard · all markets</h2>
               <iframe
                 title="Order revenue"
                 src={data.frame.url}

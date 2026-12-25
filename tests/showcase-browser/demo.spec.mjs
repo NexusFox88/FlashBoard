@@ -563,13 +563,36 @@ for (const slug of [
       );
       const card = page.locator(".receipt");
       await expect(card.locator("output")).toHaveText("$4,000");
-      await card.getByRole("button", { name: "Table" }).click();
-      await expect(card.locator("i")).toHaveCount(0);
+      const chart = card.getByRole("img").locator("svg");
+      await expect(chart).toBeVisible();
+      const requests = [];
+      page.on("request", (r) => {
+        if (["xhr", "fetch"].includes(r.resourceType())) requests.push(r.url());
+      });
+      const toggle = card.getByRole("button", { name: /View as table/ });
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(chart).toHaveCount(0);
+      await expect(card.getByRole("table")).toHaveAccessibleName(
+        "Revenue by country",
+      );
+      await expect(card.getByRole("cell", { name: "$2,600" })).toBeVisible();
+      await card.getByRole("combobox").selectOption("US");
+      await expect(card.locator("output")).toHaveText("$2,600");
+      await expect(card.locator("tbody tr")).toHaveCount(1);
       await card.getByRole("button", { name: "Beta" }).click();
       await expect(card.locator("output")).toHaveText("$9,000");
+      await expect(card.getByRole("combobox")).toHaveValue("");
       await expect(card).toContainText("$5,200");
-      await card.getByRole("button", { name: "Bar chart" }).click();
-      await expect(card.locator("i")).toHaveCount(2);
+      await expect(card).not.toContainText("$2,600");
+      await card.getByRole("button", { name: /View as chart/ }).click();
+      await expect(chart).toBeVisible();
+      await expect(chart).toContainText("$5,200");
+      expect(requests).toEqual([]);
+      await expect(page.locator("#install-chart a").first()).toHaveAttribute(
+        "href",
+        "../r/result-switch.json",
+      );
       await expect(page.locator("#run a[download]")).toHaveAttribute(
         "href",
         "../next-postgres.tar.gz",

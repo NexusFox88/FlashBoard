@@ -31,6 +31,8 @@ npx playwright install chromium
 npm test
 ```
 
+Choose Ada and filter the custom chart to US. Expect $2,600 for Acme and $4,000 in the independent all-market iframe. Switching to Ben should clear the filter and show $9,000. [Check the SQL counts](QUERY_ANALYTICS.md) to distinguish a view toggle from a new authorized query.
+
 The [fixture](../examples/next-postgres/provision.mjs) uses the same scoped SDK operations an agent would use. It needs no model account. The operator registers PostgreSQL, the author creates the model and dashboard, and the operator revokes the author before starting Next.js. Listing connections with that revoked credential must return 401.
 
 At both viewport widths the [test](../examples/next-postgres/verify.mjs) checks the Next.js documents, scripts and API traffic for the seven generated server credentials and keys. It also tests a forged tenant (400), a private metric (403), and replay after switching accounts (403). This test checks literal values on the tested paths. It does not audit a production app or detect every possible encoding.

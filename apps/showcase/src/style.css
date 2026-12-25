@@ -2217,16 +2217,52 @@ img {
 .receipt-toolbar .mcp-switch {
   margin: 0;
 }
-.receipt-alt {
+.receipt-toolbar select,
+.receipt .fb-result button {
+  border: 1px solid #ccd8e6;
+  background: white;
+  border-radius: 7px;
+  padding: 8px 10px;
   font: inherit;
   font-size: 14px;
-  color: #1154b8;
-  border: none;
-  background: transparent;
+  color: #164e92;
   cursor: pointer;
 }
-.receipt-alt:hover {
-  text-decoration: underline;
+.receipt .fb-result {
+  min-width: 0;
+  font-size: 14px;
+}
+.receipt .fb-result button {
+  display: block;
+  margin-left: auto;
+}
+.receipt .fb-result button:hover {
+  background: #f2f7fe;
+}
+.receipt .fb-result strong {
+  float: left;
+  padding-block: 8px;
+  font-weight: 550;
+}
+.receipt .fb-result [role="region"],
+.receipt .fb-result [role="img"] {
+  clear: both;
+  min-height: 114px;
+}
+.receipt table {
+  border-collapse: collapse;
+  text-align: left;
+}
+.receipt th,
+.receipt td {
+  padding: 7px 4px;
+  border-bottom: 1px solid #e7ecf3;
+}
+.receipt tr > :last-child {
+  text-align: right;
+}
+.receipt-fallback {
+  min-height: 150px;
 }
 .receipt-grid {
   display: grid;
@@ -2247,31 +2283,6 @@ img {
 .receipt-foot {
   color: #50647a;
   font-size: 14px;
-}
-.receipt-plot > div {
-  display: grid;
-  grid-template-columns: 25px minmax(0, 1fr) 65px;
-  align-items: center;
-  gap: 12px;
-  height: 46px;
-  font-size: 15px;
-}
-.receipt-plot b {
-  font-weight: 500;
-  text-align: right;
-}
-.receipt-plot i {
-  display: block;
-  height: 22px;
-  border-radius: 0 4px 4px 0;
-  background: #1864d7;
-  transition: width 0.32s ease;
-}
-.receipt-plot div + div i {
-  background: #069794;
-}
-.receipt-plot[data-table="true"] > div + div {
-  border-top: 1px solid #dee7ee;
 }
 .receipt-foot {
   background: #f6f9fc;
@@ -2294,18 +2305,14 @@ img {
   .receipt-foot {
     font-size: 12px;
   }
-  .receipt-plot > div {
-    height: 40px;
+  .receipt-toolbar {
+    flex-wrap: wrap;
   }
   .portal-guide .case-data {
     font-size: 14px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .receipt-plot i {
-    transition: none;
-  }
-}
+
 .receipt-toolbar .mcp-switch button {
   padding: 0 12px;
   font-weight: 500;

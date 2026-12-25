@@ -124,6 +124,16 @@ await check("product", async () => {
       await readFile("examples/task-analytics/" + file, "utf8"),
     );
   }
+  const chart = JSON.parse(await product("r/result-switch.json"));
+  assert.equal(chart.type, "registry:component");
+  assert.deepEqual(chart.dependencies, ["echarts@6.0.0"]);
+  assert.equal(chart.files.length, 2);
+  for (const name of ["result-switch.tsx", "result-view.tsx"]) {
+    assert.equal(
+      chart.files.find((f) => f.path === "components/" + name)?.content,
+      await readFile("examples/next-postgres/app/" + name, "utf8"),
+    );
+  }
   const titles = new Set();
   const guideReferences = new Set();
   for (const url of expected) {
@@ -230,6 +240,15 @@ await check("product", async () => {
         site + "next-postgres.tar.gz",
       );
       assert.equal(entity.citation, site + "next-postgres.json");
+      assert.equal(
+        d.querySelector("#install-chart a")?.href,
+        site + "r/result-switch.json",
+      );
+      assert(
+        d
+          .querySelector("#install-chart code")
+          .textContent.includes(site + "r/result-switch.json"),
+      );
       const receipt = JSON.parse(await product("next-postgres.json"));
       assert.deepEqual(
         receipt.map((r) => r.width),
@@ -238,6 +257,7 @@ await check("product", async () => {
       for (const r of receipt) {
         assert.equal(r.iframeRevoked, 403);
         assert.equal(r.rendererSwitch, 0);
+        assert.equal(r.postgresFilter, 1);
         assert.deepEqual(
           [r.postgresInitial, r.postgresToggle, r.postgresAccount],
           [1, 0, 1],
@@ -365,6 +385,7 @@ await check("product", async () => {
             site + "sample.html",
             site + "supabase.tar.gz",
             site + "sales-demo/",
+            site + "r/result-switch.json",
             site + "next-postgres.tar.gz",
             site + "next-postgres.json",
             site + "embedded-orders.tar.gz",
@@ -378,7 +399,20 @@ await check("product", async () => {
     }
     report.pages.push(url);
   }
-  for (const slug of [...embedPages, "query-analytics", "agent-embedding"])
+  for (const slug of [
+    ...embedPages,
+    "query-analytics",
+    "agent-embedding",
+    "analytics-tests",
+    "api",
+    "cli-workflow",
+    "explanations",
+    "first-dashboard",
+    "quickstart",
+    "registry-publishing",
+    "skill-recovery",
+    "sql",
+  ])
     assert(
       guideReferences.has(docs + slug),
       "Missing guide link to " + docs + slug,

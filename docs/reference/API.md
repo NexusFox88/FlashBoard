@@ -2,6 +2,8 @@
 
 ## Embed API by task
 
+For a fixed chart, [query the saved chart](../embed/query-chart.md). If your users choose the grouping or metric, use [`queryAnalytics`](../QUERY_ANALYTICS.md). Switching the same grouped rows from chart to table needs no additional API call.
+
 [Separate coding agent permissions from viewer issuance](../AGENT_EMBEDDING.md) or [query a semantic metric and reuse its rows](../QUERY_ANALYTICS.md).
 
 - [Create an embed session](../embed/create-embed-session.md)

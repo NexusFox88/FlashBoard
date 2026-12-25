@@ -28,6 +28,14 @@ In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **
 | Can a coding agent build the dashboard without the database password? | [Scoped author and Next.js issuer](docs/AGENT_EMBEDDING.md) · [Web](https://flashboard.mintlify.app/agent-embedding)   | Creating a viewer grant as the author returns 403. The app continues to work after author access is revoked. |
 | Can ECharts and a table share a single query?                         | [JavaScript SDK and React component](docs/QUERY_ANALYTICS.md) · [Web](https://flashboard.mintlify.app/query-analytics) | The first view adds one PostgreSQL aggregate. Three round trips between views add zero.                      |
 
+[Run the Next.js + PostgreSQL tenant test](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Select US to see Acme’s $2,600. Switch accounts to verify the filter resets and the old session stops working.
+
+Already have grouped rows? [Try the chart and table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#install-chart) or add both to a React app configured for shadcn. The component takes rows as props and works without a FlashBoard server.
+
+```sh
+npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.json
+```
+
 [Download the runnable example](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) or inspect the [test and SQL fixture](examples/next-postgres/). The official project is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). Its packages use the `@flash_board` scope on npm.
 
 **Already have the data in React?** [Add a task dashboard](examples/task-analytics/) to render weekly completions, backlog and workload from authorized rows. It works locally without a database connection. [Browse the full API and guide index on GitHub](docs/README.md).

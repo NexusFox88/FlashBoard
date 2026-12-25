@@ -165,11 +165,19 @@ export function McpGuide() {
             <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.NexusFox88%2Fflashboard/versions/latest">
               Official MCP Registry
             </a>{" "}
-            · <a href={repo + "/blob/main/server.json"}>server.json</a>
+            · <a href={repo + "/blob/main/server.json"}>server.json</a> ·{" "}
+            <a href={docs + "registry-publishing"}>
+              Verify the published package
+            </a>
           </p>
         </section>
         <section id="skills">
           <h2>Give the agent a specific job</h2>
+          <p>
+            If a tool returns an authorization error,{" "}
+            <a href={docs + "skill-recovery"}>check the recovery steps</a>{" "}
+            before retrying a write.
+          </p>
           <p>
             MCP exposes tools. A Skill tells the agent when to use them and what
             to verify. Pick one workflow, or use the{" "}

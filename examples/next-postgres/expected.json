@@ -16,7 +16,8 @@
     "postgresInitial": 1,
     "postgresToggle": 0,
     "postgresAccount": 1,
-    "browserSecretMatches": 0
+    "browserSecretMatches": 0,
+    "postgresFilter": 1
   },
   {
     "width": 390,
@@ -35,6 +36,7 @@
     "postgresInitial": 1,
     "postgresToggle": 0,
     "postgresAccount": 1,
-    "browserSecretMatches": 0
+    "browserSecretMatches": 0,
+    "postgresFilter": 1
   }
 ]

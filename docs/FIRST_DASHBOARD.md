@@ -2,6 +2,8 @@
 
 Build a working dashboard, then open it inside a separate application. You will query a real SQLite database, filter the charts, export rows and see how the application restricts a viewer to their own workspace.
 
+This tutorial uses a local SQLite file. If your app already has a Next.js route and PostgreSQL, [run the two-account test](AGENT_EMBEDDING.md) to check which rows each viewer can see.
+
 ![An embedded revenue dashboard](brand/tutorial-dashboard.png)
 
 The example uses synthetic orders for two tenants. Acme has **4,000** in revenue; Beta has **9,000**. Your preview shows Acme only. No database account, API key or configuration editing is required.

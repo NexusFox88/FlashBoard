@@ -15,14 +15,20 @@ npm test
 npm start
 ```
 
-Open the printed loopback address. Choose **Ada · Acme**. The iframe and the native view should both show 4,000. Click **Table** to see GB 1,400 and US 2,600. Choose **Ben · Beta** to see 9,000. Sign out to clear both views. Each run creates a new database and service. Ctrl+C stops the app and removes its Compose resources. If the process is killed, use the project name printed at startup with `node run.mjs --cleanup PROJECT` in this folder. Never point these fixture scripts at customer data.
+Open the printed loopback address. Choose **Ada · Acme**. The iframe and the native view should both show 4,000. Choose **View as table** to see GB 1,400 and US 2,600. Select **US** to see 2,600 while the iframe stays at 4,000. Choose **Ben · Beta** to see 9,000. Sign out to clear both views. Each run creates a new database and service. Ctrl+C stops the app and removes its Compose resources. If the process is killed, use the project name printed at startup with `node run.mjs --cleanup PROJECT` in this folder. Never point these fixture scripts at customer data.
 
 ## Use the React component on its own
 
-Copy [ResultSwitch.jsx](app/ResultSwitch.jsx) into a React app with Apache ECharts 6. Pass a short list of unique category names and finite numbers. It renders an SVG chart, observes the container size and disposes the chart when you switch to the HTML table. The component has no FlashBoard dependency.
+In a React app configured for shadcn, run this command.
+
+```sh
+npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.json
+```
+
+Alternatively copy [result-switch.tsx](app/result-switch.tsx) and [result-view.tsx](app/result-view.tsx) together and install `echarts@6.0.0`. Pass unique category names and finite numbers or `null` for missing observations. It renders an SVG chart, observes the container size and disposes the chart when you switch to the HTML table. The component has no FlashBoard dependency.
 
 ```jsx
-import { ResultSwitch } from "./ResultSwitch";
+import { ResultSwitch } from "@/components/result-switch";
 
 export function Orders() {
   return (
@@ -39,7 +45,7 @@ export function Orders() {
 }
 ```
 
-To measure the headless view alone, append `?view=headless` to the printed app URL. The test uses the fixture's own pg_stat_statements extension to count the reporter's revenue aggregates. Expect one for initial load, zero for three chart/table round trips, and one for the account change. The default page also loads an iframe, which makes separate queries.
+To measure the headless view alone, append `?view=headless` to the printed app URL. The test uses the fixture's own pg_stat_statements extension to count the reporter's revenue aggregates. Expect one for initial load, zero for three chart/table round trips, one for the US filter, and one for the account change. The default page also loads an iframe, which makes separate queries.
 
 ## Follow the request
 
@@ -47,7 +53,7 @@ To measure the headless view alone, append `?view=headless` to the printed app U
 2. [Provisioning](provision.mjs) registers the dataset, defines revenue as SUM(amount) in whole dollars, and saves a dashboard. A temporary author restricted to one connection creates the dashboard, gets 403 when trying to issue a viewer session and is revoked before Next.js starts. Only the host gets a one-hour issuer restricted to this connection and embed operations. The browser receives short-lived viewer grants.
 3. [The Route Handler](app/api/viewer/route.js) maps a synthetic login cookie to membership. It rejects caller-supplied tenants. The session carries a mandatory tenant filter. The iframe origin is the service. The headless query originates at the app.
 4. [The page](app/page.jsx) keeps the result above the renderer switch. Table and chart share rows. Account changes clear the old result and revoke both grants. Issuing different permissions on the same access key can retire the first grant, so the host keeps separate keys under each login.
-5. [The browser test](verify.mjs) checks both widths against [the expected results](expected.json). One browser POST to `/analytics/query` loads revenue, switching renderers adds none, and switching accounts adds one. The iframe uses separate requests. The test scans host documents, scripts and API traffic for the seven literal server secrets. This does not cover encoded values or logs. A hidden metric and replays of both revoked grants return 403. Issuing a new grant while signed out returns 401.
+5. [The browser test](verify.mjs) checks both widths against [the expected results](expected.json). One browser POST to `/analytics/query` loads revenue, switching renderers adds none, and changing the filter or account adds one each. The iframe uses separate requests. The test scans host documents, scripts and API traffic for the seven literal server secrets. This does not cover encoded values or logs. A hidden metric and replays of both revoked grants return 403. Issuing a new grant while signed out returns 401.
 
 ## Adapt to a production host
 

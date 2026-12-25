@@ -2,6 +2,8 @@
 
 Available on supported native and extracted routes in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
+For a grouped sum such as revenue by country, [query a metric directly](QUERY_ANALYTICS.md). The [Next.js + PostgreSQL example](AGENT_EMBEDDING.md) lets you check the result against five orders before you add custom SQL.
+
 Use this workflow when your analysis needs a JOIN, CTE or window calculation before you build a chart. Your coding agent uses a modeling credential; the person viewing an embedded dashboard does not receive SQL authoring access.
 
 ## 1. Check your connection

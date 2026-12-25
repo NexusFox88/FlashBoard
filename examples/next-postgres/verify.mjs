@@ -129,19 +129,37 @@ export async function verify(origin, config, countReads, secrets) {
         "Expected one PostgreSQL revenue aggregation",
       );
       for (let i = 0; i < 3; i++) {
-        await p.getByRole("button", { name: "Table" }).click();
+        await p.getByRole("button", { name: /View as table/ }).click();
         await p.getByRole("cell", { name: "$2,600" }).waitFor();
-        await p.getByRole("button", { name: "Chart" }).click();
+        await p.getByRole("button", { name: /View as chart/ }).click();
         await p.getByRole("img").locator("svg").waitFor();
       }
       const switched = await countReads();
       assert.equal(switched - loaded, 0);
       assert.equal(queries, 1);
+      const market = p.getByRole("combobox", { name: "Chart market" });
+      await market.selectOption("US");
+      await p.getByText("$2,600", { exact: true }).first().waitFor();
+      const filtered = await countReads();
+      assert.equal(filtered - switched, 1);
+      assert.equal(queries, 2);
+      const toggle = p.getByRole("button", { name: /View as table/ });
+      await toggle.focus();
+      await p.keyboard.press("Enter");
+      await p.getByRole("cell", { name: "$2,600" }).waitFor();
+      assert.deepEqual(await p.locator("tbody tr").allTextContents(), [
+        "US$2,600",
+      ]);
+      assert.equal(await countReads(), filtered);
+      assert.equal(queries, 2);
       await p.getByRole("button", { name: /Ben/ }).click();
       await p.getByText("$9,000", { exact: true }).waitFor();
       const changed = await countReads();
-      assert.equal(changed - switched, 1);
-      assert.equal(queries, 2);
+      assert.equal(changed - filtered, 1);
+      assert.equal(queries, 3);
+      assert.equal(await market.inputValue(), "");
+      assert.equal(await p.getByRole("table").count(), 0);
+      assert.equal(await p.getByText("$2,600", { exact: true }).count(), 0);
       await p.getByRole("button", { name: "Sign out" }).click();
       await p.getByText(/Choose an account/).waitFor();
       await checkTraffic();
@@ -189,13 +207,13 @@ export async function verify(origin, config, countReads, secrets) {
       await check("$4,000");
       assert.equal(queries, 1);
       assert.equal(await status({ action: "custom", tenant: "beta" }), 400);
-      await p.getByRole("button", { name: "Table" }).click();
+      await p.getByRole("button", { name: /View as table/ }).click();
       await p.getByRole("cell", { name: "$2,600" }).waitFor();
       assert.deepEqual(await p.locator("tbody tr").allTextContents(), [
         "GB$1,400",
         "US$2,600",
       ]);
-      await p.getByRole("button", { name: "Chart" }).click();
+      await p.getByRole("button", { name: /View as chart/ }).click();
       await p.getByRole("img").locator("svg").waitFor();
       assert.equal(queries, 1);
       const catalog = await client.analyticsCatalog(viewer.dashboardId);
@@ -242,7 +260,8 @@ export async function verify(origin, config, countReads, secrets) {
       observed.push({
         postgresInitial: loaded - baseline,
         postgresToggle: switched - loaded,
-        postgresAccount: changed - switched,
+        postgresAccount: changed - filtered,
+        postgresFilter: filtered - switched,
         browserSecretMatches: leaks,
         width,
         acme: 4000,

@@ -6,6 +6,7 @@
   "dependencies": {
     "@flash_board/react": "0.4.3",
     "@flash_board/schema": "0.4.3",
+    "echarts": "6.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }
