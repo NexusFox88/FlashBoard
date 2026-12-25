@@ -1,3 +1,4 @@
+import { databaseReasons, isReportingTimezone } from "./viewer-rules.js";
 export * from "./runtime.js";
 export {
   validationIssues,
@@ -131,16 +132,7 @@ export const reportingTimezoneSchema = z
   .string()
   .min(1)
   .max(100)
-  .refine((value) => {
-    if (value !== "UTC" && !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+\-]+)+$/.test(value))
-      return false;
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: value });
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Use a supported IANA timezone or UTC");
+  .refine(isReportingTimezone, "Use a supported IANA timezone or UTC");
 export const timeDimensionSchema = z
   .object({
     field: identifier,
@@ -1688,19 +1680,7 @@ export interface DatasetCheck {
 /** Safe database diagnostics; driver messages, SQL and identifiers are never included. */
 export const databaseFailureSchema = z
   .object({
-    reason: z.enum([
-      "authentication",
-      "permission",
-      "connection",
-      "tls",
-      "source_changed",
-      "invalid_query",
-      "timeout",
-      "cancelled",
-      "resource_limit",
-      "unavailable",
-      "unknown",
-    ]),
+    reason: z.enum(databaseReasons),
     retryable: z.boolean(),
   })
   .strict();

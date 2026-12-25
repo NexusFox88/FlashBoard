@@ -1,6 +1,8 @@
 import {
   metricFormatSchema,
   reportingTimezoneSchema,
+} from "@flash_board/schema/viewer";
+import {
   type MetricFormat,
   type QueryResult,
   type ResolvedTimeRange,

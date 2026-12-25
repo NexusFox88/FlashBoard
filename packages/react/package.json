@@ -8,7 +8,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./hooks": {
+      "types": "./dist/use-chart.d.ts",
+      "import": "./dist/use-chart.js"
+    },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    }
   },
   "peerDependencies": {
     "react": "^19.0.0"

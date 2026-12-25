@@ -113,6 +113,8 @@ jobs:
         run: node tests/setup-clickhouse.mjs
       - run: npm run format:check
       - run: npm run build
+      - name: Verify browser SDK entry points and gzip budgets
+        run: node scripts/check-viewer-size.mjs
       - run: npm run docs:check
       - name: Start isolated Trino coordinator
         run: |

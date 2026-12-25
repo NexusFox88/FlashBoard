@@ -559,3 +559,12 @@ Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view,
 ## 0.4.0 · Review and deploy analytics from Git
 
 Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.
+
+## Read-only browser entry points in development builds
+
+The following subpaths require the workspace build. Public 0.4.3 users can continue to import from the package roots.
+
+- Use `createViewerClient` from `@flash_board/client/viewer` with a short-lived viewer token. It exposes `getDashboard`, `queryChart`, `exportChart`, `analyticsCatalog` and `queryAnalytics`. Authorization stays on the server. Both clients reject malformed tabular response envelopes with `INVALID_RESPONSE`.
+- Import `useChart`, `useExplanation`, `useMetric` or `useAnalyticsQuery` from `@flash_board/react/hooks`. Keep the client stable for a session. Clear results and replace the client when the viewer changes.
+- Use [the lightweight Chart](../tests/g13/saved.jsx) from `@flash_board/react/chart` when the host owns presentation and controls. Pass a viewer client, dashboard ID, chart ID, title, type and axes. The server still selects the saved query. Import `@flash_board/react/styles.css` once. Keep the root `Chart` for saved presentation, drill controls and CSV buttons.
+- Use [ResultChart with a shared result](../tests/g13/compare.jsx) to switch renderers without a new query. Clear retained data on logout. Use a dedicated read-only database for the host checks.

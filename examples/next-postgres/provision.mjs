@@ -60,7 +60,7 @@ export async function provision(baseUrl, env) {
   };
 }
 
-async function authorDashboard(author, connectionId) {
+export async function authorDashboard(author, connectionId) {
   const dataset = await author.createDataset({
     name: "Sales",
     connectionId,
