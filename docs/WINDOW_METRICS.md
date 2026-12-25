@@ -1,6 +1,6 @@
 # Add cumulative totals and moving averages
 
-Available in **0.6.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.7.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Use a cumulative total to track revenue earned since the start of a reporting period. Use a moving average to smooth daily values while preserving the underlying daily series. Both calculations run in the database over the authorized calendar, before result filtering, sorting and pagination.
 

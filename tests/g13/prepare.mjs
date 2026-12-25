@@ -8,9 +8,12 @@ const fromRegistry = process.argv[3] === "--public";
 const manifest = fromRegistry
   ? null
   : JSON.parse(await readFile("release/manifest.json"));
+const registryVersion = fromRegistry
+  ? JSON.parse(await readFile("pkg.json", "utf8")).version
+  : null;
 const tarballs = fromRegistry
   ? ["client", "react", "schema"].map(
-      (name) => "@flash_board/" + name + "@0.6.0",
+      (name) => "@flash_board/" + name + "@" + registryVersion,
     )
   : manifest.packages
       .filter((p) => p.name !== "@flash_board/cli")

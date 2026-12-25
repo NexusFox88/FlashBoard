@@ -9,7 +9,7 @@ Embed one chart or a full dashboard in React 19. Add customer-facing analytics w
 Use `Chart` when your app already owns the layout. The chart loads a saved query with a short-lived viewer session from your backend. Your application supplies React 19 and a bundler that imports CSS.
 
 ```sh
-npm install @flash_board/react@0.6.0
+npm install @flash_board/react@0.7.0
 ```
 
 ```tsx

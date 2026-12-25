@@ -2,9 +2,9 @@
 # Materialize only the test drivers, public npm packages and unmodified GHCR runtime.
 set -euo pipefail
 umask 077
-v=${1:?Supply 0.5.0 or 0.6.0}
+v=${1:?Supply 0.5.0, 0.6.0 or 0.7.0}
 case "$v" in
-  0.5.0|0.6.0) ;;
+  0.5.0|0.6.0|0.7.0) ;;
   *) echo "Unsupported replay version" >&2; exit 1 ;;
 esac
 sha=${2:-$(git rev-parse "v$v^{commit}")}
@@ -30,7 +30,8 @@ trap 'docker rm "$cid" >/dev/null' EXIT
 mkdir -p "$tmp/apps" "$tmp/packages" "$tmp/scripts"
 for dir in apps/server apps/playground apps/connectors apps/sql scripts/backup.mjs scripts/metadata.mjs scripts/patch-mysql2.mjs;do docker cp "$cid:/app/$dir" "$tmp/$dir";done
 files="tests/project-release-fixture.mjs tests/g11 tests/acceptance-matrix.test.mjs tests/acceptance.test.mjs tests/browser/acceptance.spec.mjs tests/browser/query-diagnostics.spec.mjs tests/browser/recovery.spec.mjs playwright.config.mjs tests/fixture.sql tests/postgres-result-budget.sql docs/acceptance/g11-workload.sql docs/acceptance/g11-query-cost.sql scripts/embedded-load.mjs scripts/observe-query-cost.mjs scripts/rehearse-acceptance.mjs scripts/acceptance-evidence.mjs skills/flashboard/SKILL.md"
-if [ "$v" = 0.6.0 ];then files="$files tests/g12 examples/metric-review scripts/check-viewer-size.mjs tests/viewer-sdk.test.mjs tests/g13 examples/next-postgres/provision.mjs examples/next-postgres/app/api/viewer/route.js examples/next-postgres/next.config.mjs";fi
+if [ "$v" = 0.7.0 ];then files="$files tests/g14";fi
+if [ "$v" != 0.5.0 ];then files="$files tests/g12 examples/metric-review scripts/check-viewer-size.mjs tests/viewer-sdk.test.mjs tests/g13 examples/next-postgres/provision.mjs examples/next-postgres/app/api/viewer/route.js examples/next-postgres/next.config.mjs";fi
 git archive "$sha" $files |tar xf - -C "$tmp"
 git show "$sha:package.json" >"$tmp/pkg.json"
 git show "$sha:package-lock.json" >"$tmp/lock.json"

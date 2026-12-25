@@ -2,7 +2,7 @@
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.6.0. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.7.0. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 **Already managing analytics in Git?** Start with [the CLI project workflow](reference/CLI.md#review-analytics-in-git), then [preview and promote the reviewed change](#preview-and-promote-a-git-change). The steps below cover direct draft management for applications that own their release UI.
 
@@ -221,7 +221,7 @@ This implementation reuses Zod schemas, the existing graph/query validators, met
 
 Suppose your application shows total sales of 150. You're changing the SQL and the metric so the same page shows the largest adjusted sale, 240. Open the draft beside the current dashboard. Check that the new number appears only in the draft. A reviewer can then approve one exact set of files and a publisher can deploy it or recover the previous definitions.
 
-Install the 0.6.0 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
+Install the 0.7.0 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
 
 ### Try a metric change with two dashboards
 
@@ -259,7 +259,7 @@ Configure `FLASHBOARD_PROJECT_PREVIEW` on the server with a JSON array like this
 ]
 ```
 
-With the generated 0.6.0 Compose deployment, save this array on **one line**, enclosed in single quotes, as `FLASHBOARD_PROJECT_PREVIEW` in the private service `.env`. Run `docker compose up -d --no-build` from the deployment directory. Older Compose files must also add `FLASHBOARD_PROJECT_PREVIEW: ${FLASHBOARD_PROJECT_PREVIEW:-[]}` under the service's `environment`. An empty array disables project preview.
+With the generated 0.7.0 Compose deployment, save this array on **one line**, enclosed in single quotes, as `FLASHBOARD_PROJECT_PREVIEW` in the private service `.env`. Run `docker compose up -d --no-build` from the deployment directory. Older Compose files must also add `FLASHBOARD_PROJECT_PREVIEW: ${FLASHBOARD_PROJECT_PREVIEW:-[]}` under the service's `environment`. An empty array disables project preview.
 
 Omit `identity` for a table without SQL identity parameters. Every chart must support the tenant equality filter. Reload the service after configuration changes. No rules means no project preview. The server restricts access to the named developer and dashboard, caps the session at five minutes and rechecks the credential and draft on each request. The developer cannot override this policy or issue live embeds with these scopes.
 
@@ -316,7 +316,7 @@ A review is valid for one service and environment. Moving to a different target 
 
 ## Require independent verification on the server
 
-**FlashBoard 0.6.0.** Leave `RELEASE_PROTECTION_DIR` unset to keep the existing release API. Enable it for an isolated, single-writer environment backed by sealed data. Once enabled, the server enforces review for CLI, MCP and direct HTTP publication, even if the caller skips the project workflow.
+**FlashBoard 0.7.0.** Leave `RELEASE_PROTECTION_DIR` unset to keep the existing release API. Enable it for an isolated, single-writer environment backed by sealed data. Once enabled, the server enforces review for CLI, MCP and direct HTTP publication, even if the caller skips the project workflow.
 
 Consider changing revenue from gross sales to sales after settled refunds. An order shared by two tenants must join refunds on both tenant and order ID. Calculate the reference independently from the underlying tables. For the synthetic example, the review should read as follows.
 

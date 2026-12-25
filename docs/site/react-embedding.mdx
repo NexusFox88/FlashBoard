@@ -12,7 +12,7 @@ description: "Embed a dashboard or a single saved chart with the React package a
 
 ## Embed a lightweight chart
 
-If your page owns the filters and visual design, use the 0.6.0 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
+If your page owns the filters and visual design, use the 0.7.0 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
 
 ```jsx
 import { useMemo } from "react";
@@ -37,7 +37,7 @@ export function Markets({ grant, filters }) {
 }
 ```
 
-Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.6.0/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
+Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.7.0/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
 
 ## Use the built-in controls
 
@@ -48,7 +48,7 @@ For an iframe mounted from React, follow the [controller integration](https://fl
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.6.0 @flash_board/client@0.6.0 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.7.0 @flash_board/client@0.7.0 react@19 react-dom@19
 ```
 
 ```tsx

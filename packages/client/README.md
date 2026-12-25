@@ -7,7 +7,7 @@ TypeScript SDK for headless embedded analytics. Query governed metrics for EChar
 ## Query revenue once for two views
 
 ```sh
-npm install @flash_board/client@0.6.0
+npm install @flash_board/client@0.7.0
 ```
 
 Use a browser viewer session whose dashboard and grant both allow the semantic view, revenue metric and country dimension. The [Next.js Route Handler](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/api/viewer/route.js) returns these four values for the custom view.

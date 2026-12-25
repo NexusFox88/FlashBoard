@@ -5,7 +5,7 @@
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.6.0 demo analytics-demo
+npx --yes @flash_board/cli@0.7.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -19,6 +19,21 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 ## Download FlashBoard
 
 Source tags through 0.6.0 have new Git commit IDs. The npm packages, container images and downloadable bundles are unchanged. Verify their original checksums and image digests. For release verification use the current repository scripts, which check the exact source tag and build revision for each version. GitHub-generated source archives have changed. Use the attached bundles for byte-for-byte reproduction.
+
+[FlashBoard 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+
+Choose a [package for your project](REGISTRY_INSTALL.md#packages-and-upgrades). Embed one React chart, request data for your own UI, validate JSON locally or start a demo from the CLI. Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/flashboard-preview-0.7.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/flashboard-preview-0.7.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.7.0.tar.gz.sha256
+mkdir received-0.7.0
+tar -xzf flashboard-preview-0.7.0.tar.gz -C received-0.7.0
+node received-0.7.0/verify-release.mjs received-0.7.0
+```
+
+## Previous release 0.6.0
 
 [FlashBoard 0.6.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.6.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 

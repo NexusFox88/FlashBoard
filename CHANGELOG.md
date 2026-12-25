@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 — Follow queries and access changes across restarts
+
+Opt into a bounded SQLite event journal with `OPERATIONS_RETENTION`. Export through `GET /api/operations` using a dedicated `operations:read` credential. Resume with the stream ID and cursor, deduplicate deliveries and detect missing history. Existing installations keep collection disabled.
+
 ## 0.6.0 — Protect metric changes and embed smaller charts
 
 Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.

@@ -2,7 +2,7 @@
 
 A chart can render successfully and still overstate revenue. Give your coding agent an independent answer to check before it hands a change to the publisher.
 
-Use FlashBoard 0.6.0 for the CLI, renderer and service. Run `flashboard help` and confirm it lists `test`.
+Use FlashBoard 0.7.0 for the CLI, renderer and service. Run `flashboard help` and confirm it lists `test`.
 
 ## Check one number
 
@@ -196,6 +196,6 @@ flashboard drafts project-preview DRAFT_ID "$private_dir/options.json" "$private
 
 Point `sessionFile` at the new file. In the protected job, [apply the approved revision](RELEASE_WORKFLOW.md#apply-once-and-recover-safely) with the same test context. A new `apply` reruns the reviewed suite and requires a check against the approved draft and version. Either failure code blocks the write. Changing the suite invalidates the approval. Restrict the publisher credential to this trusted job because direct API publication does not run project files.
 
-In 0.6.0, [enable the server review gate](RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) when publication through a different client must also require a trusted decision. Project checks still run in the trusted job. The server independently validates the binding and expiry on every new publish.
+In 0.7.0, [enable the server review gate](RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) when publication through a different client must also require a trusted decision. Project checks still run in the trusted job. The server independently validates the binding and expiry on every new publish.
 
 After rollback, issue a new live session. Run `restored` against the original value in a separate verification checkout with the matching asset map. Keep the original reviewed files unchanged. A successful check verifies the number. Use the release history to confirm which revision restored it.
