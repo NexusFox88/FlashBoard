@@ -10,6 +10,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json ./apps/server/package.json
 COPY apps/playground/package.json ./apps/playground/package.json
+COPY apps/showcase/package.json ./apps/showcase/package.json
 COPY packages/schema/package.json ./packages/schema/package.json
 COPY packages/client/package.json ./packages/client/package.json
 COPY packages/react/package.json ./packages/react/package.json
