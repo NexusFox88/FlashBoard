@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createClient } from "@flashboard/client";
-import { DashboardView, EmbeddedDashboard } from "@flashboard/react";
+import { createClient } from "@flash_board/client";
+import { connectParent, prepareBookmark } from "./embed-controls.js";
+import { DashboardView, EmbeddedDashboard } from "@flash_board/react";
 import {
   dashboardInputSchema,
   type Dashboard,
@@ -9,9 +10,13 @@ import {
   type Connection,
   type Catalog,
   type EmbedSession,
-} from "@flashboard/schema";
-import "@flashboard/react/styles.css";
+} from "@flash_board/schema";
+import "@flash_board/react/styles.css";
 import "./style.css";
+import {
+  createEmbedNotifier,
+  readNotificationTarget,
+} from "./embed-notifications.js";
 function example(dataset: Dataset) {
   const country = dataset.columns.includes("country"),
     revenue = dataset.columns.includes("revenue"),
@@ -130,14 +135,8 @@ function Studio() {
   }
   function load(d: Dashboard) {
     setDashboard(d);
-    setEditor(
-      format({
-        title: d.title,
-        description: d.description,
-        filters: d.filters,
-        charts: d.charts,
-      }),
-    );
+    const { id, createdAt, updatedAt, ...definition } = d;
+    setEditor(format(definition));
     setEmbed(undefined);
     setTab("Overview");
   }
@@ -148,8 +147,7 @@ function Studio() {
     <div className="studio">
       <aside className="sidebar">
         <a className="brand" href="/">
-          <img src="/logo.svg" alt="" />
-          flashboard<span className="brand-dot">.</span>
+          <img src="/logo.svg" alt="FlashBoard" width="1160" height="190" />
         </a>
         <div className="workspace">
           <span className="workspace-icon">F</span>
@@ -579,7 +577,8 @@ function Studio() {
                         <div>
                           <strong>{d.name}</strong>
                           <small>
-                            {d.schema}.{d.table} · {d.columns.length} columns
+                            {d.sql ? "SQL dataset" : `${d.schema}.${d.table}`} ·{" "}
+                            {d.columns.length} columns
                           </small>
                         </div>
                         <button
@@ -667,7 +666,9 @@ function Studio() {
                           JSON.parse(editor),
                         );
                         const saved = dashboard
-                          ? await client.updateDashboard(dashboard.id, input)
+                          ? await client.updateDashboard(dashboard.id, input, {
+                              expectedRevision: dashboard.updatedAt,
+                            })
                           : await client.createDashboard(input);
                         await refresh();
                         load(saved);
@@ -802,18 +803,44 @@ function Studio() {
 }
 const embedMatch = window.location.pathname.match(/^\/embed\/([^/]+)$/);
 function consumeEmbedToken() {
-  const token =
-    new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const token = params.get("token") ?? "";
+  const target = readNotificationTarget(window.location.hash);
   window.history.replaceState(
     window.history.state,
     "",
     window.location.pathname + window.location.search,
   );
-  return token;
+  return { token, target, restore: params.has("restore") };
 }
-const initialEmbedToken = embedMatch ? consumeEmbedToken() : "";
+const initialEmbedToken = embedMatch
+  ? consumeEmbedToken()
+  : { token: "", target: undefined, restore: false };
 function EmbedPage({ dashboardId }: { dashboardId: string }) {
-  const [token, setToken] = useState(initialEmbedToken);
+  const [session, setToken] = useState(initialEmbedToken);
+  const notify = useMemo(
+    () => createEmbedNotifier(session.target, dashboardId),
+    [session, dashboardId],
+  );
+  const connectViewer = useMemo(
+    () => (session.target ? connectParent(session.target) : undefined),
+    [session],
+  );
+  const prepareSelection = useMemo(
+    () => (session.restore ? prepareBookmark(session.target) : undefined),
+    [session],
+  );
+  const notifyDates = useMemo(
+    () => (values: import("@flash_board/schema").DateFilterValues) => {
+      if (!Object.keys(values).length) return;
+      notify({
+        kind: "calendar",
+        dashboardId,
+        activeCount: Object.values(values).filter(Boolean).length,
+      });
+    },
+    [notify, dashboardId],
+  );
   useEffect(() => {
     const refresh = () => setToken(consumeEmbedToken());
     window.addEventListener("hashchange", refresh);
@@ -821,7 +848,17 @@ function EmbedPage({ dashboardId }: { dashboardId: string }) {
   }, []);
   return (
     <main className="embed-page">
-      <EmbeddedDashboard dashboardId={dashboardId} baseUrl="" token={token} />
+      <EmbeddedDashboard
+        dashboardId={dashboardId}
+        baseUrl=""
+        token={session.token}
+        refreshKey={session.target?.channel}
+        connectViewer={connectViewer}
+        prepareSelection={prepareSelection}
+        onStatusChange={notify}
+        onQueryStatus={notify}
+        onDateFilterChange={notifyDates}
+      />
     </main>
   );
 }

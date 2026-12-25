@@ -1,0 +1,78 @@
+name: Verify embedded onboarding
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  onboarding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: docker build --target runtime -t flashboard-onboarding:ci .
+      - run: npm run test:onboarding
+        env:
+          FLASHBOARD_DEMO_IMAGE: flashboard-onboarding:ci
+
+      - name: Check the packaged controls demo on desktop and mobile
+        env:
+          FLASHBOARD_DEMO_IMAGE: flashboard-onboarding:ci
+        run: |
+          node scripts/pack.mjs
+          version=$(node -p 'require("./release/manifest.json").version')
+          work=$(mktemp -d)
+          npm install --prefix "$work" --ignore-scripts --no-audit --no-fund \
+            "$PWD"/release/flash_board-{schema,client,cli}-"$version".tgz
+          TEST_CLI_ENTRY="$work/node_modules/@flash_board/cli/dist/index.js" npm run test:demo-controls
+
+  public-embed-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: g00-owner-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Seed isolated reference data
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < tests/fixture.sql
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE fixture_reader LOGIN PASSWORD 'g00-reader-ci-only';
+          GRANT USAGE ON SCHEMA public TO fixture_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
+          ALTER ROLE fixture_reader SET default_transaction_read_only = on;
+          SQL
+      - name: Replay pinned 0.2.2 from npm and GHCR twice
+        run: npm run test:embed-baseline
+        env:
+          TEST_DATABASE_URL: postgresql://fixture_reader:g00-reader-ci-only@127.0.0.1:5432/postgres
+          G00_RECEIPT: g00.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-embed-baseline
+          path: g00.json
+          if-no-files-found: error

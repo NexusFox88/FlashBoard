@@ -1,0 +1,17 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.500
+The iframe queries four charts.
+Switch to the countries chart in React.
+
+00:00:04.500 --> 00:00:09.000
+One metadata read and one chart query
+return GB $1,400 and US $2,600.
+
+00:00:09.000 --> 00:00:13.500
+Filter to US. One more chart query
+returns $2,600 with no new metadata read.
+
+00:00:13.500 --> 00:00:18.000
+This session can still read orders.
+The chart ID only picks what to render.

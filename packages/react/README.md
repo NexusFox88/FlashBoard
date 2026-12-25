@@ -1,48 +1,46 @@
-# @flashboard/react
+# @flash_board/react
 
-React 19 components for saved Flashboard dashboards. This package renders authorized query results; it does not connect to databases, run an agent, authenticate application users or issue embed sessions.
+Embed one chart or a full dashboard in React 19. Add customer-facing analytics with tenant-scoped filters, CSV export and your own login.
 
-Install this archive together with the matching @flashboard/schema and @flashboard/client archives from a verified preview bundle. Public npm publication is not assumed. The consuming application supplies React 19 and a bundler with CSS imports.
+[Try a single chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Run the sample app](https://nexusfox88.github.io/FlashBoard/embedded-orders.tar.gz) · [Session setup](https://flashboard.mintlify.app/embedding)
 
-## Render a saved dashboard
+## Add a sales chart to an existing page
+
+Use `Chart` when your app already owns the layout. The chart loads a saved query with a short-lived viewer session from your backend. Your application supplies React 19 and a bundler that imports CSS.
+
+```sh
+npm install @flash_board/react@0.6.0
+```
 
 ```tsx
-import { EmbeddedDashboard } from "@flashboard/react";
-import "@flashboard/react/styles.css";
+"use client";
+import { Chart } from "@flash_board/react";
+import "@flash_board/react/styles.css";
 
-export function Analytics({
-  dashboardId,
-  apiOrigin,
-  sessionToken,
-}: {
-  dashboardId: string;
-  apiOrigin: string;
-  sessionToken: string;
-}) {
-  return (
-    <EmbeddedDashboard
-      dashboardId={dashboardId}
-      baseUrl={apiOrigin}
-      token={sessionToken}
-    />
-  );
+type Viewer = { baseUrl: string; dashboardId: string; token: string };
+
+export function SalesByCountry({ viewer }: { viewer: Viewer }) {
+  return <Chart {...viewer} chartId="markets" />;
 }
 ```
 
-Import the stylesheet once in your application entry point or the location required by your framework. In a framework with server and client components, place this interactive component behind its client boundary. Data loading runs in browser effects; the initial render shows loading state. These instructions do not certify every framework or SSR configuration.
+Use the chart ID from your saved dashboard. To display the entire dashboard, import `EmbeddedDashboard` and render `<EmbeddedDashboard {...viewer} />`. Choosing one chart only changes the presentation. Grant access to a dashboard the viewer may read in full.
 
-Your authenticated backend requests a short-lived dashboard session from Flashboard with the correct row filters. Give this component only the resulting session.token, never the admin token or database credentials. For direct React rendering, allowedOrigins must include the consuming application's browser origin, because that document calls the API. For an iframe, it must include the renderer document's origin instead. Configure API/proxy access accordingly; a browser supplies Origin itself.
+## Connect your login
 
-## Session renewal and interaction
+1. Check the user's membership in your backend and issue a viewer token with a mandatory tenant filter. For direct React rendering, allow the exact application origin. Keep the issuer credential on the server.
+2. Pass only the API origin, dashboard ID and viewer token. Replace the token before expiry after rechecking access. Keep the same component mounted during renewal. Remount for a different login and revoke the previous session.
+3. Filter the chart and inspect a CSV export. Only the bounded displayed result is exported. Change accounts and replay the old request. Expect a denial after revocation.
 
-The application obtains renewed sessions from its authenticated backend before expiresAt and updates the token prop. EmbeddedDashboard does not schedule renewal or call an application login endpoint. Keep the component mounted with the same dashboardId and baseUrl; do not key it by the changing token. It revalidates access, hides previous content while validation is pending and preserves same-dashboard filter/panel state. Changing dashboard or API address, unmounting or reloading resets that local state.
+## Choose how much UI to own
 
-Saved-dashboard edits and revocation can invalidate a still-unexpired session. Renew only after rechecking the user's permission; never retry with an administrator token. The component displays loading/error states internally. It has no host-ready/error callback or iframe postMessage protocol.
+| Need                                     | Public API                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Drive saved filters from a toolbar       | [useFilters and connectViewer](https://github.com/NexusFox88/FlashBoard/blob/main/examples/react-chart/app.tsx)    |
+| Show a custom loading or error indicator | EmbeddedDashboard with onStatusChange                                                                              |
+| Render your own chart or table           | [useAnalyticsQuery or the TypeScript client](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) |
+| Ship an iframe without React             | [Generate a host with the CLI](https://www.npmjs.com/package/@flash_board/cli)                                     |
 
-Charts provide filters, detail tables, applicable paging, series legend toggles and scoped CSV export. CSV contains the bounded displayed result, not the entire database. Clearing a visual filter cannot remove signed row restrictions. Hiding a series does not restrict data access.
+Check the [React guide](https://flashboard.mintlify.app/react-embedding) for selection events, renewal, themes and error handling.
 
-## Use a preloaded dashboard
-
-DashboardView accepts a saved Dashboard, a client with queryChart, and an optional onFilterChange callback. Use the public client to load the dashboard with the same scoped credentials. The callback reports interactive filters, not authorization policy. A custom client is responsible for preserving the server's authorization boundary; never replace signed restrictions with browser-selected filters.
-
-For a plain iframe integration, use the generated host from `flashboard init`. React components are optional for that route; a stable iframe element and backend session renewal are sufficient. This package ships JavaScript, TypeScript declarations, the stylesheet and MIT license.
+[Source](https://github.com/NexusFox88/FlashBoard/tree/main/packages/react) · [Documentation](https://flashboard.mintlify.app/) · [Report a problem](https://github.com/NexusFox88/FlashBoard/issues) · MIT

@@ -1,3 +1,6 @@
+import { recordStatement } from "./author-diagnostics.js";
+import { databaseDeadline } from "./execution-context.js";
+import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure, classifyFailure } from "./failure.js";
 import { parse } from "lossless-json";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,8 +10,8 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
-import type { DataExecutor } from "./executor.js";
+} from "@flash_board/schema";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
@@ -78,7 +81,7 @@ export async function runTrinoStatement(
 ) {
   const { origin, headers } = config(credential);
   const request = options.fetch ?? fetch;
-  const signal = AbortSignal.timeout(options.timeoutMs ?? 15000);
+  const signal = databaseDeadline(options.timeoutMs ?? 15000);
   let next: string | undefined;
   let columns: Page["columns"];
   const rows: unknown[][] = [];
@@ -227,6 +230,7 @@ function literal(value: unknown): string {
   throw new Error("Unsupported parameter");
 }
 export class TrinoExecutor implements DataExecutor {
+  readonly sqlDialect = "trino" as const;
   validateConnection(credential: string) {
     config(credential);
   }
@@ -261,6 +265,13 @@ export class TrinoExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "trino");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<StatementResult> {
+    recordStatement(compiled);
     const statement = compiled.values.length
       ? `EXECUTE IMMEDIATE ${literal(compiled.text)} USING ${compiled.values.map(literal).join(", ")}`
       : compiled.text;
@@ -273,6 +284,15 @@ export class TrinoExecutor implements DataExecutor {
       );
     return {
       columns,
+      ...(compiled.describe
+        ? {
+            fields: result.columns.map((c) => ({
+              name: c.name,
+              databaseType: c.type,
+              nullable: null,
+            })),
+          }
+        : {}),
       rows,
       rowCount: rows.length,
       truncated: result.rows.length > compiled.limit,

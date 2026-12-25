@@ -9,10 +9,15 @@ const {
   dashboard,
   hostOrigin,
   rowFilters,
+  identity,
+  permissions,
   port,
 } = readHostConfig(process.env);
 // Local-only starter. In a real app derive row filters from authenticated permissions.
 const sessionScript = await readFile(new URL("./session.mjs", import.meta.url));
+const eventScript = await readFile(
+  new URL("./embed-events.mjs", import.meta.url),
+);
 const html = await readFile(new URL("./index.html", import.meta.url));
 function json(res, status, body) {
   res.writeHead(status, {
@@ -40,6 +45,10 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
     return res.end(sessionScript);
   }
+  if (req.method === "GET" && req.url === "/embed-events.mjs") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    return res.end(eventScript);
+  }
   if (req.method === "GET" && req.url === "/health")
     return json(res, 200, { status: "ok" });
   if (req.method === "POST" && req.url === "/api/session") {
@@ -59,7 +68,10 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({
             expiresIn: sessionTtl,
             allowedOrigins: [iframeOrigin],
+            controlOrigin: hostOrigin.origin,
             rowFilters,
+            permissions,
+            ...(identity === undefined ? {} : { identity }),
           }),
           signal: AbortSignal.timeout(10000),
           redirect: "error",

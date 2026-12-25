@@ -1,0 +1,103 @@
+name: Publish interactive showcase
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        "apps/showcase/**",
+        "examples/embedded-orders/**",
+        "examples/next-postgres/**",
+        "examples/task-analytics/**",
+        "docs/site/llms.txt",
+        "examples/supabase/**",
+        "examples/reviewed-metrics/**",
+        "examples/build-vs-embed/**",
+        "scripts/check-discovery.mjs",
+        "skills/flashboard/SKILL.md",
+        "docs/site/index.mdx",
+        "README.md",
+        "packages/react/**",
+        "packages/client/**",
+        "packages/schema/**",
+        "docs/brand/**",
+        "tests/showcase-browser/**",
+        "playwright.showcase.config.mjs",
+        "package.json",
+        "package-lock.json",
+        ".github/workflows/showcase.yml",
+      ]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: showcase-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      - run: npm ci --prefix examples/supabase --no-audit --no-fund
+      - run: npm run build:showcase
+      - run: npm run discovery:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:showcase
+      - name: Test the downloadable app against the published service
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/embedded-orders.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          trap 'if [[ -d .demo/service ]]; then (cd .demo/service && docker compose down -v); fi' EXIT
+          npm run setup
+          npm test
+      - name: Replay the downloadable metric review with the public CLI and image
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/reviewed-metrics.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Compare both adapters from the public download
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/build-vs-embed.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Replay the Next.js PostgreSQL sample from the public archive
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/next-postgres.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+      - name: Replay Supabase Auth, RLS and chart checks from the public archive
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/supabase.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+          npm test
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/showcase/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

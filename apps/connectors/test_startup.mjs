@@ -6,7 +6,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const python = process.env.CONNECTOR_PYTHON;
 const credential = process.env.TEST_DATABASE_URL;
 if (!python || !credential)

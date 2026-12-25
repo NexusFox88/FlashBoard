@@ -1,42 +1,37 @@
-# Product readiness
+# Deployment requirements
 
-Assessment based on the implemented repository and recorded local/CI verification, not market research.
+FlashBoard 0.6.0 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
 
-## Verdict
+[Run the first dashboard](FIRST_DASHBOARD.md) · [Deploy the service](DEPLOYMENT.md) · [Upgrade an existing installation](UPGRADE.md)
 
-The scope and architecture are sufficient to evolve as an independent product and distribute a clearly labelled developer preview. They are not yet sufficient to claim a production-ready multi-tenant BI service or a published stable release.
+## What you can use
 
-The product's core is a reusable service boundary: Database catalog → explicit dataset → structured query → versioned-by-update dashboard → scoped renderer. Agent integration works through a machine-readable CLI and typed API with no internal model runtime. User-facing outputs are a renderer and standard iframe/React integration. The remaining work should deepen this path instead of restoring unrelated full BI platform modules.
+- [Order actions and private return links](EMBEDDING.md#open-an-order-from-a-dashboard-row) with application-owned authorization and bookmark storage. An opaque reference alone never grants access.
 
-## Existing foundation
+- Versioned CLI, schema, client and React packages, plus base/native/Trino container profiles for AMD64 and ARM64.
+- Skill, CLI, API and stdio MCP authoring; scoped, expiring service credentials separate modeling, querying, embedding and publication permissions.
+- Registered table and supported SQL datasets; reusable semantic metrics, declared grain checks and bounded related dimensions. Features vary by connector: inspect the live capability inventory.
+- Interactive iframe/React charts, dates, comparison drill with separate period details, mapped filters, drill paths, source rows, CSV, selection history and opt-in explanations.
+- Required editing versions, bounded definition history, dependency-aware drafts, signed iframe review (five minutes maximum), atomic publication and whole-component rollback.
+- [Host toolbar and viewer permissions](EMBEDDING.md#drive-a-comparison-from-your-application) for signed iframes. Change filters and comparison dates in one request, check which charts ran and limit details and exports per viewer.
+- Host-owned identity and row policies, OIDC integration example, renewal and individual/login-group session revocation.
+- Request IDs, queue/execution timing, cancellation, private author diagnostics and per-identity query quotas.
 
-- Original implementation with package boundaries: schema, client, CLI, React, API, playground.
-- Independent server secret generation, compiled server entry point, packed installable client packages.
-- Generic generated iframe host with environment-only configuration, backend signing and agent instructions.
-- The native compatibility runtime has eleven real-engine adapters: PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, DuckDB, SQLite, ClickHouse, Trino and SQL Server. Parameterized values, allowlisted datasets/columns, SELECT-only grants, backend-specific execution limits and concurrency bounds; see CONNECTORS.md for tested versions and boundaries.
-- A separate extracted connector runtime and source-built Compose profiles, with backend selection behind the same execution boundary. Installed implementations and actually tested operations remain distinct; see [connector coverage](CONNECTORS.md).
-- Scoped expiring embed capabilities, mandatory row restrictions when configured, dashboard-update invalidation.
-- Actual external Codex authoring run plus browser validation; separate clean-directory distribution verification.
+## Deployment boundaries
 
-## Before a public developer-preview release
+| Boundary               | What it means for your application                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One service writer     | JSON and transactional SQLite metadata both require exclusive ownership of the data directory. Do not share it between replicas.                                                                                                                        |
+| Host-owned users       | FlashBoard service credentials are integration identities, not customer memberships. Your backend authenticates customers and derives their scope.                                                                                                      |
+| Process-local capacity | Query queues, quotas and run diagnostics are bounded and local to one process; they are not distributed monitoring or durable telemetry.                                                                                                                |
+| Explicit models        | No arbitrary viewer SQL, cross-connection semantic joins or automatic proof that a business formula is correct. Check source totals.                                                                                                                    |
+| Bounded results        | Query, export, history and publication limits are deliberate. Measure your workload rather than assuming a driver certifies every database feature.                                                                                                     |
+| Operational controls   | Deploy TLS, appropriate network access, backups and monitoring. 0.6.0 has no external audit export. [Operation collection](QUERY_RUNTIME.md#collect-operations) requires main. Hot signing-key reload, HA and distributed admission remain future work. |
 
-1. The project has its own Git history and the designated repository is NexusFox88/FlashBoard; the canonical GitHub Actions workflow has passed build, real PostgreSQL integration and packed-distribution tests. Keep requiring it for subsequent changes.
-2. Choose and verify package/repository names, publish matching versioned artifacts with checksums and reproducible release automation. Local tarballs now carry a versioned manifest and SHA-256 checksum list; package identities, versions and internal dependency pins are checked before packing, and independent installation verifies these artifacts first. Successful connector CI runs now retain complete preview bundles with standalone verification tools and recipient instructions. The first bundle from commit 53d0ac4 was downloaded and passed both local distribution verifiers, including a real iframe browser check. Registry publication, permanent release hosting and signed provenance remain unimplemented.
-3. Validate the single-service Node deployment in an external deployment environment. Built UI/API serving, Node instructions and a source-built container/Compose workflow are implemented. Linux CI builds and exercises container queries and persistent restart. Offline connection-key rotation is implemented as a copy migration with rollback evidence. Public image publication, online rotation and multi-process persistence remain pending.
-4. Review shipped licenses/notices, dependency inventory, API versioning and disclosure of preview limitations. Current independent code carries MIT; preserve third-party notices.
-5. A repeatable Chromium suite now covers iframe filtering, pagination, CSV, legend state, renewal, revocation and declarative responsive layout at desktop and narrow viewports. Require it in CI; expand browser coverage and accessibility/visual review before broader compatibility claims.
+The generated local demo has a fixed policy and no login. The generated OIDC host demonstrates a complete authenticated flow; its in-memory login store must be replaced for replicated application hosting. CI uses an isolated HTTPS identity provider, not live accounts with every commercial vendor.
 
-## Before production multi-user deployments
+## What the release checks cover
 
-- User/service identities and scoped administration instead of one shared administrator token; explicit tenant/dataset authorization boundaries.
-- Robust metadata persistence with versioned migrations beyond the implemented legacy/v1-to-v2/current-copy workflow, concurrent process semantics and online key rotation (backup/restore and offline copy rotation are implemented); current local JSON store is single-process with exclusive directory ownership and documented crash recovery.
-- Per-dashboard parent policy (deployment-wide framing allowlists are implemented), individual-token revocation and hot-reloaded signing-key management (dashboard-wide revocation and restart-based signing rotation with bounded verification overlap are implemented), audit logging, identity-aware request rate limits and deployment/network controls for database connection targets.
-- The generated host renews sessions with bounded retries and preserves filters/expanded panels for same-document token changes; reusable SDK events, acknowledgements to host applications and operational metrics remain pending.
-- Per-process HTTP handler/socket admission and bounded body uploads are implemented; multi-user quotas, distributed admission and proxy-level traffic controls remain separate work.
-- Integration testing for data types, null/decimal/date behavior, large datasets and query plans; pooling and connection-cost measurements.
+Release gates require source-matched independent distribution, connector runtime and onboarding CI. Public acceptance installs npm packages and anonymously pulls images on AMD64/ARM64, without building FlashBoard source. See [release evidence](RELEASING.md#download-flashboard) and [test scope](TESTING.md). These controlled checks do not replace independent, unassisted customer onboarding, sustained workload tests or a production security assessment.
 
-## Scope to keep narrow
-
-Multi-backend OLAP connectivity is a core product requirement; PostgreSQL is the first verified adapter, not the product boundary. Reuse the extracted connector implementation and maintained driver dependencies behind the common integration boundary. Current priority is deployment, agent onboarding, authoring and embedding workflows; new connector expansion is deferred. Improve schema discoverability, query errors, declarative dashboard editing, authorization and iframe ergonomics. Add MCP only as a thin adapter over these stable operations if demanded by users; do not create a separate agent execution platform. Retain verified backend behavior when changing shared BI features. Track joins separately from connector coverage.
-
-The strongest next milestone is that an outside developer can install, connect their own read-only database, let their agent author a useful dashboard, and embed it in an existing authenticated app without assistance. The standard onboarding and clean-install verification implement much of this milestone; source-built deployment packaging and downloadable CI preview bundles are available, while permanent registry/release publication remains unfinished.
+Backups include authorization state. Restoring an older backup cannot preserve later revocations: rotate the signing key without overlap, revalidate grants and issue fresh sessions before reopening access. See [session recovery](EMBEDDING.md#end-access-immediately).

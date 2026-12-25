@@ -1,20 +1,29 @@
 {
-  "name": "@flashboard/react",
-  "version": "0.1.0",
+  "name": "@flash_board/react",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/",
+  "version": "0.6.0",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./hooks": {
+      "types": "./dist/use-chart.d.ts",
+      "import": "./dist/use-chart.js"
+    },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    }
   },
   "peerDependencies": {
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flashboard/client": "0.1.0",
-    "@flashboard/schema": "0.1.0"
+    "@flash_board/client": "0.6.0",
+    "@flash_board/schema": "0.6.0"
   },
   "license": "MIT",
   "files": [
@@ -22,5 +31,33 @@
     "LICENSE"
   ],
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "packages/react"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Embed one chart or a full dashboard in React 19. Add customer-facing analytics with tenant-scoped filters, CSV export and your own login.",
+  "keywords": [
+    "react",
+    "react-dashboard",
+    "react-charts",
+    "embedded-analytics",
+    "embedded-bi",
+    "customer-facing-analytics",
+    "multi-tenant",
+    "dashboard-sdk",
+    "data-visualization",
+    "typescript"
+  ],
+  "bugs": {
+    "url": "https://github.com/NexusFox88/FlashBoard/issues"
+  }
 }

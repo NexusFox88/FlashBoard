@@ -1,44 +1,212 @@
-# Flashboard
+<div align="center">
 
-**Open-source embedded BI for your own coding agent.** Connect a read-only data source, let Claude/Codex author a saved interactive dashboard, and embed it in your application through an iframe or React component.
+<img src="docs/brand/logo-transparent.svg" alt="FlashBoard" width="340" />
 
-Flashboard provides the service, declarative query/dashboard interfaces and renderer. Your agent runs in your environment; your application owns user authentication. Database execution, agent authoring and rendering have separate interfaces. No hosted model subscription or internal agent runtime is required by Flashboard.
+# FlashBoard · Open-source embedded analytics
 
-**Developer preview · 0.1.0.** Source builds and local npm archives are available. Public npm/container releases are not yet published. Administration uses a shared token and metadata uses a single writer; see [readiness and limitations](docs/PRODUCT_READINESS.md).
+**Embedded analytics, built by your agent.**
 
-## Start here
+FlashBoard helps you build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
 
-| You want to…                                               | Guide                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Deploy and connect your own Claude/Codex                   | [Getting started](docs/GETTING_STARTED.md)                        |
-| Create, edit, filter, export and embed dashboards          | [User guide](docs/USER_GUIDE.md)                                  |
-| Configure HTTPS/origins, persistence, backups and upgrades | [Deployment and operations](docs/DEPLOYMENT.md)                   |
-| Resolve connection, validation or iframe problems          | [Troubleshooting](docs/TROUBLESHOOTING.md)                        |
-| Inspect exact JSON/CLI behavior                            | [Agent guide](docs/AGENT.md) · [API contract](docs/CONTRACT.md)   |
-| Build/install distributable archives                       | [Release workflow](docs/RELEASING.md)                             |
-| Contribute or assess verification                          | [Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) |
+[**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill)
 
-## Run the service
+<a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
 
-Clone this repository and enter its directory. For the independent connector deployment, Docker Compose builds the API, studio, iframe renderer and isolated connector runtime together:
+[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.6.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.6.0)
+
+[![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
+[![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
+
+</div>
+
+In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **United States**. Revenue drops from **$280,200** to **$105,900**. Export the filtered result to check the total. The sample runs in your browser. The video shows a condensed Codex session with synthetic PostgreSQL orders and the resulting app.
+
+## Two checks for a customer dashboard
+
+| Your question                                                         | Run it                                                                                                                 | What to verify                                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Can a coding agent build the dashboard without the database password? | [Scoped author and Next.js issuer](docs/AGENT_EMBEDDING.md) · [Web](https://flashboard.mintlify.app/agent-embedding)   | Creating a viewer grant as the author returns 403. The app continues to work after author access is revoked. |
+| Can ECharts and a table share a single query?                         | [JavaScript SDK and React component](docs/QUERY_ANALYTICS.md) · [Web](https://flashboard.mintlify.app/query-analytics) | The first view adds one PostgreSQL aggregate. Three round trips between views add zero.                      |
+
+[Run the Next.js + PostgreSQL tenant test](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Select US to see Acme’s $2,600. Switch accounts to verify the filter resets and the old session stops working.
+
+Already have grouped rows? [Try the chart and table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#install-chart) or add both to a React app configured for shadcn. The component takes rows as props and works without a FlashBoard server.
 
 ```sh
-node scripts/setup.mjs
-docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.json
 ```
 
-Setup needs Node 22+ and creates private `.env` secrets once; it refuses to overwrite an existing configuration. Open **http://localhost:4170**. Keep `.env` private and preserve CONNECTION_KEY with your metadata backups.
+[Download the runnable example](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) or inspect the [test and SQL fixture](examples/next-postgres/). The official project is [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard). Its packages use the `@flash_board` scope on npm.
 
-The base connector profile includes PostgreSQL, SQLite and DuckDB drivers. To include Trino as well:
+**Already have the data in React?** [Add a task dashboard](examples/task-analytics/) to render weekly completions, backlog and workload from authorized rows. It works locally without a database connection. [Browse the full API and guide index on GitHub](docs/README.md).
+
+## Install the Skill
+
+From your application directory with Node.js 22.20+, select Claude Code or Codex and choose **Project** in the installer.
 
 ```sh
-FLASHBOARD_CONNECTOR_PROFILE=trino UPSTREAM_SCHEMAS='["default"]' \
-  docker compose -f compose.yaml -f compose.connectors.yaml up --build -d
+npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
-Choose schemas for your actual data source. Database addresses and file paths refer to the service's environment, not the browser. File-based sources need appropriate mounts. Use the same Compose file pair and profile for later operations. See [deployment details](docs/DEPLOYMENT.md#independent-connector-compose).
+Review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk) before installing. Check that `npx skills list` shows `flashboard` for your agent, then start a new session. If you cancel, [use the CLI directly](https://flashboard.mintlify.app/cli-workflow) or [try sample orders](#try-sample-orders-locally).
 
-For Node development or compatibility with existing native adapters:
+The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service](https://flashboard.mintlify.app/installation) runs queries. Before asking for a dashboard, [configure a read-only connection](https://flashboard.mintlify.app/quickstart) in a private `.flashboard.env` file. Keep the connection string out of chat and Git.
+
+> Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
+
+### Choose a focused workflow
+
+[Connect your MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) or install just one workflow. Replace the final name in the install command above. Each specialist works independently with the configured CLI or MCP server.
+
+| Task                                                     | Skill                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Build an interactive dashboard and mount it in an iframe | [flashboard-embedded-analytics](skills/flashboard-embedded-analytics/SKILL.md) |
+| Add a saved chart to a React page                        | [flashboard-react-chart](skills/flashboard-react-chart/SKILL.md)               |
+| Check row restrictions, logout and export access         | [flashboard-multi-tenant](skills/flashboard-multi-tenant/SKILL.md)             |
+| Preview a metric change and inspect dependencies in Git  | [flashboard-analytics-as-code](skills/flashboard-analytics-as-code/SKILL.md)   |
+
+## Try sample orders locally
+
+No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
+
+```sh
+npx --yes @flash_board/cli@0.6.0 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
+
+Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**, enter **US** in Country and check **$2,600**. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [connect your existing login](https://flashboard.mintlify.app/embedding).
+
+| What do you need to check?                                | Run an example                                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Can an old session still read orders after a role change? | [Replay the request after revocation](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)                   |
+| Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
+| What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
+
+## Choose an npm package
+
+| What you want to build                        | Install                                                                  | Example                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| One chart in a React 19 page                  | [@flash_board/react](https://www.npmjs.com/package/@flash_board/react)   | [Filter a chart from your toolbar](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
+| A custom chart or table with tenant isolation | [@flash_board/client](https://www.npmjs.com/package/@flash_board/client) | [Compare ECharts with a table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/)  |
+| A CI check for dashboard JSON                 | [@flash_board/schema](https://www.npmjs.com/package/@flash_board/schema) | [Review a metric change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)           |
+| A dashboard built by your coding agent        | [@flash_board/cli](https://www.npmjs.com/package/@flash_board/cli)       | [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/)              |
+
+## Embed customer-facing analytics in Next.js
+
+[Try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/) with synthetic data. [Run the Supabase starter](https://nexusfox88.github.io/FlashBoard/supabase-embedded-analytics/) to compare tenant totals against PostgreSQL and test a removed membership.
+
+[Compare FlashBoard, Metabase and Superset](https://nexusfox88.github.io/FlashBoard/open-source-embedded-analytics/) · [Embed API by task](https://flashboard.mintlify.app/api#embed-api-by-task)
+
+[Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
+
+[Run the PostgreSQL example](examples/next-postgres) to compare two ways to show the same revenue metric in React.
+
+- [Next.js App Router and an iframe](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/). Switch from Acme to Beta, watch revenue change from $4,000 to $9,000 and replay the old session. FlashBoard enforces row-level security at query time.
+- [Headless embedded analytics with ECharts](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/). Use one grouped result for a chart and a table. The browser test counts requests as you switch views.
+
+## Should you build this yourself?
+
+For one chart behind an existing login, we would start with direct SQL. Codex wrote 95 nonblank adapter lines for SQLite and 171 for FlashBoard. Both passed the same 33 checks per path. Changing revenue after refunds touched two SQL expressions or one saved chart field. A shared SQL view could also centralize the edit.
+
+[Watch the 36-second comparison](https://nexusfox88.github.io/FlashBoard/build-vs-embed/#watch) · [Run both implementations](examples/build-vs-embed/README.md) · [Inspect the measurements](examples/build-vs-embed/results.json)
+
+We’re observing five independent first-time projects using Claude Code or Codex. [Read the study requirements](https://github.com/NexusFox88/FlashBoard/issues/3) before installing.
+
+## Give your agent the analytics plumbing
+
+| You ask for…                         | FlashBoard supplies…                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| “Use our real data.”                 | Connector discovery, catalog inspection and bounded, validated queries.                                  |
+| “Make this useful.”                  | Saved metric, line, bar and table charts with filters, responsive layouts and CSV export.                |
+| “Put it in our app.”                 | An iframe renderer, React components and a generated host with session renewal and status notifications. |
+| “Each customer sees their own data.” | Backend-issued sessions and enforced row policies derived from your application's verified identity.     |
+
+Your coding agent does the authoring. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
+
+Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MCP.md). They share the same query engine and permissions. FlashBoard does not run its own model.
+
+## Model once. Explore inside your app.
+
+- **Define the numbers.** Turn a read-only [SQL query](docs/SQL_AUTHORING.md) into a dataset, then define reusable [semantic metrics](docs/SEMANTIC_VIEWS.md), ratios and calculations. Discover existing metrics before creating another definition.
+- **Let customers explore.** Share filters across charts, compare periods, drill into categories and permitted source rows, and undo selections. The same tenant policy applies to the iframe, React renderer and CSV.
+- **Publish deliberately.** Preview related model and dashboard edits in a draft, check dependencies, publish together and roll back the component. Required version conditions prevent an agent from silently overwriting another author's work.
+- **Explain and diagnose.** Give viewers opt-in metric explanations. Give authors private SQL diagnostics with request IDs, queue/execution timings and actionable failures.
+
+[SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
+
+## Drive the dashboard from your app
+
+```sh
+npx --yes @flash_board/cli@0.6.0 demo-controls comparison-demo
+cd comparison-demo/host
+npm start
+```
+
+Choose **US** and apply **10th only**, then **10th and 11th**. March revenue changes from **120** to **200**. February stays at **100**. Only the trend runs again. Switch to **Visitor** and the order rows disappear.
+
+[Check the results against SQLite](docs/FIRST_DASHBOARD.md#compare-from-the-host-toolbar) · [Set permissions from your login](docs/EMBEDDING.md#give-customers-summaries-and-finance-teams-order-details) · [Connect your own filters](docs/EMBEDDING.md#drive-a-comparison-from-your-application)
+
+**Need only a revenue tile?** [Embed a single React chart](docs/EMBEDDING.md#put-one-chart-in-a-react-page) with your app’s theme. The dashboard still defines the audience. [Use your own chart library](examples/analytics/README.md) when viewers can regroup the metric.
+
+## Review a dashboard change in Git
+
+Use a credential scoped to test data in an existing installation. Pull the definitions into a clean directory and inspect SQL and filter values before committing them.
+
+```sh
+npx --no-install flashboard pull test
+npx --no-install flashboard validate
+npx --no-install flashboard plan test
+```
+
+[Watch a 30-second review](https://nexusfox88.github.io/FlashBoard/analytics-as-code/#watch) · [Run the example](examples/reviewed-metrics/README.md)
+
+Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s private draft shows **$3,700** while live stays at **$4,000**. Edit a chart after review and the publisher refuses the old approval. A fresh review publishes both dashboards together. Rollback restores $4,000 without touching the refunds.
+
+**In 0.6.0** · [Run the protected refund example](examples/metric-review/README.md). Check which charts change, compare two tenants and two roles, and see the service block an outdated approval through CLI, MCP and HTTP. [Embed a lightweight React chart](https://flashboard.mintlify.app/react-embedding#embed-a-lightweight-chart) for a host-controlled chart.
+
+[Configure private previews](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [CLI commands](https://flashboard.mintlify.app/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
+
+## Where FlashBoard fits
+
+![FlashBoard agentic BI architecture](docs/brand/architecture.svg)
+
+Your coding agent authors the analytics. FlashBoard runs the queries and serves the interactive view. Your application backend remains responsible for identity and row permissions.
+
+## Built to fit your stack
+
+**Which databases can I connect?** Start with the [database setup directory](https://flashboard.mintlify.app/data-sources): PostgreSQL, MySQL, MariaDB, TiDB, StarRocks, Doris, ClickHouse, Trino, SQL Server, SQLite and DuckDB, with per-engine configuration and explicit support boundaries.
+
+Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTALL.md), or develop from source. The default container includes PostgreSQL, SQLite and DuckDB drivers; additional connector profiles and native adapters cover more systems. Check the [connector matrix](docs/CONNECTORS.md) and verify the actual workload—an installed driver is not a promise that every database feature works.
+
+**The default image supports SQL datasets** on PostgreSQL, SQLite and DuckDB. Your agent can validate SQL, save a dataset, define reusable metrics and embed the result through the same CLI or MCP connection. See [SQL setup](docs/SQL_AUTHORING.md) for supported routes and identity parameters.
+
+**Developer guides** · [MCP Registry setup](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+
+Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
+
+**[Check your numbers](https://flashboard.mintlify.app/analytics-tests)** · Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
+
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.6.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+
+Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
+
+## Go deeper when you need to
+
+| Next step                                        | Guide                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Install the Skill and build your first dashboard | [Quickstart](docs/QUICKSTART.md)                                                      |
+| Install or operate the service directly          | [Published installation](docs/REGISTRY_INSTALL.md) · [Deployment](docs/DEPLOYMENT.md) |
+| Author and maintain analytics                    | [User guide](docs/USER_GUIDE.md) · [Agent reference](docs/AGENT.md)                   |
+| Understand the interfaces                        | [API and SDK](docs/reference/API.md) · [Architecture](docs/reference/ARCHITECTURE.md) |
+| Diagnose a failed step                           | [Troubleshooting](docs/TROUBLESHOOTING.md)                                            |
+| Build, test or contribute                        | [Contributing](CONTRIBUTING.md) · [Testing](docs/TESTING.md)                          |
+| Download release archives                        | [Releases](https://github.com/NexusFox88/FlashBoard/releases)                         |
+
+<details>
+<summary>Develop from source</summary>
+
+Node 22+, Python 3 and a C++ toolchain are required for the native SQLite dependency.
 
 ```sh
 npm ci
@@ -47,64 +215,10 @@ npm run setup
 npm start
 ```
 
-This path needs Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency. On macOS use Xcode Command Line Tools; Debian/Ubuntu needs python3, make and g++. Plain `docker compose up --build -d` retains the native runtime. The service serves the built frontend directly; a separate Vite process is only needed for frontend development.
+Open http://localhost:4170. Keep the generated .env private and preserve its keys with metadata backups. See [deployment](docs/DEPLOYMENT.md) for container builds, connector profiles and configuration.
 
-## Connect your agent
+Run npm test and npm run docs:check for local checks. The [testing guide](docs/TESTING.md) covers real-source, installed-package, container and browser verification.
 
-Obtain a complete preview bundle from a successful CI run following [the artifact download guide](docs/RELEASING.md#download-a-ci-preview-bundle), or build and verify the local package archives from the source checkout:
+</details>
 
-```sh
-npm ci
-npm run pack:release
-npm run verify:release
-```
-
-For CI downloads, `node scripts/fetch-preview.mjs RUN_ID NEW_DIRECTORY` checks both verification workflows for the same source commit and saves a verified bundle with a source receipt; it requires an authenticated GitHub CLI.
-
-Install the matching schema/client/CLI archives into your application's Node project, using the filenames in `release/manifest.json`. Follow [the exact installation steps](docs/GETTING_STARTED.md#2-install-cli-in-the-users-project). Do not assume an npm registry package has been published.
-
-Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and a read-only FLASHBOARD_CONNECTION_STRING through the agent's execution environment. Do not paste secrets into a prompt. Then:
-
-```sh
-npx --no-install flashboard health
-npx --no-install flashboard connectors
-npx --no-install flashboard init analytics-host
-```
-
-Give Claude/Codex this task:
-
-> Read analytics-host/AGENTS.md. Inspect the configured data source's actual catalog. Register the required reporting and authorization fields, verify a bounded query, then create an interactive dashboard for my analysis requirement. Integrate it into my application using my backend's authenticated user/tenant policy. Verify filtering, scoped access and session renewal. Keep credentials and bearer URLs out of output and committed files.
-
-The [user guide](docs/USER_GUIDE.md) walks through every step, with [credential-free example definitions](examples/workflow/). CLI commands accept JSON files or stdin, return JSON stdout, and report structured errors on stderr. Save IDs from responses; names are not unique. On partial connection setup, resume the saved connection instead of repeating creation.
-
-## Embed and maintain
-
-`flashboard init` creates a dependency-free local host with environment configuration, backend session signing, an iframe frontend, automatic session renewal and Agent instructions. Adapt its session handler to your existing authenticated backend; derive row filters from trusted user permissions. The browser receives a short-lived scoped URL, never the database or admin credentials.
-
-For an existing authenticated app, init also supplies a backend-only Request/Response adapter with separate identity, permission and signing callbacks. Follow [authenticated backend integration](packages/cli/templates/README.md#integrate-an-existing-authenticated-backend); your application retains ownership of login and tenant policy.
-
-Keep the iframe mounted during renewal to preserve interaction state. Configure the renderer's PUBLIC_APP_URL separately from the parent application's framing policy. See [embedding and origin configuration](docs/USER_GUIDE.md#embed-in-your-project). Dashboard edits invalidate old sessions; conditional updates protect against concurrent edits.
-
-Current BI features include aggregations, date grouping, bounded registered joins, structured filters, conditional metrics and ratios, table paging, metric/table/bar/line charts, multiple series, responsive layouts, legend interactions and scoped CSV export. Capability support varies by runtime/backend: inspect the running inventory and verify the actual query. There is no arbitrary public SQL endpoint, internal LLM, enterprise billing platform or drag-and-drop layout editor.
-
-A running renderer with synthetic PostgreSQL data, scoped to one tenant. The preview shows grouped series, a monthly line chart, filtering, CSV export and paged records; it is an actual browser capture, not a design mockup.
-
-![Flashboard renderer with grouped revenue bars, monthly trends and a paged records table](docs/dashboard-preview.png)
-
-## Project structure and verification
-
-| Component       | Responsibility                                                    |
-| --------------- | ----------------------------------------------------------------- |
-| packages/schema | Validated public data/query/dashboard contracts                   |
-| packages/client | Typed API operations, errors and export helpers                   |
-| packages/cli    | JSON commands and generated host starter                          |
-| packages/react  | Interactive dashboard rendering                                   |
-| apps/server     | Persistence, authorization, embed sessions and execution boundary |
-| apps/connectors | Independent local connector source and driver runtime             |
-| apps/playground | Studio, preview and iframe entry point                            |
-
-The Flashboard implementation is independently authored; the connector package includes locally extracted Apache-2.0 engine code with its notices preserved. It does not install or start the originating BI application. [Connector coverage](docs/CONNECTORS.md) and [source reuse boundaries](docs/CONNECTOR_REUSE.md) distinguish installed code from tested support.
-
-Run `npm run build`, `npm run docs:check` and `npm test` for local development. Database, installed-package, container and browser checks use isolated synthetic fixtures; see [testing](docs/TESTING.md). A green unit suite alone is not evidence of a complete deployment. For release artifacts, use the [release checklist](docs/RELEASING.md), preserve licenses/notices, and record unverified workflows honestly.
-
-For contributions, follow [the contributor guide](CONTRIBUTING.md). Use the repository issue templates for reproducible workflow failures and feature requests, and [the security policy](SECURITY.md) for suspected vulnerabilities.
+FlashBoard's implementation is independently authored. The connector package contains locally extracted Apache-2.0 engine code with its notices preserved; it does not install or start the originating BI application. See [reuse boundaries](docs/CONNECTOR_REUSE.md). Report vulnerabilities using the [security policy](SECURITY.md).

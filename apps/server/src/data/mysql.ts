@@ -1,3 +1,6 @@
+import { recordStatement } from "./author-diagnostics.js";
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
+import type { BoundStatement } from "./sql-authoring.js";
 import { ResultBudget } from "./result-budget.js";
 import { DataSourceFailure } from "./failure.js";
 import mysql, {
@@ -12,12 +15,19 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
-import type { DataExecutor } from "./executor.js";
+} from "@flash_board/schema";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class MySQLExecutor implements DataExecutor {
+  get sqlDialect() {
+    return this.engine === "doris"
+      ? ("doris" as const)
+      : this.engine === "starrocks"
+        ? ("starrocks" as const)
+        : ("mysql" as const);
+  }
   constructor(
     private readonly engine:
       | "mysql"
@@ -102,9 +112,19 @@ export class MySQLExecutor implements DataExecutor {
   ): Promise<T> {
     const connection = mysql.createConnection(this.options(credential));
     connection.on("error", () => {});
+    let rejectAbort!: (error: DataSourceFailure) => void;
+    const aborted = new Promise<never>((_, reject) => {
+      rejectAbort = reject;
+    });
+    void aborted.catch(() => {});
+    const detachAbort = onDatabaseAbort(() => {
+      connection.destroy();
+      rejectAbort(new DataSourceFailure("cancelled"));
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await connection.promise().connect();
+      await Promise.race([connection.promise().connect(), aborted]);
+      databaseSignal()?.throwIfAborted();
       // Client timeout bounds the caller; the server limit bounds SELECT execution.
       const work = async () => {
         await connection
@@ -142,6 +162,7 @@ export class MySQLExecutor implements DataExecutor {
         return result;
       };
       return await Promise.race([
+        aborted,
         work(),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
@@ -151,6 +172,7 @@ export class MySQLExecutor implements DataExecutor {
         }),
       ]);
     } finally {
+      detachAbort();
       clearTimeout(timer);
       connection.destroy();
     }
@@ -160,48 +182,52 @@ export class MySQLExecutor implements DataExecutor {
     text: string,
     values: (string | number | boolean | null)[] = [],
   ) {
-    return new Promise<{ rows: RowDataPacket[]; columns: string[] }>(
-      (resolve, reject) => {
-        const budget = new ResultBudget();
-        const rows: RowDataPacket[] = [];
-        let columns: string[] = [],
-          stopped = false;
-        const abort = (error: unknown) => {
-          if (stopped) return;
+    return new Promise<{
+      rows: RowDataPacket[];
+      columns: string[];
+      fields: FieldPacket[];
+    }>((resolve, reject) => {
+      const budget = new ResultBudget();
+      const rows: RowDataPacket[] = [];
+      let nativeFields: FieldPacket[] = [];
+      let columns: string[] = [],
+        stopped = false;
+      const abort = (error: unknown) => {
+        if (stopped) return;
+        stopped = true;
+        reject(error);
+        connection.destroy();
+      };
+      // No callback: mysql2 emits rows instead of retaining the complete result.
+      const statement = connection.execute(text, values);
+      statement.on("error", abort);
+      statement.on("fields", (fields: unknown) => {
+        if (stopped) return;
+        try {
+          // mysql2 emits FieldPacket[]; its event declaration incorrectly says FieldPacket.
+          nativeFields = fields as FieldPacket[];
+          columns = nativeFields.map((f) => f.name);
+          budget.account(columns);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      statement.on("result", (row) => {
+        if (stopped) return;
+        try {
+          budget.row(row);
+          rows.push(row as RowDataPacket);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      statement.on("end", () => {
+        if (!stopped) {
           stopped = true;
-          reject(error);
-          connection.destroy();
-        };
-        // No callback: mysql2 emits rows instead of retaining the complete result.
-        const statement = connection.execute(text, values);
-        statement.on("error", abort);
-        statement.on("fields", (fields: unknown) => {
-          if (stopped) return;
-          try {
-            // mysql2 emits FieldPacket[]; its event declaration incorrectly says FieldPacket.
-            columns = (fields as FieldPacket[]).map((f) => f.name);
-            budget.account(columns);
-          } catch (error) {
-            abort(error);
-          }
-        });
-        statement.on("result", (row) => {
-          if (stopped) return;
-          try {
-            budget.row(row);
-            rows.push(row as RowDataPacket);
-          } catch (error) {
-            abort(error);
-          }
-        });
-        statement.on("end", () => {
-          if (!stopped) {
-            stopped = true;
-            resolve({ rows, columns });
-          }
-        });
-      },
-    );
+          resolve({ rows, columns, fields: nativeFields });
+        }
+      });
+    });
   }
   async test(credential: string) {
     await this.transaction(credential, async (c) => {
@@ -247,8 +273,19 @@ export class MySQLExecutor implements DataExecutor {
           ? "starrocks"
           : "mysql",
     );
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<StatementResult> {
+    recordStatement(compiled);
     return this.transaction(credential, async (c) => {
-      const { rows: all, columns } = await this.collect(
+      const {
+        rows: all,
+        columns,
+        fields,
+      } = await this.collect(
         c,
         compiled.text,
         compiled.values as (string | number | boolean | null)[],
@@ -256,6 +293,29 @@ export class MySQLExecutor implements DataExecutor {
       const rows = all.slice(0, compiled.limit);
       return {
         columns,
+        ...(compiled.describe
+          ? {
+              fields: fields.map((field) => {
+                const typeCode = field.columnType ?? field.type;
+                const typeName =
+                  typeCode === undefined
+                    ? undefined
+                    : (mysql.Types as unknown as Record<number, string>)[
+                        typeCode
+                      ];
+                // Preserve wire precision, charset and signedness rather than claiming a portable logical type.
+                const flags =
+                  typeof field.flags === "number" ? field.flags : undefined;
+                return {
+                  name: field.name,
+                  databaseType: typeName
+                    ? `${typeName}(length=${field.columnLength ?? field.length ?? "?"},decimals=${field.decimals},charset=${field.characterSet ?? field.charsetNr ?? "?"},unsigned=${flags === undefined ? "?" : !!(flags & 32)})${field.extendedTypeName ? `:${field.extendedTypeName}` : ""}`
+                    : null,
+                  nullable: flags === undefined ? null : !(flags & 1),
+                };
+              }),
+            }
+          : {}),
         rows,
         rowCount: rows.length,
         truncated: all.length > compiled.limit,

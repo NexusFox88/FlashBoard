@@ -2,7 +2,7 @@
 
 For the standard installation and generated host workflow, start with [GETTING_STARTED.md](GETTING_STARTED.md). The sales commands below are an optional worked example.
 
-Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering supported database tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or expose an MCP server. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
+Flashboard gives a coding agent a typed HTTP client and a JSON CLI for discovering supported database tables, registering explicit datasets, running bounded queries, and persisting dashboards. Run these commands from this repository. You supply Claude/Codex or another agent; this product does not host an LLM, run an autonomous agent, or require an internal agent runtime. An optional stdio MCP adapter exposes the same service operations. Automated tests exercise its interfaces and real database flow; the separate Codex run below also records actual agent use.
 
 ## Start the local service
 
@@ -53,7 +53,7 @@ node --env-file=.env --import tsx packages/cli/src/index.ts dashboard get "$DASH
 node --env-file=.env --import tsx packages/cli/src/index.ts dashboard list
 ```
 
-Open `http://localhost:4170`, load the saved dashboard, and preview it. Changing country to `US` must update all three charts. Chart table drilldown shows the chart's returned result rows, rather than fetching unbounded source rows. Clear the filter to see the full allowed dataset again. `dashboard update <id> <file|->` replaces an existing spec. `dashboard validate` checks JSON structure locally; creating/updating checks its dataset references on the server.
+Open `http://localhost:4170`, load the saved dashboard, and preview it. Changing country to `US` must update all three charts. Chart table drilldown shows the chart's returned result rows, rather than fetching unbounded source rows. Clear the filter to see the full allowed dataset again. `dashboard update <id> <file|-> --if-version OBSERVED_VERSION` replaces an existing spec. `dashboard validate` checks JSON structure locally; creating/updating checks its dataset references on the server.
 
 Every CLI command returns one JSON value on stdout. Failures return `{ "error": { "code": "…", "message": "…", "details": … } }` on stderr with exit code 1. Optional details depend on the failure. Inspect codes and correct inputs rather than scraping prose. `help` returns machine-readable usage. `init <new-directory>` writes a generic host starter and agent instructions, refuses existing directories, and does not generate secrets or provision a database.
 
@@ -63,7 +63,7 @@ Mint tokens only in a trusted backend using the admin client. Derive row restric
 
 ```ts
 // Your backend, after authenticating the application user:
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const admin = createClient({
   baseUrl: "http://localhost:4170",
   token: process.env.ADMIN_TOKEN!,
@@ -98,8 +98,8 @@ The returned token and URL are intentionally sensitive bearer credentials. Keep 
 Configure `PUBLIC_APP_URL` to the deployed Flashboard frontend. The iframe URL carries its token in the fragment; the embed page reads it and clears the fragment. A reload needs a fresh session URL from the parent application.
 
 ```tsx
-import { EmbeddedDashboard } from "@flashboard/react";
-import "@flashboard/react/styles.css";
+import { EmbeddedDashboard } from "@flash_board/react";
+import "@flash_board/react/styles.css";
 // baseUrl is the API origin or a same-origin proxy; never give this component ADMIN_TOKEN.
 <EmbeddedDashboard
   dashboardId={dashboardId}
@@ -118,9 +118,9 @@ For custom rendering, `createClient({baseUrl, token})` also accepts a token gett
 
 Queries use registered datasets, structured dimensions/metrics/filters, a maximum of 1,000 rows, connector-specific timeouts and read-only execution. No arbitrary SQL or generated code is accepted. Database grants are still essential: run a dedicated read-only database account with access limited to the intended reporting tables.
 
-This preview uses single-writer local metadata and one shared administrator credential. Verified snapshots/restore, copy-based metadata upgrades, offline connection-key rotation, dashboard-wide embed revocation and bounded signing-key overlap are implemented; use the [deployment procedures](DEPLOYMENT.md) rather than recreating keys or editing metadata by hand. User management, tenant membership, individual-token revocation, audit infrastructure, HA and online encryption-key rotation remain outside the current implementation.
+FlashBoard uses single-writer metadata with JSON or SQLite storage. Scoped service credentials, asset history/audit, individual/login-group session revocation, backup/restore and offline key rotation are implemented. Customer membership remains in the host app; HA, external audit export and online encryption-key rotation remain outside the implementation. See [deployment requirements](PRODUCT_READINESS.md).
 
-Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI preview bundles are downloadable as described in [releasing](RELEASING.md). No public npm/container registry publication is claimed.
+Your application supplies authentication and trusted tenant policy; deployment supplies TLS, appropriate ingress/rate limits and monitoring. Per-process admission bounds do not replace identity-aware quotas. Review [product readiness](PRODUCT_READINESS.md) before rollout. All four packages ship compiled JavaScript, types and standalone guides; verified CI bundles are downloadable as described in [releasing](RELEASING.md). Public npm packages and AMD64/ARM64 containers are available at version 0.6.0; see [published installation](REGISTRY_INSTALL.md).
 
 Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented checks. See [TESTING.md](TESTING.md) for the isolated PostgreSQL fixture and browser checks. Passing these checks establishes product-interface behavior, not that an external agent independently authored a dashboard during evaluation.
 
@@ -128,7 +128,7 @@ Run `npm run typecheck`, `npm run build`, and `npm test` for the implemented che
 
 Connection maintenance: use `flashboard connections update ID private-update.json` with a name and/or connectionString. Credential replacement validates existing dataset relations/columns and revokes affected embed sessions. Reissue sessions afterward. See CONTRACT.md for error codes and concurrency behavior.
 
-Discover installed backends with `flashboard connectors` before connecting. Set FLASHBOARD_CONNECTION_STRING for the selected adapter, rather than assuming PostgreSQL. See CONNECTORS.md for actual support. Use `datasets update ID file|-` with a complete DatasetInput to maintain an existing dataset; inspect DATASET_IN_USE dependencies and reissue sessions after source/field changes.
+Discover installed backends with `flashboard connectors` before connecting. Set FLASHBOARD_CONNECTION_STRING for the selected adapter, rather than assuming PostgreSQL. See CONNECTORS.md for actual support. Use `datasets update ID file|- --if-version OBSERVED_VERSION` with a complete DatasetInput to maintain an existing dataset; inspect DATASET_IN_USE dependencies and reissue sessions after source/field changes.
 
 Before authoring against an existing connection, run `flashboard connections connector ID` and inspect its capabilities, then read its catalog. Choose only supported aggregates, time grains and filter operators; respect maxRows explicitly when lower than 1000. A null capability declaration means unknown, not unlimited support. UNSUPPORTED_QUERY details explain which operations need revision; never remove tenant restrictions to work around an unsupported filter.
 
@@ -141,3 +141,15 @@ Use count_distinct with a field for unique entity counts. Use aggregateFilters o
 When editing an existing dashboard, read its current definition and updatedAt, then pass `--if-revision UPDATED_AT` to dashboard update. On REVISION_CONFLICT, reload and merge changes deliberately; never retry the old full document with a freshly substituted revision. Keep id/createdAt/updatedAt out of the input definition.
 
 When a saved dataset stops working or the source schema changes, run `flashboard datasets check ID`. Inspect status, missingColumns, availableColumns and dependentDashboards. A drifted diagnostic still exits zero; database failures are separate errors. Review repairs with dataset update and dashboard preflight, then run a bounded query. Do not auto-register new columns or remove tenant restrictions to make a check pass.
+
+## Embed one chart in a React page
+
+For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access. [Guide](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page).
+
+## Use your own charts with governed metrics
+
+Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings. [Guide](https://flashboard.mintlify.app/embedding#use-your-own-chart-library).
+
+## Review and deploy analytics from Git
+
+Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals. [Guide](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change).

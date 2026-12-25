@@ -1,0 +1,487 @@
+import { ReviewStory } from "./metric-review";
+import React, { useState, useRef, useEffect } from "react";
+import { repo, docs, pages } from "./content";
+import { Walkthrough } from "./walkthrough";
+import { Connections } from "./connections";
+import { Market } from "./market";
+import { identifiers } from "./sample";
+import { Figure } from "./figures";
+import { Github, Icon } from "./graphics";
+import { version } from "../package.json";
+
+const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";
+const prompt =
+  "Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.";
+const cliPrompt =
+  "Use the installed FlashBoard CLI without a Skill. Check the service with doctor. Inspect the read-only orders source, validate the query and reconcile one month of revenue. Embed the dashboard with a country filter and CSV export. Derive tenant access from our backend session. Keep credentials on the server.";
+const sampleCommand = `npx --yes @flash_board/cli@${version} demo analytics-demo
+cd analytics-demo/host
+npm start`;
+const sources = [
+  ["postgresql", "PostgreSQL"],
+  ["mysql", "MySQL"],
+  ["clickhouse", "ClickHouse"],
+  ["duckdb", "DuckDB"],
+  ["trino", "Trino"],
+  ["sqlite", "SQLite"],
+];
+export function Header({ base = "./" }: { base?: string }) {
+  return (
+    <nav className="site-nav" aria-label="Main navigation">
+      <a className="logo" href={base} aria-label="FlashBoard home">
+        <img src={base + "logo.svg"} width="134" height="22" alt="FlashBoard" />
+      </a>
+      <div className="nav-center">
+        <a href={base + "#try"}>Live demo</a>
+        <a href={base + "#codex"}>
+          <Icon name="play" size={16} /> Watch Codex
+        </a>
+        <a href={base + "#guides"}>Guides</a>
+        <a href={docs + "data-sources"}>Connectors</a>
+        <a href={docs}>
+          Docs <Icon name="external" size={13} />
+        </a>
+      </div>
+      <div className="nav-right">
+        <a className="github" href={repo}>
+          <Github /> GitHub
+        </a>
+        <details
+          className="menu"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}
+        >
+          <summary aria-label="Menu">
+            <Icon name="menu" size={23} />
+            <Icon name="close" size={23} />
+          </summary>
+          <div
+            onClick={(e) => {
+              if (e.target instanceof HTMLAnchorElement)
+                e.currentTarget.closest("details")!.open = false;
+            }}
+          >
+            <a href={base + "#try"}>Live demo</a>
+            <a href={base + "#codex"}>
+              <Icon name="play" size={16} /> Watch Codex
+            </a>
+            <a href={base + "#start"}>Get started</a>
+            <a href={base + "#guides"}>Guides</a>
+            <a href={docs + "data-sources"}>Connectors</a>
+            <a href={docs}>
+              Docs <Icon name="external" size={13} />
+            </a>
+            <a href={repo}>
+              GitHub <Github />
+            </a>
+          </div>
+        </details>
+      </div>
+    </nav>
+  );
+}
+export function Footer({ base = "./" }: { base?: string }) {
+  return (
+    <footer className="site-footer">
+      <a href={base}>
+        <img width="120" height="20" alt="FlashBoard" src={base + "logo.svg"} />
+      </a>
+      <span>
+        <a href={repo + "/releases/tag/v" + version}>v{version}</a> ·{" "}
+        <a href={repo + "/blob/main/LICENSE"}>MIT</a>
+      </span>
+      <a href={docs + "readiness"}>Deployment</a>
+      <a href={base + "embedded-analytics-mcp/"}>MCP</a>
+      <a href={docs + "downloads"}>Downloads</a>
+      <a href={repo}>
+        GitHub <Icon name="external" size={13} />
+      </a>
+    </footer>
+  );
+}
+export function Copy({ value, label }: { value: string; label: string }) {
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!status) return;
+    const id = setTimeout(() => setStatus(""), 2800);
+    return () => clearTimeout(id);
+  }, [status]);
+  return (
+    <button
+      className="copy"
+      aria-label={label}
+      title={label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setStatus("Copied");
+        } catch {
+          setStatus("Select and copy manually");
+        }
+      }}
+    >
+      <span role="status">{status}</span>
+      <Icon name={status === "Copied" ? "check" : "copy"} />
+    </button>
+  );
+}
+function Interactive({
+  close,
+  source,
+}: {
+  close: (country?: string) => void;
+  source: string;
+}) {
+  const [compact, toggle] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [link, setLink] = useState(source);
+  useEffect(() => {
+    const el = frame.current!;
+    function receive(event: MessageEvent) {
+      if (
+        event.origin !== location.origin ||
+        event.source !== el.contentWindow ||
+        event.data?.type !== "sample-market"
+      )
+        return;
+      const country = event.data.country;
+      if (country !== "" && !identifiers.includes(country)) return;
+      const url = new URL(source, location.href);
+      if (country) url.searchParams.set("country", country);
+      else url.searchParams.delete("country");
+      setLink(url.href);
+    }
+    window.addEventListener("message", receive);
+    let observer: ResizeObserver | undefined;
+    function measure() {
+      const sample = el.contentDocument?.body;
+      if (!sample) return;
+      observer?.disconnect();
+      observer = new ResizeObserver(() => {
+        el.style.height = sample.offsetHeight + "px";
+      });
+      observer.observe(sample);
+    }
+    el.addEventListener("load", measure);
+    measure();
+    return () => {
+      el.removeEventListener("load", measure);
+      observer?.disconnect();
+      window.removeEventListener("message", receive);
+    };
+  }, []);
+  return (
+    <div className="interactive">
+      <div className="board-bar">
+        <button
+          className="back"
+          onClick={() =>
+            close(
+              new URL(link, location.href).searchParams.get("country") ?? "",
+            )
+          }
+        >
+          <Icon name="back" /> Overview
+        </button>
+        <div className="width-controls">
+          <button
+            aria-label="Desktop"
+            title="Desktop"
+            aria-pressed={!compact}
+            onClick={() => toggle(false)}
+          >
+            <Icon name="desktop" />
+          </button>
+          <button
+            aria-label="Compact"
+            title="Compact"
+            aria-pressed={compact}
+            onClick={() => toggle(true)}
+          >
+            <Icon name="phone" />
+          </button>
+        </div>
+        <a className="fullscreen" href={link} target="_blank" rel="noreferrer">
+          Full screen <Icon name="external" size={14} />
+        </a>
+      </div>
+      <iframe
+        ref={frame}
+        title="Interactive FlashBoard sample dashboard"
+        className={compact ? "compact" : ""}
+        src={source}
+      />
+    </div>
+  );
+}
+function SetupSteps({ cli = false }: { cli?: boolean }) {
+  const command = cli ? `npm install @flash_board/cli@${version}` : install;
+  const task = cli ? cliPrompt : prompt;
+  return (
+    <div className="instructions" data-method={cli ? "cli" : "skill"}>
+      <div>
+        <header>
+          <span>01</span> {cli ? "Install the CLI" : "Install the Skill"}
+          <Copy label="Copy command" value={command} />
+        </header>
+        <code>{command}</code>
+        <small>
+          {cli ? (
+            <>
+              Check the version with{" "}
+              <samp>npx --no-install flashboard version</samp>.
+            </>
+          ) : (
+            <>
+              Choose Project. Review the{" "}
+              <a href="https://www.skills.sh/nexusfox88/flashboard/flashboard/security/snyk">
+                security report
+              </a>{" "}
+              before installing. Check for flashboard in{" "}
+              <samp>npx skills list</samp> before starting a new session.
+            </>
+          )}
+        </small>
+      </div>
+      <div>
+        <header>
+          <span>02</span> Connect your data
+        </header>
+        <small>
+          <a href={docs + "installation"}>Set up FlashBoard</a> and{" "}
+          <a href={docs + "data-sources"}>configure a read-only connection</a>{" "}
+          {cli ? (
+            <>
+              in the <a href={docs + "cli-workflow"}>CLI environment</a>. Run
+              <samp>npx --no-install flashboard doctor</samp>.
+            </>
+          ) : (
+            "in a private .flashboard.env file."
+          )}{" "}
+          Keep credentials out of chat and Git.
+        </small>
+      </div>
+      <div>
+        <header>
+          <span>03</span> Ask your agent
+          <Copy label="Copy prompt" value={task} />
+        </header>
+        <p>{task}</p>
+      </div>
+    </div>
+  );
+}
+
+export function Showcase() {
+  const [full, setFull] = useState(false);
+  const [selected, select] = useState(-1);
+  const [range, change] = useState(0);
+  const query = new URLSearchParams();
+  if (range) query.set("range", String(range));
+  if (selected >= 0) query.set("country", identifiers[selected]);
+  const source = "./sample.html" + (query.size ? "?" + query : "");
+  const panel = useRef<HTMLDivElement>(null);
+  const skillOption = useRef<HTMLInputElement>(null);
+  function switchMode(next: boolean) {
+    setFull(next);
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "start" });
+    });
+  }
+  return (
+    <>
+      <div className="masthead">
+        <Header />
+        <main>
+          <section className="hero">
+            <Connections />
+            <h1>
+              Embedded analytics,
+              <br />
+              built by your agent.
+            </h1>
+            <div>
+              <p>
+                Build customer dashboards{" "}
+                <span>with Claude Code or Codex.</span> <br />
+                Embed with React or <span>an iframe.</span>{" "}
+                <span>Keep your login.</span>
+              </p>
+              <div className="actions">
+                <a
+                  href="#try"
+                  className="button primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    switchMode(true);
+                  }}
+                >
+                  Try the dashboard <Icon name="down" size={17} />
+                </a>
+                <a
+                  className="button secondary"
+                  href="#start"
+                  onClick={() => skillOption.current?.click()}
+                >
+                  <Icon name="terminal" size={18} /> Install the Skill
+                </a>
+              </div>
+            </div>
+          </section>
+          <section id="try" className="try" aria-label="Interactive sample">
+            <div
+              className="frame"
+              aria-label="Northwind sample"
+              role="group"
+              ref={panel}
+              tabIndex={-1}
+            >
+              {full ? (
+                <Interactive
+                  source={source}
+                  close={(country) => {
+                    if (country !== undefined)
+                      select(identifiers.indexOf(country));
+                    switchMode(false);
+                  }}
+                />
+              ) : (
+                <Market
+                  selected={selected}
+                  select={select}
+                  range={range}
+                  change={change}
+                  open={() => switchMode(true)}
+                />
+              )}
+            </div>
+            <div className="caption">
+              <span>
+                Browser sample
+                {!range &&
+                  !full &&
+                  selected === -1 &&
+                  " · Select United States to see $105,900 of $280,200"}
+                {!range &&
+                  !full &&
+                  selected === 0 &&
+                  " · Export the US rows to check $105,900"}
+                {!range && full && " · Enter US in Country to filter revenue"}
+              </span>
+              {!full && (
+                <button onClick={() => switchMode(true)}>
+                  Open full dashboard <Icon name="arrow" />
+                </button>
+              )}
+            </div>
+          </section>
+          <section className="sources" aria-label="Data sources">
+            <div>
+              {sources.map(([id, name]) => (
+                <span key={id}>
+                  <img loading="lazy" src={"./" + id + ".svg"} alt="" />
+                  {name}
+                </span>
+              ))}
+            </div>
+            <a href={docs + "data-sources"}>
+              Browse all connectors <Icon name="arrow" />
+            </a>
+          </section>
+          <Walkthrough />
+          <ReviewStory />
+          <section id="start" className="split start">
+            <div>
+              <span className="eyebrow">Open-source embedded analytics</span>
+              <h2>Start in your app.</h2>
+              <p>
+                Work in your project with Node.js 22.20+. Claude Code and Codex
+                can use the Skill or call the CLI directly.
+              </p>
+              <p>
+                FlashBoard is open-source embedded analytics for SaaS. Your
+                agent builds the dashboard.{" "}
+                <a href={docs + "embedding"}>Your backend</a> decides which rows
+                each customer sees.
+              </p>
+              <a className="text-link" href={docs + "quickstart"}>
+                Follow the quickstart <Icon name="arrow" />
+              </a>
+              <details className="local-example">
+                <summary>Try sample orders locally</summary>
+                <p>
+                  With Docker Compose running, paste these commands into a
+                  terminal in a new directory.
+                </p>
+                <div>
+                  <code>{sampleCommand}</code>
+                  <Copy label="Copy sample commands" value={sampleCommand} />
+                </div>
+                <p>
+                  Open the printed URL. Acme sees $4,000. Enter US to see
+                  $2,600. This{" "}
+                  <a href={docs + "first-dashboard"}>SQLite tutorial</a> uses
+                  fixed access.{" "}
+                  <a href="./multi-tenant-analytics/">Test two accounts</a> to
+                  check permissions.
+                </p>
+              </details>
+            </div>
+            <div className="setup">
+              <div
+                role="group"
+                aria-label="Installation method"
+                className="setup-options"
+              >
+                <label>
+                  <input
+                    type="radio"
+                    name="setup"
+                    value="skill"
+                    ref={skillOption}
+                    defaultChecked
+                  />
+                  Agent Skill
+                </label>
+                <label>
+                  <input type="radio" name="setup" value="cli" />
+                  CLI only
+                </label>
+              </div>
+              <SetupSteps />
+              <SetupSteps cli />
+            </div>
+          </section>
+          <section id="guides" aria-label="Embedding guides" className="guides">
+            <span className="eyebrow">For developers</span>
+            <h2>Embedding guides</h2>
+            <div>
+              {pages.map((p) => (
+                <a key={p.slug} href={"./" + p.slug + "/"}>
+                  <Figure slug={p.slug} />
+                  <h3>{p.name}</h3>
+                  <p>{p.intro}</p>
+                  <Icon name="arrow" size={24} />
+                </a>
+              ))}
+            </div>
+          </section>
+          <p className="project-source">
+            FlashBoard embedded analytics is maintained at{" "}
+            <a href={repo}>NexusFox88/FlashBoard</a>. Find the{" "}
+            <a href={docs + "agent-embedding"}>agent integration</a> and the{" "}
+            <a href={docs + "query-analytics"}>headless JavaScript API</a> in
+            the official docs.{" "}
+            <a href={repo + "/tree/main/docs"}>Read on GitHub</a>.
+          </p>
+        </main>
+      </div>
+      <Footer />
+    </>
+  );
+}

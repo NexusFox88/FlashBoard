@@ -71,7 +71,7 @@ test("server releases its lease on close and startup failures, and cannot reuse 
   }
 });
 
-test("an aborted request retains the lease until its pending metadata write finishes", async () => {
+test("an aborted request retains the lease until its adapter settles and cancels the dependent metadata write", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-lease-drain-"));
   const config = {
     dataDir: dir,
@@ -147,7 +147,7 @@ test("an aborted request retains the lease until its pending metadata write fini
     await new Promise<void>((r) => server.close(() => r()));
     await assert.rejects(createServer(config), /locked/);
     release();
-    // Wait for the handler's durable write and lease release after socket closure.
+    // Cancellation must settle the adapter and handler before releasing ownership.
     let next: Awaited<ReturnType<typeof createServer>> | undefined;
     for (let i = 0; i < 100 && !next; i++) {
       await new Promise((r) => setTimeout(r, 10));
@@ -163,7 +163,7 @@ test("an aborted request retains the lease until its pending metadata write fini
     assert.equal(
       JSON.parse(await readFile(join(dir, "metadata.json"), "utf8")).datasets
         .length,
-      1,
+      0,
     );
   } finally {
     release();

@@ -7,6 +7,10 @@ for (const name of ["schema", "client", "react", "cli"]) {
     [
       "node_modules/typescript/bin/tsc",
       `packages/${name}/src/${file}`,
+      ...(name === "react" ? ["packages/react/src/chart.tsx"] : []),
+      ...(name === "schema" || name === "client"
+        ? [`packages/${name}/src/viewer.ts`]
+        : []),
       "--target",
       "ES2022",
       "--module",
@@ -27,9 +31,15 @@ for (const name of ["schema", "client", "react", "cli"]) {
     { stdio: "inherit" },
   );
   if (result.status !== 0) process.exit(result.status ?? 1);
+  if (name === "client")
+    await cp(
+      "packages/cli/templates/embed-events.mjs",
+      "packages/client/dist/embed.mjs",
+    );
   if (name === "react")
     await cp("packages/react/src/styles.css", "packages/react/dist/styles.css");
   if (name === "cli") {
+    await cp("apps/playground/public/logo.svg", "packages/cli/dist/logo.svg");
     await chmod("packages/cli/dist/index.js", 0o755);
     const examples = "packages/cli/dist/authoring";
     await rm(examples, { recursive: true, force: true });

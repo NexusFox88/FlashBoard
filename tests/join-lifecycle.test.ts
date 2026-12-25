@@ -9,7 +9,7 @@ import Database from "better-sqlite3";
 import { createServer } from "../apps/server/src/index.js";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { RoutingExecutor } from "../apps/server/src/data/registry.js";
-import { createClient, ApiError, type DatasetInput } from "@flashboard/client";
+import { createClient, ApiError, type DatasetInput } from "@flash_board/client";
 
 test("public joined dataset survives restart, isolates duplicate tenant keys and diagnoses actual key loss", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-joins-"));
@@ -167,7 +167,7 @@ INSERT INTO labels VALUES('alpha',1,'Retail'),('alpha',2,'Online'),('beta',1,'Pr
     const state = JSON.parse(
       await readFile(join(config.dataDir, "metadata.json"), "utf8"),
     );
-    assert.equal(state.schemaVersion, 2);
+    assert.equal(state.schemaVersion, 26);
     assert.deepEqual(state.datasets[0].joins, input.joins);
     assert.equal(parseMetadata(state).datasets[0].joins?.length, 1);
     assert.throws(() => parseMetadata({ ...state, schemaVersion: 1 }));
@@ -205,7 +205,10 @@ INSERT INTO labels VALUES('alpha',1,'Retail'),('alpha',2,'Online'),('beta',1,'Pr
       code("INCOMPATIBLE_CONNECTION"),
     );
     await assert.rejects(
-      admin.updateDataset(dataset.id, input),
+      admin.updateDataset(dataset.id, input, {
+        expectedVersion: (await admin.getAssetRevision("dataset", dataset.id))
+          .version,
+      }),
       code("INVALID_DATASET"),
     );
     assert.equal(

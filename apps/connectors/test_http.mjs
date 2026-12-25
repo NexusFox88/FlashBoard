@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { createServer, UpstreamExecutor } from "../server/dist/index.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
 const python = process.env.CONNECTOR_PYTHON;
 const fixture = connectorFixture();
@@ -98,6 +98,41 @@ test(`real extracted ${backend} executor preserves saved dashboard and embed sco
       table: fixture.table,
       columns: [fixture.tenant, "country", fixture.amount],
     });
+    const model = {
+      name: "Grain verification",
+      datasetId: dataset.id,
+      grain: {
+        kind: "rows",
+        keys: [fixture.tenant, "country", fixture.amount],
+      },
+      dimensions: [{ field: "country", label: "Country", type: "string" }],
+      metrics: [
+        {
+          id: "revenue",
+          label: "Revenue",
+          kind: "aggregate",
+          op: "sum",
+          field: fixture.amount,
+        },
+      ],
+      where: { field: fixture.tenant, op: "eq", value: "alpha" },
+    };
+    const view = await admin.createSemanticView(model);
+    const grain = await admin.checkSemanticView(view.id);
+    assert.equal(grain.status, "valid");
+    assert.equal(grain.sourceRows, backend === "postgresql" ? "4" : "3");
+    assert.equal(grain.nullKeyRows, "0");
+    assert.equal(grain.duplicateKeyFound, false);
+    assert.equal(grain.persisted, false);
+    const wrongGrain = await admin.createSemanticView({
+      ...model,
+      name: "Duplicate grain",
+      grain: { kind: "rows", keys: [fixture.tenant] },
+    });
+    const invalid = await admin.checkSemanticView(wrongGrain.id);
+    assert.equal(invalid.status, "invalid");
+    assert.equal(invalid.duplicateKeyFound, true);
+    assert.equal(invalid.sourceRows, grain.sourceRows);
     const dashboard = await admin.createDashboard({
       title: "Upstream embedding",
       filters: [{ field: "country", label: "Country", type: "text" }],

@@ -1,0 +1,7 @@
+# One paired trial
+
+Freeze the prompt, fixture and checks before the first model call. Use sequential, fresh read-only Codex sessions on the same machine and model, medium effort, no browsing. Direct first for gross, service first for net. Every call has a 300 s limit. Allow one repair per failed revision with the failing public check name. Keep original attempts. Inspect generated files before execution. No editing an arm by hand. Count prompts, repairs, manual changes and operator reviews separately.
+
+Use one login and iframe shell, five synthetic SQLite orders, two tenants and the same browser checks on both arms. For each revision require unauthenticated denial, unfiltered totals, US and GB filtering, filtered CSV, rejection of invalid country and ticket, separate Beta total and empty GB, revocation on logout for two copied tickets including CSV and continued Beta access. Run gross, net, then re-run gross as a clean redeploy. Rebuild ephemeral state for each. This is code restoration, not an in-place release or a test of session survival through restarts.
+
+Time generation separately from setup and acceptance. Mark caches and exclude package download, writing the shared harness and preparing the supplied API notes from generation. Count nonblank module lines after identical Prettier formatting. Report diff churn, process and storage requirements separately. No platform internals in authored lines. No extrapolation to staffing, money, production or real users.

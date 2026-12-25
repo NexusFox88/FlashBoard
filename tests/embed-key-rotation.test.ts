@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 import { createServer } from "../apps/server/src/index.js";
 import { embedSignature } from "../apps/server/src/embed-signing.js";
 
@@ -105,7 +105,35 @@ test(
       assert.notEqual(signature, embedSignature(payload, config.tokenSecret));
       assert.equal(await total(old.token), 5400);
       assert.equal(await total(fresh.token), 5400);
-      assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+      const afterState = JSON.parse(
+        await readFile(join(dir, "metadata.json"), "utf8"),
+      );
+      const {
+        audit: beforeAudit,
+        embedSessions: beforeSessions,
+        ...beforeAssets
+      } = JSON.parse(before);
+      const {
+        audit: afterAudit,
+        embedSessions: afterSessions,
+        ...afterAssets
+      } = afterState;
+      assert.deepEqual(afterAssets, beforeAssets);
+      assert.ok(afterSessions.length > beforeSessions.length);
+      assert.ok(
+        beforeSessions.every((s: { id: string }) =>
+          afterSessions.some((a: { id: string }) => a.id === s.id),
+        ),
+      );
+      assert.ok(
+        afterAudit.events
+          .filter(
+            (e: { sequence: number }) => e.sequence >= beforeAudit.nextSequence,
+          )
+          .every((e: { action: string }) =>
+            ["query.execute", "embed.issue"].includes(e.action),
+          ),
+      );
       await assert.rejects(
         viewer(old.token, "http://wrong.example").getDashboard(dashboard.id),
         errorCode("ORIGIN_DENIED"),

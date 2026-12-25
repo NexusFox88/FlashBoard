@@ -11,8 +11,8 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
-import { querySchema } from "@flashboard/schema";
-import { createClient } from "@flashboard/client";
+import { querySchema } from "@flash_board/schema";
+import { createClient } from "@flash_board/client";
 
 test("time dimensions reject SQL fragments, unregistered fields and duplicate output aliases", () => {
   const ds = {

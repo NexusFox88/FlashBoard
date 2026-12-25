@@ -1,21 +1,56 @@
 {
-  "name": "@flashboard/schema",
-  "version": "0.1.0",
+  "name": "@flash_board/schema",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/analytics-as-code/",
+  "version": "0.6.0",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./viewer": {
+      "types": "./dist/viewer.d.ts",
+      "import": "./dist/viewer.js"
     }
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "zod": "4.6.7"
   },
   "license": "MIT",
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES"
   ],
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "packages/schema"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Validate dashboard JSON, metric queries and embed policies with Zod and TypeScript. Catch invalid analytics-as-code changes in CI before deployment.",
+  "keywords": [
+    "analytics-as-code",
+    "dashboard-schema",
+    "typescript",
+    "zod",
+    "json-validation",
+    "data-validation",
+    "embedded-analytics",
+    "semantic-layer",
+    "dashboard",
+    "gitops"
+  ],
+  "bugs": {
+    "url": "https://github.com/NexusFox88/FlashBoard/issues"
+  }
 }

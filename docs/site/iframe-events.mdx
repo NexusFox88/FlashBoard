@@ -1,0 +1,38 @@
+---
+title: "Listen for iframe query completion"
+description: "Listen for iframe state and chart completion events and verify the sending window and origin."
+---
+
+
+A successful iframe load only tells you the document loaded. To remove a chart spinner, subscribe to the chart's query status. Use the controller from `@flash_board/client/embed` with a [controlled session](https://flashboard.mintlify.app/allowed-origins).
+
+```ts
+import { createDashboard } from "@flash_board/client/embed";
+
+export function mount(
+  frame: HTMLIFrameElement,
+  session: { url: string },
+  update: (chart: string, status: string, request: string) => void,
+) {
+  const controller = createDashboard({ frame, session });
+  const off = controller.on("chart", (event) => {
+    update(event.chartId, event.status, event.requestId);
+  });
+  return {
+    controller,
+    dispose: () => {
+      off();
+      controller.destroy();
+    },
+  };
+}
+```
+
+Expect `loading`, then `success` or `error`. Correlate by chart and request ID so an earlier request cannot replace a newer status. The optional `serverRequestId` is useful for [runtime diagnostics](https://flashboard.mintlify.app/query-runtime).
+
+Await `controller.ready()` and check that capabilities include `refresh` before enabling your button. Resolving `refresh()` acknowledges the command. Continue listening for the query outcome. Subscribe to `stateChanged` separately for selections and call `dispose()` on unmount.
+
+For an expired viewer, [renew the session](https://flashboard.mintlify.app/renew-embed-session). For a route change that removes the iframe, [save a private bookmark](https://flashboard.mintlify.app/deep-links).
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/iframe-events.md)

@@ -1,0 +1,23 @@
+{
+  "version": "0.2.2",
+  "sourceCommit": "a2a790e360a4ef365403c85c56dc62326f8342b3",
+  "image": "ghcr.io/nexusfox88/flashboard@sha256:07cf08c4d41dd24932fda11fbbd84788cd1e88a107f6f454b38cc44512573b5c",
+  "platforms": [
+    {
+      "architecture": "amd64",
+      "manifestDigest": "sha256:939e1f667667a88cfa7e894cabf64949034b25da66c5a72f6405bad606386506",
+      "configDigest": "sha256:2ffb53d7cc51ed63e59ef555e2e6855a2b4f6878bbd6a5611173525dc23741aa"
+    },
+    {
+      "architecture": "arm64",
+      "manifestDigest": "sha256:d2a82b0979446fd00b0a9fa303300308fe56e3d4a5b7550639ebef0d4feeb25d",
+      "configDigest": "sha256:27e8b5b36a5eb22cfb5e79289639c1fb668d53652c5da14105153422bb2d46e6"
+    }
+  ],
+  "packages": {
+    "@flash_board/schema": "sha512-lADRPEmFTXCmLYavkW88F+cSgkl407wQGUJSwro4p4t7oSuuy/F9wbqH32xT+CtWbIqUj8/MLi/gryYqC2f1yA==",
+    "@flash_board/client": "sha512-nHwNet9ewutiIJkBSRldKyRrlGijyOZA0BvB/wbNS5B8bYplMRd8XjeidDSCa0URY7jMQgqI4b/h+msr8teDaA==",
+    "@flash_board/react": "sha512-DPJ8TxydAipqCYKmid53YkZO2d68TZoH5XSPnWvPC1BFe6/mIB7M/fMmRCIVggW36cx5jm1rtJRZWTAzaG0Qgw==",
+    "@flash_board/cli": "sha512-YdBVMw6Mgz5HzFhaiSGqQtDJmgyxZugVRs/Zf4XbIdwphmPiHqd5+uh/Y/rHBUGo63ieMLBhTWXXObBY4J/LDA=="
+  }
+}

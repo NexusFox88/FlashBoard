@@ -1,0 +1,1 @@
+Assigned stack: self-build using node:sqlite (DatabaseSync) and Node built-ins. options.dbPath is the existing SQLite database. Open it with {readOnly:true}. DatabaseSync.prepare(sql).all(...positionalBindings) returns rows. A process-local opaque session store is sufficient. You own all query, session and CSV implementation in this path.

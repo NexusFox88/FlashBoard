@@ -60,6 +60,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
+      SQL_PYTHON: /tmp/flashboard-sql/bin/python
       TEST_TIDB_URL: tidb://fixture_reader:mysql-fixture-only@127.0.0.1:4000/flashboard_fixture?tls=disabled
       TEST_MSSQL_URL: mssql://fixture_reader:Mssql-Fixture-Only-2026!@127.0.0.1:1433/flashboard_fixture?tls=trust
       TEST_TRINO_URL: trino://fixture_reader@127.0.0.1:8080/flashboard_fixture
@@ -74,6 +75,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned SQL compiler
+        run: |
+          python -m venv /tmp/flashboard-sql
+          /tmp/flashboard-sql/bin/pip install --require-hashes -r apps/sql/requirements.lock
       - run: npm ci
       - name: Prepare isolated read-only fixture
         env:
@@ -85,7 +93,7 @@ jobs:
           CREATE ROLE fixture_reader LOGIN PASSWORD 'fixture-reader-ci-only';
           GRANT CONNECT ON DATABASE flashboard_test TO fixture_reader;
           GRANT USAGE ON SCHEMA public TO fixture_reader;
-          GRANT SELECT ON public.sales, public.time_events, public.wide_single, public.wide_many TO fixture_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA public TO fixture_reader;
           ALTER ROLE fixture_reader SET default_transaction_read_only = on;
           SQL
       - name: Prepare isolated MySQL fixture
@@ -105,6 +113,8 @@ jobs:
         run: node tests/setup-clickhouse.mjs
       - run: npm run format:check
       - run: npm run build
+      - name: Verify browser SDK entry points and gzip budgets
+        run: node scripts/check-viewer-size.mjs
       - run: npm run docs:check
       - name: Start isolated Trino coordinator
         run: |
@@ -140,12 +150,52 @@ jobs:
           TEST_TIDB_ADMIN_URL: tidb://root@127.0.0.1:4000/mysql
         run: node tests/setup-tidb.mjs
       - run: npm test
+      - name: Seed disposable G11 saturation fixture
+        env:
+          PGPASSWORD: fixture-owner-ci-only
+        run: |
+          psql -X -h 127.0.0.1 -U fixture_owner -d flashboard_test -v ON_ERROR_STOP=1 \
+            -f docs/acceptance/g11-workload.sql -f tests/g11/contention.sql
+      - name: Check PostgreSQL cancellation, tenant isolation and real quota reset
+        timeout-minutes: 3
+        run: node --test tests/g11/postgres.test.mjs
+      - name: Reconcile uncached query counts with isolated PostgreSQL statistics
+        timeout-minutes: 3
+        run: node --test tests/g11/cost.test.mjs
       - run: node scripts/pack.mjs
       - run: npm run test:distribution
       - name: Install Chromium for browser regression
         run: npx playwright install --with-deps chromium
+      - name: Reconcile operations, collector recovery and key rotation
+        run: node --test tests/g14/operations.test.mjs
+      - name: Check protected releases through CLI, MCP, HTTP and signed-in iframes
+        run: node tests/g12/run.mjs "$RUNNER_TEMP/metric-review.json"
+      - name: Check SQL registry harness before publishing
+        env:
+          TEST_LOCAL_SERVICE: "1"
+          TEST_REGISTRY_TARBALLS: release
+          TEST_SQL_MODEL: "1"
+        run: node scripts/verify-registry.mjs
       - name: Verify embedded browser workflow
         run: npm run test:browser
+      - name: Verify SQL dataset embedded browser workflow
+        env:
+          BROWSER_SQL_DATASET: "1"
+        run: npm run test:browser
+      - name: Verify semantic metrics in SQL embedded dashboards
+        env:
+          BROWSER_SQL_DATASET: "1"
+          BROWSER_SEMANTIC_VIEW: "1"
+        run: npm run test:browser
+      - name: Install the isolated chart example dependency
+        run: npm ci --prefix examples/analytics --ignore-scripts --no-audit --no-fund
+      - name: Verify MCP authoring through the embedded browser workflow
+        env:
+          BROWSER_ECHARTS: "1"
+          BROWSER_MCP_AUTHORING: "1"
+          BROWSER_SQL_DATASET: "1"
+          BROWSER_SEMANTIC_VIEW: "1"
+        run: npm run test:browser -- --grep 'draft preview|comparison drill|semantic lookup dimensions|joined iframe|real automatic and manual renewal|generated host receives|G0[1-7]:'
       - name: Build standalone container
         run: |
           node scripts/setup.mjs

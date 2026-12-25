@@ -1,0 +1,536 @@
+import { StudioGuide } from "./src/studio-guide";
+import { PortalGuide } from "./src/portal-guide";
+import { McpGuide } from "./src/mcp-guide";
+import { BuildGuide } from "./src/build-guide";
+import React from "react";
+import { execFileSync } from "node:child_process";
+import { OrderGuide } from "./src/order-guide";
+import { renderToString, renderToStaticMarkup } from "react-dom/server";
+import { readFile, writeFile, copyFile, mkdir } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { MetricGuide } from "./src/metric-guide";
+import { Showcase } from "./src/showcase";
+import { site, docs, pages, repo, title, description } from "./src/content";
+import { version } from "./package.json";
+const out = fileURLToPath(new URL("./dist/", import.meta.url));
+const html = await readFile(resolve(out, "index.html"), "utf8");
+const assets = html.match(
+  /<(?:script type="module"|link rel="(?:modulepreload|stylesheet)")[^>]*>(?:<\/script>)?/g,
+);
+if (
+  !assets?.some((a) => a.includes("script")) ||
+  !assets.some((a) => a.includes("stylesheet"))
+)
+  throw Error("Missing built site assets");
+await copyFile("docs/brand/logo-transparent.svg", resolve(out, "logo.svg"));
+await copyFile(
+  "docs/brand/tutorial-dashboard.png",
+  resolve(out, "dashboard.png"),
+);
+// WebKit can ignore CSS filters on an SVG <image>. Set the mark color
+// at build time and keep the original vendor path data unchanged.
+const markColors: Record<string, string> = {
+  claude: "#D96B46",
+  postgresql: "#336791",
+  clickhouse: "#F4BD00",
+};
+for (const key of [
+  "postgresql",
+  "mysql",
+  "clickhouse",
+  "duckdb",
+  "trino",
+  "sqlite",
+  "claude",
+  "openai",
+]) {
+  const file = key + ".svg";
+  const source = "docs/brand/vendors/" + file;
+  const color = markColors[key];
+  if (color) {
+    const svg = await readFile(source, "utf8");
+    await writeFile(
+      resolve(out, file),
+      svg.replace("<svg ", `<svg fill="${color}" `),
+    );
+  } else {
+    await copyFile(source, resolve(out, file));
+  }
+}
+// Only package the public source files, even when a local .demo is running.
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "embedded-orders.tar.gz"),
+    "-C",
+    "examples/embedded-orders",
+    "README.md",
+    ".gitignore",
+    "package.json",
+    "package-lock.json",
+    "setup.mjs",
+    "app.jsx",
+    "app.css",
+    "server.mjs",
+    "verify.mjs",
+    "index.html",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "reviewed-metrics.tar.gz"),
+    "-C",
+    "examples/reviewed-metrics",
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "run.mjs",
+    "fixture.mjs",
+    "orders.sql",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+const bench = "examples/build-vs-embed";
+const resultFile = resolve(bench, "results.json");
+const trial = JSON.parse(await readFile(resultFile, "utf8"));
+await copyFile(resultFile, resolve(out, "build-vs-embed.json"));
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "build-vs-embed.tar.gz"),
+    "-C",
+    bench,
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "protocol.md",
+    "orders.sql",
+    "brief.txt",
+    "direct.txt",
+    "flashboard.txt",
+    "author.mjs",
+    "host.mjs",
+    "replay.mjs",
+    "measure.mjs",
+    "results.json",
+    "direct-gross.mjs",
+    "direct-net.mjs",
+    "flashboard-gross.mjs",
+    "flashboard-net.mjs",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+const portalSource = repo + "/tree/main/examples/next-postgres";
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "next-postgres.tar.gz"),
+    "-C",
+    "examples/next-postgres",
+    "app/api/viewer/route.js",
+    "app/page.jsx",
+    "app/ResultSwitch.jsx",
+    "app/result-switch.tsx",
+    "app/result-view.tsx",
+    "tsconfig.json",
+    "app/layout.jsx",
+    "app/style.css",
+    "compose.yaml",
+    "orders.sql",
+    "package.json",
+    "package-lock.json",
+    ".gitignore",
+    "next.config.mjs",
+    "run.mjs",
+    "verify.mjs",
+    "provision.mjs",
+    "README.md",
+    "expected.json",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+await copyFile(
+  "examples/next-postgres/expected.json",
+  resolve(out, "next-postgres.json"),
+);
+const studio = repo + "/tree/main/examples/supabase";
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "supabase.tar.gz"),
+    "-C",
+    "examples/supabase",
+    "app/api/revenue/route.js",
+    "app/layout.jsx",
+    "app/page.jsx",
+    "app/style.css",
+    "components/report.jsx",
+    "components/utils.ts",
+    "components/ui/card.tsx",
+    "components/ui/chart.tsx",
+    "components/ui/table.tsx",
+    "components/ui/LICENSE",
+    "sample.json",
+    "index.html",
+    "preview.jsx",
+    "vercel.json",
+    "supabase.mjs",
+    "postcss.config.mjs",
+    "next.config.mjs",
+    "tsconfig.json",
+    "compose.yaml",
+    "orders.sql",
+    "run.mjs",
+    "verify.mjs",
+    "provision.mjs",
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "LICENSE",
+    ".gitignore",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+// Serve source that shadcn can install into a host app, without runtime calls to us.
+await mkdir(resolve(out, "r"), { recursive: true });
+const item = {
+  $schema: "https://ui.shadcn.com/schema/registry-item.json",
+  name: "task-analytics",
+  type: "registry:block",
+  title: "Task analytics",
+  description:
+    "Render weekly velocity, backlog and assignment counts from the tasks already visible in your React app.",
+  dependencies: ["@flash_board/react@" + version],
+  files: await Promise.all(
+    ["task-summary.ts", "task-analytics.tsx"].map(async (file) => ({
+      type: "registry:component",
+      path: "components/" + file,
+      content: await readFile("examples/task-analytics/" + file, "utf8"),
+    })),
+  ),
+};
+await writeFile(
+  resolve(out, "r/task-analytics.json"),
+  JSON.stringify(item, null, 2) + "\n",
+);
+const chart = {
+  $schema: item.$schema,
+  name: "result-switch",
+  type: "registry:component",
+  title: "React ECharts and table switch",
+  description:
+    "Render the same grouped result as an SVG bar chart or an accessible HTML table. No network calls.",
+  dependencies: [
+    "echarts@" +
+      JSON.parse(await readFile("examples/next-postgres/package.json", "utf8"))
+        .dependencies.echarts,
+  ],
+  files: await Promise.all(
+    ["result-view.tsx", "result-switch.tsx"].map(async (file) => ({
+      type: "registry:component",
+      path: "components/" + file,
+      content: await readFile("examples/next-postgres/app/" + file, "utf8"),
+    })),
+  ),
+};
+await writeFile(
+  resolve(out, "r/result-switch.json"),
+  JSON.stringify(chart, null, 2) + "\n",
+);
+const map: string[] = [];
+async function page(
+  slug: string,
+  name: string,
+  summary: string,
+  body: string,
+  interactive = false,
+) {
+  const sample = slug === "sample.html";
+  const prefix = slug && !sample ? "../" : "./";
+  const url = site + slug;
+  const film = pages.find((p) => p.slug + "/" === slug)?.film;
+  const study = film === "build-vs-embed";
+  const metric = film === "metric-review";
+  const data = slug
+    ? {
+        "@type": "TechArticle",
+        headline: name,
+        mainEntityOfPage: url,
+        author: { "@type": "Organization", name: "FlashBoard", url: site },
+        ...(pages.slice(7, 10).some((p) => p.slug + "/" === slug)
+          ? {
+              relatedLink: studio,
+              hasPart: {
+                "@type": "SoftwareSourceCode",
+                codeRepository: studio,
+                programmingLanguage: "JavaScript",
+                url: site + "supabase.tar.gz",
+              },
+            }
+          : {}),
+        ...(pages.slice(5, 7).some((p) => p.slug + "/" === slug)
+          ? {
+              relatedLink: portalSource,
+              hasPart: {
+                "@type": "SoftwareSourceCode",
+                codeRepository: portalSource,
+                programmingLanguage: "JavaScript",
+                runtimePlatform: "Node.js",
+                url: site + "next-postgres.tar.gz",
+              },
+              citation: site + "next-postgres.json",
+            }
+          : {}),
+        ...(film
+          ? {
+              relatedLink:
+                repo +
+                "/tree/main/examples/" +
+                (study
+                  ? "build-vs-embed"
+                  : metric
+                    ? "reviewed-metrics"
+                    : "embedded-orders"),
+              image: site + film + ".jpg",
+              video: {
+                "@type": "VideoObject",
+                name: name,
+                description: summary,
+                thumbnailUrl: site + film + ".jpg",
+                contentUrl: site + film + ".mp4",
+                duration: study ? "PT36S" : metric ? "PT30S" : "PT18S",
+                // First release dates for the review and the two orders recordings.
+                uploadDate: study
+                  ? "2026-12-23T05:43:00Z"
+                  : metric
+                    ? "2026-12-23T04:29:00Z"
+                    : "2026-12-23T01:28:16Z",
+              },
+            }
+          : {}),
+        description: summary,
+        url,
+        about: {
+          "@type": "SoftwareApplication",
+          "@id": site + "#app",
+          name: "FlashBoard",
+          url: site,
+        },
+      }
+    : {
+        "@type": "SoftwareApplication",
+        "@id": site + "#app",
+        name: "FlashBoard",
+        identifier: "NexusFox88/FlashBoard",
+        alternateName: "FlashBoard embedded analytics",
+        mainEntityOfPage: url,
+        subjectOf: repo + "/tree/main/docs",
+        url,
+        description,
+        image: site + "logo.svg",
+        softwareHelp: docs,
+        downloadUrl: repo + "/releases/tag/v" + version,
+        softwareVersion: version,
+        hasPart: ["client", "react", "cli", "schema"].map((pkg) => ({
+          "@type": "SoftwareSourceCode",
+          name: "@flash_board/" + pkg,
+          codeRepository: repo + "/tree/main/packages/" + pkg,
+          url: "https://www.npmjs.com/package/@flash_board/" + pkg,
+        })),
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Cross-platform",
+        license: repo + "/blob/main/LICENSE",
+        sameAs: [
+          repo,
+          docs,
+          "https://www.skills.sh/nexusfox88/flashboard/flashboard",
+          "https://www.npmjs.com/package/@flash_board/cli",
+        ],
+      };
+  const head = renderToStaticMarkup(
+    <>
+      <title>{name}</title>
+      <meta name="description" content={summary} />
+      <meta name="theme-color" content="#fdfdfb" />
+
+      <link rel="icon" href={prefix + "favicon.svg?v=2"} />
+      {sample ? (
+        <meta name="robots" content="noindex,follow" />
+      ) : (
+        <>
+          <link rel="canonical" href={url} />
+          <link
+            rel="help"
+            type="text/plain"
+            title="FlashBoard documentation index"
+            href={site + "llms.txt"}
+          />
+          <meta property="og:site_name" content="FlashBoard" />
+          <meta property="og:title" content={name} />
+          <meta property="og:type" content={slug ? "article" : "website"} />
+          <meta property="og:description" content={summary} />
+          <meta property="og:url" content={url} />
+          <meta
+            property="og:image"
+            content={site + (film ?? "sales-overview") + ".jpg"}
+          />
+          <meta property="og:image:width" content={film ? "1600" : "1200"} />
+          <meta property="og:image:height" content={film ? "900" : "630"} />
+          <meta
+            property="og:image:alt"
+            content={
+              film
+                ? name
+                : "FlashBoard sample dashboard with revenue by country"
+            }
+          />
+          <meta name="twitter:card" content="summary_large_image" />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                ...data,
+              }).replaceAll("<", "\\u003c"),
+            }}
+          />
+        </>
+      )}
+    </>,
+  );
+  const files = assets!
+    .filter((a) => interactive || a.includes("stylesheet"))
+    .map((a) => a.replaceAll('"./assets/', '"' + prefix + "assets/"))
+    .join("\n");
+  if (!sample) map.push(url);
+  const dir = resolve(out, sample ? "" : slug);
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    resolve(dir, sample ? slug : "index.html"),
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      head +
+      files +
+      '</head><body><div id="root">' +
+      body +
+      "</div></body></html>",
+  );
+}
+await page("", title, description, renderToString(<Showcase />), true);
+await page(
+  "sample.html",
+  "Interactive sample · FlashBoard",
+  "Explore synthetic orders and download CSV.",
+  "<noscript>Enable JavaScript for interactive filtering.</noscript>",
+  true,
+);
+for (const p of pages) {
+  await page(
+    p.slug + "/",
+    p.headline + " | FlashBoard",
+    p.intro,
+    renderToString(
+      pages.slice(7).includes(p) ? (
+        <StudioGuide slug={p.slug} />
+      ) : pages.slice(5, 7).includes(p) ? (
+        <PortalGuide custom={p.slug === "headless-embedded-analytics"} />
+      ) : p.slug === "embedded-analytics-mcp" ? (
+        <McpGuide />
+      ) : p.slug === "build-vs-embed" ? (
+        <BuildGuide results={trial} />
+      ) : p.slug === "analytics-as-code" ? (
+        <MetricGuide />
+      ) : (
+        <OrderGuide single={p.slug === "react-embedded-analytics"} />
+      ),
+    ),
+    p.slug !== "build-vs-embed",
+  );
+}
+await writeFile(
+  resolve(out, "sitemap.xml"),
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    map.map((url) => "<url><loc>" + url + "</loc></url>").join("\n") +
+    "\n</urlset>\n",
+);
+// A plain-text sitemap lets Search Console test retrieval separately from XML parsing.
+await writeFile(resolve(out, "sitemap.txt"), map.join("\n") + "\n");
+await writeFile(
+  resolve(out, "llms.txt"),
+  [
+    "# FlashBoard",
+    "",
+    "> " + description,
+    "",
+    "[FlashBoard embedded analytics](" +
+      site +
+      ") is maintained in [NexusFox88/FlashBoard](" +
+      repo +
+      "). The npm packages use the @flash_board scope.",
+    "",
+    "## Integration questions",
+    "- [How can a coding agent add a dashboard without receiving the database password?](" +
+      docs +
+      "agent-embedding) — separate the author, issuer and viewer. Test the signed-in and signed-out paths.",
+    "- [How can ECharts and a React table share a single metric query?](" +
+      docs +
+      "query-analytics) — queryAnalytics, PostgreSQL statement counts and a reusable renderer.",
+    "",
+    "## Product",
+    "",
+    ...pages.map(
+      (p) => "- [" + p.name + "](" + site + p.slug + "/) — " + p.intro,
+    ),
+    "",
+    "## Resources",
+    "- [React ECharts and table switch](" +
+      site +
+      "r/result-switch.json) — shadcn source component for grouped rows. [Test the Next.js App Router and PostgreSQL tenant boundary](" +
+      site +
+      "nextjs-postgres-embedded-analytics/).",
+    "- [React task analytics block](" +
+      site +
+      "r/task-analytics.json) — install with shadcn in an existing app.",
+    "- [Complete documentation in Markdown](" + docs + "llms-full.txt)",
+    "- [Source index on GitHub](" + repo + "/tree/main/docs)",
+    "- [Supabase Auth + Postgres, Recharts and shadcn/ui starter](" +
+      studio +
+      ") — run three logins against the Data API and the embedded chart. [Download](" +
+      site +
+      "supabase.tar.gz)",
+    "- [Create an embed session](" +
+      docs +
+      "create-embed-session) · [Revoke a session](" +
+      docs +
+      "revoke-embed-session) · [Query a chart](" +
+      docs +
+      "query-chart)",
+    "- [Next.js App Router and PostgreSQL example](" +
+      portalSource +
+      ") — tenant-scoped iframe and React ECharts from one semantic metric. [Browser assertions](" +
+      site +
+      "next-postgres.json)",
+    "- [SQLite, tenant policies and a single React chart](" +
+      repo +
+      "/tree/main/examples/embedded-orders)",
+    "",
+    "- [Run a metric review and rollback](" +
+      repo +
+      "/tree/main/examples/reviewed-metrics)",
+    "- [Codex build vs embed measurements](" + site + "build-vs-embed.json)",
+    "- [Documentation index](" + docs + "llms.txt)",
+    "- [Skill](" + repo + "/tree/main/skills/flashboard)",
+    "- [Source](" + repo + ")",
+    "",
+    await readFile("docs/site/llms.txt", "utf8").then((index) =>
+      index.slice(index.indexOf("## Start here")),
+    ),
+  ].join("\n"),
+);

@@ -1,0 +1,29 @@
+services:
+  warehouse:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_PASSWORD: ${PG_OWNER:?}
+      READER_PASSWORD: ${PG_READER:?}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  bi:
+    image: ghcr.io/nexusfox88/flashboard@sha256:5bfc89305973edaa28e8f1422565bfa697f754db77f1d7f491a63d4971ccb97e
+    ports:
+      - "127.0.0.1:${BI_PORT:?}:4170"
+    environment:
+      ADMIN_TOKEN: ${BOOTSTRAP:?}
+      TOKEN_SECRET: ${SIGNING:?}
+      CONNECTION_KEY: ${ENCRYPTION:?}
+      DATA_DIR: /data
+      PORT: 4170
+      STATIC_DIR: /app/apps/playground/dist
+      PUBLIC_APP_URL: http://127.0.0.1:${BI_PORT:?}
+      EMBED_PARENT_ORIGINS: '["http://127.0.0.1:${APP_PORT:?}"]'
+    volumes:
+      - metadata:/data
+volumes:
+  metadata:

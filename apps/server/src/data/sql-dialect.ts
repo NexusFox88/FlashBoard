@@ -1,4 +1,4 @@
-import type { Query } from "@flashboard/schema";
+import type { Query } from "@flash_board/schema";
 
 export type TimeGrain = NonNullable<Query["timeDimensions"]>[number]["grain"];
 export type AggregateOperation = NonNullable<Query["metrics"]>[number]["op"];
@@ -7,6 +7,17 @@ export type BindValue = (value: unknown) => string;
 
 /** Trusted server code, not a JSON/API plugin. Expressions passed to hooks are already quoted/compiled. */
 export interface SqlDialect {
+  readonly timeRangeBounds?: (
+    field: string,
+    type: "date" | "timestamp",
+    start: string,
+    end: string,
+  ) => string;
+  readonly timeRange?: (
+    field: string,
+    range: import("@flash_board/schema").ResolvedTimeRange,
+    bind: BindValue,
+  ) => string;
   readonly quoteIdentifier: (identifier: string) => string;
   /** One-based parameter index. Values stay in the compiler's separate ordered array. */
   readonly parameter: (index: number, value: unknown) => string;
@@ -17,6 +28,13 @@ export interface SqlDialect {
     field: string,
     grain: TimeGrain,
     bind: BindValue,
+  ) => string;
+  readonly zonedTimeBucket?: (
+    field: string,
+    grain: TimeGrain,
+    timezone: string,
+    bind: BindValue,
+    weekStart?: number,
   ) => string;
   readonly aggregate: (
     operation: AggregateOperation,

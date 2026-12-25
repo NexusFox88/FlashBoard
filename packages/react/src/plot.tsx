@@ -1,9 +1,15 @@
 import React from "react";
-import type { Chart, QueryResult } from "@flashboard/schema";
-import { valueText, numberText } from "./format.js";
+import type { Chart, QueryResult } from "@flash_board/schema";
+import {
+  valueText,
+  numberText,
+  metricText,
+  resultFormat,
+  resultText,
+} from "./format.js";
 const palette = [
-  "#2e5bff",
-  "#087f74",
+  "#0756b8",
+  "#008b92",
   "#b85b09",
   "#8e4d9b",
   "#b53c57",
@@ -35,32 +41,91 @@ export function Plot({
   onToggleSeries,
   onShowAllSeries,
 }: {
-  chart: Chart;
+  chart: Pick<Chart, "title" | "x" | "y" | "series" | "type" | "drilldown">;
   data: QueryResult;
-  onSelect: (field: string, value: unknown) => void;
+  onSelect: (
+    field: string,
+    value: unknown,
+    period?: "current" | "previous",
+  ) => void;
   hiddenFields?: string[];
   onToggleSeries?: (field: string) => void;
   onShowAllSeries?: () => void;
 }) {
   const x = chart.x ?? data.columns[0];
+  const comparisonTime =
+    data.comparison?.series?.field === x ? data.comparison.series : undefined;
+  const pointLabel = (row: Record<string, unknown>, concise = false) => {
+    if (!comparisonTime)
+      return resultText(data, x, row[x], concise ? "date" : undefined);
+    const current =
+      row[x] == null
+        ? "No current period"
+        : resultText(data, x, row[x], concise ? "date" : undefined);
+    const previous =
+      row[comparisonTime.previousField] == null
+        ? "No previous period"
+        : resultText(
+            data,
+            comparisonTime.previousField,
+            row[comparisonTime.previousField],
+            concise ? "date" : undefined,
+          );
+    return `${current} ↔ ${previous}`;
+  };
+  const inspectPoint = (row: Record<string, unknown>, seriesField: string) => {
+    const previous =
+      !!chart.drilldown &&
+      Object.values(data.comparison?.fields ?? {}).some(
+        (f) => f.previous === seriesField,
+      );
+    const field =
+      comparisonTime &&
+      (row[x] == null ||
+        (previous && row[comparisonTime.previousField] != null))
+        ? comparisonTime.previousField
+        : x;
+    if (previous) onSelect(field, row[field], "previous");
+    else onSelect(field, row[field]);
+  };
+  const calendarTime = data.timeSeries?.field === x;
+  const calendarTicks = new Set(
+    Array.from({ length: Math.min(data.rows.length, 2) }, (_, i) =>
+      Math.round(
+        (i * (data.rows.length - 1)) /
+          Math.max(1, Math.min(data.rows.length, 2) - 1),
+      ),
+    ),
+  );
   const definitions = chart.series ?? [
     { field: chart.y ?? data.columns.find((c) => c !== x) ?? data.columns[0] },
   ];
   const allSeries = definitions.map((s, index) => ({
     ...s,
     label: s.label ?? s.field,
-    color: s.color ?? palette[index % palette.length],
+    color:
+      s.color ??
+      `var(--fb-series-${index % palette.length}, ${palette[index % palette.length]})`,
     dash: dashes[index % dashes.length],
+    format: resultFormat(data, s.field),
     points: data.rows.map((row, i) => ({
       row,
       i,
-      label: valueText(row[x]),
+      label: pointLabel(row),
       value: numeric(row[s.field]),
     })),
   }));
   const series = allSeries.filter(
     (s) => !chart.series || !hiddenFields.includes(s.field),
   );
+  const commonFormat =
+    series.length &&
+    series.every(
+      (s) => JSON.stringify(s.format) === JSON.stringify(series[0].format),
+    )
+      ? series[0].format
+      : undefined;
+  const mixedFormats = series.some((s) => s.format) && !commonFormat;
   const legend = chart.series && (
     <>
       <ul className="fb-legend" aria-label={`${chart.title} series`}>
@@ -165,7 +230,7 @@ export function Plot({
       {legend}
       <svg
         className="fb-plot"
-        viewBox="0 0 580 240"
+        viewBox={`0 0 580 ${data.timezones?.[x] ? 265 : 240}`}
         role="group"
         aria-label={`${chart.title}; ${series.length} series, ${data.rows.length} categories. Select a point to inspect its data.`}
       >
@@ -175,10 +240,12 @@ export function Plot({
             <g key={i} aria-hidden="true">
               <line x1="55" x2="555" y1={sy(n)} y2={sy(n)} stroke="#e1e4e9" />
               <text x="47" y={sy(n) + 4} textAnchor="end" className="fb-axis">
-                {new Intl.NumberFormat(undefined, {
-                  maximumFractionDigits: 1,
-                  notation: Math.abs(n) >= 10000 ? "compact" : "standard",
-                }).format(n)}
+                {commonFormat
+                  ? metricText(n, commonFormat, undefined, true)
+                  : new Intl.NumberFormat(undefined, {
+                      maximumFractionDigits: 1,
+                      notation: Math.abs(n) >= 10000 ? "compact" : "standard",
+                    }).format(n)}
               </text>
             </g>
           );
@@ -213,18 +280,18 @@ export function Plot({
                     key={p.i}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${s.label}, ${p.label}: ${numberText(p.value)}. Inspect data`}
-                    onClick={() => onSelect(x, p.row[x])}
+                    aria-label={`${s.label}, ${p.label}: ${s.format ? metricText(p.row[s.field], s.format) : numberText(p.value)}. Inspect data`}
+                    onClick={() => inspectPoint(p.row, s.field)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        onSelect(x, p.row[x]);
+                        inspectPoint(p.row, s.field);
                       }
                     }}
                     className="fb-point"
                   >
                     <title>
-                      {`${s.label} · ${p.label}: ${valueText(p.row[s.field])}`}
+                      {`${s.label} · ${p.label}: ${metricText(p.row[s.field], s.format)}`}
                     </title>
                     {chart.type === "bar" ? (
                       <rect
@@ -257,9 +324,18 @@ export function Plot({
           );
         })}
         {data.rows.map((row, i) => {
-          const label = valueText(row[x]);
-          return data.rows.length <= 10 ||
-            i % Math.ceil(data.rows.length / 8) === 0 ? (
+          const label =
+            comparisonTime || calendarTime
+              ? pointLabel(row)
+              : valueText(row[x]);
+          const dateLabel = pointLabel(row, true);
+          const zoned = !!data.timezones?.[x] && dateLabel !== label;
+          return (
+            calendarTime
+              ? calendarTicks.has(i)
+              : data.rows.length <= 10 ||
+                i % Math.ceil(data.rows.length / 8) === 0
+          ) ? (
             <text
               key={i}
               x={sx(i)}
@@ -268,11 +344,52 @@ export function Plot({
               className="fb-axis"
               aria-hidden="true"
             >
-              {label.length > 14 ? label.slice(0, 12) + "…" : label}
+              {comparisonTime ? (
+                <>
+                  <tspan x={sx(i)}>
+                    {row[x] == null
+                      ? "No current period"
+                      : resultText(
+                          data,
+                          x,
+                          row[x],
+                          comparisonTime.grain === "hour" ? "time" : "date",
+                        )}
+                  </tspan>
+                  <tspan x={sx(i)} dy="1.7em">
+                    ↔{" "}
+                    {row[comparisonTime.previousField] == null
+                      ? "No previous period"
+                      : resultText(
+                          data,
+                          comparisonTime.previousField,
+                          row[comparisonTime.previousField],
+                          comparisonTime.grain === "hour" ? "time" : "date",
+                        )}
+                  </tspan>
+                </>
+              ) : zoned ? (
+                <>
+                  <tspan x={sx(i)}>{dateLabel}</tspan>
+                  <tspan x={sx(i)} dy="1.7em">
+                    {resultText(data, x, row[x], "time")}
+                  </tspan>
+                </>
+              ) : label.length > 14 ? (
+                label.slice(0, 12) + "…"
+              ) : (
+                label
+              )}
             </text>
           ) : null;
         })}
       </svg>
+      {mixedFormats && (
+        <p className="fb-note">
+          Series use different display formats; the shared axis shows
+          unformatted values.
+        </p>
+      )}
       {values.length < data.rows.length * series.length && (
         <p className="fb-note">
           Missing or non-numeric values are not plotted. View data for exact

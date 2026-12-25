@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@theme {
+  --color-border: #d9e2e7;
+  --color-card: #fff;
+  --color-card-foreground: #122235;
+  --color-muted-foreground: #516677;
+  --color-muted: #f2f6f8;
+  --color-background: white;
+  --color-foreground: #132d45;
+}
+body {
+  background: #f6f8fa;
+  color: #13283b;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button[aria-pressed="true"] {
+  background: #143456;
+  color: white;
+}
+button:hover {
+  box-shadow: 0 0 0 1px #8da2be;
+}
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+}

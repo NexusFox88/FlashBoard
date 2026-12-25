@@ -30,16 +30,30 @@
     "postinstall": "node scripts/patch-mysql2.mjs",
     "test:distribution:upstream": "node scripts/verify-upstream-distribution.mjs",
     "test:browser:upstream": "node scripts/verify-upstream-browser.mjs",
-    "docs:check": "node scripts/check-docs.mjs"
+    "docs:check": "node scripts/check-docs.mjs",
+    "build:showcase": "vite build --config apps/showcase/vite.config.ts && tsx apps/showcase/prerender.tsx && npm --prefix examples/supabase run preview:build -- --outDir ../../apps/showcase/dist/sales-demo",
+    "test:showcase:live": "playwright test --config playwright.public.config.mjs",
+    "test:showcase": "playwright test --config playwright.showcase.config.mjs",
+    "docs:site": "node scripts/build-docs-site.mjs",
+    "docs:site:check": "node scripts/build-docs-site.mjs --check",
+    "test:embed-baseline": "node scripts/verify-embed-baseline.mjs",
+    "test:demo-controls": "node scripts/verify-demo-controls.mjs",
+    "test:onboarding": "node scripts/verify-onboarding.mjs",
+    "discovery:check": "node scripts/check-discovery.mjs",
+    "discovery:live": "node scripts/check-discovery.mjs --live"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
     "@playwright/test": "1.65.2",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.2",
+    "jose": "^6.1.3",
     "jsdom": "26.1.0",
+    "openid-client": "^6.9.0",
     "prettier": "3.6.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
@@ -60,5 +74,5 @@
   "engines": {
     "node": ">=22"
   },
-  "version": "0.1.0"
+  "version": "0.6.0"
 }

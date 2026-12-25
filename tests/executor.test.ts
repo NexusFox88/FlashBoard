@@ -8,8 +8,8 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import type { DataExecutor } from "../apps/server/src/data/executor.js";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient, ApiError } from "@flashboard/client";
-import type { Filter } from "@flashboard/schema";
+import { createClient, ApiError } from "@flash_board/client";
+import type { Filter } from "@flash_board/schema";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
 
 test("HTTP dashboard lifecycle delegates data execution and preserves signed restrictions without PostgreSQL", async () => {
@@ -51,6 +51,9 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
         rows: [{ amount: 42 }],
         rowCount: 1,
         truncated: false,
+        fields: [
+          { name: "amount", databaseType: "INTERNAL_TYPE", nullable: false },
+        ],
       };
     },
   };
@@ -112,11 +115,9 @@ test("HTTP dashboard lifecycle delegates data execution and preserves signed res
       },
     });
     const country: Filter = { field: "country", op: "eq", value: "US" };
-    assert.equal(
-      (await viewer.queryChart(dashboard.id, "total", [country])).rows[0]
-        .amount,
-      42,
-    );
+    const result = await viewer.queryChart(dashboard.id, "total", [country]);
+    assert.equal(result.rows[0].amount, 42);
+    assert.equal(Object.hasOwn(result, "fields"), false);
     assert.deepEqual(calls[0], {
       credential: "service://opaque-credential",
       filters: [country, policy],

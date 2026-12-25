@@ -1,6 +1,6 @@
 # Single-service Node deployment
 
-Flashboard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. No prebuilt public registry image or stable release is claimed.
+FlashBoard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md).
 
 ## Build and run
 
@@ -33,11 +33,13 @@ Server configuration:
 
 If your process manager injects environment variables, run `node apps/server/dist/index.js` directly instead of npm start. Set a fixed working directory or absolute paths. The server listens on the configured port; place network exposure behind the deployment's ingress/firewall policy. Use the process manager's restart and log collection facilities. GET /api/health is a basic process liveness check, not a database readiness or query-health check.
 
+**FlashBoard 0.6.0** can require [independent release review](RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) with `RELEASE_PROTECTION_DIR`. Enable this only after provisioning the baseline and sealing the local snapshots. Verify a draft check returns `binding` after every deployment. Keep the service configuration and verifier identity outside author control. A restart discards pending decisions.
+
 ## Persistence, backup and restore
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.
 
-For a consistent operational backup, stop the process, copy DATA_DIR and securely back up CONNECTION_KEY with it, then restart. Protect ADMIN_TOKEN and TOKEN_SECRET separately. Restore into a stopped instance using the same CONNECTION_KEY, then restart and verify connection tests and dashboard queries. Losing the encryption key makes stored database credentials unreadable. Changing TOKEN_SECRET without retaining a previous verification key invalidates existing embed sessions; changing CONNECTION_KEY is not a credential migration procedure. Backup/restore and offline connection-key rotation commands are available below.
+For a planned recovery, stop the writer and [create a portable backup](#compose-backup-and-restore-runbook). Store the original `CONNECTION_KEY` separately. Without it, you cannot decrypt the saved database credentials. A raw directory copy preserves access records as they were at backup time. Keep it isolated until you have reviewed access and rotated the administrator and signing secrets.
 
 ## Integration with a host application
 
@@ -45,13 +47,15 @@ Use the public origin for FLASHBOARD_IFRAME_ORIGIN and an API-reachable URL for 
 
 ## Limits
 
-Shared admin credential, single-process file storage, no HA or built-in application login. Query timeouts and operation concurrency bounds exist, but request throttling, audit infrastructure and online secret rotation still require implementation or deployment support. The generated host now renews embed sessions automatically, using same-document token updates that preserve filters and expanded panels for an unchanged renderer/dashboard. Keep the service in controlled environments until these match the intended use. Container build/runtime checks run in Linux CI; this does not establish HA, production tenancy or a public registry release.
+The bootstrap administrator controls a single service process. The service enforces per-identity query limits and records bounded diagnostics. The host owns login, tenant membership and session renewal. Plan for one writer, offline recovery and external monitoring. See [query diagnostics](QUERY_RUNTIME.md) for the available counters and limits.
 
 ## Verified metadata snapshots
 
-After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Restore with `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations. Backups are private files containing encrypted connection records and dashboard metadata; the encryption key is deliberately excluded and must be backed up separately. Restored directories are private and require the original CONNECTION_KEY. Point DATA_DIR at the restored directory when starting the instance.
+Stop the writer. After building, run `npm run backup -- create /path/to/data /path/to/new-backup.json`. Keep the snapshot private and store the original `CONNECTION_KEY` separately. Load that key into the maintenance environment and run `npm run backup -- restore /path/to/backup.json /path/to/new-data-directory`. Both commands refuse existing destinations.
 
-Snapshots use a versioned format and SHA-256 integrity check; this detects accidental damage, not malicious modification. Metadata structure and resource references are validated before restore. The API now validates metadata on startup and writes schemaVersion 2; previous version-1/unversioned single-table metadata is accepted and upgraded on its next write. Unknown versions and inconsistent references are rejected without overwriting the source. A snapshot reads the atomically replaced metadata file, so it sees a complete committed state, but does not include writes committed afterwards. Stop the instance when making an operational cutover. Source database contents are not included.
+FlashBoard 0.6.0 supports a snapshot while the service runs. Stop the writer for cutover so that the backup includes the last write. Restore checks each saved connection with the original key before creating the directory. A missing or invalid key stops recovery. See [how to read the restore report](#restore-into-a-separate-directory) before starting the recovered service.
+
+The checksum detects accidental damage. Recover only from a trusted backup. The service validates metadata structure and references and rejects unsupported versions. The snapshot covers definitions and asset history. Back up source databases separately.
 
 ## Single-writer directory protection
 
@@ -86,7 +90,7 @@ docker compose up --build -d
 
 If .env already exists, keep its keys; setup deliberately refuses to overwrite it. Open http://localhost:4170 for the default local deployment. Compose maps only the three secrets and PUBLIC_APP_URL from your configuration, and sets the correct container paths itself. Host DATA_DIR/STATIC_DIR from source setup are not reused inside the container. FLASHBOARD_PORT changes the loopback host port; update PUBLIC_APP_URL to match. For remote access, place your TLS ingress in front and configure its access to the container or host loopback port. Do not expose the shared administrator token in the consuming application.
 
-The Dockerfile builds packages and the frontend in one stage and installs only production dependencies in a separate stage. Both stages compile native dependencies using Python, Make and C++; these build tools are excluded from the final runtime image. Runtime includes compiled packages, CLI templates, the built UI, licenses and the backup command; TypeScript sources, development dependencies, Git history, local test state and .env are excluded. It uses Node 22 on Debian/glibc, runs as UID/GID 1000 (`node`) and directly executes the server so shutdown signals reach it. Compose drops capabilities, enables no-new-privileges, makes the root filesystem read-only and supplies a temporary /tmp mount. The health check reports HTTP process liveness, not database/storage readiness. The CI suite exercises Linux amd64; other platforms are not yet verified.
+The Dockerfile builds packages and the frontend in one stage and installs only production dependencies in a separate stage. Both stages compile native dependencies using Python, Make and C++; these build tools are excluded from the final runtime image. Runtime includes compiled packages, CLI templates, the built UI, licenses and the backup command; TypeScript sources, development dependencies, Git history, local test state and .env are excluded. It uses Node 22 on Debian/glibc, runs as UID/GID 1000 (`node`) and directly executes the server so shutdown signals reach it. Compose drops capabilities, enables no-new-privileges, makes the root filesystem read-only and supplies a temporary /tmp mount. The health check reports HTTP process liveness, not database/storage readiness. The 0.6.0 publication suite exercises Linux amd64 and arm64.
 
 The named `metadata` volume is mounted at /data and persists across rebuilds and ordinary `docker compose down`. **Do not use `docker compose down -v` to upgrade: it deletes persisted metadata.** Keep the same CONNECTION_KEY and TOKEN_SECRET across upgrades. Use one replica per volume. A bind mount must already be writable by UID/GID 1000; don't make the whole image run as root to work around permissions. Graceful stop drains handlers and releases the metadata writer lock; forced termination follows the documented lock recovery procedure above. Restart policy does not automatically repair a stale lock.
 
@@ -94,7 +98,7 @@ Databases are not included in this Compose stack. Create connections through the
 
 For an operator-managed environment without Compose, build with `docker build -t flashboard:local .`, then supply ADMIN_TOKEN, TOKEN_SECRET, CONNECTION_KEY and PUBLIC_APP_URL at runtime and mount writable durable storage at /data. Never pass those secrets as build arguments or bake .env into an image. Keep third-party licenses in installed dependencies and the bundled font license with assets.
 
-A snapshot can be produced with `docker compose exec flashboard node scripts/backup.mjs create /data /data/backup-UNIQUE.json`, then copied out with `docker compose cp flashboard:/data/backup-UNIQUE.json ./backup-UNIQUE.json`. Protect that file and separately back up the encryption key. For an operational cutover, stop writers as described above and restore into a new directory/volume; a snapshot never contains reporting database contents. Publishing an image, signing artifacts and a production rollout remain separate work.
+Use the stopped-service procedure below. Copy the private snapshot off the service volume and store the connection key separately.
 
 ## Compose backup and restore runbook
 
@@ -133,13 +137,29 @@ fbcompose run --rm --no-deps flashboard node scripts/metadata.mjs inspect /data/
 
 The second command verifies that the configured CONNECTION_KEY authenticates the restored credentials. Neither command tests source database connectivity. If verification fails, preserve the original and restored directories and locate the matching key; do not generate a replacement key.
 
-After success, set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private .env and retain that snapshot's CONNECTION_KEY. Start exactly one writer:
+**In 0.6.0**, check the restore report before you restart. Only the new directory changes. The backup and original data directory stay intact.
+
+| Field                        | What it counts                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `disabledServiceCredentials` | Service credentials newly revoked during restore. Previously revoked credentials stay revoked.             |
+| `discardedEmbedSessions`     | Saved viewer session records removed from the recovered copy, including any expired records still present. |
+
+Both counts can be zero. Older builds, raw copies and metadata migrations do not guarantee this cleanup. Review and revoke old grants in isolation before you open traffic.
+
+Keep traffic closed through the following checks.
+
+1. Set `FLASHBOARD_DATA_DIR=/data/restored-before-upgrade` in the private environment file. Retain that snapshot's `CONNECTION_KEY`. For SQLite, [migrate the restored JSON copy](METADATA_STORAGE.md#backup-restore-and-rotation) and select the migrated directory.
+2. Replace `ADMIN_TOKEN` and `TOKEN_SECRET`. Set `PREVIOUS_TOKEN_SECRETS` to `[]` even if all saved sessions were discarded. Older signed tokens may have no stored session record.
+3. Start exactly one writer with the new configuration.
 
 ```sh
 fbcompose up -d --force-recreate flashboard
 ```
 
-Verify health, connection tests, a known dashboard result, tenant isolation and the actual iframe before reopening traffic. Keep the original directory and its matching configuration for rollback. A rollback after new writes discards those later changes; there is no automatic merge. Do not run `down -v`. For full host/volume loss, provision a new writable volume for UID 1000, transfer the snapshot and matching keys securely, then perform the same restore and verification before starting the API.
+4. Check health, test each source connection and verify saved dashboard definitions. Confirm the previous admin token, service credentials and viewer sessions fail. Issue a fresh host credential with `embeds:write` limited to the required connections.
+5. Test a controlled account whose membership was removed after backup. The host must check current membership and deny the session. For two authorized tenants, request new sessions through the host and compare each iframe with an independent source query.
+
+Reopen traffic only when both totals and access checks pass. Keep the original directory and its matching configuration isolated until verification finishes. Once the new writer accepts changes, switching back loses those writes. Never run `docker compose down -v`. To recover from complete volume loss, provision a volume writable by UID 1000, transfer the snapshot and matching key securely and follow the same checks.
 
 The backup CLI accepts exactly `create SOURCE TARGET` or `restore SOURCE TARGET`. It has no dry-run, force or overwrite flags; unknown/surplus arguments fail before creating anything. A running snapshot is a committed point-in-time view; a stopped snapshot is required for the operational cutover above.
 
@@ -203,13 +223,13 @@ At handler capacity, the server rejects immediately with 429 SERVER_BUSY and Ret
 
 A request slot remains occupied until both the handler and its response finish or close. Disconnecting a caller does not release a still-running database task or queued metadata mutation. Database/metadata lifecycle limits continue to apply; this adds no cancellation guarantee for a custom adapter. Clients may retry explicit capacity rejections with bounded backoff, but should not blindly replay writes after ambiguous network failure. Admission rejections happen before authorization, so cross-origin browsers may not expose their JSON body through CORS. The built-in SDK does not automatically retry writes.
 
-These are per-process concurrency/upload controls, not per-user quotas, requests-per-minute rate limiting, distributed fairness or network-level denial-of-service protection. Shared administrator credentials and single-process persistence remain preview limitations. Terminate public traffic through your deployment's proxy and configure its connection/upload limits to suit the installation.
+These are per-process concurrency/upload controls, not per-user quotas, requests-per-minute rate limiting, distributed fairness or network-level denial-of-service protection. Use scoped service credentials and one metadata writer. Terminate public traffic through your deployment's proxy and configure its connection/upload limits to suit the installation.
 
 ## Offline metadata inspection and copy upgrade
 
 Build the server before running maintenance. Stop every process using the source DATA_DIR. `npm run metadata -- inspect STOPPED_DATA_DIR` validates the envelope, resource structure and references, and reports source/target versions, counts and the SHA-256 of the source bytes without names, credentials or keys. Source version 0 means the original unversioned file; an explicit schemaVersion:0 is not supported. Inspect does not verify encrypted credentials unless `--verify-key` is supplied with CONNECTION_KEY in the environment. Successful verification authenticates stored ciphertext, not database connectivity or permissions.
 
-`npm run metadata -- upgrade STOPPED_DATA_DIR NEW_DATA_DIR` requires the original CONNECTION_KEY, validates/authenticates the source before creating a destination, and writes a new versioned copy. It refuses existing destinations and active/stale writer locks. Files are private, fsynced with their directories, and source metadata bytes remain unchanged. For the current format (version 2), this is a validated copy with formatChangeRequired:false; version 1 and the original unversioned single-table format are normalized to schemaVersion:2. Version 2 adds registered joins. Older formats containing a joins property are rejected. Keep the source copy before accepting new writes: older binaries cannot open the new format. There is no speculative migration of unknown/future versions. New formats require a separately implemented and verified migration.
+`npm run metadata -- upgrade STOPPED_DATA_DIR NEW_DATA_DIR` requires the original CONNECTION_KEY, validates/authenticates the source before creating a destination, and writes a new versioned copy. It refuses existing destinations and active/stale writer locks. Files are private, fsynced with their directories, and source metadata bytes remain unchanged. The current format is 26. Historical supported envelopes are normalized by the shared parser; fields introduced after a historical format are rejected in that envelope. Keep the source copy before accepting new writes: older binaries cannot open the new format. There is no speculative migration of unknown/future versions. New formats require a separately implemented and verified migration.
 
 The command uses the same schema normalization as server reads and preserves encrypted credential bytes, IDs and dashboard revisions. It does not rotate signing keys or revoke sessions. Start the service with the new DATA_DIR and the original CONNECTION_KEY; existing sessions continue only if TOKEN_SECRET and other authorization/deployment settings remain valid. Keep the stopped original for rollback before accepting new writes. Rolling back after new writes would discard those new changes; no bidirectional synchronization is performed.
 
@@ -241,7 +261,7 @@ The supported build profiles are `base` (PostgreSQL/SQLite/DuckDB drivers) and `
 
 `UPSTREAM_SCHEMAS` is a JSON array of schema names, default `[null]` for each database's default schema. Use `["public"]` for a PostgreSQL-specific deployment or `["default"]` for the documented Trino fixture; this setting applies to catalog discovery across the instance, so select names appropriate to all connections. The URI still carries each connection's host/catalog/database. `UPSTREAM_TIMEOUT_MS` defaults to 30000. File-based databases must be mounted at the paths used in their server-side URIs, with readable permissions for UID 1000.
 
-For Docker without Compose, build with `docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-connectors:trino .` and provide the ordinary service secrets, persistence and origin configuration. Images are built locally; no registry publication is claimed. The default Docker target remains the native image. Use the same Compose file pair and profile for subsequent service operations, and back up metadata before switching executor deployments; driver profiles do not migrate existing connection URI schemes or certify dataset compatibility automatically.
+For Docker without Compose, build with `docker build --target upstream --build-arg CONNECTOR_PROFILE=trino -t flashboard-connectors:trino .` and provide the ordinary service secrets, persistence and origin configuration. These commands build locally; the prebuilt deployment guide provides public image alternatives. The default Docker target remains the native image. Use the same Compose file pair and profile for subsequent service operations, and back up metadata before switching executor deployments; driver profiles do not migrate existing connection URI schemes or certify dataset compatibility automatically.
 
 ## Upgrade and rollback checklist
 
@@ -252,4 +272,8 @@ For Docker without Compose, build with `docker build --target upstream --build-a
 5. Start one writer against the intended directory/key pair. Check health, connection test/catalog, a known query and an existing saved dashboard. Check the actual host iframe and session renewal, not only health.
 6. Keep old snapshots/configuration until acceptance is complete. To roll back, stop the new writer and restore a compatible old directory/key pair with the previous code. Account for any writes after cutover; do not overwrite them silently or assume an older binary can read a newer metadata format.
 
-This is a maintenance-window procedure for the current single-writer preview, not a zero-downtime or multi-replica rollout. See [user acceptance](USER_GUIDE.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
+Schedule a maintenance window for the single writer. Replicated and zero-downtime upgrades are unsupported. See [user acceptance](CLI_WORKFLOW.md#handoff-checklist) and [troubleshooting](TROUBLESHOOTING.md).
+
+## Bound query load
+
+The service now bounds global and per-identity database concurrency, queue size, queue wait and requests per minute. Supply `QUERY_*` environment variables to the service container/process and restart to apply them. Configure a stable trusted embed `quotaKey` for tenant fairness; otherwise viewers of one dashboard share a quota. See [query runtime limits](QUERY_RUNTIME.md) for defaults and operating boundaries. These are per-process controls, not a distributed scheduler.

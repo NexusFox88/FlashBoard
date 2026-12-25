@@ -1,3 +1,6 @@
+import { recordStatement } from "./author-diagnostics.js";
+import { databaseDeadline } from "./execution-context.js";
+import type { BoundStatement } from "./sql-authoring.js";
 import { createClient, ClickHouseLogLevel } from "@clickhouse/client";
 import type {
   Catalog,
@@ -5,12 +8,13 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
-import type { DataExecutor } from "./executor.js";
+} from "@flash_board/schema";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { compileQuery } from "./structured-query.js";
 import { fail } from "../errors.js";
 
 export class ClickHouseExecutor implements DataExecutor {
+  readonly sqlDialect = "clickhouse" as const;
   private config(credential: string) {
     try {
       const url = new URL(credential);
@@ -75,7 +79,7 @@ export class ClickHouseExecutor implements DataExecutor {
         query,
         query_params,
         format: "JSON",
-        abort_signal: AbortSignal.timeout(6000),
+        abort_signal: databaseDeadline(6000),
       });
       return await result.json<Record<string, unknown>>();
     } finally {
@@ -110,6 +114,13 @@ export class ClickHouseExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "clickhouse");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<StatementResult> {
+    recordStatement(compiled);
     const result = await this.run(
       credential,
       compiled.text,
@@ -121,6 +132,17 @@ export class ClickHouseExecutor implements DataExecutor {
     const rows = result.data.slice(0, compiled.limit);
     return {
       columns: result.meta.map((c) => c.name),
+      ...(compiled.describe
+        ? {
+            fields: result.meta.map((c) => ({
+              name: c.name,
+              databaseType: c.type,
+              nullable: /^(Nullable\(|LowCardinality\(Nullable\()/.test(c.type)
+                ? true
+                : null,
+            })),
+          }
+        : {}),
       rows,
       rowCount: rows.length,
       truncated: result.data.length > compiled.limit,

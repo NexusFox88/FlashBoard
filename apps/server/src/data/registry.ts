@@ -1,3 +1,4 @@
+import type { BoundStatement } from "./sql-authoring.js";
 import { MSSQLExecutor } from "./mssql.js";
 import { SQLiteExecutor } from "./sqlite.js";
 import { classifyFailure } from "./failure.js";
@@ -9,7 +10,7 @@ import {
   type Dataset,
   type Filter,
   type Query,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import type { DataExecutor } from "./executor.js";
 import { PostgresExecutor } from "./postgres.js";
 import {
@@ -50,6 +51,7 @@ const standardCapabilities: ConnectorCapabilities = {
   conditionalAggregates: true,
   filterExpressions: true,
   ratioMetrics: true,
+  calculatedMetrics: true,
   pagination: true,
   nullOrdering: true,
   aggregateFiltering: true,
@@ -97,7 +99,25 @@ export class RoutingExecutor implements DataExecutor {
       },
     ];
     for (const adapter of [
-      ...builtins.map((a) => ({ ...a, capabilities: standardCapabilities })),
+      ...builtins.map((a) => ({
+        ...a,
+        capabilities: {
+          ...standardCapabilities,
+          semanticGrainGuard: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          semanticLookups: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          reportingTimezones: ["postgres", "duckdb"].includes(a.id),
+          dateRanges: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          periodComparisons: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          calendarFill: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          windowMetrics: ["postgres", "duckdb", "sqlite"].includes(a.id),
+          periodComparisonSeries: ["postgres", "duckdb", "sqlite"].includes(
+            a.id,
+          ),
+          configurableWeekStart: ["postgres", "duckdb", "sqlite"].includes(
+            a.id,
+          ),
+        },
+      })),
       ...adapters,
     ]) {
       if (
@@ -110,6 +130,14 @@ export class RoutingExecutor implements DataExecutor {
         );
       ids.add(adapter.id);
       const descriptor: ConnectorDescriptor = {
+        ...(adapter.executor.sqlDialect && adapter.executor.executeStatement
+          ? {
+              sql: {
+                dialect: adapter.executor.sqlDialect,
+                preview: true as const,
+              },
+            }
+          : {}),
         id: adapter.id,
         schemes: [...adapter.schemes],
         capabilities: adapter.capabilities
@@ -165,6 +193,66 @@ export class RoutingExecutor implements DataExecutor {
         "This connector has not declared join support",
         { unsupportedJoins: true },
       );
+    const unsupportedReportingTimezones =
+      !!query.timeDimensions?.some((t) => t.timezone && t.timezone !== "UTC") &&
+      !capabilities?.reportingTimezones;
+    if (unsupportedReportingTimezones)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared reporting timezone support",
+        { unsupportedReportingTimezones: true },
+      );
+    if (
+      query.timeDimensions?.some((t) => (t.weekStart ?? 1) !== 1) &&
+      !capabilities?.configurableWeekStart
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared configurable week starts",
+        { unsupportedWeekStart: true },
+      );
+    if (
+      (query.timeRange || query.timeRanges?.length || query.comparison) &&
+      !capabilities?.dateRanges
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared date range support",
+        { unsupportedDateRanges: true },
+      );
+    if (query.timeSeries && !capabilities?.calendarFill)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared calendar fill support",
+        { unsupportedCalendarFill: true },
+      );
+    if (query.windowMetrics?.length && !capabilities?.windowMetrics)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared window metric support",
+        { unsupportedWindowMetrics: true },
+      );
+    if (
+      query.comparison?.timeAlignment &&
+      !capabilities?.periodComparisonSeries
+    )
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared time-series comparison support",
+      );
+    if (query.comparison && !capabilities?.periodComparisons)
+      throw new ApiError(
+        400,
+        "UNSUPPORTED_QUERY",
+        "This connector has not declared period comparison support",
+        { unsupportedPeriodComparisons: true },
+      );
     if (!capabilities) return;
     const unsupportedAggregates = (query.metrics ?? [])
       .map((m) => m.op)
@@ -184,8 +272,10 @@ export class RoutingExecutor implements DataExecutor {
       .map((f) => f.op)
       .filter((op) => !capabilities.filterOperators.includes(op));
     const unsupportedConditionalAggregates =
-      !!query.metrics?.some((m) => m.filters?.length || m.where) &&
-      !capabilities.conditionalAggregates;
+      !!(
+        query.comparison ||
+        query.metrics?.some((m) => m.filters?.length || m.where)
+      ) && !capabilities.conditionalAggregates;
     const unsupportedFilterExpressions =
       !!(
         query.where ||
@@ -193,7 +283,11 @@ export class RoutingExecutor implements DataExecutor {
         query.metrics?.some((m) => m.where)
       ) && !capabilities.filterExpressions;
     const unsupportedRatioMetrics =
-      !!query.ratios?.length && !capabilities.ratioMetrics;
+      !!(query.ratios?.length || query.comparison) &&
+      !capabilities.ratioMetrics;
+    const unsupportedCalculatedMetrics =
+      !!(query.calculations?.length || query.comparison) &&
+      !capabilities.calculatedMetrics;
     const unsupportedPagination =
       (query.offset ?? 0) > 0 && !capabilities.pagination;
     const unsupportedNullOrdering =
@@ -206,6 +300,7 @@ export class RoutingExecutor implements DataExecutor {
       unsupportedFilterExpressions ||
       unsupportedConditionalAggregates ||
       unsupportedRatioMetrics ||
+      unsupportedCalculatedMetrics ||
       unsupportedPagination ||
       unsupportedAggregateFiltering ||
       unsupportedNullOrdering ||
@@ -222,6 +317,7 @@ export class RoutingExecutor implements DataExecutor {
           unsupportedConditionalAggregates,
           unsupportedFilterExpressions,
           unsupportedRatioMetrics,
+          unsupportedCalculatedMetrics,
           unsupportedPagination,
           unsupportedAggregateFiltering,
           unsupportedNullOrdering,
@@ -251,6 +347,21 @@ export class RoutingExecutor implements DataExecutor {
       if (error instanceof ApiError) throw error;
       throw classifyFailure(route.descriptor.id, error);
     }
+  }
+  sqlDialectFor(credential: string) {
+    const executor = this.resolve(credential).executor;
+    return executor.executeStatement ? executor.sqlDialect : undefined;
+  }
+  executeStatement(credential: string, statement: BoundStatement) {
+    return this.run(credential, (executor) => {
+      if (!executor.executeStatement)
+        return fail(
+          400,
+          "SQL_UNSUPPORTED",
+          "This connector has not enabled SQL authoring",
+        );
+      return executor.executeStatement(credential, statement);
+    });
   }
   test(credential: string) {
     return this.run(credential, (executor) => executor.test(credential));

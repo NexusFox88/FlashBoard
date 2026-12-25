@@ -1,7 +1,19 @@
 node_modules/
+**/.next/
 **/dist/
 .test-runtime/
 release/
 package-lock.json
 *.png
 *.ttf
+
+# Generated from canonical Markdown; checked by docs:site:check and Mintlify.
+docs/site/*.mdx
+!docs/site/index.mdx
+
+# Preserve upstream vendor license text verbatim.
+docs/brand/vendors/LICENSE.md
+
+# Search Console serves the exact verification file.
+apps/showcase/public/google*.html
+docs/README.md

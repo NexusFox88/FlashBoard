@@ -1,6 +1,8 @@
 # Contributing
 
-Flashboard is a developer preview focused on agent-authored embedded analytics. Read [architecture](docs/ARCHITECTURE.md) before expanding scope. Keep schema, client, CLI, renderer and query execution independent.
+FlashBoard helps coding agents build embedded analytics. Read [architecture](docs/ARCHITECTURE.md) before expanding scope. Keep schema, client, CLI, renderer and query execution independent.
+
+Keep private notes and operational records outside the checkout. Before pushing, review the staged diff and run `node scripts/check-public-files.mjs`. Use synthetic test fixtures for regression tests.
 
 ## Development
 

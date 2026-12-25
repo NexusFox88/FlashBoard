@@ -1,7 +1,8 @@
+import { authorTrace } from "./author-diagnostics.js";
 import {
   databaseFailureSchema,
   type DatabaseFailure,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 /** A safe, closed vocabulary. Never retain driver errors as message, details or cause. */
 export class DataSourceFailure extends Error {
@@ -147,6 +148,25 @@ export function classifyFailure(
     number?: unknown;
     cause?: unknown;
   };
+  const trace = authorTrace.getStore();
+  const diagnosticCode =
+    typeof fields.code === "string"
+      ? fields.code
+      : String(fields.number ?? fields.errno ?? "");
+  if (
+    trace &&
+    (Object.values(rules).some((r) => Object.hasOwn(r, diagnosticCode)) ||
+      Object.hasOwn(transport, diagnosticCode))
+  ) {
+    const position = Number((error as { position?: unknown }).position);
+    trace.driver = {
+      engine,
+      code: diagnosticCode,
+      ...(Number.isSafeInteger(position) && position > 0 && position <= 262144
+        ? { position }
+        : {}),
+    };
+  }
   // StarRocks 3.5 has native authorization/timeout codes beyond MySQL constants.
   if (engine === "starrocks") {
     if (fields.errno === 5203 || fields.errno === 5204)

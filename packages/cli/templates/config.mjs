@@ -51,7 +51,33 @@ export function readHostConfig(env) {
     invalid("FLASHBOARD_ROW_FILTERS");
   }
   if (!Array.isArray(rowFilters)) invalid("FLASHBOARD_ROW_FILTERS");
+  let permissions;
+  if (env.FLASHBOARD_VIEWER_PERMISSIONS !== undefined) {
+    try {
+      permissions = JSON.parse(env.FLASHBOARD_VIEWER_PERMISSIONS);
+    } catch {
+      invalid("FLASHBOARD_VIEWER_PERMISSIONS");
+    }
+    if (
+      !permissions ||
+      typeof permissions !== "object" ||
+      Array.isArray(permissions)
+    )
+      invalid("FLASHBOARD_VIEWER_PERMISSIONS");
+  }
+  let identity;
+  if (env.FLASHBOARD_IDENTITY !== undefined) {
+    try {
+      identity = JSON.parse(env.FLASHBOARD_IDENTITY);
+    } catch {
+      invalid("FLASHBOARD_IDENTITY");
+    }
+    if (!identity || typeof identity !== "object" || Array.isArray(identity))
+      invalid("FLASHBOARD_IDENTITY");
+  }
   return {
+    ...(permissions === undefined ? {} : { permissions }),
+    ...(identity === undefined ? {} : { identity }),
     api,
     iframeOrigin,
     hostOrigin,

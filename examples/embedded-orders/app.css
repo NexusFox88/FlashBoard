@@ -1,0 +1,72 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font: 16px/1.55 system-ui;
+  margin: 0;
+  color: #15283f;
+}
+main {
+  width: min(1100px, 92%);
+  margin: auto;
+  padding: 20px 0;
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  border-bottom: 1px solid #dae2ea;
+  padding: 0 0 20px;
+}
+header button {
+  margin-left: auto;
+}
+small,
+p {
+  color: #526276;
+}
+main > form {
+  max-width: 400px;
+  margin: 8vh auto;
+}
+main > form input {
+  display: block;
+  margin: 6px 0 16px;
+  width: 100%;
+}
+h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -0.035em;
+}
+main > form button,
+main > form input,
+nav button,
+header button {
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #b1bdca;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button[aria-pressed="true"],
+main > form button:first-of-type {
+  background: #0753be;
+  color: white;
+  border-color: #0753be;
+  margin-right: 8px;
+}
+iframe {
+  display: block;
+  width: 100%;
+  height: 74vh;
+  border: 1px solid #dde4ed;
+  border-radius: 12px;
+}

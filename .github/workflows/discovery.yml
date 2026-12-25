@@ -1,0 +1,23 @@
+name: Monitor public discovery
+on:
+  schedule:
+    - cron: "27 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.repository == 'NexusFox88/FlashBoard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Compare the audit with the last change under skills/flashboard
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run discovery:live

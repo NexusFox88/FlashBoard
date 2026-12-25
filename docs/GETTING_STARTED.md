@@ -1,10 +1,14 @@
 # Standard integration: your agent → data source → iframe
 
+For installation without a source checkout or build, start with [the prebuilt package and container guide](REGISTRY_INSTALL.md), then continue with agent authoring below. The source-build alternatives follow.
+
 For the independent extracted-connector deployment, use [the Compose overlay](DEPLOYMENT.md#independent-connector-compose). It packages the local connector source with either the base driver set or base plus Trino, while keeping the same CLI/agent/iframe workflow below. Plain Compose and the Node quick start retain the native adapters for compatibility.
 
 Requires Node 22+, npm, and access to a supported data source. Run `flashboard connectors` against the running service to discover registered adapters. This walkthrough uses PostgreSQL with a SELECT-only role; DuckDB uses an existing file mounted on the server. See [connector coverage](CONNECTORS.md). No Codex login, model subscription, or database fixture is required by Flashboard itself. Your own Claude/Codex performs the authoring through the same JSON CLI/API.
 
 ## 1. Run a Flashboard instance
+
+For a published release, use [the public download instructions](RELEASING.md#download-flashboard) before running these commands. If you build a development revision instead, build its matching integration packages in step 2.
 
 From the Flashboard source distribution:
 
@@ -19,25 +23,21 @@ npm start
 
 API, dashboard studio and iframe renderer are served together at **http://localhost:4170**. STATIC_DIR points at apps/playground/dist; no Vite process is needed. For deployment set PUBLIC_APP_URL to the public HTTPS origin and forward traffic to this one service. See [DEPLOYMENT.md](DEPLOYMENT.md) for configuration, persistence and operational limits. The backend must be able to reach the selected source; localhost and file paths refer to the backend machine.
 
-Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the development renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
+Frontend development can still use `npm run dev` on 4173 with its API proxy to 4170. Set PUBLIC_APP_URL to the renderer origin for sessions created in that mode. Existing .env files are not rewritten by setup: add STATIC_DIR and adjust PUBLIC_APP_URL manually when migrating from the previous two-process setup.
 
 ## 2. Install CLI in the user's project
 
-There is currently no published npm registry release. You can use [a verified CI preview bundle](RELEASING.md#download-a-ci-preview-bundle) from the matching source commit, or build local release archives:
+Install the published packages from npm inside your application's Node project:
 
 ```sh
-npm run pack:release
-```
-
-Copy the complete `release/` directory to the user's machine or supply it with a release. From that directory, run `node verify-release.mjs .` before installing; the included README explains the standalone steps. In a separate Node project, install the three archives together (substitute the directory containing your archives):
-
-```sh
-npm install /path/to/release/flashboard-schema-0.1.0.tgz /path/to/release/flashboard-client-0.1.0.tgz /path/to/release/flashboard-cli-0.1.0.tgz
+npm install @flash_board/schema@0.6.0 @flash_board/client@0.6.0 @flash_board/cli@0.6.0
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```
 
-The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install the React archive alongside the matching schema/client archives. A future registry release can simplify installation; do not assume `npx @flashboard/cli` is already published.
+For offline handoff, use the matching [verified archive bundle](RELEASING.md#download-flashboard). Development builds can produce their own archives with npm run pack:release; use matching service and package revisions.
+
+The new directory includes a dependency-free Node backend, iframe frontend, environment template, AGENTS.md instructions and an authoring/ directory with editable JSON examples. Existing directories are never overwritten. For React integration also install @flash_board/react@0.6.0 alongside the matching schema/client packages.
 
 ## 3. Give your coding agent the interface and credentials
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createClient, ApiError, type DatasetInput } from "@flashboard/client";
+import { createClient, ApiError, type DatasetInput } from "@flash_board/client";
 
 /** Real-engine public contract, including SQL NULL keys and flat aliased output. */
 export async function assertJoins(
@@ -16,6 +16,7 @@ export async function assertJoins(
       ?.joins,
     true,
   );
+  assert.ok(original.schema && original.table);
   const input: DatasetInput = {
     name: "Joined events",
     connectionId: original.connectionId,
@@ -128,7 +129,10 @@ export async function assertJoins(
   const bad = structuredClone(input);
   bad.joins![0].on[0].joined = "not_a_real_join_key";
   await assert.rejects(
-    client.updateDataset(source.id, bad),
+    client.updateDataset(source.id, bad, {
+      expectedVersion: (await client.getAssetRevision("dataset", source.id))
+        .version,
+    }),
     (e: unknown) => e instanceof ApiError && e.code === "INVALID_DATASET",
   );
   assert.equal(
@@ -136,7 +140,14 @@ export async function assertJoins(
     existing.rowCount,
     "failed updates preserve the prior capability",
   );
-  await client.updateDataset(source.id, { ...input, name: "Renamed" });
+  await client.updateDataset(
+    source.id,
+    { ...input, name: "Renamed" },
+    {
+      expectedVersion: (await client.getAssetRevision("dataset", source.id))
+        .version,
+    },
+  );
   assert.equal(
     (await viewer.queryChart(saved.id, "rows")).rowCount,
     existing.rowCount,
@@ -144,7 +155,10 @@ export async function assertJoins(
   );
   const inner = structuredClone(input);
   inner.joins![0].type = "inner";
-  await client.updateDataset(source.id, inner);
+  await client.updateDataset(source.id, inner, {
+    expectedVersion: (await client.getAssetRevision("dataset", source.id))
+      .version,
+  });
   await assert.rejects(
     viewer.queryChart(saved.id, "rows"),
     (e: unknown) => e instanceof ApiError && e.status === 403,

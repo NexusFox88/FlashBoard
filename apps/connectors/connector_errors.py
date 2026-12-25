@@ -9,3 +9,7 @@ class ConnectorNotFound(ConnectorSetupError):
 
 class DriverUnavailable(ConnectorSetupError):
     code = 'DRIVER_UNAVAILABLE'
+
+
+class UnsupportedQuery(ConnectorSetupError):
+    code = 'UNSUPPORTED_QUERY'

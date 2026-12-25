@@ -160,3 +160,144 @@ test("capability declarations are immutable snapshots and enforced before adapte
   );
   assert.equal(legacy.describe("legacy://secret").capabilities, null);
 });
+
+test("period comparison requires explicit capability before touching a source", () => {
+  let called = false;
+  const executor: DataExecutor = {
+    validateConnection() {},
+    validateQuery() {
+      called = true;
+    },
+    async test() {},
+    async catalog() {
+      return { tables: [] };
+    },
+    async execute() {
+      called = true;
+      return { columns: [], rows: [], rowCount: 0, truncated: false };
+    },
+  };
+  const dataset = {
+    id: "d",
+    name: "D",
+    connectionId: "c",
+    schema: "s",
+    table: "t",
+    columns: ["occurred"],
+  };
+  const query = {
+    datasetId: "d",
+    metrics: [{ op: "count" as const, as: "n" }],
+    comparison: {
+      range: {
+        field: "occurred",
+        type: "timestamp" as const,
+        range: { kind: "relative" as const, unit: "month" as const, count: 1 },
+      },
+      baseline: "previous_period" as const,
+    },
+  };
+  for (const capabilities of [
+    undefined,
+    {
+      aggregates: ["count" as const],
+      timeGrains: [],
+      filterOperators: [],
+      maxRows: 1000,
+      dateRanges: true,
+      conditionalAggregates: true,
+      ratioMetrics: true,
+      calculatedMetrics: true,
+    },
+  ]) {
+    const router = new RoutingExecutor(
+      () => "limited://private",
+      [{ id: "limited", schemes: ["limited"], executor, capabilities }],
+    );
+    assert.throws(
+      () => router.validateQuery(query, dataset),
+      (e: unknown) => e instanceof Error && /has not declared/.test(e.message),
+    );
+  }
+  const scalarOnly = new RoutingExecutor(
+    () => "limited://private",
+    [
+      {
+        id: "limited",
+        schemes: ["limited"],
+        executor,
+        capabilities: {
+          aggregates: ["count"],
+          timeGrains: ["day"],
+          filterOperators: [],
+          maxRows: 1000,
+          dateRanges: true,
+          periodComparisons: true,
+          conditionalAggregates: true,
+          ratioMetrics: true,
+          calculatedMetrics: true,
+        },
+      },
+    ],
+  );
+  assert.throws(
+    () =>
+      scalarOnly.validateQuery(
+        {
+          ...query,
+          comparison: { ...query.comparison, timeAlignment: "position" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "period" }],
+        },
+        dataset,
+      ),
+    /has not declared time-series comparison/,
+  );
+  assert.throws(
+    () =>
+      scalarOnly.validateQuery(
+        {
+          ...query,
+          comparison: undefined,
+          timeRange: query.comparison.range,
+          timeSeries: { fill: "calendar" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "day" }],
+        },
+        dataset,
+      ),
+    /has not declared calendar fill/,
+  );
+  const calendarOnly = new RoutingExecutor(
+    () => "limited://private",
+    [
+      {
+        id: "limited",
+        schemes: ["limited"],
+        executor,
+        capabilities: {
+          aggregates: ["count"],
+          timeGrains: ["day"],
+          filterOperators: [],
+          maxRows: 1000,
+          dateRanges: true,
+          calendarFill: true,
+        },
+      },
+    ],
+  );
+  assert.throws(
+    () =>
+      calendarOnly.validateQuery(
+        {
+          ...query,
+          comparison: undefined,
+          timeRange: query.comparison.range,
+          timeSeries: { fill: "calendar" },
+          timeDimensions: [{ field: "occurred", grain: "day", as: "day" }],
+          windowMetrics: [{ op: "running_sum", field: "n", as: "cumulative" }],
+        },
+        dataset,
+      ),
+    /has not declared window metric/,
+  );
+  assert.equal(called, false);
+});

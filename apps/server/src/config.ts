@@ -8,15 +8,57 @@ import {
   type PreviousTokenSecret,
 } from "./embed-signing.js";
 import { parseEmbedParents } from "./frame-policy.js";
+import { draftEmbedSchema } from "@flash_board/schema";
+import { z } from "zod";
+
+// Configured by the test service operator. Never take an identity or origin from project files.
+const previewRules = z
+  .array(
+    z
+      .object({
+        credentialId: z.string().uuid(),
+        dashboardId: z.string().min(1).max(128),
+        connectionIds: z.array(z.string().min(1).max(128)).min(1).max(100),
+        tenantField: z.string().min(1).max(128),
+        policy: draftEmbedSchema.shape.policy,
+      })
+      .strict()
+      .refine(({ policy, tenantField }) =>
+        policy.rowFilters?.some(
+          (f) =>
+            f.field === tenantField &&
+            f.op === "eq" &&
+            ((typeof f.value === "string" && f.value.trim().length > 0) ||
+              typeof f.value === "number"),
+        ),
+      ),
+  )
+  .max(100)
+  .refine(
+    (rows) =>
+      new Set(rows.map((r) => r.credentialId + ":" + r.dashboardId)).size ===
+      rows.length,
+  );
 export interface ServerConfig {
+  releaseProtectionDir?: string;
+  projectPreview?: z.infer<typeof previewRules>;
+  sqlPython?: string;
   upstream?: UpstreamConfig;
   adminToken: string;
   tokenSecret: string;
   previousTokenSecrets?: readonly PreviousTokenSecret[];
   connectionKey: string;
   dataDir: string;
+  metadataBackend: "auto" | "json" | "sqlite";
   publicAppUrl: string;
   port: number;
+  operationsRetention: number;
+  queryConcurrency: number;
+  queryIdentityConcurrency: number;
+  queryQueueLimit: number;
+  queryIdentityQueueLimit: number;
+  queryQueueTimeoutMs: number;
+  queryRequestsPerMinute: number;
   maxHttpRequests: number;
   maxHttpConnections: number;
   bodyTimeoutMs: number;
@@ -27,6 +69,21 @@ export function loadConfig(
   overrides: Partial<ServerConfig> = {},
 ): ServerConfig {
   const config = {
+    releaseProtectionDir: process.env.RELEASE_PROTECTION_DIR,
+    sqlPython: process.env.SQL_PYTHON || undefined,
+    operationsRetention: Number(process.env.OPERATIONS_RETENTION ?? 0),
+    queryConcurrency: Number(process.env.QUERY_CONCURRENCY ?? 8),
+    queryIdentityConcurrency: Number(
+      process.env.QUERY_IDENTITY_CONCURRENCY ?? 4,
+    ),
+    queryQueueLimit: Number(process.env.QUERY_QUEUE_LIMIT ?? 32),
+    queryIdentityQueueLimit: Number(
+      process.env.QUERY_IDENTITY_QUEUE_LIMIT ?? 16,
+    ),
+    queryQueueTimeoutMs: Number(process.env.QUERY_QUEUE_TIMEOUT_MS ?? 10000),
+    queryRequestsPerMinute: Number(
+      process.env.QUERY_REQUESTS_PER_MINUTE ?? 600,
+    ),
     maxHttpRequests: Number(process.env.MAX_HTTP_REQUESTS ?? 64),
     maxHttpConnections: Number(process.env.MAX_HTTP_CONNECTIONS ?? 256),
     bodyTimeoutMs: Number(process.env.BODY_TIMEOUT_MS ?? 5000),
@@ -34,6 +91,8 @@ export function loadConfig(
     tokenSecret: process.env.TOKEN_SECRET ?? "",
     connectionKey: process.env.CONNECTION_KEY ?? "",
     dataDir: process.env.DATA_DIR ?? "./data",
+    metadataBackend: (process.env.METADATA_BACKEND ??
+      "auto") as ServerConfig["metadataBackend"],
     publicAppUrl: process.env.PUBLIC_APP_URL ?? "http://localhost:4173",
     port: Number(process.env.PORT ?? 4170),
     staticDir: process.env.STATIC_DIR || undefined,
@@ -46,6 +105,13 @@ export function loadConfig(
         : parseUpstreamConfig(overrides.upstream),
     ...overrides,
   };
+  if (
+    config.releaseProtectionDir !== undefined &&
+    !config.releaseProtectionDir.trim()
+  )
+    throw Error("RELEASE_PROTECTION_DIR must not be empty");
+  if (!["auto", "json", "sqlite"].includes(config.metadataBackend))
+    throw new Error("METADATA_BACKEND must be auto, json or sqlite");
   if (
     typeof config.adminToken !== "string" ||
     !/^[\x21-\x7e]{32,4096}$/.test(config.adminToken) ||
@@ -69,6 +135,13 @@ export function loadConfig(
   )
     throw new Error("PORT must be an integer between 0 and 65535");
   for (const [name, key, min, max] of [
+    ["OPERATIONS_RETENTION", "operationsRetention", 0, 1000000],
+    ["QUERY_CONCURRENCY", "queryConcurrency", 1, 64],
+    ["QUERY_IDENTITY_CONCURRENCY", "queryIdentityConcurrency", 1, 64],
+    ["QUERY_QUEUE_LIMIT", "queryQueueLimit", 0, 128],
+    ["QUERY_IDENTITY_QUEUE_LIMIT", "queryIdentityQueueLimit", 0, 128],
+    ["QUERY_QUEUE_TIMEOUT_MS", "queryQueueTimeoutMs", 50, 30000],
+    ["QUERY_REQUESTS_PER_MINUTE", "queryRequestsPerMinute", 1, 100000],
     ["MAX_HTTP_REQUESTS", "maxHttpRequests", 1, 1000],
     ["MAX_HTTP_CONNECTIONS", "maxHttpConnections", 1, 10000],
     ["BODY_TIMEOUT_MS", "bodyTimeoutMs", 50, 15000],
@@ -89,8 +162,10 @@ export function loadConfig(
   for (const [name, value] of [
     ["DATA_DIR", config.dataDir],
     ["STATIC_DIR", config.staticDir],
+    ["SQL_PYTHON", config.sqlPython],
   ] as const) {
-    if (name === "STATIC_DIR" && value === undefined) continue;
+    if ((name === "STATIC_DIR" || name === "SQL_PYTHON") && value === undefined)
+      continue;
     if (typeof value !== "string" || !value.length || value.includes("\0"))
       throw new Error(
         `${name} must be a nonempty filesystem path without NUL characters`,
@@ -127,5 +202,15 @@ export function loadConfig(
   );
   config.embedParentOrigins = parseEmbedParents(config.embedParentOrigins);
   config.upstream = parseUpstreamConfig(config.upstream);
+  try {
+    config.projectPreview = previewRules.parse(
+      overrides.projectPreview ??
+        JSON.parse(process.env.FLASHBOARD_PROJECT_PREVIEW ?? "[]"),
+    );
+  } catch {
+    throw new Error(
+      "Invalid FLASHBOARD_PROJECT_PREVIEW. Check credential, dashboard, test connections, origin and required tenant equality filter.",
+    );
+  }
   return config;
 }

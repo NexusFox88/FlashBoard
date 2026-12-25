@@ -1,3 +1,6 @@
+import { recordStatement } from "./author-diagnostics.js";
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
+import type { BoundStatement } from "./sql-authoring.js";
 import { fork } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -7,9 +10,10 @@ import type {
   Filter,
   Query,
   QueryResult,
-} from "@flashboard/schema";
+  SqlOutputField,
+} from "@flash_board/schema";
 import type { SQLiteJob, SQLiteReply } from "./sqlite-worker.js";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { DataSourceFailure } from "./failure.js";
 import { fail } from "../errors.js";
 import { compileQuery } from "./structured-query.js";
@@ -19,7 +23,12 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
   if (!(await stat(job.path)).isFile())
     throw new DataSourceFailure("connection");
   return new Promise<
-    Catalog | { columns: string[]; rows: Record<string, unknown>[] }
+    | Catalog
+    | {
+        columns: string[];
+        rows: Record<string, unknown>[];
+        fields?: SqlOutputField[];
+      }
   >((resolve, reject) => {
     const child = fork(
       new URL("../../dist/data/sqlite-worker.js", import.meta.url),
@@ -29,6 +38,9 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
         stdio: ["ignore", "ignore", "ignore", "ipc"],
       },
     );
+    const detachAbort = onDatabaseAbort(() => {
+      child.kill("SIGKILL");
+    });
     let reply: SQLiteReply | undefined,
       timedOut = false;
     const timer = setTimeout(() => {
@@ -39,11 +51,15 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
       reply = message as SQLiteReply;
     });
     child.once("error", () => {
+      detachAbort();
       clearTimeout(timer);
       reject(new DataSourceFailure("unknown"));
     });
     child.once("exit", (code) => {
+      detachAbort();
       clearTimeout(timer);
+      if (databaseSignal()?.aborted)
+        return reject(new DataSourceFailure("cancelled"));
       if (timedOut) return reject(new DataSourceFailure("timeout"));
       if (code !== 0 || !reply) return reject(new DataSourceFailure("unknown"));
       if (!reply.ok) return reject(new DataSourceFailure(reply.reason));
@@ -55,6 +71,7 @@ export async function runSQLite(job: SQLiteJob, timeoutMs = 6000) {
   });
 }
 export class SQLiteExecutor implements DataExecutor {
+  readonly sqlDialect = "sqlite" as const;
   private path(credential: string) {
     try {
       const url = new URL(credential);
@@ -103,15 +120,28 @@ export class SQLiteExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "sqlite");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<StatementResult> {
+    recordStatement(compiled);
     const result = (await runSQLite({
       path: this.path(credential),
       kind: "query",
       text: compiled.text,
       values: compiled.values,
-    })) as { columns: string[]; rows: Record<string, unknown>[] };
+      describe: compiled.describe,
+    })) as {
+      columns: string[];
+      rows: Record<string, unknown>[];
+      fields?: SqlOutputField[];
+    };
     const rows = result.rows.slice(0, compiled.limit);
     return {
       columns: result.columns,
+      ...(result.fields ? { fields: result.fields } : {}),
       rows,
       rowCount: rows.length,
       truncated: result.rows.length > compiled.limit,

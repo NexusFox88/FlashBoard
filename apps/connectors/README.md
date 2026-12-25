@@ -71,7 +71,7 @@ npm run test:distribution:upstream
 npm run test:browser:upstream
 ```
 
-Browser tests exercise literal contains filtering on the verified fixture paths. They cover desktop/narrow iframe rendering, filtering, paging, CSV, legend interaction, renewal, revocation/recovery and layouts. Packed CLI tests install archives into a fresh project and run its generated host. Packages/images remain unpublished previews; no claim of all-database or product-wide completion is made.
+Browser tests exercise literal contains filtering on the verified fixture paths. They cover desktop/narrow iframe rendering, filtering, paging, CSV, legend interaction, renewal, revocation/recovery and layouts. Packed CLI tests install archives into a fresh project and run its generated host. Check the [connector matrix](../../docs/CONNECTORS.md) for coverage by engine and the [installation guide](../../docs/REGISTRY_INSTALL.md) for published packages and images.
 
 ## Optional Trino profile
 

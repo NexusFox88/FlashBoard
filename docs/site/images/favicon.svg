@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 176" width="176" height="176">
+  <title>FlashBoard</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #top { fill: #70b8ff }
+      #bolt { fill: #4094ff }
+    }
+  </style>
+  <path id="top" fill="#0756b8" d="M12 103 34 17Q37 6 48 6H164L148 37H80L49 69 52 73 16 103Z"/>
+  <path id="bolt" fill="#0870df" d="M12 103 49 69H123L23 170 48 103Z"/>
+</svg>

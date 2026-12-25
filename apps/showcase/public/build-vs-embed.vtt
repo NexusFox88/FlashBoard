@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.950
+Acme sees $4,000 in both iframes.
+Filtering to US gives $2,600 in both exports.
+
+00:00:06.000 --> 00:00:11.950
+Direct SQL took 95 lines and 30.85 seconds.
+FlashBoard took 171 lines and 40.14 seconds.
+
+00:00:12.000 --> 00:00:17.950
+Both paths deny reads and exports after logout.
+Beta still sees $9,000.
+
+00:00:18.000 --> 00:00:23.950
+To subtract refunds, Codex edits two SQL expressions
+or one FlashBoard metric field.
+
+00:00:24.000 --> 00:00:29.950
+Net revenue is $3,700. Redeploying the original
+modules in fresh environments restores $4,000.
+
+00:00:30.000 --> 00:00:35.990
+Direct SQL is simpler for this chart. FlashBoard
+adds a service and a shared place for definitions.

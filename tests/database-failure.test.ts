@@ -7,7 +7,7 @@ import {
   DataSourceFailure,
 } from "../apps/server/src/data/failure.js";
 import { RoutingExecutor } from "../apps/server/src/data/registry.js";
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 
 test("database diagnostics use exact engine codes, redact details and never guess from messages", () => {
   for (const [engine, code, reason] of [

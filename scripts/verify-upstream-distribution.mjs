@@ -111,7 +111,7 @@ try {
       await run(
         process.execPath,
         [
-          join(directory, "node_modules/@flashboard/cli/dist/index.js"),
+          join(directory, "node_modules/@flash_board/cli/dist/index.js"),
           ...args,
         ],
         { ...environment, ...extra },
@@ -131,7 +131,7 @@ try {
     ["health", "connectors", "schemas"],
   );
   const installedVersion = await cli(["version"]);
-  assert.equal(installedVersion.name, "@flashboard/cli");
+  assert.equal(installedVersion.name, "@flash_board/cli");
   assert.equal(installedVersion.version, receivedManifest.version);
   const initialized = await cli(["init", "host"]);
   assert.equal(initialized.authoring, "authoring/README.md");
@@ -145,6 +145,17 @@ try {
     "dashboard-permissions",
     "server-derived-row-policy",
   ]);
+  assert.equal(
+    initialized.integrations.existingApplication.notifications,
+    "embed-events.mjs",
+  );
+  assert.equal(
+    await readFile(join(directory, "host/embed-events.mjs"), "utf8"),
+    await readFile(
+      join(root, "packages/cli/templates/embed-events.mjs"),
+      "utf8",
+    ),
+  );
   assert.equal(initialized.license, "LICENSE");
   assert.equal(
     await readFile(join(directory, "host/LICENSE"), "utf8"),

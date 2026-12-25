@@ -43,7 +43,7 @@ In your authenticated application, return 401 for a missing login and 403 for a 
 [authenticated-session.mjs](authenticated-session.mjs) exports createAuthenticatedSessionHandler for frameworks that accept Web Request/Response objects. It is a backend-only adapter, not a login provider, and is not wired into the loopback starter server. Copy it into your application's backend and mount the returned handler only at your session endpoint. For a Node/Express-style framework, adapt its request/response through your framework's supported Web API bridge rather than passing IncomingMessage directly.
 
 ```js
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 import { createAuthenticatedSessionHandler } from "./authenticated-session.mjs";
 
 const admin = createClient({
@@ -74,10 +74,69 @@ export const POST = createAuthenticatedSessionHandler({
 
 privateConfig, appAuth and appPermissions are your application's existing services, not Flashboard APIs. authenticate must verify the real login/session and return null when absent; authorize must consult current server-side permissions and return null when denied. The tenant_id field is illustrative: register your actual authorization field in every chart dataset. For multiple dashboard endpoints, bind the selected report through trusted route configuration and check permissions in authorize; this example intentionally does not read dashboard IDs or row policies from browser JSON or query parameters.
 
-The handler requires a same-origin browser POST, returns 401 for missing login, 403 for denied origin/access, 500 for a missing explicit policy, and a generic 503 on dependency exceptions. Every response is no-store. It forwards only the approved dashboardId/rowFilters to issue and returns only url/expiresAt to the frontend. An explicit empty rowFilters grants all rows; only return it for an intentional unrestricted permission. The Flashboard API still validates the actual policy and dataset fields. Apply your framework's normal login/CSRF protections and request limits; this adapter supplies no session store, identity provider or rate limiter. Keep it and its admin client out of browser bundles. Reuse session.mjs in the frontend, including clearSession handling and explicit iframe clearing on logout.
+The handler requires a same-origin browser POST, returns 401 for missing login, 403 for denied origin/access, 500 for a missing explicit policy, and a generic 503 on dependency exceptions. Every response is no-store. It forwards only the approved dashboardId/rowFilters and optional identity to issue and returns only url/expiresAt to the frontend. An explicit empty rowFilters adds no outer row restriction; without database or SQL identity isolation it grants all rows. The Flashboard API still validates the actual policy and dataset fields. Apply your framework's normal login/CSRF protections and request limits; this adapter supplies no session store, identity provider or rate limiter. Keep it and its admin client out of browser bundles. Reuse session.mjs in the frontend, including clearSession handling and explicit iframe clearing on logout.
+
+### SQL datasets with identity parameters
+
+For a saved SQL dataset declaring an identity parameter named `tenant`, return `identity: { [datasetId]: { tenant: access.tenantId } }` from your trusted `authorize` callback and forward `grant.identity` to `createEmbed` in `issue`. The key is the saved dataset ID. Derive the tenant from current verified membership; never read it from browser JSON. Use `rowFilters: []` only when the reviewed SQL or database policy already enforces the intended isolation. An outer filter cannot undo a SQL aggregate or JOIN that combined tenants.
+
+For local preview only, add `FLASHBOARD_IDENTITY={"your-dataset-id":{"tenant":"your-tenant-id"}}` to the private `.env`. The generated fixed-policy server forwards this map. Saved chart user parameters may be overridden by viewers; authorization must use identity parameters. Signed identity values are readable by the bearer and must not contain secrets. The API rejects missing or wrongly sourced parameters.
 
 Permission checks run when issuing each session. Removing an application login or permission prevents future issuance; it does not immediately revoke a bearer token already issued by Flashboard. That token remains bounded by its expiry and dashboard revision. Clear the user's iframe on logout, choose an appropriate short lifetime, and use dashboard-wide revokeEmbeds when the application intentionally needs to invalidate every session for that dashboard. Individual-token revocation is not implemented. Do not claim that clearing a browser frame revokes a copied token.
 
 ## Starter source license
 
 The generated LICENSE preserves the MIT notice for Flashboard's starter code, including the backend/session adapters. Keep this notice when copying or distributing substantial portions of the starter. It describes the supplied Flashboard code; it does not change your existing application's license. The starter does not contain the separate Python connector engine extraction. Its Apache-2.0 license, notices and provenance remain with that server-side source distribution.
+
+## Observe iframe queries
+
+embed-events.mjs exports observeEmbed({frame,onEvent}) for browser use. The starter wires it before the first navigation and calls observer.navigate(session.url) from onSession. Each session gets a new notification channel; same-document renewal preserves filters. The host displays dashboard load and per-chart query progress separately from session expiration.
+
+For an existing app, keep session signing in the authenticated backend and use the same browser wiring:
+
+```js
+import { observeEmbed } from "./embed-events.mjs";
+const observer = observeEmbed({
+  frame,
+  onEvent(event) {
+    // Update application UI. Events contain status/resource IDs, not data or tokens.
+    updateAnalyticsStatus(event);
+  },
+});
+// In the session controller's onSession callback:
+observer.navigate(session.url);
+// On logout or identity change:
+observer.clear();
+// On component/page teardown:
+observer.stop();
+```
+
+Serve this module with your application's other browser assets. navigate accepts only HTTP(S) /embed/ID URLs with a token; never derive them from untrusted browser input. The observer validates the actual frame window, exact renderer origin, protocol version, per-session channel and increasing sequence. Do not use wildcard origin checks. Use HTTPS or localhost for browser crypto support.
+
+Dashboard statuses are loading/loaded/error; loaded only acknowledges the authorized definition. Chart statuses are loading/success/error with chartId/requestId. New filters, pages, retries and sessions create new request IDs. Discard old request state when a chart starts again; cancelled/superseded requests need not finish. Completion means the query returned, not that rendering or every chart finished. Notifications never grant permissions and must not trigger fallback to admin credentials. The module sends no commands to the iframe. Missing notifications from an old/blocked renderer are not success; no replay or delivery guarantee is provided.
+
+### Date control notifications
+
+With a renderer supporting date controls, the observer also reports `kind: "calendar"`, `status: "changed"` and `activeCount` (integer 0–5). The count describes applied controls, not completed chart queries. No date values, filters or data are included. The starter shows this separately from chart progress and clears it while a dashboard loads or fails. The same origin, source-window, session-channel and sequence checks apply.
+
+Declared comparison controls use the same calendar notification channel and count. Their current range/baseline selections stay inside the renderer; the host receives no selected dates. Apply changes both periods together, and same-dashboard renewal retains the selection.
+
+FlashBoard supports shared dimension controls: declare dashboard `filters[].targets` with chart IDs and registered source fields, then send the logical control key when querying/exporting. Chart clicks and inputs use the same selection, unaffected charts retain results, and renewal keeps selections when bindings are unchanged. Keep host row policies on actual dataset fields; mappings never rewrite them.
+
+The renderer includes local selection history for applied dimension/date/comparison controls. Undo/Redo and Reset all use the current session; renewal preserves the history when definitions are unchanged. No extra host endpoint or event protocol is needed. Clear/remount the iframe on logout or identity changes, and test CSV after undoing a selection.
+
+With a matching 0.6.0 renderer/service, declared category drill and source-row tables require no additional host endpoint. Keep the same scoped session path, test tenant-scoped CSV after drilling and renewal, and clear/remount on identity changes. Drill paths share Undo/Redo; renewal preserves the path but resets table paging.
+
+Charts can opt into result explanations with `showExplanation: true`; the renderer uses the existing query endpoint and session. Review published metric descriptions/source names, verify explanations after filters and renewal, and distinguish query completion from unknown source freshness. No additional host privilege is required.
+
+### Limit viewer operations
+
+Set `FLASHBOARD_VIEWER_PERMISSIONS='{"filters":true}'` in the private local environment for filterable summaries. An empty object fixes the view. For signed-in users derive `permissions` in the backend and forward the grant when issuing the embed. Omit it only when you intend to retain the existing dashboard policy. Restrict sensitive data in the dataset and tenant policy even when export is disabled.
+
+### Let your application control the iframe
+
+The generated server signs the configured host origin. **Refresh data** reruns chart queries and **Refresh session** renews access. To show a text filter named `market` in the host toolbar, include `{"filters":true,"stateControls":["market"]}` in your private viewer policy. Replace `market` with a declared field. Filter read-back is disabled unless explicitly granted. Use the observer's `setState({version:1,filters,dates})` for a single undoable update from an existing toolbar.
+
+## Order actions and private links in 0.3.1
+
+Use the [iframe integration guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row) for signed `openOrder` actions and private bookmarks. Your application supplies the order endpoint, verified login and per-user view store. Check the first query after restoring and test a different account.

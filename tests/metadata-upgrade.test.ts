@@ -1,3 +1,4 @@
+import { embedSignature } from "../apps/server/src/embed-signing.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -21,20 +22,20 @@ import {
   parseMetadata,
   CURRENT_METADATA_VERSION,
 } from "../apps/server/src/metadata.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const run = promisify(execFile);
 const script = resolve("scripts/metadata.mjs");
 const empty = { connections: [], datasets: [], dashboards: [] };
 
 test("metadata versions are explicit, pure and fail closed for unknown envelopes", () => {
-  assert.equal(CURRENT_METADATA_VERSION, 2);
+  assert.equal(CURRENT_METADATA_VERSION, 26);
   assert.equal(metadataVersion(empty), 0);
-  assert.equal(parseMetadata({ ...empty, schemaVersion: 1 }).schemaVersion, 2);
-  assert.equal(parseMetadata(empty).schemaVersion, 2);
+  assert.equal(parseMetadata({ ...empty, schemaVersion: 1 }).schemaVersion, 26);
+  assert.equal(parseMetadata(empty).schemaVersion, 26);
   assert.ok(!Object.hasOwn(empty, "schemaVersion"));
   for (const version of [
     0,
-    3,
+    CURRENT_METADATA_VERSION + 1,
     -1,
     null,
     undefined,
@@ -70,7 +71,10 @@ test("offline inspection and copy upgrade reject unsupported metadata and invali
   };
   try {
     const destination = join(dir, "destination");
-    for (const schemaVersion of [3, "private-version-value"]) {
+    for (const schemaVersion of [
+      CURRENT_METADATA_VERSION + 1,
+      "private-version-value",
+    ]) {
       const original = JSON.stringify({ ...empty, schemaVersion });
       await writeFile(join(source, "metadata.json"), original);
       await failed(["upgrade", source, destination], "UNSUPPORTED_METADATA");
@@ -105,7 +109,7 @@ test("offline inspection and copy upgrade reject unsupported metadata and invali
       ).stdout,
     );
     assert.equal(copied.sourceVersion, 1);
-    assert.equal(copied.targetVersion, 2);
+    assert.equal(copied.targetVersion, 26);
     assert.equal(copied.formatChangeRequired, true);
     assert.equal(
       JSON.parse(await readFile(join(source, "metadata.json"), "utf8"))
@@ -114,7 +118,7 @@ test("offline inspection and copy upgrade reject unsupported metadata and invali
     );
     assert.deepEqual(
       JSON.parse(await readFile(join(versionOneCopy, "metadata.json"), "utf8")),
-      { ...empty, schemaVersion: 2 },
+      { ...empty, schemaVersion: 26 },
     );
 
     await failed(["inspect", source, "--unknown"], "INVALID_ARGUMENTS");
@@ -204,7 +208,21 @@ test(
       const legacy = JSON.parse(
         await readFile(join(source, "metadata.json"), "utf8"),
       );
+      // Model a genuine pre-registry capability and envelope, not a downgraded v26 record.
+      const legacyClaims = JSON.parse(
+        Buffer.from(session.token.split(".")[0]!, "base64url").toString(),
+      );
+      delete legacyClaims.sessionId;
+      const payload = Buffer.from(JSON.stringify(legacyClaims)).toString(
+        "base64url",
+      );
+      session.token =
+        payload + "." + embedSignature(payload, config.tokenSecret);
+      delete legacy.embedSessions;
       delete legacy.schemaVersion;
+      delete legacy.audit;
+      delete legacy.assetRevisions;
+      delete legacy.assetHistory;
       const original = JSON.stringify(legacy, null, 2) + "\n";
       await writeFile(join(source, "metadata.json"), original);
       const inspection = JSON.parse(
@@ -238,7 +256,7 @@ test(
       const result = JSON.parse(output);
       assert.equal(result.sourceSha256, inspection.sourceSha256);
       assert.equal(result.upgradedCopyCreated, true);
-      assert.equal(result.targetVersion, 2);
+      assert.equal(result.targetVersion, 26);
       assert.ok(
         !output.includes(uri!) && !output.includes(config.connectionKey),
       );
@@ -249,7 +267,7 @@ test(
       const upgraded = JSON.parse(
         await readFile(join(target, "metadata.json"), "utf8"),
       );
-      assert.deepEqual(upgraded, { ...legacy, schemaVersion: 2 });
+      assert.deepEqual(upgraded, { ...legacy, schemaVersion: 26 });
       assert.equal((await stat(target)).mode & 0o777, 0o700);
       assert.equal(
         (await stat(join(target, "metadata.json"))).mode & 0o777,
@@ -284,9 +302,19 @@ test(
         );
         await new Promise<void>((r) => server.close(() => r()));
       }
+      // Restarted queries now append audit events; source assets remain intact.
+      const {
+        schemaVersion: resumedVersion,
+        audit: resumedAudit,
+        ...resumedAssets
+      } = JSON.parse(await readFile(join(source, "metadata.json"), "utf8"));
+      assert.equal(resumedVersion, 26);
+      assert.deepEqual(resumedAssets, legacy);
       assert.equal(
-        await readFile(join(source, "metadata.json"), "utf8"),
-        original,
+        resumedAudit.events.filter(
+          (e: { action: string }) => e.action === "query.execute",
+        ).length,
+        2,
       );
     } finally {
       server.closeAllConnections();

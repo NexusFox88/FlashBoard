@@ -20,6 +20,48 @@ const query = {
 };
 const authorizationFilters = [{ field: "tenant_id", op: "eq", value: "alpha" }];
 const input = { dataset, query, authorizationFilters };
+test("real worker calculated metrics keep policy, dependency order, filtering and zero semantics", async () => {
+  const calculated = {
+    ...query,
+    metrics: [...query.metrics, { op: "count", as: "orders" }],
+    calculations: [
+      {
+        as: "adjusted",
+        op: "subtract",
+        left: { metric: "total" },
+        right: { value: 400 },
+      },
+      {
+        as: "per_order",
+        op: "divide",
+        left: { metric: "adjusted" },
+        right: { metric: "orders" },
+      },
+      {
+        as: "undefined",
+        op: "divide",
+        left: { metric: "total" },
+        right: { value: 0 },
+      },
+    ],
+  };
+  const result = await executeConnector(python, credential, {
+    ...input,
+    query: calculated,
+  });
+  assert.equal(Number(result.rows[0].adjusted), 5000);
+  assert.equal(Number(result.rows[0].per_order), 1250);
+  assert.equal(result.rows[0].undefined, null);
+  const us = await executeConnector(python, credential, {
+    ...input,
+    query: {
+      ...calculated,
+      filters: [{ field: "country", op: "eq", value: "US" }],
+      aggregateFilters: [{ field: "per_order", op: "gt", value: 1299 }],
+    },
+  });
+  assert.equal(Number(us.rows[0].per_order), 1300);
+});
 
 test("Node to real upstream PostgreSQL retains policy and decimal", async () => {
   const result = await executeConnector(python, credential, input);
@@ -190,4 +232,154 @@ test("real oversized query result retains the resource-limit reason", async () =
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("comparison transport derives both windows instead of accepting supplied private bounds", async () => {
+  const source = {
+    id: "comparison",
+    name: "Comparison",
+    connectionId: "fixture",
+    schema: "public",
+    table: "comparison_sales",
+    columns: ["occurred_at", "amount", "tenant"],
+  };
+  const broad = { start: "2020-01-01T00:00:00Z", end: "2030-01-01T00:00:00Z" };
+  const result = await executeConnector(python, credential, {
+    dataset: source,
+    query: {
+      datasetId: source.id,
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      comparison: {
+        range: {
+          field: "occurred_at",
+          type: "timestamp",
+          range: { kind: "absolute", start: "2026-03-01", end: "2026-04-01" },
+        },
+        baseline: { kind: "absolute", start: "2026-02-01", end: "2026-03-01" },
+      },
+    },
+    comparisonBounds: { current: broad, previous: broad },
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.deepEqual(result.columns, [
+    "total",
+    "total__previous",
+    "total__change",
+    "total__change_rate",
+  ]);
+  assert.equal(Number(result.rows[0].total), 230);
+  assert.equal(Number(result.rows[0].total__previous), 150);
+  assert.equal(Number(result.rows[0].total__change), 80);
+});
+
+test("time-series transport replaces supplied bucket mapping with calendar-derived intervals", async () => {
+  const dataset = {
+    id: "d",
+    name: "D",
+    connectionId: "c",
+    schema: "public",
+    table: "comparison_sales",
+    columns: ["occurred_at", "amount", "tenant"],
+  };
+  const broad = { start: "2020-01-01T00:00:00Z", end: "2030-01-01T00:00:00Z" };
+  const result = await executeConnector(python, credential, {
+    dataset,
+    query: {
+      datasetId: "d",
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      timeDimensions: [{ field: "occurred_at", grain: "day", as: "period" }],
+      comparison: {
+        timeAlignment: "position",
+        range: {
+          field: "occurred_at",
+          type: "timestamp",
+          range: { kind: "absolute", start: "2026-03-01", end: "2026-04-01" },
+        },
+        baseline: { kind: "absolute", start: "2026-02-01", end: "2026-03-01" },
+      },
+      orderBy: [{ field: "period", direction: "asc" }],
+    },
+    comparisonBounds: {
+      current: broad,
+      previous: broad,
+      series: [
+        {
+          current: { ...broad, key: broad.start },
+          previous: { ...broad, key: broad.start },
+        },
+      ],
+    },
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.deepEqual(
+    result.rows.map((row) => [
+      row.period,
+      row.period__previous,
+      Number(row.total),
+      row.total__previous === null ? null : Number(row.total__previous),
+    ]),
+    [
+      ["2026-03-10T00:00:00Z", "2026-02-10T00:00:00Z", 150, 150],
+      ["2026-03-11T00:00:00Z", "2026-02-11T00:00:00Z", 80, null],
+    ],
+  );
+});
+
+test("calendar fill rebuilds the private date grid and preserves source absence semantics", async () => {
+  const broad = {
+    key: "2020-01-01T00:00:00Z",
+    start: "2020-01-01T00:00:00Z",
+    end: "2030-01-01T00:00:00Z",
+  };
+  const result = await executeConnector(python, credential, {
+    dataset: {
+      id: "d",
+      name: "D",
+      connectionId: "c",
+      schema: "public",
+      table: "calendar_sales",
+      columns: ["occurred_at", "amount", "tenant"],
+    },
+    query: {
+      datasetId: "d",
+      timeSeries: { fill: "calendar" },
+      windowMetrics: [
+        { op: "running_sum", field: "total", as: "cumulative" },
+        { op: "moving_average", field: "total", as: "average", periods: 2 },
+      ],
+      timeRange: {
+        field: "occurred_at",
+        type: "timestamp",
+        range: { kind: "absolute", start: "2026-03-01", end: "2026-03-06" },
+      },
+      timeDimensions: [{ field: "occurred_at", grain: "day", as: "day" }],
+      metrics: [{ op: "sum", field: "amount", as: "total" }],
+      orderBy: [{ field: "day", direction: "asc" }],
+    },
+    calendarBuckets: [{ current: broad, previous: null }],
+    authorizationFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
+  });
+  assert.equal(result.rows.length, 5);
+  assert.deepEqual(
+    result.rows.map((r) => Number(r.cumulative)),
+    [10, 17, 17, 17, 17],
+  );
+  assert.deepEqual(
+    result.rows.map((r) => (r.average === null ? null : Number(r.average))),
+    [10, 8.5, 3.5, 0, null],
+  );
+  assert.equal(result.rows[0].day, "2026-03-01T00:00:00Z");
+  assert.deepEqual(
+    result.rows.map((row) => [
+      row.total === null ? null : Number(row.total),
+      row.day__missing,
+    ]),
+    [
+      [10, false],
+      [7, false],
+      [0, false],
+      [null, false],
+      [null, true],
+    ],
+  );
 });

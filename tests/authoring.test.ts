@@ -7,9 +7,9 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createServer } from "../apps/server/src/index.js";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
-import { createClient, ApiError } from "@flashboard/client";
+import { createClient, ApiError } from "@flash_board/client";
 
-test("authoring schema discovery and preflight use live metadata without database execution or writes", async () => {
+test("authoring schema discovery and preflight use live metadata without database execution or asset writes", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flashboard-authoring-"));
   const token = randomBytes(32).toString("hex");
   let databaseCalls = 0;
@@ -106,8 +106,19 @@ test("authoring schema discovery and preflight use live metadata without databas
       const document = await client.getInputSchema(name);
       assert.equal(document.name, name);
       assert.equal(document.requiresServerValidation, true);
-      assert.equal(document.schema.type, "object");
-      assert.equal(document.schema.additionalProperties, false);
+      if (name === "dataset") {
+        const branches = document.schema.anyOf as Record<string, unknown>[];
+        assert.equal(branches.length, 2);
+        for (const branch of branches) {
+          assert.equal(branch.type, "object");
+          assert.equal(branch.additionalProperties, false);
+        }
+        assert.ok((branches[0].required as string[]).includes("table"));
+        assert.ok((branches[1].required as string[]).includes("sql"));
+      } else {
+        assert.equal(document.schema.type, "object");
+        assert.equal(document.schema.additionalProperties, false);
+      }
       assert.ok(!JSON.stringify(document).includes("private-credential"));
     }
     assert.deepEqual(await client.validateQuery(query), {
@@ -220,7 +231,19 @@ test("authoring schema discovery and preflight use live metadata without databas
       code("FORBIDDEN"),
     );
     assert.equal(databaseCalls, count);
-    assert.equal(await readFile(join(dir, "metadata.json"), "utf8"), before);
+    const afterState = JSON.parse(
+      await readFile(join(dir, "metadata.json"), "utf8"),
+    );
+    const { audit: beforeAudit, ...beforeAssets } = JSON.parse(before);
+    const { audit: afterAudit, ...afterAssets } = afterState;
+    assert.deepEqual(afterAssets, beforeAssets);
+    assert.ok(
+      afterAudit.events
+        .filter(
+          (e: { sequence: number }) => e.sequence >= beforeAudit.nextSequence,
+        )
+        .every((e: { action: string }) => ["access.denied"].includes(e.action)),
+    );
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
     await rm(dir, { recursive: true, force: true });

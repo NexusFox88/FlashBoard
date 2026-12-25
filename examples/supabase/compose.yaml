@@ -1,0 +1,67 @@
+services:
+  warehouse:
+    image: supabase/postgres:17.6.1.136@sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00
+    command:
+      [
+        "postgres",
+        "-c",
+        "config_file=/etc/postgresql/postgresql.conf",
+        "-c",
+        "log_min_messages=fatal",
+      ]
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${PG_OWNER:?}
+      PGPASSWORD: ${PG_OWNER:?}
+      READER_PASSWORD: ${PG_READER:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_EXP: "3600"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 4s
+      retries: 100
+  auth:
+    image: supabase/gotrue:v2.200.0@sha256:d802683e59043f37d2e08be01cdbdc496f0003d971b0baff6963060180cc601e
+    ports:
+      - "127.0.0.1:${AUTH_PORT:?}:9999"
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://127.0.0.1:${AUTH_PORT}
+      GOTRUE_SITE_URL: http://127.0.0.1:${APP_PORT}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${PG_OWNER}@warehouse:5432/postgres
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+  rest:
+    image: postgrest/postgrest:v14.18@sha256:c7cd7e265a85b05248abf53f4473fcec7e327c282d0bd0cf60f1551996d09fcf
+    ports:
+      - "127.0.0.1:${REST_PORT:?}:3000"
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${PG_OWNER}@warehouse:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+  bi:
+    image: ghcr.io/nexusfox88/flashboard@sha256:5bfc89305973edaa28e8f1422565bfa697f754db77f1d7f491a63d4971ccb97e
+    ports:
+      - "127.0.0.1:${BI_PORT:?}:4170"
+    environment:
+      ADMIN_TOKEN: ${BOOTSTRAP:?}
+      TOKEN_SECRET: ${SIGNING:?}
+      CONNECTION_KEY: ${ENCRYPTION:?}
+      DATA_DIR: /data
+      PORT: 4170
+      STATIC_DIR: /app/apps/playground/dist
+      PUBLIC_APP_URL: http://127.0.0.1:${BI_PORT:?}
+      EMBED_PARENT_ORIGINS: '["http://127.0.0.1:${APP_PORT:?}"]'
+    volumes:
+      - metadata:/data
+volumes:
+  metadata:

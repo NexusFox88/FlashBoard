@@ -7,7 +7,7 @@ import { mkdtemp, access, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { AddressInfo } from "node:net";
-import { ApiError } from "@flashboard/client";
+import { ApiError } from "@flash_board/client";
 import { parseInvocation } from "../packages/cli/src/commands.js";
 
 test("CLI grammar preserves positional stdin, aliases and paired revision checks", () => {
@@ -16,13 +16,16 @@ test("CLI grammar preserves positional stdin, aliases and paired revision checks
     ["help"],
     ["query", "-"],
     ["query", "validate", "-"],
-    ["dashboard", "update", "id", "-"],
     ["dashboard", "update", "id", "-", "--if-revision", "revision"],
     ["chart", "query", "id", "chart", "-"],
     ["chart", "page", "id", "chart", "0"],
     ["chart", "export", "id", "chart", "new.csv", "-"],
   ])
     assert.deepEqual(parseInvocation(args), args);
+  assert.throws(
+    () => parseInvocation(["dashboard", "update", "id", "-"]),
+    (e: unknown) => e instanceof ApiError && e.code === "PRECONDITION_REQUIRED",
+  );
   assert.deepEqual(parseInvocation(["dataset", "list"]), ["datasets", "list"]);
   assert.deepEqual(parseInvocation(["dashboards", "validate", "-"]), [
     "dashboard",
@@ -218,7 +221,7 @@ test("CLI deadline rejects invalid configuration before requests and never repla
     const offline = await run(process.execPath, [cli, "version"], {
       env: { ...env, FLASHBOARD_TIMEOUT_MS: "invalid" },
     });
-    assert.equal(JSON.parse(offline.stdout).name, "@flashboard/cli");
+    assert.equal(JSON.parse(offline.stdout).name, "@flash_board/cli");
     assert.equal(requests, 1);
   } finally {
     server.closeAllConnections();

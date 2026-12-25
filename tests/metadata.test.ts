@@ -9,17 +9,17 @@ import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 import { createServer } from "../apps/server/src/index.js";
-import { createClient } from "@flashboard/client";
+import { createClient } from "@flash_board/client";
 const run = promisify(execFile);
 test("metadata accepts previous unversioned format but rejects unsupported versions and dangling references", () => {
   assert.equal(
     parseMetadata({ connections: [], datasets: [], dashboards: [] })
       .schemaVersion,
-    2,
+    26,
   );
   assert.throws(() =>
     parseMetadata({
-      schemaVersion: 3,
+      schemaVersion: 27,
       connections: [],
       datasets: [],
       dashboards: [],
@@ -109,9 +109,13 @@ test("backup restores encrypted credentials, refuses overwrite and rejects damag
       run(process.execPath, [script, "create", dataDir, backup]),
     );
     assert.equal(await readFile(backup, "utf8"), bytes);
-    await run(process.execPath, [script, "restore", backup, destination]);
+    await run(process.execPath, [script, "restore", backup, destination], {
+      env: { CONNECTION_KEY: config.connectionKey },
+    });
     await assert.rejects(
-      run(process.execPath, [script, "restore", backup, destination]),
+      run(process.execPath, [script, "restore", backup, destination], {
+        env: { CONNECTION_KEY: config.connectionKey },
+      }),
     );
     await new Promise<void>((r) => server.close(() => r()));
     server = await createServer(

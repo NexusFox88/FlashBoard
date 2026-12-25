@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartSchema, describeInputSchema } from "@flashboard/schema";
+import { chartSchema, describeInputSchema } from "@flash_board/schema";
 import { parseMetadata } from "../apps/server/src/metadata.js";
 const chart = {
   id: "c",

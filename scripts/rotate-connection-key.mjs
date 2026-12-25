@@ -2,6 +2,7 @@
 import { mkdir, readFile, open, rm } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { parseMetadata } from "../apps/server/dist/metadata.js";
+import { readMetadataSnapshot } from "../apps/server/dist/metadata-snapshot.js";
 import { acquireDirectoryLease } from "../apps/server/dist/directory-lease.js";
 import {
   encryptCredential,
@@ -61,9 +62,7 @@ async function main() {
   try {
     let state;
     try {
-      state = parseMetadata(
-        JSON.parse(await readFile(join(source, "metadata.json"), "utf8")),
-      );
+      state = await readMetadataSnapshot(source);
     } catch {
       throw new RotationError(
         "INVALID_METADATA",

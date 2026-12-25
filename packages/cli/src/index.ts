@@ -1,24 +1,45 @@
 #!/usr/bin/env node
+import {
+  draftInputSchema,
+  releaseOptionsSchema,
+  draftPreviewSchema,
+  draftEmbedSchema,
+} from "@flash_board/schema";
+import { chartQueryInputSchema } from "@flash_board/schema";
+import { validateProject, pullProject, planProject } from "./project.js";
 import { commandSyntax, parseInvocation } from "./commands.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
+import { initOidcHost } from "./oidc.js";
+import { createDemo } from "./demo.js";
+import { initDeployment } from "./deploy.js";
 import { initHost } from "./init.js";
 import { exampleDashboard } from "./example.js";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, open, rm } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import {
   createClient,
   ApiError,
   type ConnectionInput,
+  type ConnectionUpdateInput,
   type DatasetInput,
-} from "@flashboard/client";
+} from "@flash_board/client";
 import {
+  semanticViewInputSchema,
+  metricSearchSchema,
+  sqlValidateInputSchema,
+  sqlPreviewInputSchema,
   validationIssues,
   dashboardInputSchema,
   inputSchemaNameSchema,
   embedInputSchema,
+  embedSessionRevokeSchema,
   querySchema,
-} from "@flashboard/schema";
+  queryExecutionInputSchema,
+  serviceCredentialInputSchema,
+  assetKindSchema,
+  assetRestoreOptionsSchema,
+} from "@flash_board/schema";
 
 const usage = {
   usage: "flashboard <command> [arguments]",
@@ -27,7 +48,10 @@ const usage = {
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
     FLASHBOARD_TIMEOUT_MS:
       "Optional per-request deadline, integer 1–300000 milliseconds; no automatic retries",
-    FLASHBOARD_CONNECTION_STRING: "Connector URI used by connect; never output",
+    FLASHBOARD_CONNECTION_STRING:
+      "Connector URI used by connect and MCP; never output",
+    FLASHBOARD_MCP_OUTPUT_DIR:
+      "Existing private directory for MCP session/CSV artifacts and generated hosts",
     PG_CONNECTION_STRING: "Legacy fallback for connect",
     FLASHBOARD_TOKEN:
       "Token override for all API commands, taking precedence over admin tokens. For scoped chart query/page/export set FLASHBOARD_ORIGIN; unset it before admin authoring.",
@@ -38,7 +62,7 @@ const usage = {
     ADMIN_TOKEN: "Legacy fallback for FLASHBOARD_ADMIN_TOKEN",
   },
   input:
-    "Pass - to read one JSON document from stdin. stdout is JSON; failures are JSON on stderr with exit code 1.",
+    "Pass - to read one JSON document from stdin. stdout is JSON; failures are JSON on stderr with exit code 1. The mcp command instead reserves stdin/stdout for MCP stdio and returns tool errors through that protocol.",
 };
 function required(value: string | undefined, name: string): string {
   if (!value)
@@ -90,6 +114,13 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "test") {
+    const { runAcceptance } = await import("./acceptance.js");
+    const report = await runAcceptance(action);
+    process.exitCode = report.exitCode;
+    return report;
+  }
+  if (command === "validate") return validateProject(action);
   if (command === "version") {
     const pkg = JSON.parse(
       await readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -102,6 +133,15 @@ async function main() {
       arch: process.arch,
     };
   }
+  if (command === "init-oidc")
+    return initOidcHost(required(action, "new directory"));
+  if (command === "demo" || command === "demo-controls")
+    return createDemo(
+      required(action, "new directory"),
+      command === "demo-controls",
+    );
+  if (command === "deploy")
+    return initDeployment(required(action, "new directory"));
   if (command === "init") return initHost(required(action, "new directory"));
   if (command === "example")
     return exampleDashboard(required(action, "dataset ID"));
@@ -134,13 +174,14 @@ async function main() {
             process.env.ADMIN_TOKEN,
           "FLASHBOARD_ADMIN_TOKEN or ADMIN_TOKEN",
         );
+  const baseUrl =
+    process.env.FLASHBOARD_URL ??
+    process.env.BASE_URL ??
+    "http://localhost:4170";
   const client = createClient({
-    baseUrl:
-      process.env.FLASHBOARD_URL ??
-      process.env.BASE_URL ??
-      "http://localhost:4170",
+    baseUrl,
     token,
-    timeoutMs,
+    timeoutMs: timeoutMs ?? (command === "mcp" ? 60000 : undefined),
     fetch: (url, init) => {
       const headers = new Headers(init?.headers);
       if (process.env.FLASHBOARD_ORIGIN)
@@ -148,7 +189,167 @@ async function main() {
       return fetch(url, { ...init, headers });
     },
   });
+  if (command === "mcp") {
+    const { startMcp } = await import("./mcp.js");
+    const pkg = JSON.parse(
+      await readFile(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    startMcp(client, pkg.version);
+    return;
+  }
   switch (command) {
+    case "preview":
+    case "apply":
+    case "rollback": {
+      const { projectRelease } = await import("./project-release.js");
+      const result = await projectRelease(
+        client,
+        baseUrl,
+        command,
+        args.slice(1),
+      );
+      if ("exitCode" in result) process.exitCode = result.exitCode;
+      return result;
+    }
+    case "pull":
+      return pullProject(client, action!, arg);
+    case "plan":
+      return planProject(client, action!, arg);
+    case "runs":
+      if (action === "list") return client.listRuns();
+      if (action === "get") return client.getRun(arg!);
+      return client.cancelRun(arg!);
+    case "drafts": {
+      if (action === "list") return client.listDrafts();
+      if (action === "get") return client.getDraft(arg!);
+      if (action === "create")
+        return client.createDraft(draftInputSchema.parse(await json(arg)));
+      if (action === "update")
+        return client.updateDraft(
+          arg!,
+          draftInputSchema.parse(await json(extra)),
+          Number(args[4]),
+        );
+      if (action === "delete") return client.deleteDraft(arg!, Number(extra));
+      if (action === "embed" || action === "project-preview") {
+        const options = await json(extra);
+        const file = required(args[4], "new private session file");
+        const handle = await open(file, "wx", 0o600).catch((e) => {
+          throw new ApiError(
+            0,
+            e.code === "EEXIST" ? "OUTPUT_EXISTS" : "OUTPUT_UNAVAILABLE",
+            "Choose a writable new private session file.",
+          );
+        });
+        let saved = false;
+        try {
+          const session =
+            action === "embed"
+              ? await client.createDraftEmbed(
+                  arg!,
+                  draftEmbedSchema.parse(options),
+                )
+              : await client.createProjectPreview(
+                  arg!,
+                  draftEmbedSchema.omit({ policy: true }).parse(options),
+                );
+          await handle.writeFile(JSON.stringify(session) + "\n");
+          saved = true;
+          const { sessionId, draftVersion, expiresAt } = session;
+          return { file, sessionId, draftVersion, expiresAt, published: false };
+        } finally {
+          await handle.close();
+          if (!saved) await rm(file, { force: true });
+        }
+      }
+      if (action === "preview")
+        return client.previewDraft(
+          arg!,
+          draftPreviewSchema.parse(await json(extra)),
+        );
+      const options = releaseOptionsSchema.parse(await json(extra));
+      return action === "check"
+        ? client.checkDraft(arg!, options)
+        : client.publishDraft(arg!, options);
+    }
+    case "releases": {
+      if (action === "list") return client.listReleases();
+      if (action === "get") return client.getRelease(arg!);
+      return client.rollbackRelease(
+        arg!,
+        releaseOptionsSchema.parse(await json(extra)),
+      );
+    }
+    case "history": {
+      const kind = assetKindSchema.parse(arg),
+        id = required(extra, "asset ID");
+      if (action === "list") return client.listAssetHistory(kind, id);
+      if (action === "get")
+        return client.getAssetSnapshot(kind, id, Number(args[4]));
+      if (action === "diff")
+        return client.diffAssetVersions(
+          kind,
+          id,
+          Number(args[4]),
+          Number(args[5]),
+        );
+      return client.restoreAssetVersion(
+        kind,
+        id,
+        Number(args[4]),
+        assetRestoreOptionsSchema.parse(await json(args[5])),
+      );
+    }
+    case "audit":
+      return client.listAudit(action === undefined ? 0 : Number(action));
+    case "asset":
+      return client.getAssetRevision(
+        action as "dataset" | "dashboard" | "semanticView",
+        required(arg, "asset ID"),
+      );
+    case "credentials":
+      if (action === "list") return client.listServiceCredentials();
+      if (action === "revoke")
+        return client.revokeServiceCredential(required(arg, "credential ID"));
+      if (action === "create") {
+        const input = serviceCredentialInputSchema.parse(await json(arg));
+        const file = required(extra, "new private output file");
+        let handle;
+        try {
+          handle = await open(file, "wx", 0o600);
+        } catch (error) {
+          throw new ApiError(
+            0,
+            (error as NodeJS.ErrnoException).code === "EEXIST"
+              ? "OUTPUT_EXISTS"
+              : "OUTPUT_UNAVAILABLE",
+            "Choose a writable new private output file. No credential was requested.",
+          );
+        }
+        let saved = false;
+        let credentialId: string | undefined;
+        try {
+          const result = await client.createServiceCredential(input);
+          credentialId = result.credential.id;
+          await handle.writeFile(JSON.stringify(result) + "\n");
+          await handle.sync();
+          saved = true;
+          return { credential: result.credential, tokenSaved: true };
+        } catch (error) {
+          if (credentialId)
+            throw new ApiError(
+              0,
+              "CREDENTIAL_OUTPUT_FAILED",
+              "Credential was created but its private file could not be saved. Revoke this credential before retrying.",
+              { credentialId },
+            );
+          throw error;
+        } finally {
+          await handle.close();
+          if (!saved) await rm(file, { force: true });
+        }
+      }
+      break;
     case "health":
       return client.health();
     case "doctor":
@@ -165,14 +366,22 @@ async function main() {
       );
     }
     case "chart":
+      const rawChartInput = args[action === "query" ? 4 : 5]
+        ? await json(args[action === "query" ? 4 : 5])
+        : {};
+      const { filters: chartFilters, ...chartOptions } =
+        chartQueryInputSchema.parse(
+          Array.isArray(rawChartInput)
+            ? { filters: rawChartInput }
+            : rawChartInput,
+        );
       if (action === "export") {
         const file = required(args[4], "new CSV file");
         const result = await client.exportChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[5]
-            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
-            : [],
+          chartFilters,
+          chartOptions,
         );
         try {
           await writeFile(file, result.content, { flag: "wx", mode: 0o600 });
@@ -207,19 +416,16 @@ async function main() {
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[5]
-            ? ((await json(args[5])) as import("@flashboard/schema").Filter[])
-            : [],
-          { page: Number(page) },
+          chartFilters,
+          { ...chartOptions, page: Number(page) },
         );
       }
       if (action === "query")
         return client.queryChart(
           required(arg, "dashboard ID"),
           required(extra, "chart ID"),
-          args[4]
-            ? ((await json(args[4])) as import("@flashboard/schema").Filter[])
-            : [],
+          chartFilters,
+          chartOptions,
         );
       break;
     case "schemas":
@@ -234,7 +440,7 @@ async function main() {
       if (action === "update")
         return client.updateConnection(
           required(arg, "connection ID"),
-          (await json(args[3])) as Partial<ConnectionInput>,
+          (await json(args[3])) as ConnectionUpdateInput,
         );
       if (action === "delete")
         return client.deleteConnection(required(arg, "connection ID"));
@@ -246,14 +452,66 @@ async function main() {
       break;
     case "catalog":
       return client.catalog(required(action, "connection ID"));
+    case "metrics":
+      if (action === "list")
+        return client.listMetrics(
+          metricSearchSchema.parse(arg ? await json(arg) : {}),
+        );
+      if (action === "get")
+        return client.getMetric(
+          required(arg, "view ID"),
+          required(extra, "metric ID"),
+        );
+      break;
+    case "views":
+      if (action === "check")
+        return client.checkSemanticView(
+          required(arg, "view ID"),
+          extra
+            ? ((await json(
+                extra,
+              )) as import("@flash_board/schema").SemanticCheckInput)
+            : {},
+        );
+      if (action === "list") return client.listSemanticViews(arg);
+      if (action === "get")
+        return client.getSemanticView(required(arg, "view ID"));
+      if (action === "usage")
+        return client.semanticViewUsage(required(arg, "view ID"));
+      if (action === "delete")
+        return client.deleteSemanticView(required(arg, "view ID"));
+      if (action === "create")
+        return client.createSemanticView(
+          semanticViewInputSchema.parse(await json(arg)),
+        );
+      if (action === "update")
+        return client.updateSemanticView(
+          required(arg, "view ID"),
+          semanticViewInputSchema.parse(await json(extra)),
+          args[4] === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : {},
+        );
+      break;
     case "datasets":
     case "dataset":
       if (action === "check")
-        return client.checkDataset(required(arg, "dataset ID"));
+        return client.checkDataset(
+          required(arg, "dataset ID"),
+          extra
+            ? ((await json(extra)) as {
+                values?: import("@flash_board/schema").SqlValues;
+                identity?: import("@flash_board/schema").SqlValues;
+              })
+            : {},
+        );
       if (action === "update")
         return client.updateDataset(
           required(arg, "dataset ID"),
           (await json(extra)) as DatasetInput,
+          args[4] === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : {},
         );
       if (action === "delete")
         return client.deleteDataset(required(arg, "dataset ID"));
@@ -261,12 +519,29 @@ async function main() {
       if (action === "create")
         return client.createDataset((await json(arg)) as DatasetInput);
       break;
+    case "sql":
+      if (action === "validate")
+        return client.validateSql(
+          sqlValidateInputSchema.parse(await json(arg)),
+        );
+      if (action === "preview")
+        return client.previewSql(sqlPreviewInputSchema.parse(await json(arg)));
+      break;
     case "query":
+      if (action === "diagnose")
+        return client.diagnoseQuery(
+          queryExecutionInputSchema.parse(await json(arg)),
+        );
       if (action === "validate")
         return client.validateQuery(querySchema.parse(await json(arg)));
-      return client.query(querySchema.parse(await json(action)));
+      return client.query(queryExecutionInputSchema.parse(await json(action)));
     case "dashboard":
     case "dashboards":
+      if (action === "revoke-session")
+        return client.revokeEmbedSessions(
+          required(arg, "dashboard ID"),
+          embedSessionRevokeSchema.parse(await json(extra)),
+        );
       if (action === "revoke-embeds") {
         return client.revokeEmbeds(required(arg, "dashboard ID"));
       }
@@ -288,11 +563,13 @@ async function main() {
         return client.updateDashboard(
           required(arg, "dashboard ID"),
           dashboardInputSchema.parse(await json(extra)),
-          flag
-            ? {
-                expectedRevision: required(args[5], "updatedAt revision"),
-              }
-            : {},
+          flag === "--if-version"
+            ? { expectedVersion: Number(args[5]) }
+            : flag
+              ? {
+                  expectedRevision: required(args[5], "updatedAt revision"),
+                }
+              : {},
         );
       }
       break;
@@ -309,7 +586,10 @@ async function main() {
   );
 }
 main()
-  .then((result) => process.stdout.write(`${JSON.stringify(result)}\n`))
+  .then((result) => {
+    if (result !== undefined)
+      process.stdout.write(`${JSON.stringify(result)}\n`);
+  })
   .catch((error) => {
     const output =
       error instanceof ApiError

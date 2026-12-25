@@ -1,54 +1,49 @@
-# @flashboard/cli
+# @flash_board/cli
 
-JSON command-line interface for agent-authored embedded analytics. Requires Node 22+. Your own Claude/Codex or another coding agent runs the CLI; Flashboard does not host a model or agent runtime.
+Build customer dashboards with Codex or Claude Code. A JSON CLI and local MCP server for embedded analytics, database discovery and Git review.
 
-## Installation and discovery
+[Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Use your own database](https://flashboard.mintlify.app/quickstart) · [Review a change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)
 
-Install this archive together with the matching @flashboard/schema and @flashboard/client archives from a verified preview bundle. Do not assume a public npm registry release exists. Run commands from the application project where the CLI is installed:
+## See a dashboard before connecting your database
+
+Use Node.js 22.20+ and Docker Compose v2. Run in a new directory. The demo starts a local service with sample orders. Start the generated host in the last two steps.
 
 ```sh
+npm install @flash_board/cli@0.6.0
 npx --no-install flashboard version
-npx --no-install flashboard help
-npx --no-install flashboard init analytics-host
+npx --no-install flashboard demo analytics-demo
+cd analytics-demo/host
+npm start
 ```
 
-version/--version returns the installed CLI and Node/platform versions without credentials or a service connection. help returns JSON command syntax. init creates a new host directory containing a dependency-free Node backend, iframe frontend, configuration template, AGENTS.md and editable authoring examples. Existing destinations are never overwritten. It does not deploy Flashboard, create source tables or authenticate users.
+Open the printed address, filter the orders and inspect the exported rows. The demo uses simulated users. Follow the generated instructions to stop the service. For a host scaffold without starting Docker, run `npx --no-install flashboard init analytics-host` in a directory where that destination does not yet exist.
 
-## Execution environment
+## Connect your coding agent
 
-Supply FLASHBOARD_URL, FLASHBOARD_ADMIN_TOKEN and, when registering a connection, FLASHBOARD_CONNECTION_STRING through the agent's execution environment. The connection URI must use a dedicated read-only source identity and be reachable from the Flashboard server. Do not paste secrets into prompts, argv, logs or browser variables. The CLI does not auto-load .env files; the generated host loads its own .env only when starting that backend.
+The same executable supports JSON commands and MCP over stdio. Install it in the project. Set `FLASHBOARD_URL` and a scoped `FLASHBOARD_TOKEN` in the private launcher environment. Use the local binary as the MCP command with one argument, `mcp`. A launcher running outside the project needs an absolute path.
 
-BASE_URL, ADMIN_TOKEN and PG_CONNECTION_STRING remain legacy fallbacks. FLASHBOARD_TOKEN takes priority over administrator tokens for all API commands. For scoped chart verification, use it with FLASHBOARD_ORIGIN (the renderer document origin); unset the override before returning to administrator authoring. A scoped failure is not a reason to switch to admin for that viewer check.
+```json
+{
+  "mcpServers": {
+    "flashboard": {
+      "command": "./node_modules/.bin/flashboard",
+      "args": ["mcp"]
+    }
+  }
+}
+```
 
-## Authoring workflow
+Check [client setup and tool permissions](https://flashboard.mintlify.app/mcp-integration). The server uses your running FlashBoard service. Your agent supplies the model.
 
-Read the generated AGENTS.md and authoring/README.md, then:
+> Inspect our registered orders dataset. Validate revenue by country against the source. Show me the proposed dashboard and its dependencies before saving it. Embed the approved chart in our billing page and verify that switching teams revokes the old session.
 
-1. Run health and connectors. Inspect actual installed routes/capabilities; unknown capabilities do not certify support.
-2. Run connect with a display name, save its returned connection ID and inspect the actual catalog. Names are not unique.
-3. Adapt authoring/dataset.json to real tables, reporting fields and required authorization fields; replace placeholders and create the dataset.
-4. Adapt query/dashboard examples to that dataset. Fetch live input formats with schema query/dashboard/dataset. Run query validate, then a bounded real query. Run dashboard validate locally and dashboard check against the service before creating the dashboard.
-5. Save the returned dashboard ID and updatedAt. Validate scoped chart results, filtering and export with the intended row policy.
-6. Configure the generated host, or integrate session signing into the user's authenticated backend. Derive row restrictions from trusted permissions and verify the actual iframe, renewal and tenant isolation.
+## Ship a customer dashboard
 
-Commands accept a JSON file or `-` for stdin, limited to 1 MiB of UTF-8 bytes per document. Oversized input returns INPUT_TOO_LARGE before parsing or submitting it; send definitions, not database dumps. The server independently enforces its serialized request-body limit. stdout is JSON; failures use JSON stderr and exit code 1. Never log embed command output: it contains bearer credentials. Follow help for exact positional arguments; there is no generic --dry-run/--force option. Surplus arguments are rejected before writes.
+1. Run `flashboard health` and `flashboard connectors`. Inspect the installed routes and reuse an existing connection when possible. Register new read-only credentials through the private environment, never through a prompt.
+2. Inspect the catalog. Adapt the dataset and dashboard files in the generated host. Run `flashboard schema query` to see the input format. Validate the query and run a bounded check before saving.
+3. Review versioned definitions with `flashboard pull dev`, `flashboard validate` and `flashboard plan dev`. Confirm the target and approval before applying anything. Use `flashboard help` for JSON command syntax.
+4. Choose an [iframe](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/), [React chart](https://www.npmjs.com/package/@flash_board/react) or [headless client](https://www.npmjs.com/package/@flash_board/client). Derive tenant filters from your verified login and check both access and denial with two accounts.
 
-## Recovery and maintenance
+Keep generated environment files and viewer URLs private. A chart reference or saved filter never authorizes a viewer.
 
-CONNECTION_SETUP_INCOMPLETE means connect already saved a connection. Use details.connectionId and the resume argument arrays to repair/test/discover it, rather than rerunning connect and creating duplicates. A lost registration response may leave persistence unknown: inspect connections list before retrying.
-
-For dashboard edits, pass a complete input definition without response-only id/createdAt/updatedAt fields. Use `dashboard update ID file --if-revision OBSERVED_UPDATED_AT` to protect against concurrent edits. Reload after conflicts. Edits and revocation invalidate existing embed sessions; obtain new ones only after checking permission.
-
-chart export writes CSV to a new private file and refuses overwrite. Check truncation; it exports the bounded authorized query result. Delete resources in dependency order only when intended: dashboard, dataset, then connection. These operations remove Flashboard metadata, not source database tables.
-
-The generated host is loopback-only with a fixed configured policy and no application login. Move signing behind your own authentication before multi-user deployment. Service deployment, source grants, backups and encryption-key management remain operator responsibilities. This is a developer preview, not a managed production service.
-
-Optional FLASHBOARD_TIMEOUT_MS sets a per-request deadline from 1 to 300000 milliseconds, including response body reading. Use decimal digits only; invalid values fail before network requests. If omitted, the existing transport-default behavior remains. REQUEST_TIMEOUT does not prove that a write was cancelled; inspect saved state before retrying. No automatic retries are added. The connect command contains several requests, so this is not a total command deadline; a timeout after registration can appear inside CONNECTION_SETUP_INCOMPLETE and its resume instructions. Offline help/version/init/validation do not use this network setting.
-
-## Read-only connection diagnostics
-
-With the API URL and admin token configured, run `npx --no-install flashboard doctor`. It checks health, authenticated connector inventory access and authoring-schema discovery in order. It requires status=ok, structurally valid connector IDs/schemes and discovery of the five core input schemas; a 200 response containing an incompatible body fails with cause INVALID_RESPONSE. Additional response fields and schema names are allowed. Success returns ok, the passed stages, writesPerformed=false and databaseExecuted=false. It does not register resources, connect to reporting databases, execute SQL, mint sessions or verify browser origins. Run connector/catalog discovery, a bounded query and real embed acceptance separately.
-
-A failed step returns DIAGNOSTIC_FAILED on JSON stderr with a nonzero exit code. details identifies stage, preceding passed checks, the underlying error code and a retry command array. Raw upstream messages and details are not copied into this diagnostic. Missing credentials or invalid CLI configuration still fail before the checks. FLASHBOARD_TIMEOUT_MS applies independently to each request. Use an admin token: a scoped viewer token cannot perform discovery. There is no automatic retry or repair.
-
-The JSON result of init identifies two integration paths. integrations.localStarter describes the loopback preview with no application login; integrations.existingApplication points to the backend adapter, browser renewal controller and authenticated integration guide, and lists the application-owned requirements. license points to the generated MIT notice. Referenced file paths are relative to directory. The older authoring, guide and next fields remain available. Initialization generates files only: it neither configures authentication nor grants access to a dashboard.
+[Source](https://github.com/NexusFox88/FlashBoard/tree/main/packages/cli) · [Documentation](https://flashboard.mintlify.app/) · [Report a problem](https://github.com/NexusFox88/FlashBoard/issues) · MIT

@@ -1,3 +1,6 @@
+import { recordStatement } from "./author-diagnostics.js";
+import { onDatabaseAbort, databaseSignal } from "./execution-context.js";
+import type { BoundStatement } from "./sql-authoring.js";
 import { DataSourceFailure } from "./failure.js";
 import type { DuckDBConnection, DuckDBValue } from "@duckdb/node-api";
 import type {
@@ -6,14 +9,15 @@ import type {
   Query,
   Filter,
   QueryResult,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 import { fileURLToPath } from "node:url";
 import { stat } from "node:fs/promises";
 import { compileQuery } from "./structured-query.js";
-import type { DataExecutor } from "./executor.js";
+import type { DataExecutor, StatementResult } from "./executor.js";
 import { fail } from "../errors.js";
 
 export class DuckDBExecutor implements DataExecutor {
+  readonly sqlDialect = "duckdb" as const;
   private path(credential: string) {
     try {
       const url = new URL(credential);
@@ -61,8 +65,11 @@ export class DuckDBExecutor implements DataExecutor {
     let connection: DuckDBConnection | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let interrupted = false;
+    let detachAbort = () => {};
     try {
       connection = await instance.connect();
+      detachAbort = onDatabaseAbort(() => connection?.interrupt());
+      databaseSignal()?.throwIfAborted();
       timer = setTimeout(() => {
         interrupted = true;
         connection?.interrupt();
@@ -73,6 +80,7 @@ export class DuckDBExecutor implements DataExecutor {
       if (interrupted) throw new DataSourceFailure("timeout");
       throw error;
     } finally {
+      detachAbort();
       clearTimeout(timer);
       connection?.closeSync();
       instance.closeSync();
@@ -112,6 +120,13 @@ export class DuckDBExecutor implements DataExecutor {
     filters: Filter[],
   ): Promise<QueryResult> {
     const compiled = compileQuery(query, dataset, filters, "duckdb");
+    return this.executeStatement(credential, compiled);
+  }
+  async executeStatement(
+    credential: string,
+    compiled: BoundStatement,
+  ): Promise<StatementResult> {
+    recordStatement(compiled);
     return this.run(credential, async (c) => {
       const reader = await c.runAndReadAll(
         compiled.text,
@@ -121,6 +136,15 @@ export class DuckDBExecutor implements DataExecutor {
       const rows = all.slice(0, compiled.limit);
       return {
         columns: reader.columnNames(),
+        ...(compiled.describe
+          ? {
+              fields: reader.columnNames().map((name, i) => ({
+                name,
+                databaseType: reader.columnType(i).toString(),
+                nullable: null,
+              })),
+            }
+          : {}),
         rows,
         rowCount: rows.length,
         truncated: all.length > compiled.limit,

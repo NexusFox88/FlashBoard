@@ -1,11 +1,12 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import { resolve, dirname, relative, extname } from "node:path";
 import {
+  semanticViewInputSchema,
   datasetInputSchema,
   querySchema,
   dashboardInputSchema,
   embedInputSchema,
-} from "@flashboard/schema";
+} from "@flash_board/schema";
 
 const root = resolve(".");
 const documents = [];
@@ -28,11 +29,48 @@ for (const path of [
   ".github/ISSUE_TEMPLATE",
   ".github/pull_request_template.md",
   "docs",
+  "skills",
   "examples/workflow",
+  "examples/embedded-orders/README.md",
+  "examples/next-postgres/README.md",
+  "examples/supabase/README.md",
+  "examples/analytics/README.md",
+  "examples/bookmarks",
+  "examples/order-link",
   "packages/cli/templates",
+  "packages/cli/deployment",
 ])
   await collect(resolve(root, path));
 const failures = [];
+// The Mintlify landing page is hand-written, outside the generated page set.
+const { version } = JSON.parse(await readFile("package.json", "utf8"));
+for (const file of [
+  "README.md",
+  "docs/site/index.mdx",
+  "skills/flashboard/SKILL.md",
+]) {
+  const content = await readFile(file, "utf8");
+  const pins = [
+    ...content.matchAll(
+      /@flash_board\/cli@(\d+\.\d+\.\d+)|FlashBoard\/releases\/tag\/v(\d+\.\d+\.\d+)/g,
+    ),
+  ];
+  if (
+    !pins.length ||
+    pins.some(([, cli, release]) => (cli ?? release) !== version)
+  )
+    failures.push(
+      `${file}: expected current CLI and release links for ${version}`,
+    );
+}
+// Product copy and drafts have different lifecycles. Keep genuine draft previews intact.
+for (const file of [...documents, "docs/site/index.mdx"]) {
+  if (/\bdeveloper[ -]+preview\b/i.test(await readFile(file, "utf8")))
+    failures.push(
+      relative(root, file) +
+        ": use versioned release and deployment information",
+    );
+}
 const headingCache = new Map();
 async function headings(path) {
   if (headingCache.has(path)) return headingCache.get(path);
@@ -102,6 +140,23 @@ for (const [file, schema] of Object.entries({
   if (!parsed.success)
     failures.push(`examples/workflow/${file}.json: invalid public input shape`);
 }
+if (
+  !semanticViewInputSchema.safeParse(
+    JSON.parse(
+      await readFile(resolve(root, "examples/semantic-revenue.json"), "utf8"),
+    ),
+  ).success
+)
+  failures.push("examples/semantic-revenue.json: invalid semantic definition");
+for (const file of ["docs/DIMENSION_FILTERS.md", "docs/DRILLDOWN.md"]) {
+  try {
+    const source = await readFile(file, "utf8");
+    const example = source.match(/```json\n([\s\S]*?)\n```/)?.[1];
+    dashboardInputSchema.parse(JSON.parse(example ?? ""));
+  } catch {
+    failures.push(`${file}: invalid dashboard example`);
+  }
+}
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;
@@ -110,7 +165,7 @@ if (failures.length) {
     JSON.stringify({
       documents: documents.length,
       localLinks: checked,
-      examples: 4,
+      examples: 7,
       remoteLinksChecked: false,
     }),
   );

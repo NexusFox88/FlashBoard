@@ -10,6 +10,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json ./apps/server/package.json
 COPY apps/playground/package.json ./apps/playground/package.json
+COPY apps/showcase/package.json ./apps/showcase/package.json
 COPY packages/schema/package.json ./packages/schema/package.json
 COPY packages/client/package.json ./packages/client/package.json
 COPY packages/react/package.json ./packages/react/package.json
@@ -45,18 +46,34 @@ RUN case "$CONNECTOR_PROFILE" in \
     && python -m venv /opt/flashboard-python \
     && /opt/flashboard-python/bin/pip install --no-cache-dir --require-hashes -r "$requirement"
 
+FROM python:3.12-slim-bookworm AS sql-python
+COPY apps/sql/requirements.lock /tmp/sql-requirements.lock
+RUN python -m venv /opt/flashboard-sql \
+    && /opt/flashboard-sql/bin/pip install --no-cache-dir --require-hashes -r /tmp/sql-requirements.lock
+
 FROM node:22-bookworm-slim AS runtime
-ENV NODE_ENV=production PORT=4170 DATA_DIR=/data STATIC_DIR=/app/apps/playground/dist
+ENV NODE_ENV=production PORT=4170 DATA_DIR=/data STATIC_DIR=/app/apps/playground/dist SQL_PYTHON=/opt/flashboard-sql/bin/python
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libexpat1 zlib1g libssl3 libffi8 libbz2-1.0 liblzma5 libsqlite3-0 \
+    libreadline8 libncursesw6 libuuid1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=sql-python /usr/local/ /usr/local/
+COPY --from=sql-python /opt/flashboard-sql /opt/flashboard-sql
 WORKDIR /app
 COPY --from=dependencies /app/ ./
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/apps/server/THIRD_PARTY_NOTICES ./apps/server/THIRD_PARTY_NOTICES
 COPY --from=build /app/apps/connectors ./apps/connectors
+COPY --from=build /app/apps/sql ./apps/sql
 COPY --from=build /app/apps/playground/dist ./apps/playground/dist
 COPY --from=build /app/packages/schema/dist ./packages/schema/dist
 COPY --from=build /app/packages/client/dist ./packages/client/dist
 COPY --from=build /app/packages/react/dist ./packages/react/dist
 COPY --from=build /app/packages/cli/dist ./packages/cli/dist
 COPY --from=build /app/packages/cli/templates ./packages/cli/templates
+COPY --from=build /app/packages/cli/deployment ./packages/cli/deployment
+COPY --from=build /app/packages/cli/demo ./packages/cli/demo
+COPY --from=build /app/packages/cli/oidc ./packages/cli/oidc
 COPY LICENSE ./LICENSE
 COPY scripts/backup.mjs scripts/rotate-connection-key.mjs scripts/metadata.mjs ./scripts/
 RUN mkdir /data && chown node:node /data && chmod 700 /data

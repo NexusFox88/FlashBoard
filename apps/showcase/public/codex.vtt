@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00.000 --> 00:05.000
+The developer asks Codex to build a sales dashboard
+and embed it in Northwind using the FlashBoard Skill.
+
+00:05.000 --> 00:11.000
+Codex connects to read-only PostgreSQL
+and inspects the columns of public.orders.
+
+00:11.000 --> 00:14.500
+Acme has 2,310 orders and $280,200 in revenue.
+The query matches PostgreSQL.
+
+00:14.500 --> 00:17.000
+Codex saves four charts with a country filter
+and enables CSV export.
+
+00:17.000 --> 00:22.000
+The host backend issues a session scoped to Acme.
+The page opens that session in an iframe.
+
+00:22.000 --> 00:27.000
+Northwind shows total sales, order count,
+monthly revenue and revenue by country.
+
+00:27.000 --> 00:32.200
+Filtering to US brings the totals to
+$105,900 across 804 orders.
+
+00:32.200 --> 00:36.200
+Open the data behind the US bar
+and download the filtered CSV.
+
+00:36.200 --> 00:40.000
+The file contains one row.
+US revenue matches the dashboard at $105,900.

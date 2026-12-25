@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filterSchema } from "@flashboard/schema";
+import { filterSchema } from "@flash_board/schema";
 import { compileQuery } from "../apps/server/src/data/structured-query.js";
 
 test("exclusion filters require bounded arrays and keep values out of every SQL dialect", () => {

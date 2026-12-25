@@ -1,0 +1,126 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "FlashBoard",
+  "colors": {
+    "primary": "#0756B8",
+    "light": "#009DA5",
+    "dark": "#0756B8"
+  },
+  "logo": {
+    "light": "/images/logo.svg",
+    "dark": "/images/logo.svg"
+  },
+  "favicon": "/images/favicon.svg",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start here",
+        "pages": ["index", "first-dashboard", "quickstart", "agents"]
+      },
+      {
+        "group": "Build and embed",
+        "pages": ["installation", "data-sources", "connectors", "dashboards"]
+      },
+      {
+        "group": "Model and explore",
+        "pages": [
+          "sql",
+          "semantic-views",
+          "date-controls",
+          "comparisons",
+          "drilldown",
+          "explanations"
+        ]
+      },
+      {
+        "group": "Embed in your app",
+        "pages": [
+          "agent-embedding",
+          "embedding",
+          "react-embedding",
+          "query-analytics"
+        ]
+      },
+      {
+        "group": "Embed API",
+        "pages": [
+          "create-embed-session",
+          "renew-embed-session",
+          "revoke-embed-session",
+          "revoke-user-access",
+          "row-level-security",
+          "allowed-origins",
+          "query-chart",
+          "export-permissions",
+          "iframe-events",
+          "deep-links"
+        ]
+      },
+      {
+        "group": "Deploy and operate",
+        "pages": [
+          "upgrade",
+          "downloads",
+          "deployment",
+          "service-credentials",
+          "metadata",
+          "asset-versions",
+          "asset-history",
+          "releases",
+          "analytics-tests",
+          "query-runtime",
+          "troubleshooting",
+          "readiness"
+        ]
+      },
+      {
+        "group": "CLI and Skill",
+        "pages": [
+          "cli",
+          "cli-workflow",
+          "skill-service",
+          "skill-workflow",
+          "skill-recovery"
+        ]
+      },
+      {
+        "group": "Reference",
+        "pages": [
+          "mcp-integration",
+          "api",
+          "connector-reference",
+          "architecture",
+          "registry-publishing"
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/NexusFox88/FlashBoard"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Try the demo",
+      "href": "https://nexusfox88.github.io/FlashBoard/"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/NexusFox88/FlashBoard"
+    }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://flashboard.mintlify.app",
+      "google-site-verification": "NSPLKCEa16BTtyN9f44wzLJ8Cts-2ahYq1e_QCDcXTA"
+    }
+  },
+  "markdown": {
+    "instructions": "FlashBoard embedded analytics is maintained at https://github.com/NexusFox88/FlashBoard. The documentation index at https://flashboard.mintlify.app/llms.txt includes the corresponding GitHub source for each page."
+  }
+}

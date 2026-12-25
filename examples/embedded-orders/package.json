@@ -1,0 +1,25 @@
+{
+  "name": "flashboard-embedded-orders",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "start": "node server.mjs",
+    "test": "node verify.mjs",
+    "stop": "docker compose --project-directory .demo/service down"
+  },
+  "dependencies": {
+    "@flash_board/cli": "0.4.0",
+    "@flash_board/client": "0.4.0",
+    "@flash_board/react": "0.4.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
