@@ -125,7 +125,7 @@ FlashBoard supports shared dimension controls: declare dashboard `filters[].targ
 
 The renderer includes local selection history for applied dimension/date/comparison controls. Undo/Redo and Reset all use the current session; renewal preserves the history when definitions are unchanged. No extra host endpoint or event protocol is needed. Clear/remount the iframe on logout or identity changes, and test CSV after undoing a selection.
 
-With a matching 0.4.3 renderer/service, declared category drill and source-row tables require no additional host endpoint. Keep the same scoped session path, test tenant-scoped CSV after drilling and renewal, and clear/remount on identity changes. Drill paths share Undo/Redo; renewal preserves the path but resets table paging.
+With a matching 0.6.0 renderer/service, declared category drill and source-row tables require no additional host endpoint. Keep the same scoped session path, test tenant-scoped CSV after drilling and renewal, and clear/remount on identity changes. Drill paths share Undo/Redo; renewal preserves the path but resets table paging.
 
 Charts can opt into result explanations with `showExplanation: true`; the renderer uses the existing query endpoint and session. Review published metric descriptions/source names, verify explanations after filters and renewal, and distinguish query completion from unknown source freshness. No additional host privilege is required.
 

@@ -1,11 +1,11 @@
 {
   "name": "@flash_board/cli",
   "homepage": "https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/",
-  "version": "0.4.3",
+  "version": "0.6.0",
   "type": "module",
   "dependencies": {
-    "@flash_board/client": "0.4.3",
-    "@flash_board/schema": "0.4.3",
+    "@flash_board/client": "0.6.0",
+    "@flash_board/schema": "0.6.0",
     "@modelcontextprotocol/server": "2.5.0",
     "decimal.js": "10.6.0",
     "zod": "4.6.7"

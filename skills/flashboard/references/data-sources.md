@@ -6,9 +6,9 @@ Start here before installing a driver. These are the 11 named adapters with real
 
 | Published image tag | Included route families                      | When to use                                          |
 | ------------------- | -------------------------------------------- | ---------------------------------------------------- |
-| 0.4.3               | Extracted PostgreSQL, SQLite, DuckDB drivers | Default service profile                              |
-| 0.4.3-trino         | Default extracted drivers plus Trino         | Existing extracted-runtime deployments needing Trino |
-| 0.4.3-native        | The 11 native adapters listed below          | The explicit URI recipes on this page                |
+| 0.6.0               | Extracted PostgreSQL, SQLite, DuckDB drivers | Default service profile                              |
+| 0.6.0-trino         | Default extracted drivers plus Trino         | Existing extracted-runtime deployments needing Trino |
+| 0.6.0-native        | The 11 native adapters listed below          | The explicit URI recipes on this page                |
 
 **The recipes below target the native profile.** Extracted SQLAlchemy routes and options differ; do not mix these URI options with an extracted-runtime connection. For an existing deployment, inspect connectors and connections connector ID before changing anything. Never switch profiles underneath saved connections without validating migration compatibility.
 
@@ -16,7 +16,7 @@ For a **new** service, choose the source first and follow the [installation guid
 
 ## Need a SQL dataset?
 
-The **default 0.4.3 image** supports SQL datasets on extracted PostgreSQL, SQLite and DuckDB. The native profile also supports SQL on its documented PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes. Inspect `connections connector CONNECTION_ID` for its `sql` descriptor. See [SQL setup and supported routes](https://flashboard.mintlify.app/sql#1-check-your-connection); other extracted routes and native SQL Server remain unsupported for SQL authoring.
+The **default 0.6.0 image** supports SQL datasets on extracted PostgreSQL, SQLite and DuckDB. The native profile also supports SQL on its documented PostgreSQL, SQLite, DuckDB, MySQL-family, ClickHouse and Trino routes. Inspect `connections connector CONNECTION_ID` for its `sql` descriptor. See [SQL setup and supported routes](https://flashboard.mintlify.app/sql#1-check-your-connection); other extracted routes and native SQL Server remain unsupported for SQL authoring.
 
 ## Find your database
 
@@ -42,7 +42,7 @@ The service resolves database hostnames. In Docker Desktop, a database on your l
 
 ## PostgreSQL
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="postgresql://reader:REPLACE_PASSWORD@db.example.com:5432/analytics?sslmode=verify-full"
@@ -56,7 +56,7 @@ FLASHBOARD_CONNECTION_STRING="postgresql://reader:REPLACE_PASSWORD@db.example.co
 
 ## MySQL
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="mysql://reader:REPLACE_PASSWORD@db.example.com:3306/analytics?tls=verify"
@@ -72,7 +72,7 @@ If the server has no TLS, ?tls=disabled is an explicit exception for trusted loc
 
 ## MariaDB
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="mariadb://reader:REPLACE_PASSWORD@db.example.com:3306/analytics?tls=verify"
@@ -88,7 +88,7 @@ If the server has no TLS, ?tls=disabled is an explicit exception for trusted loc
 
 ## TiDB
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="tidb://reader:REPLACE_PASSWORD@db.example.com:4000/analytics?tls=verify"
@@ -104,7 +104,7 @@ If the server has no TLS, ?tls=disabled is an explicit exception for trusted loc
 
 ## StarRocks
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="starrocks://reader:REPLACE_PASSWORD@fe.example.com:9030/analytics?tls=verify"
@@ -120,7 +120,7 @@ If the server has no TLS, ?tls=disabled is an explicit exception for trusted loc
 
 ## Doris
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="doris://reader:REPLACE_PASSWORD@fe.example.com:9030/analytics?tls=verify"
@@ -136,7 +136,7 @@ If the server has no TLS, ?tls=disabled is an explicit exception for trusted loc
 
 ## ClickHouse
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="clickhouses://reader:REPLACE_PASSWORD@db.example.com:8443/analytics"
@@ -150,7 +150,7 @@ FLASHBOARD_CONNECTION_STRING="clickhouses://reader:REPLACE_PASSWORD@db.example.c
 
 ## Trino
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="trinos://reader:REPLACE_PASSWORD@coordinator.example.com:8443/reporting"
@@ -164,7 +164,7 @@ FLASHBOARD_CONNECTION_STRING="trinos://reader:REPLACE_PASSWORD@coordinator.examp
 
 ## SQL Server
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="mssql://reader:REPLACE_PASSWORD@db.example.com:1433/analytics?tls=verify"
@@ -178,7 +178,7 @@ FLASHBOARD_CONNECTION_STRING="mssql://reader:REPLACE_PASSWORD@db.example.com:143
 
 ## SQLite
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="sqlite:///sources/analytics.db"
@@ -194,7 +194,7 @@ Add a read-only bind mount alongside the existing metadata volume in compose.yam
 
 ## DuckDB
 
-**Runtime:** 0.4.3-native.
+**Runtime:** 0.6.0-native.
 
 ```dotenv
 FLASHBOARD_CONNECTION_STRING="duckdb:///sources/analytics.duckdb"

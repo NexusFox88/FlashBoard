@@ -23,7 +23,7 @@ The published containers support AMD64 and ARM64. Use a [read-only database acco
 Run inside your application's project directory:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.4.3
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.6.0
 npx --no-install flashboard deploy analytics-service
 ```
 
@@ -33,7 +33,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](DATA_SOURCES.md), edit `analytics-service/compose.yaml`:
 
-- Pin the published `0.4.3-native` multi-platform image using `ghcr.io/nexusfox88/flashboard@sha256:d3d96955f32cbd40444028c5c9133fd03d2655c3c3e1f9e7dee0d28ead372a25`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
+- Pin the published `0.6.0-native` multi-platform image using `docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:0.6.0-native`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
@@ -43,7 +43,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.4.3`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.4.3-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](reference/CONNECTORS.md).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.6.0`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.6.0-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](DEPLOYMENT.md#independent-connector-compose) and [connector reference](reference/CONNECTORS.md).
 
 ## 4. Start and check the service
 
@@ -85,15 +85,15 @@ Back up metadata and instance keys before upgrading. See [deployment](DEPLOYMENT
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
-This guide targets **0.4.3**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.4.3` and React in your application.
+This guide targets **0.6.0**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.6.0` and React in your application.
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 
 ### Public installation checks
 
-[Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [Installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/release-evidence.json)
+[Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [Installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.6.0/release-evidence.json)
 
-[Source `v0.4.3`](https://github.com/NexusFox88/FlashBoard/tree/v0.4.3) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/51307351637) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/51308803514) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/51308824257) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/51308850309)
+Use the release evidence above to verify the source revision, package integrity and image digests.
 
 ### 0.3.3 installation checks
 

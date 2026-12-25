@@ -1,11 +1,11 @@
 # CLI
 
-In 0.4.3 the generated `embed-events.mjs` supports [order actions and private views](../EMBEDDING.md#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
+In 0.6.0 the generated `embed-events.mjs` supports [order actions and private views](../EMBEDDING.md#open-an-order-from-a-dashboard-row). Use a new output directory when refreshing a host. Preserve existing routes, authentication and private settings.
 
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.4.3
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.6.0
 npx --no-install flashboard help
 ```
 
@@ -98,7 +98,7 @@ Requires Node 22.20+ and running Docker Compose. Generates isolated service/host
 
 ### Compare from a host toolbar
 
-Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](../FIRST_DASHBOARD.md#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.4.3 packages and image.
+Run `flashboard demo-controls comparison-demo`, then `cd comparison-demo/host && npm start`. Open the printed URL to compare US revenue with independent SQLite totals. The command returns `url`, `start` and `expected`. The [tutorial](../FIRST_DASHBOARD.md#compare-from-the-host-toolbar) covers the controls and role switch. A failed compatibility check stops setup. Use matching 0.6.0 packages and image.
 
 ## Generate an OIDC application
 
@@ -136,7 +136,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 ## Review analytics in Git
 
-Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. Use the 0.4.3 CLI and service.
+Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. Use the 0.6.0 CLI and service.
 
 Start in your application repository. Set the service URL and a backend credential with read access to the intended connections, definitions and version history in your shell. Choose a restricted development environment. The pull includes **all visible definitions**, including SQL and fixed filter literals. Review them for confidential data before committing anything. Keep credentials, customer values and runtime policies outside Git.
 
@@ -170,13 +170,13 @@ If you see `ENVIRONMENT_MISMATCH` or `REMOTE_CHANGED`, check the target and reco
 
 ### Preview, apply and recover a Git revision
 
-With 0.4.3, [configure the test tenant and separate publisher](../RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). The developer runs `flashboard preview test dashboard.one review.json PRIVATE_SESSION_FILE`. Review the changes and the private iframe. The protected publisher uses `flashboard apply test review.json APPROVED_SHA256` or `flashboard rollback test review.json APPROVED_SHA256`. The approved digest comes from the reviewed preview output. Never upload the session file.
+With 0.6.0, [configure the test tenant and separate publisher](../RELEASE_WORKFLOW.md#preview-and-promote-a-git-change). The developer runs `flashboard preview test dashboard.one review.json PRIVATE_SESSION_FILE`. Review the changes and the private iframe. The protected publisher uses `flashboard apply test review.json APPROVED_SHA256` or `flashboard rollback test review.json APPROVED_SHA256`. The approved digest comes from the reviewed preview output. Never upload the session file.
 
 ### Run dashboard acceptance tests
 
-On development builds, create [the reviewed suite and private viewer context](../ANALYTICS_TESTS.md) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
+In 0.6.0, create [the reviewed suite and private viewer context](../ANALYTICS_TESTS.md) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
 
-In development builds, `preview` includes `metricImpact` and `independentReviewRequired`. Use `flashboard drafts check DRAFT_ID OPTIONS_FILE` for the underlying diff. When a [protected service](../RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) returns a binding, route it to the separate verifier. The author CLI cannot attest its own result.
+In 0.6.0, `preview` includes `metricImpact` and `independentReviewRequired`. Use `flashboard drafts check DRAFT_ID OPTIONS_FILE` for the underlying diff. When a [protected service](../RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) returns a binding, route it to the separate verifier. The author CLI cannot attest its own result.
 
 For a nonzero test result, read `summary` first and use [the failure path](../ANALYTICS_TESTS.md#find-the-first-fix) to decide whether to correct the model or restore the viewer context. The MCP tool returns the same report under `structuredContent.result`.
 

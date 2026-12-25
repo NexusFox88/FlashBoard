@@ -13,7 +13,7 @@ For an iframe mounted from React, follow the [controller integration](../EMBEDDI
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.4.3 @flash_board/client@0.4.3 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.6.0 @flash_board/client@0.6.0 react@19 react-dom@19
 ```
 
 ```tsx

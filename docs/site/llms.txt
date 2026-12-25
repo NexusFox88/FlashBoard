@@ -49,7 +49,7 @@
 
 ## Deploy and operate
 
-- [Upgrade to 0.4.3](https://flashboard.mintlify.app/upgrade) — Upgrade an existing deployment and check metadata compatibility before switching client versions. · [Markdown](https://flashboard.mintlify.app/upgrade.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/UPGRADE.md)
+- [Upgrade to 0.6.0](https://flashboard.mintlify.app/upgrade) — Upgrade an existing deployment and check metadata compatibility before switching client versions. · [Markdown](https://flashboard.mintlify.app/upgrade.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/UPGRADE.md)
 - [Downloads and releases](https://flashboard.mintlify.app/downloads) — Find the published npm packages, container images and downloadable files for installing FlashBoard. · [Markdown](https://flashboard.mintlify.app/downloads.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/RELEASING.md)
 - [Deployment](https://flashboard.mintlify.app/deployment) · [Markdown](https://flashboard.mintlify.app/deployment.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/DEPLOYMENT.md)
 - [Give your agent access](https://flashboard.mintlify.app/service-credentials) — Limit an agent to specific operations and data connections. Issue a separate credential for the backend and revoke unused credentials. · [Markdown](https://flashboard.mintlify.app/service-credentials.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/SERVICE_CREDENTIALS.md)

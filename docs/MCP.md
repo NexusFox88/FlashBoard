@@ -4,7 +4,7 @@
 
 Find `io.github.NexusFox88/flashboard` in the MCP Registry. The launcher uses the npm package `@flash_board/cli` with the positional argument `mcp`. Registering a server does not deploy a database service. For a local project, choose either the registry launch or the explicit configuration below to avoid duplicate tools.
 
-Available in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.6.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 Your coding agent can discover a database, reuse semantic metrics, verify a query, save a dashboard and generate its host integration through MCP tools. FlashBoard still runs the database/query service; the MCP process is a small stdio adapter over the same SDK used by the CLI. It does not run an LLM, open an additional HTTP port or create a separate permission system.
 
@@ -15,7 +15,7 @@ Start a matching FlashBoard service and obtain a private service credential with
 Install the published CLI in your application directory:
 
 ```sh
-npm install @flash_board/cli@0.4.3
+npm install @flash_board/cli@0.6.0
 ```
 
 Prepare a private environment file outside version control. Its values are configuration for the subprocess, not text to paste into the agent conversation:

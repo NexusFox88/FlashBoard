@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/react",
   "homepage": "https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/",
-  "version": "0.4.3",
+  "version": "0.6.0",
   "type": "module",
   "exports": {
     ".": {
@@ -22,8 +22,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flash_board/client": "0.4.3",
-    "@flash_board/schema": "0.4.3"
+    "@flash_board/client": "0.6.0",
+    "@flash_board/schema": "0.6.0"
   },
   "license": "MIT",
   "files": [
