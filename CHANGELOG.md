@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — Test a dashboard before publishing
+
+Test the draft against independent totals with `flashboard test` before handing it to the publisher. A mismatch exits 1. Missing evidence exits 2. Both block promotion. Use request IDs to trace queued, cancelled and completed queries.
+
 ## 0.4.3 — Choose a package for your embedded analytics project
 
 The React, TypeScript client, schema and CLI packages now include task-specific examples and links to runnable projects. This maintenance release keeps the 0.4.2 API and service behavior.

@@ -1,11 +1,11 @@
 {
   "name": "@flash_board/showcase",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@flash_board/react": "0.4.3",
-    "@flash_board/schema": "0.4.3",
+    "@flash_board/react": "0.5.0",
+    "@flash_board/schema": "0.5.0",
     "echarts": "6.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

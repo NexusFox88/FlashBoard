@@ -41,7 +41,7 @@ export function Plot({
   onToggleSeries,
   onShowAllSeries,
 }: {
-  chart: Pick<Chart, "title" | "x" | "y" | "series" | "type" | "drilldown">;
+  chart: Chart;
   data: QueryResult;
   onSelect: (
     field: string,

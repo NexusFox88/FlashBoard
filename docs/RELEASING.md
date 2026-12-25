@@ -5,7 +5,7 @@
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.4.3 demo analytics-demo
+npx --yes @flash_board/cli@0.5.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -17,6 +17,21 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 - **Already running FlashBoard?** Review the [upgrade steps](UPGRADE.md) before switching versions.
 
 ## Download FlashBoard
+
+[FlashBoard 0.5.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.5.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
+
+Choose a [package for your project](REGISTRY_INSTALL.md#packages-and-upgrades). Embed one React chart, request data for your own UI, validate JSON locally or start a demo from the CLI. Test the draft against independent totals with `flashboard test` before handing it to the publisher. A mismatch exits 1. Missing evidence exits 2. Both block promotion. Use request IDs to trace queued, cancelled and completed queries.
+
+[Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.5.0/flashboard-preview-0.5.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.5.0/flashboard-preview-0.5.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.5.0/release-evidence.json)
+
+```sh
+shasum -a 256 -c flashboard-preview-0.5.0.tar.gz.sha256
+mkdir received-0.5.0
+tar -xzf flashboard-preview-0.5.0.tar.gz -C received-0.5.0
+node received-0.5.0/verify-release.mjs received-0.5.0
+```
+
+## Previous release 0.4.3
 
 [FlashBoard 0.4.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 

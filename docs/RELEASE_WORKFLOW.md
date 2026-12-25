@@ -2,7 +2,7 @@
 
 Use a release draft when a dataset, metric model and dashboard must change together. Customers continue querying the current definitions while your agent edits and previews the draft. Publishing swaps the validated dependency component in one metadata transaction. Rollback restores that component together and invalidates its old embed sessions.
 
-Available in 0.4.3. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
+Available in 0.5.0. It releases analytics definitions inside your running service; it does not publish npm packages or deploy your application.
 
 **Already managing analytics in Git?** Start with [the CLI project workflow](reference/CLI.md#review-analytics-in-git), then [preview and promote the reviewed change](#preview-and-promote-a-git-change). The steps below cover direct draft management for applications that own their release UI.
 
@@ -221,7 +221,7 @@ This implementation reuses Zod schemas, the existing graph/query validators, met
 
 Suppose your application shows total sales of 150. You're changing the SQL and the metric so the same page shows the largest adjusted sale, 240. Open the draft beside the current dashboard. Check that the new number appears only in the draft. A reviewer can then approve one exact set of files and a publisher can deploy it or recover the previous definitions.
 
-Install the 0.4.3 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
+Install the 0.5.0 CLI alongside the matching service and client. Run `flashboard help` and confirm the three top-level commands `preview`, `apply` and `rollback` are listed.
 
 ### Try a metric change with two dashboards
 
@@ -259,7 +259,7 @@ Configure `FLASHBOARD_PROJECT_PREVIEW` on the server with a JSON array like this
 ]
 ```
 
-With the generated 0.4.3 Compose deployment, save this array on **one line**, enclosed in single quotes, as `FLASHBOARD_PROJECT_PREVIEW` in the private service `.env`. Run `docker compose up -d --no-build` from the deployment directory. Older Compose files must also add `FLASHBOARD_PROJECT_PREVIEW: ${FLASHBOARD_PROJECT_PREVIEW:-[]}` under the service's `environment`. An empty array disables project preview.
+With the generated 0.5.0 Compose deployment, save this array on **one line**, enclosed in single quotes, as `FLASHBOARD_PROJECT_PREVIEW` in the private service `.env`. Run `docker compose up -d --no-build` from the deployment directory. Older Compose files must also add `FLASHBOARD_PROJECT_PREVIEW: ${FLASHBOARD_PROJECT_PREVIEW:-[]}` under the service's `environment`. An empty array disables project preview.
 
 Omit `identity` for a table without SQL identity parameters. Every chart must support the tenant equality filter. Reload the service after configuration changes. No rules means no project preview. The server restricts access to the named developer and dashboard, caps the session at five minutes and rechecks the credential and draft on each request. The developer cannot override this policy or issue live embeds with these scopes.
 
@@ -284,7 +284,7 @@ Replace `dashboard.one` with the dashboard file name without `.json`. For a cust
 
 ### Verify the proposal
 
-Compare the live and draft totals against the same frozen test data. Check a second tenant is denied and inspect both affected dashboards before approving the digest. [Automated acceptance suites](ANALYTICS_TESTS.md) require a later development build. Do not add `acceptance.json` to a 0.4.3 project.
+Compare the live and draft totals against the same frozen test data. Check a second tenant is denied and inspect both affected dashboards before approving the digest. Run [automated acceptance suites](ANALYTICS_TESTS.md) with `flashboard test`. Require exit 0 before promotion.
 
 ### Apply once and recover safely
 

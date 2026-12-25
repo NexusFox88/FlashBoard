@@ -9,7 +9,7 @@ Validate dashboard JSON, metric queries and embed policies with Zod and TypeScri
 Run locally with Node.js 22+. No database, service or credentials are needed.
 
 ```sh
-npm install @flash_board/schema@0.4.3
+npm install @flash_board/schema@0.5.0
 ```
 
 Save as `check.mjs` and run `node check.mjs`. Pass a file with `node check.mjs dashboard.json` to check an authored definition instead.

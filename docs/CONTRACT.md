@@ -264,7 +264,7 @@ MAX_HTTP_REQUESTS (64), MAX_HTTP_CONNECTIONS (256) and BODY_TIMEOUT_MS (5000) co
 
 CURRENT_METADATA_VERSION is the single persisted-format constant (currently 26). The parser accepts historical versions 1–25 and the original unversioned envelope, normalizing older formats in memory without writing it during reads. Explicit 0, unknown versions and malformed envelopes are rejected. Historical envelopes cannot contain extensions introduced in later versions; the SQL and semantic development contracts below describe those additions. Resource/reference validation applies after normalization. Offline `metadata inspect` reports source version 0 for unversioned files; `metadata upgrade` authenticates credentials and writes a separate current-format directory under exclusive ownership. It preserves dashboard revision/signature semantics. See DEPLOYMENT.md for cutover, rollback and credential-verification limits. The backup archive's version is a separate envelope version and is not changed by this metadata normalization.
 
-### Query diagnostics on development builds
+### Query diagnostics in 0.5.0
 
 Each queue wait uses a monotonic deadline. The scheduler removes expired waits before checking queue capacity and before transferring execution slots. A request that reaches the deadline receives `429 QUERY_QUEUE_TIMEOUT`. Cancellation after reservation but before execution releases the slot once. The diagnostic list orders runs by the most recent registration or completion, without changing `receivedAt` or retaining extra entries.
 
@@ -544,7 +544,7 @@ The SDK method `createProjectPreview(draftId, {dashboardId, expectedVersion, val
 
 When a project preview rule specifies one equality on its tenant field, a viewer dashboard read includes `preview.tenantScope`. Its opaque `dimension` compares the field and value type. Its `member` compares the configured tenant value. Both are scoped to the dashboard, draft and version. They are independent of the issuing credential and omitted from ordinary draft embeds and published dashboards. They support the [isolation check](ANALYTICS_TESTS.md#prove-two-tenants-see-their-own-numbers) only. Never use them for authorization or persist them as identity keys.
 
-### Project acceptance on development builds
+### Project acceptance in 0.5.0
 
 `flashboard test [directory]`, MCP `flashboard_test({})` and project `apply` share [the business checks](ANALYTICS_TESTS.md). Cases are part of the reviewed file set. The private operator context is external. The runner queries existing viewer endpoints without forwarding the author credential. It reports `{exitCode,passed,failures}` plus a `summary` on failure, with 2 (unavailable) taking precedence over 1 (assertion failed). Only 0 permits a new project publication, with at least one check bound to the reviewed draft ID and version. Reconciling an already committed operation and rolling back do not require the old preview. This is a CLI workflow rule. The direct draft publication API still authorizes by publisher scope and revision.
 
@@ -559,12 +559,3 @@ Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view,
 ## 0.4.0 · Review and deploy analytics from Git
 
 Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.
-
-## Read-only browser entry points in development builds
-
-The following subpaths require the workspace build. Public 0.4.3 users can continue to import from the package roots.
-
-- Use `createViewerClient` from `@flash_board/client/viewer` with a short-lived viewer token. It exposes `getDashboard`, `queryChart`, `exportChart`, `analyticsCatalog` and `queryAnalytics`. Authorization stays on the server. Both clients reject malformed tabular response envelopes with `INVALID_RESPONSE`.
-- Import `useChart`, `useExplanation`, `useMetric` or `useAnalyticsQuery` from `@flash_board/react/hooks`. Keep the client stable for a session. Clear results and replace the client when the viewer changes.
-- Use [the lightweight Chart](../tests/g13/saved.jsx) from `@flash_board/react/chart` when the host owns presentation and controls. Pass a viewer client, dashboard ID, chart ID, title, type and axes. The server still selects the saved query. Import `@flash_board/react/styles.css` once. Keep the root `Chart` for saved presentation, drill controls and CSV buttons.
-- Use [ResultChart with a shared result](../tests/g13/compare.jsx) to switch renderers without a new query. Clear retained data on logout. Use a dedicated read-only database for the host checks.

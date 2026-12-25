@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   AnalyticsQuery,
@@ -60,7 +58,7 @@ export function useChart({
 
 export type AnalyticsOptions = {
   client: Pick<
-    import("@flash_board/client/viewer").ViewerClient,
+    ReturnType<typeof import("@flash_board/client").createClient>,
     "queryAnalytics"
   >;
   dashboardId: string;

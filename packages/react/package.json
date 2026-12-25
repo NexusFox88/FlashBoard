@@ -1,29 +1,21 @@
 {
   "name": "@flash_board/react",
   "homepage": "https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./dist/styles.css",
-    "./hooks": {
-      "types": "./dist/use-chart.d.ts",
-      "import": "./dist/use-chart.js"
-    },
-    "./chart": {
-      "types": "./dist/chart.d.ts",
-      "import": "./dist/chart.js"
-    }
+    "./styles.css": "./dist/styles.css"
   },
   "peerDependencies": {
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@flash_board/client": "0.4.3",
-    "@flash_board/schema": "0.4.3"
+    "@flash_board/client": "0.5.0",
+    "@flash_board/schema": "0.5.0"
   },
   "license": "MIT",
   "files": [

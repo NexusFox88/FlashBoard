@@ -8,7 +8,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "../apps/server/dist/index.js";
 import { createClient } from "@flash_board/client";
-import { createViewerClient } from "@flash_board/client/viewer";
 import { databaseSignal } from "../apps/server/dist/data/execution-context.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { SQLiteExecutor } from "../apps/server/dist/data/sqlite.js";
@@ -117,14 +116,14 @@ test("G07 only the explicitly signed metric surface can reach the database", asy
       },
     ],
   });
-  const issue = async (grant, quotaKey = "shared", make = createClient) => {
+  const issue = async (grant, quotaKey = "shared") => {
     const session = await admin.createEmbed(id, {
       allowedOrigins: [origin],
       quotaKey,
       rowFilters: [{ field: "tenant", op: "eq", value: "alpha" }],
       permissions: grant,
     });
-    return make({
+    return createClient({
       baseUrl,
       token: session.token,
       fetch: (url, init) =>
@@ -138,7 +137,6 @@ test("G07 only the explicitly signed metric surface can reach the database", asy
     });
   };
   const viewer = await issue(permissions);
-  const light = await issue(permissions, "light", createViewerClient);
   const query = { viewId: view.id, metrics: ["revenue"] };
   const catalog = await viewer.analyticsCatalog(id);
   assert.deepEqual(
@@ -149,7 +147,6 @@ test("G07 only the explicitly signed metric surface can reach the database", asy
   const initial = await viewer.queryAnalytics(id, query);
   assert.equal(initial.rows[0].revenue, 5400);
   assert.equal(initial.exportCsv, false);
-  assert.deepEqual((await light.queryAnalytics(id, query)).rows, initial.rows);
   const grouped = await viewer.queryAnalytics(id, {
     ...query,
     dimensions: ["country"],
@@ -193,10 +190,6 @@ test("G07 only the explicitly signed metric surface can reach the database", asy
       (e) => [400, 403].includes(e.status) && !e.message.includes("tenant"),
     );
   }
-  await assert.rejects(
-    light.queryAnalytics(id, { ...query, dimensions: ["tenant"] }),
-    { status: 403 },
-  );
   assert.equal(calls, before);
   const renewed = await issue(permissions);
   assert.equal((await renewed.queryChart(id, "sales")).rows[0].revenue, 5400);

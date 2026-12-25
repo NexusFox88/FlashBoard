@@ -2,7 +2,7 @@
 
 A chart can render successfully and still overstate revenue. Give your coding agent an independent answer to check before it hands a change to the publisher.
 
-**Development builds only.** Use a matching CLI, renderer and service with `test` in `flashboard help`. The public 0.4.3 release does not include this workflow.
+Use FlashBoard 0.5.0 for the CLI, renderer and service. Run `flashboard help` and confirm it lists `test`.
 
 ## Check one number
 
@@ -156,11 +156,11 @@ Use a business ID that exists in both tenants. For example, order 42 is worth 12
 
 The check compares the two returned IDs and verifies each amount against its own reference. Use exact values by default. If an approved tolerance applies, choose a test order whose acceptable amounts cannot overlap. With a tolerance of 45.00 in the example, both viewers could return 75.00. The runner stops before either chart query.
 
-| Exit 2 path                                         | How to recover                                                                                                                                                                                                  |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `otherSession.draft`                                | Renew the second session for the original approved draft version.                                                                                                                                               |
-| `session.tenantScope` or `otherSession.tenantScope` | Check the server rules and issue fresh project previews on a matching development build. Ordinary draft embeds and older builds lack the required scope evidence. Do not relabel a session in the context file. |
-| `tolerance`                                         | Choose a more discriminating fixture and obtain fresh approval. Keep the approved accounting precision.                                                                                                         |
+| Exit 2 path                                         | How to recover                                                                                                                                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `otherSession.draft`                                | Renew the second session for the original approved draft version.                                                                                                                                   |
+| `session.tenantScope` or `otherSession.tenantScope` | Check the server rules and issue fresh project previews on the same version. Ordinary draft embeds and older builds lack the required scope evidence. Do not relabel a session in the context file. |
+| `tolerance`                                         | Choose a more discriminating fixture and obtain fresh approval. Keep the approved accounting precision.                                                                                             |
 
 The scope check compares the configured tenant filters. You still need independently verified data and effective permissions. A passing case covers only its selected chart, shared ID and grants.
 

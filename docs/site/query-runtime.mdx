@@ -5,7 +5,7 @@ title: "Diagnose query runs"
 
 A chart can be waiting for capacity, executing against the database, or already finished with an error. FlashBoard gives each request a server-generated ID so your application, agent and operator can refer to the same run.
 
-Available in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.5.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 ## Find the request
 
@@ -65,7 +65,7 @@ The React renderer cancels superseded chart requests when filters change, a sess
 
 ### Why did a chart get a 429?
 
-Look up the failed chart's request ID. On development builds, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
+Look up the failed chart's request ID. In 0.5.0, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
 
 | Error code                | What happened                                                | What to do                                                                                        |
 | ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -78,9 +78,9 @@ For a timeout on the first database operation, expect `rejected`, zero `executio
 
 ### Find out who stopped a request
 
-On development builds, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
+In 0.5.0, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
 
-On development builds, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
+In 0.5.0, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
 
 With the bootstrap administrator, `flashboard runs list` also returns a process-wide `summary`. Scoped credentials and viewer sessions receive only their own runs. Use `active` for occupied execution slots and `queued` for waiting work. When a tenant reports a slow chart, check whether the queue is growing before raising concurrency.
 
@@ -125,7 +125,7 @@ HTTP 429 errors identify the cause: `IDENTITY_QUOTA_EXCEEDED`, `QUERY_QUEUE_FULL
 
 The existing chart notification `requestId` is a renderer-local value used to pair `loading` with `success`/`error`. Successful and failed requests additionally include `serverRequestId` when available. Use that value to find the server run or its existing `query.execute` audit entries. The generated observer keeps source/origin/channel/sequence validation and forwards only the validated UUID; it does not send SQL, filters, results, credentials or raw errors across windows. Transport failures before the service responds may have no server ID.
 
-Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. On development builds, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
+Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. In 0.5.0, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
 
 Restarting clears diagnostic records and quota windows. There is no cross-instance quota enforcement, durable query scheduler, billing meter or external metrics exporter. Keep the supported single-process deployment and use your proxy/observability system for broader operational controls. Existing persisted audit records remain separate from these short-lived diagnostics.
 

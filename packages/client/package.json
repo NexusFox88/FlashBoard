@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/client",
   "homepage": "https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "type": "module",
   "exports": {
     "./embed": {
@@ -11,14 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./viewer": {
-      "types": "./dist/viewer.d.ts",
-      "import": "./dist/viewer.js"
     }
   },
   "dependencies": {
-    "@flash_board/schema": "0.4.3"
+    "@flash_board/schema": "0.5.0"
   },
   "license": "MIT",
   "files": [

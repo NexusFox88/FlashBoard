@@ -3,7 +3,7 @@ title: "Define reusable metrics"
 ---
 
 
-Available in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.5.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 A semantic view gives your agent a reusable business definition above a table or SQL dataset. Charts reference metric IDs instead of copying formulas.
 
@@ -86,7 +86,7 @@ This is an author-time observation, **not automatic JOIN safety certification**.
 
 ## Reject incorrect grain during execution
 
-A successful check today cannot guarantee that tomorrow's import or JOIN still has one row per declared key. In 0.4.3, enable `grain.enforce` on the saved semantic view to recheck its grain **inside the same database statement as each semantic query**:
+A successful check today cannot guarantee that tomorrow's import or JOIN still has one row per declared key. In 0.5.0, enable `grain.enforce` on the saved semantic view to recheck its grain **inside the same database statement as each semantic query**:
 
 ```json
 {
@@ -98,7 +98,7 @@ A successful check today cannot guarantee that tomorrow's import or JOIN still h
 
 This fragment replaces the view's `grain` object; use `views update` with the full definition and its observed asset version. Keep every part of the business identity, including tenant keys. If order 42 belongs to two tenants, `["order_id"]` is not globally unique. The check does not infer missing tenant keys or turn an unsafe SQL JOIN into a secure one.
 
-The current supported paths are native PostgreSQL, DuckDB and SQLite, for table/joined datasets and saved SQL datasets. In 0.4.3, extracted PostgreSQL/psycopg2, DuckDB and SQLite/pysqlite also execute these checks in one statement; their broad `capabilities` remains unknown, so check the connection’s `sql` route and execute a scoped preview. Upgrade older extracted deployments to 0.4.3 before enabling this guard. Connector discovery exposes `capabilities.semanticGrainGuard`. Other adapters reject enforced queries with `SEMANTIC_GUARD_UNSUPPORTED`; they do not silently execute without the check. Missing/false `enforce` preserves existing behavior. A direct inline dataset query that does not reference this semantic view also has no view-grain contract.
+The current supported paths are native PostgreSQL, DuckDB and SQLite, for table/joined datasets and saved SQL datasets. In 0.5.0, extracted PostgreSQL/psycopg2, DuckDB and SQLite/pysqlite also execute these checks in one statement; their broad `capabilities` remains unknown, so check the connection’s `sql` route and execute a scoped preview. Upgrade older extracted deployments to 0.5.0 before enabling this guard. Connector discovery exposes `capabilities.semanticGrainGuard`. Other adapters reject enforced queries with `SEMANTIC_GUARD_UNSUPPORTED`; they do not silently execute without the check. Missing/false `enforce` preserves existing behavior. A direct inline dataset query that does not reference this semantic view also has no view-grain contract.
 
 For each enforced semantic query, the service checks for duplicate full keys and any NULL key in the authorized source, then returns its ordinary chart or detail result only when the check passes. `SEMANTIC_GRAIN_VIOLATION` rejects the query and CSV without returning duplicated rows, key values or incorrect metrics. Empty output, aggregate-result filters and later pages cannot hide a failed guard. Normal empty results, real NULL measure values, ordering and truncation retain their existing contracts; internal guard columns never appear in results or CSV.
 
@@ -289,7 +289,7 @@ Relationship validation proves consistency of the **declarations**. It does not 
 
 Suppose your orders view defines `revenue`, `orders` and `aov`, while a customer view exposes `industry`. You can group those existing metrics by customer industry without copying the revenue formula or creating a second orders dataset.
 
-For 0.4.3, inspect `flashboard connectors`: the selected native PostgreSQL, DuckDB or SQLite path must report `semanticLookups: true`. Version 0.4.3 also supports the same lookup and mandatory grain guard on the three extracted SQL routes listed above; validate it with a scoped query instead of inferring support for other drivers. Use the relationship declaration above, including both tenant and customer keys. Both datasets must be plain registered tables or database views on the same connection. The customer view must expose `industry` as a dimension; make it filterable if the dashboard will offer an industry selector.
+For 0.5.0, inspect `flashboard connectors`: the selected native PostgreSQL, DuckDB or SQLite path must report `semanticLookups: true`. Version 0.5.0 also supports the same lookup and mandatory grain guard on the three extracted SQL routes listed above; validate it with a scoped query instead of inferring support for other drivers. Use the relationship declaration above, including both tenant and customer keys. Both datasets must be plain registered tables or database views on the same connection. The customer view must expose `industry` as a dimension; make it filterable if the dashboard will offer an industry selector.
 
 Save this as `industry-query.json`, replacing both IDs with the IDs returned by your service:
 
@@ -323,7 +323,7 @@ flashboard query industry-query.json
 
 Validation does not execute the database. Compare the query with a known source total before publishing: the total AOV must be total revenue divided by total order count, rather than the average of industry AOVs. An authorized author query is not a tenant-scoped preview unless you supply an explicit simulation filter. Verify the saved chart again with the host-issued session before embedding.
 
-Use this same query in a saved bar or table chart. Set the bar's `x` to `customer_industry` and `y` to `revenue`. A dashboard text filter may target `customer_industry`; declared category drill stages and source-detail columns may also use it. Query, iframe/React interactions and CSV share the same definition and runtime guard. CLI JSON input and the MCP `query_validate`, `query` and dashboard tools use the same schema; discover tools on your running version rather than assuming the public 0.4.3 package includes this feature.
+Use this same query in a saved bar or table chart. Set the bar's `x` to `customer_industry` and `y` to `revenue`. A dashboard text filter may target `customer_industry`; declared category drill stages and source-detail columns may also use it. Query, iframe/React interactions and CSV share the same definition and runtime guard. CLI JSON input and the MCP `query_validate`, `query` and dashboard tools use the same schema; discover tools on your running version rather than assuming the public 0.5.0 package includes this feature.
 
 The lookup is a LEFT JOIN. An order without a matching customer remains in the result under a NULL industry. Filtering that industry can remove unmatched rows, as ordinary SQL filtering does. The root view's fixed conditions, metric conditions and host row restrictions remain in force. Keep the tenant equality in the relationship: filtering the root tenant cannot correct an incomplete customer key.
 

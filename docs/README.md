@@ -49,7 +49,7 @@
 
 ## Deploy and operate
 
-- [Upgrade to 0.4.3](UPGRADE.md) · [Hosted guide](https://flashboard.mintlify.app/upgrade)
+- [Upgrade to 0.5.0](UPGRADE.md) · [Hosted guide](https://flashboard.mintlify.app/upgrade)
 - [Downloads and releases](RELEASING.md) · [Hosted guide](https://flashboard.mintlify.app/downloads)
 - [Deployment](DEPLOYMENT.md) · [Hosted guide](https://flashboard.mintlify.app/deployment)
 - [Give your agent access](SERVICE_CREDENTIALS.md) · [Hosted guide](https://flashboard.mintlify.app/service-credentials)

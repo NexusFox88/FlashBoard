@@ -12,7 +12,7 @@ FlashBoard helps you build customer dashboards with Claude Code or Codex. Embed 
 
 <a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
 
-[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.4.3](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3)
+[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.5.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.5.0)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
@@ -70,7 +70,7 @@ The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service
 No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.4.3 demo analytics-demo
+npx --yes @flash_board/cli@0.5.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -138,7 +138,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.4.3 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.5.0 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -183,7 +183,9 @@ Use the [published npm packages and AMD64/ARM64 containers](docs/REGISTRY_INSTAL
 
 Keep SQL datasets, metrics and dashboards with your application. Inspect a read-only plan, preview under a test tenant, apply the reviewed revision once and roll back the whole release.
 
-**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.4.3/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+**[Check your numbers](https://flashboard.mintlify.app/analytics-tests)** · Test the draft against independent totals with `flashboard test` before handing it to the publisher. A mismatch exits 1. Missing evidence exits 2. Both block promotion. Use request IDs to trace queued, cancelled and completed queries.
+
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.5.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
 
 Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 

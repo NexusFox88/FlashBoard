@@ -4,9 +4,7 @@ import React from "react";
 import { JSDOM } from "jsdom";
 import { useExplanation } from "@flash_board/react";
 
-import { useAnalyticsQuery } from "@flash_board/react/hooks";
-
-async function hostRoot(t) {
+test("G06 explanation follows one request, cancels on identity changes and ignores late results", async (t) => {
   const dom = new JSDOM('<div id="root"></div>');
   const bindings = {
     window: dom.window,
@@ -24,11 +22,7 @@ async function hostRoot(t) {
   });
   Object.assign(globalThis, bindings);
   const { createRoot } = await import("react-dom/client");
-  return createRoot(document.getElementById("root"));
-}
-
-test("G06 explanation follows one request, cancels on identity changes and ignores late results", async (t) => {
-  const root = await hostRoot(t);
+  const root = createRoot(document.getElementById("root"));
   const pending = [];
   function viewer() {
     return {
@@ -87,55 +81,4 @@ test("G06 explanation follows one request, cancels on identity changes and ignor
     pending[3].resolve({ explanation: { name: "late" } }),
   );
   assert.equal(state.explanation, undefined);
-});
-
-test("G13 switching viewer hides rows synchronously even when a transport ignores cancellation", async (t) => {
-  const root = await hostRoot(t);
-  const requests = [];
-  function viewer() {
-    return {
-      queryAnalytics(id, query, { signal }) {
-        return new Promise((resolve) =>
-          requests.push({
-            signal,
-            resolve: (revenue) => resolve({ rows: [{ revenue }] }),
-          }),
-        );
-      },
-    };
-  }
-  const renders = [];
-  function Host({ client, country }) {
-    const { data } = useAnalyticsQuery({
-      client,
-      dashboardId: "dashboard",
-      query: {
-        viewId: "sales",
-        metrics: ["revenue"],
-        filters: country
-          ? [{ field: "country", op: "eq", value: country }]
-          : [],
-      },
-    });
-    renders.push(data?.rows[0].revenue);
-    return null;
-  }
-  const render = (client, country) =>
-    React.act(async () =>
-      root.render(React.createElement(Host, { client, country })),
-    );
-  const alpha = viewer();
-  await render(alpha);
-  await React.act(async () => requests[0].resolve(5400));
-  assert.equal(renders.at(-1), 5400);
-  const before = renders.length;
-  await render(alpha, "US");
-  await render(viewer());
-  assert.ok(renders.slice(before).every((value) => value === undefined));
-  assert.equal(requests[1].signal.aborted, true);
-  await React.act(async () => requests[2].resolve(99700));
-  await React.act(async () => requests[1].resolve(3000));
-  assert.equal(renders.at(-1), 99700);
-  assert.equal(renders.includes(3000), false);
-  await React.act(async () => root.unmount());
 });

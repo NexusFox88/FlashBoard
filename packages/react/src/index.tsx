@@ -25,14 +25,16 @@ import { DrillNavigation } from "./drill-navigation.js";
 import { DateControl } from "./date-control.js";
 import { Plot } from "./plot.js";
 import { ChartExplanation } from "./chart-explanation.js";
-import { timeRangeText } from "./format.js";
-import { Metric, ResultTable } from "./result-cells.js";
-import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
-  ApiError,
-  createViewerClient,
-  queryResultToCsv,
-} from "@flash_board/client/viewer";
+  valueText,
+  timeRangeText,
+  numberText,
+  metricText,
+  resultFormat,
+  resultText,
+} from "./format.js";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { ApiError, createClient, queryResultToCsv } from "@flash_board/client";
 import type {
   Chart as ChartDefinition,
   ChartDrill,
@@ -40,11 +42,111 @@ import type {
   Dashboard,
   Filter,
   DateFilterValues,
+  QueryResult,
 } from "@flash_board/schema";
 export type DashboardClient = Pick<
-  ReturnType<typeof createViewerClient>,
+  ReturnType<typeof createClient>,
   "queryChart"
 >;
+function orderKey(value: unknown) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0)
+    return String(value);
+  return typeof value === "string" && /^[1-9][0-9]{0,18}$/.test(value)
+    ? value
+    : undefined;
+}
+function ResultTable({
+  data,
+  orderAction,
+  paginated = false,
+  selectField,
+  onSelect,
+}: {
+  data: QueryResult;
+  orderAction?: { field: string; open: (id: string) => void };
+  paginated?: boolean;
+  selectField?: string;
+  onSelect?: (field: string, value: unknown) => void;
+}) {
+  return (
+    <div className="fb-table-scroll">
+      <table className="fb-table">
+        <thead>
+          <tr>
+            {data.columns.map((c) => (
+              <th key={c}>{c}</th>
+            ))}
+            {orderAction && <th scope="col">Order</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map((r, i) => {
+            const key =
+              orderAction && data.columns.includes(orderAction.field)
+                ? orderKey(r[orderAction.field])
+                : undefined;
+            return (
+              <tr key={i}>
+                {data.columns.map((c) => (
+                  <td
+                    key={c}
+                    className={
+                      data.timeSeries?.field === c ||
+                      data.comparison?.series?.field === c ||
+                      data.comparison?.series?.previousField === c
+                        ? "fb-time-cell"
+                        : undefined
+                    }
+                    title={resultFormat(data, c) ? valueText(r[c]) : undefined}
+                  >
+                    {selectField &&
+                    (c === selectField ||
+                      (selectField === data.comparison?.series?.field &&
+                        c === data.comparison.series.previousField)) &&
+                    onSelect &&
+                    !(data.comparison?.series && r[c] == null) ? (
+                      <button
+                        type="button"
+                        className="fb-drill-value"
+                        onClick={() => onSelect(c, r[c])}
+                      >
+                        {resultText(data, c, r[c]) || "Missing"}
+                      </button>
+                    ) : (
+                      resultText(data, c, r[c])
+                    )}
+                  </td>
+                ))}
+                {orderAction && (
+                  <td>
+                    {key && (
+                      <button
+                        type="button"
+                        className="fb-small-button"
+                        aria-label={"Open order " + key}
+                        onClick={() => orderAction.open(key)}
+                      >
+                        Open order
+                      </button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {data.truncated && (
+        <p className="fb-note">
+          {paginated
+            ? "More rows are available on the next page."
+            : "Result limit reached. Narrow your filters to see more specific data."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export { useFilters, useComparison, useDrilldown } from "./selection-hooks.js";
 export {
   useChart,
@@ -349,7 +451,60 @@ function ChartPanel({
       ) : (
         <>
           {chart.type === "metric" ? (
-            <Metric data={state.data} field={chart.y} />
+            <>
+              <div className="fb-metric">
+                {resultFormat(state.data, chart.y ?? state.data.columns[0])
+                  ? metricText(
+                      state.data.rows[0][chart.y ?? state.data.columns[0]],
+                      resultFormat(
+                        state.data,
+                        chart.y ?? state.data.columns[0],
+                      ),
+                    )
+                  : typeof state.data.rows[0][
+                        chart.y ?? state.data.columns[0]
+                      ] === "number"
+                    ? numberText(
+                        state.data.rows[0][
+                          chart.y ?? state.data.columns[0]
+                        ] as number,
+                      )
+                    : valueText(
+                        state.data.rows[0][chart.y ?? state.data.columns[0]],
+                      )}
+              </div>
+              {state.data.comparison &&
+                (() => {
+                  const fields =
+                    state.data.comparison.fields[
+                      chart.y ?? state.data.columns[0]
+                    ];
+                  if (!fields) return null;
+                  return (
+                    <dl
+                      className="fb-comparison"
+                      aria-label="Period comparison"
+                    >
+                      {[
+                        ["Previous", fields.previous],
+                        ["Change", fields.change],
+                        ["Change rate", fields.changeRate],
+                      ].map(([label, field]) => (
+                        <div key={field}>
+                          <dt>{label}</dt>
+                          <dd>
+                            {resultText(
+                              state.data!,
+                              field,
+                              state.data!.rows[0][field],
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  );
+                })()}
+            </>
           ) : chart.type === "table" ||
             (definition.query.comparison && !state.data.comparison) ? (
             <ResultTable
@@ -903,14 +1058,14 @@ export function EmbeddedDashboard({
     if (status) statusCallback.current?.(status);
   }, [status]);
   const client = useMemo(
-    () => createViewerClient({ baseUrl, token }),
+    () => createClient({ baseUrl, token }),
     [baseUrl, token, refreshKey],
   );
   const [loaded, setLoaded] = useState<{
     start?: SelectionSnapshot;
     restoreKey?: string;
     dashboard: Dashboard;
-    client: ReturnType<typeof createViewerClient>;
+    client: ReturnType<typeof createClient>;
     dashboardId: string;
     baseUrl: string;
   }>();

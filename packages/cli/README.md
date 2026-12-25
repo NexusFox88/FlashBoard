@@ -9,7 +9,7 @@ Build customer dashboards with Codex or Claude Code. A JSON CLI and local MCP se
 Use Node.js 22.20+ and Docker Compose v2. Run in a new directory. The demo starts a local service with sample orders. Start the generated host in the last two steps.
 
 ```sh
-npm install @flash_board/cli@0.4.3
+npm install @flash_board/cli@0.5.0
 npx --no-install flashboard version
 npx --no-install flashboard demo analytics-demo
 cd analytics-demo/host
