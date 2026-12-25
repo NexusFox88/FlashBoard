@@ -7,7 +7,7 @@ Minimalist, high-precision Silicon Valley DevOps aesthetic inspired by the brand
 ## Usage
 
 ```css
-@import '@flashboard/design-tokens/tokens.css';
+@import "@flashboard/design-tokens/tokens.css";
 ```
 
 Or copy `tokens.css` into your project.
