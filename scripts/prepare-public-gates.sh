@@ -21,7 +21,8 @@ digest=$(docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:$v-nativ
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
 image=ghcr.io/nexusfox88/flashboard@$digest
 docker pull "$image"
-test "$(docker inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$sha"
+revision=$(docker inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+node --input-type=module -e 'import {matchesBuild} from "./scripts/release-revisions.mjs";if (!matchesBuild(...process.argv.slice(1))) process.exit(1)' "$v" "$sha" "$revision"
 test "$(docker inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$v"
 printf "%s\n%s\n" "$sha" "$digest" >"$tmp/origin.txt"
 cid=$(docker create "$image")

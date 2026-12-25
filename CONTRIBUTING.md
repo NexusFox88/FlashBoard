@@ -2,6 +2,8 @@
 
 FlashBoard helps coding agents build embedded analytics. Read [architecture](docs/ARCHITECTURE.md) before expanding scope. Keep schema, client, CLI, renderer and query execution independent.
 
+Keep private notes and operational records outside the checkout. Before pushing, review the staged diff and run `node scripts/check-public-files.mjs`. Use synthetic test fixtures for regression tests.
+
 ## Development
 
 Use Node 22+ and npm. Run npm ci, npm run build, npm run setup and npm start. For frontend hot reload use npm run dev and set PUBLIC_APP_URL to that renderer origin. Build workspace packages after changing shared code.

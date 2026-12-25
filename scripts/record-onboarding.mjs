@@ -1,3 +1,4 @@
+import { matchesBuild } from "./release-revisions.mjs";
 // Observer-side only. No participant installs this tool or sends telemetry.
 import { execFileSync } from "node:child_process";
 import {
@@ -211,7 +212,7 @@ export function publication(release, tag, receipt) {
     tag?.isDraft === false &&
       tag.tagName === "v" + release &&
       stamp(tag.publishedAt) &&
-      tag.sourceCommit === sourceCommit,
+      matchesBuild(release, tag.sourceCommit, sourceCommit),
     "requires a published release matching the verified commit.",
   );
   return { sourceCommit, verifiedAt, publishedAt: tag.publishedAt };

@@ -13,3 +13,17 @@ release/
 coverage/
 __pycache__/
 *.pyc
+/GOAL.md
+*_[Pp][Ll][Aa][Nn].md
+[Rr][Oo][Aa][Dd][Mm][Aa][Pp].md
+/internal/
+/docs/internal/
+/docs/acceptance/*
+!/docs/acceptance/*.sql
+/AGENTS.md
+/docs/STATUS.json
+/docs/DISCOVERY.md
+/docs/MINTLIFY.md
+*_[Pp][Ll][Aa][Nn].mdx
+*.internal.md
+/private-notes/

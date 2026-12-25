@@ -18,6 +18,8 @@ Open the URL printed by the host. Confirm **4,000** in Acme revenue, then enter 
 
 ## Download FlashBoard
 
+Source tags through 0.6.0 have new Git commit IDs. The npm packages, container images and downloadable bundles are unchanged. Verify their original checksums and image digests. For release verification use the current repository scripts, which check the exact source tag and build revision for each version. GitHub-generated source archives have changed. Use the attached bundles for byte-for-byte reproduction.
+
 [FlashBoard 0.6.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.6.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
 Choose a [package for your project](REGISTRY_INSTALL.md#packages-and-upgrades). Embed one React chart, request data for your own UI, validate JSON locally or start a demo from the CLI. Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
