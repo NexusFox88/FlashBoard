@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/schema",
   "homepage": "https://nexusfox88.github.io/FlashBoard/analytics-as-code/",
-  "version": "0.4.3",
+  "version": "0.6.0",
   "type": "module",
   "exports": {
     ".": {

@@ -63,11 +63,27 @@ for (const metadataBackend of ["json", "sqlite"] as const)
       const input = {
         name: "Agent",
         scopes: serviceScopeSchema.options.filter(
-          (s) => s !== "connections:write",
+          (s) => s !== "connections:write" && s !== "operations:read",
         ),
         connectionIds: [a.id],
         expiresIn: 3600,
       };
+      for (const invalid of [
+        { ...input, scopes: ["operations:read"] as const },
+        {
+          ...input,
+          connectionIds: "*" as const,
+          scopes: ["operations:read", "catalog:read"] as const,
+        },
+      ]) {
+        await assert.rejects(
+          admin.createServiceCredential({
+            ...invalid,
+            scopes: [...invalid.scopes],
+          }),
+          { code: "VALIDATION_ERROR" },
+        );
+      }
       const issued = await admin.createServiceCredential(input);
       let agent = createClient({ baseUrl, token: issued.token });
       assert.deepEqual(

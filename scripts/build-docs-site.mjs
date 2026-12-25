@@ -119,7 +119,7 @@ const pages = {
     "Link to a private dashboard view",
   ],
 
-  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.4.3"],
+  upgrade: ["docs/UPGRADE.md", "Upgrade to 0.6.0"],
   downloads: ["docs/RELEASING.md", "Downloads and releases"],
   sql: ["docs/SQL_AUTHORING.md", "Build a SQL dataset"],
   "semantic-views": ["docs/SEMANTIC_VIEWS.md", "Define reusable metrics"],

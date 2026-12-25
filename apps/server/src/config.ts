@@ -52,6 +52,7 @@ export interface ServerConfig {
   metadataBackend: "auto" | "json" | "sqlite";
   publicAppUrl: string;
   port: number;
+  operationsRetention: number;
   queryConcurrency: number;
   queryIdentityConcurrency: number;
   queryQueueLimit: number;
@@ -70,6 +71,7 @@ export function loadConfig(
   const config = {
     releaseProtectionDir: process.env.RELEASE_PROTECTION_DIR,
     sqlPython: process.env.SQL_PYTHON || undefined,
+    operationsRetention: Number(process.env.OPERATIONS_RETENTION ?? 0),
     queryConcurrency: Number(process.env.QUERY_CONCURRENCY ?? 8),
     queryIdentityConcurrency: Number(
       process.env.QUERY_IDENTITY_CONCURRENCY ?? 4,
@@ -133,6 +135,7 @@ export function loadConfig(
   )
     throw new Error("PORT must be an integer between 0 and 65535");
   for (const [name, key, min, max] of [
+    ["OPERATIONS_RETENTION", "operationsRetention", 0, 1000000],
     ["QUERY_CONCURRENCY", "queryConcurrency", 1, 64],
     ["QUERY_IDENTITY_CONCURRENCY", "queryIdentityConcurrency", 1, 64],
     ["QUERY_QUEUE_LIMIT", "queryQueueLimit", 0, 128],

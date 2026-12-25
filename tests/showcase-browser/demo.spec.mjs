@@ -435,7 +435,13 @@ test("replay one metric change across the home page and Git guide", async ({
   await follow(review);
   await review.locator("summary").click();
   await expect(review.locator("video")).toBeVisible();
-  await review.locator("a").click();
+  await expect(
+    review.getByRole("link", { name: "require an independent check" }),
+  ).toHaveAttribute(
+    "href",
+    "https://flashboard.mintlify.app/releases#require-independent-verification-on-the-server",
+  );
+  await review.getByRole("link", { name: /Run the example/ }).click();
   await follow(page.locator("#metric-review"));
   const video = page.locator("#watch video");
   await expect(video).toHaveAttribute("preload", "none");

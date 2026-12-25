@@ -2,7 +2,7 @@
 
 A chart can be waiting for capacity, executing against the database, or already finished with an error. FlashBoard gives each request a server-generated ID so your application, agent and operator can refer to the same run.
 
-Available in **0.4.3**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.6.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 ## Find the request
 
@@ -62,7 +62,7 @@ The React renderer cancels superseded chart requests when filters change, a sess
 
 ### Why did a chart get a 429?
 
-Look up the failed chart's request ID. On development builds, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
+Look up the failed chart's request ID. In 0.6.0, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
 
 | Error code                | What happened                                                | What to do                                                                                        |
 | ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -75,9 +75,9 @@ For a timeout on the first database operation, expect `rejected`, zero `executio
 
 ### Find out who stopped a request
 
-On development builds, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
+In 0.6.0, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
 
-On development builds, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
+In 0.6.0, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
 
 With the bootstrap administrator, `flashboard runs list` also returns a process-wide `summary`. Scoped credentials and viewer sessions receive only their own runs. Use `active` for occupied execution slots and `queued` for waiting work. When a tenant reports a slow chart, check whether the queue is growing before raising concurrency.
 
@@ -122,7 +122,7 @@ HTTP 429 errors identify the cause: `IDENTITY_QUOTA_EXCEEDED`, `QUERY_QUEUE_FULL
 
 The existing chart notification `requestId` is a renderer-local value used to pair `loading` with `success`/`error`. Successful and failed requests additionally include `serverRequestId` when available. Use that value to find the server run or its existing `query.execute` audit entries. The generated observer keeps source/origin/channel/sequence validation and forwards only the validated UUID; it does not send SQL, filters, results, credentials or raw errors across windows. Transport failures before the service responds may have no server ID.
 
-Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. On development builds, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
+Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. In 0.6.0, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
 
 Restarting clears diagnostic records and quota windows. There is no cross-instance quota enforcement, durable query scheduler, billing meter or external metrics exporter. Keep the supported single-process deployment and use your proxy/observability system for broader operational controls. Existing persisted audit records remain separate from these short-lived diagnostics.
 
@@ -150,3 +150,38 @@ Native PostgreSQL, MySQL-family, SQLite, DuckDB, ClickHouse, Trino and SQL Serve
 For example, after a source column is renamed, inspect the failure category and captured SQL, refresh the connection catalog, then inspect `datasets check`. Update the dataset/semantic view with the version you inspected, validate dependent charts and publish a checked draft. If a SQL parameter causes `22012`, repair the denominator logic or input and rerun diagnostics. Do not remove tenant predicates, identity parameters or version conditions to make the query succeed.
 
 Private model SQL can contain authored literals and internal identifiers. Keep this report in the backend/author channel; never forward it to iframe viewers. Captured SQL and driver diagnostics are request-local and are not added to the public run list or audit journal. No diagnostic service or storage is introduced.
+
+## Collect operations
+
+**Available on main only.** The 0.6.0 images expose the existing asset audit and recent query diagnostics. To follow individual outcomes across restarts, use a build containing `GET /api/operations`.
+
+Set `OPERATIONS_RETENTION=20000` on the single writer and restart. This keeps the last 20,000 terminal events in `DATA_DIR/operations.sqlite`, separate from the metadata snapshot. Retention counts events, independent of their age. The range is 1 to 1,000,000. Zero disables collection and leaves any existing file on disk. Protect the directory as private. Export before restoring metadata or replacing a volume.
+
+Issue a dedicated [service credential](SERVICE_CREDENTIALS.md) with `scopes: ["operations:read"]` and `connectionIds: "*"`. Only that credential can read the stream. Keep it in the collector's secret store. No browser needs it.
+
+```js
+async function collect(cursor, sink) {
+  const url = new URL("/api/operations", process.env.FLASHBOARD_URL);
+  if (cursor) {
+    url.searchParams.set("stream", cursor.stream);
+    url.searchParams.set("after", String(cursor.after));
+  }
+  const response = await fetch(url, {
+    headers: { Authorization: "Bearer " + process.env.OPERATIONS_TOKEN },
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error((await response.json()).error.code);
+  const { stream, next, high, events } = await response.json();
+  await sink.upsertByOperationId(events);
+  await sink.saveCursor({ stream, after: next });
+  return next < high;
+}
+```
+
+Start without a cursor. Drain pages until caught up, then poll. Each page defaults to 100 events and supports `limit` up to 500. Store the cursor after the sink acknowledges the batch. A crash between writes replays the same IDs. For each HTTP operation, join `operationId` to the response's `X-Request-Id`. Cancellation uses the original query ID. A signing key change detected at restart gets a new ID. `version` identifies the service package, `revision` the checked draft or release version where available.
+
+- `409 OPERATIONS_GAP` means a stream changed, a cursor moved beyond the high watermark or rows are missing. Stop and compare the last durable batch with the service log. Record the lost interval before deliberately resuming at `details.first - 1` with the reported stream. A new stream after restore cannot recover events from the old database.
+- `503 OPERATIONS_WRITE_FAILED` means an append failed. Alert on the same log code and its operation ID. Pause traffic, repair storage and reconcile before restarting. The error latch is process-local. Event collection and the business write are separate transactions. A crash between them can lose an event.
+- `409 OPERATIONS_DISABLED` means the service is running without collection. Check the setting on the active writer.
+
+The export covers query outcomes, independent reviews, publication, rollback, revocation and signing key changes. It excludes request bodies, SQL, filter values and tokens. Subjects are pseudonyms local to this stream. A request rejected before authentication may have an unknown subject. Keep ingress logs for requests rejected before routing. To rehearse recovery on synthetic data, run `node --test tests/g14/operations.test.mjs` after building.

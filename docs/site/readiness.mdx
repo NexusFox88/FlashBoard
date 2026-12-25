@@ -4,7 +4,7 @@ description: "Check deployment requirements and limits before serving customer d
 ---
 
 
-FlashBoard 0.4.3 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
+FlashBoard 0.6.0 runs as a single service. Your backend authenticates viewers and signs their access. Plan for one metadata writer and a maintenance window for upgrades. Multi-replica failover is unsupported.
 
 [Run the first dashboard](https://flashboard.mintlify.app/first-dashboard) · [Deploy the service](https://flashboard.mintlify.app/deployment) · [Upgrade an existing installation](https://flashboard.mintlify.app/upgrade)
 
@@ -23,14 +23,14 @@ FlashBoard 0.4.3 runs as a single service. Your backend authenticates viewers an
 
 ## Deployment boundaries
 
-| Boundary               | What it means for your application                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One service writer     | JSON and transactional SQLite metadata both require exclusive ownership of the data directory. Do not share it between replicas.                                |
-| Host-owned users       | FlashBoard service credentials are integration identities, not customer memberships. Your backend authenticates customers and derives their scope.              |
-| Process-local capacity | Query queues, quotas and run diagnostics are bounded and local to one process; they are not distributed monitoring or durable telemetry.                        |
-| Explicit models        | No arbitrary viewer SQL, cross-connection semantic joins or automatic proof that a business formula is correct. Check source totals.                            |
-| Bounded results        | Query, export, history and publication limits are deliberate. Measure your workload rather than assuming a driver certifies every database feature.             |
-| Operational controls   | Deploy TLS, appropriate network access, backups and monitoring. Hot signing-key reload, HA, external audit export and distributed admission remain future work. |
+| Boundary               | What it means for your application                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One service writer     | JSON and transactional SQLite metadata both require exclusive ownership of the data directory. Do not share it between replicas.                                                                                                                        |
+| Host-owned users       | FlashBoard service credentials are integration identities, not customer memberships. Your backend authenticates customers and derives their scope.                                                                                                      |
+| Process-local capacity | Query queues, quotas and run diagnostics are bounded and local to one process; they are not distributed monitoring or durable telemetry.                                                                                                                |
+| Explicit models        | No arbitrary viewer SQL, cross-connection semantic joins or automatic proof that a business formula is correct. Check source totals.                                                                                                                    |
+| Bounded results        | Query, export, history and publication limits are deliberate. Measure your workload rather than assuming a driver certifies every database feature.                                                                                                     |
+| Operational controls   | Deploy TLS, appropriate network access, backups and monitoring. 0.6.0 has no external audit export. [Operation collection](https://flashboard.mintlify.app/query-runtime#collect-operations) requires main. Hot signing-key reload, HA and distributed admission remain future work. |
 
 The generated local demo has a fixed policy and no login. The generated OIDC host demonstrates a complete authenticated flow; its in-memory login store must be replaced for replicated application hosting. CI uses an isolated HTTPS identity provider, not live accounts with every commercial vendor.
 

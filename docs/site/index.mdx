@@ -51,12 +51,16 @@ The Skill guides your agent. [Install the service](https://flashboard.mintlify.a
 No database or login yet? With Node.js 22.20+ and Docker Compose running, create a separate SQLite example with five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.4.3 demo analytics-demo
+npx --yes @flash_board/cli@0.6.0 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
 
 Open the printed URL. The iframe has fixed Acme access. Check **$4,000**, enter **US** in Country and check **$2,600**. [Export the matching rows](https://flashboard.mintlify.app/first-dashboard) or [use your existing login](https://flashboard.mintlify.app/embedding) with the OIDC host.
+
+## Check a change before shipping
+
+A settled refund should change one customer's revenue and leave the other tenant untouched. [Check the amounts in a private draft](https://flashboard.mintlify.app/analytics-tests), then [require an independent review](https://flashboard.mintlify.app/releases#require-independent-verification-on-the-server) on a sealed SQLite or DuckDB snapshot. In 0.6.0 you can [embed just the reviewed chart](https://flashboard.mintlify.app/react-embedding#embed-a-lightweight-chart).
 
 ## Choose an integration
 
@@ -73,7 +77,7 @@ The official repository is [NexusFox88/FlashBoard](https://github.com/NexusFox88
 - [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Count metadata reads and chart requests on mount and after filtering.
 - [Review dashboard changes in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/). Compare a $3,700 private draft with $4,000 live, invalidate an approval and roll back two dashboards. [Run the Codex example](https://nexusfox88.github.io/FlashBoard/analytics-as-code/#run).
 
-[Download FlashBoard 0.4.3 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.4.3).
+[Download FlashBoard 0.6.0 and verify the bundle](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.6.0).
 
 ## Explore the numbers before publishing
 

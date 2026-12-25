@@ -1,5 +1,7 @@
 # API and SDK
 
+On main only, use [GET /api/operations](../QUERY_RUNTIME.md#collect-operations) with a dedicated operations reader to export terminal outcomes.
+
 ## Embed API by task
 
 For a fixed chart, [query the saved chart](../embed/query-chart.md). If your users choose the grouping or metric, use [`queryAnalytics`](../QUERY_ANALYTICS.md). Switching the same grouped rows from chart to table needs no additional API call.
@@ -17,14 +19,14 @@ For a fixed chart, [query the saved chart](../embed/query-chart.md). If your use
 - [Listen for iframe query completion](../embed/iframe-events.md)
 - [Link to a private dashboard view](../embed/deep-links.md)
 
-For the 0.4.3 browser SDK see [order actions](../EMBEDDING.md#open-an-order-from-a-dashboard-row) and [private return links](../EMBEDDING.md#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
+For the 0.6.0 browser SDK see [order actions](../EMBEDDING.md#open-an-order-from-a-dashboard-row) and [private return links](../EMBEDDING.md#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
 
 Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
 
 ## Create a client
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/client@0.4.3
+npm install --registry=https://registry.npmjs.org @flash_board/client@0.6.0
 ```
 
 ```ts
@@ -170,7 +172,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](../RELEASE_WORKFLOW.md) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
-### Server-enforced review on development builds
+### Server-enforced review in 0.6.0
 
 `POST /api/drafts/:id/check` returns `metricImpact` entries with `viewId`, `metricId`, `dashboardId` and `chartId`. A protected server also returns a six-field `binding`. A trusted verifier calls `POST /api/drafts/:id/review` with the original `expectedVersion`, optional `validation`, unchanged `binding`, boolean `passed` and UTC `expiresAt` up to 15 minutes ahead. Success returns `draftId`, `draftVersion`, `passed` and `expiresAt`. A recorded negative decision blocks publication.
 
@@ -196,4 +198,4 @@ Dataset, semantic-view and dashboard PUT requests require the observed `If-Match
 
 Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
 
-See the [JavaScript example](https://github.com/NexusFox88/FlashBoard/tree/v0.4.3/examples/analytics) for the request and comparison fields.
+See the [JavaScript example](https://github.com/NexusFox88/FlashBoard/tree/v0.6.0/examples/analytics) for the request and comparison fields.

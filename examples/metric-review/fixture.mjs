@@ -10,7 +10,7 @@ import { createClient } from "@flash_board/client";
 export const hash = (data) => createHash("sha256").update(data).digest("hex");
 export const save = (file, value) =>
   writeFile(file, JSON.stringify(value), { mode: 0o600 });
-export async function fixture() {
+export async function fixture({ operationsRetention = 0, executor } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "fb-ledger-"));
   const file = join(dir, "ledger.db");
   const db = new Database(file);
@@ -19,6 +19,7 @@ export async function fixture() {
   await chmod(file, 0o444);
   const secret = () => randomBytes(32).toString("hex");
   const config = {
+    operationsRetention,
     dataDir: join(dir, "metadata"),
     metadataBackend: "json",
     adminToken: secret(),
@@ -40,7 +41,7 @@ export async function fixture() {
   }
   try {
     const listen = async (port) => {
-      server = await createServer(config);
+      server = await createServer(config, { executor });
       server.listen(port, "127.0.0.1");
       await once(server, "listening");
       return server.address().port;
@@ -225,6 +226,21 @@ export async function fixture() {
       scope,
       proposal,
       create,
+      async restart(rotate = false, overlap = 0) {
+        await close();
+        if (rotate) {
+          config.previousTokenSecrets = overlap
+            ? [
+                {
+                  secret: config.tokenSecret,
+                  expiresAt: Math.floor(Date.now() / 1000) + overlap,
+                },
+              ]
+            : [];
+          config.tokenSecret = secret();
+        }
+        await listen(port);
+      },
       dispose,
     };
   } catch (error) {

@@ -59,6 +59,7 @@ export async function exerciseRecovery(backend, verifyFrame) {
       cmd("metadata", ["inspect", f.dataDir, "--verify-key"]),
       denied("SOURCE_UNAVAILABLE"),
     );
+    const stopRequested = performance.now();
     await f.close();
     const before = await readMetadataSnapshot(f.dataDir);
     await create();
@@ -258,6 +259,7 @@ export async function exerciseRecovery(backend, verifyFrame) {
         JSON.stringify({
           backend,
           elapsedMs,
+          downtimeMs: Math.ceil(start - stopRequested) + elapsedMs,
           actual,
           baseline,
           iframeVerified: !!verifyFrame,

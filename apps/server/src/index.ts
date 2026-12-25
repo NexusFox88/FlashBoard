@@ -1,3 +1,8 @@
+import {
+  openOperations,
+  operationsQuery,
+  type Operation,
+} from "./operations.js";
 import { ReleaseProtection, reviewInput } from "./release-protection.js";
 import {
   planAnalytics,
@@ -293,6 +298,20 @@ export async function createServer(
     config.dataDir,
     config.metadataBackend,
   );
+  const operations = (() => {
+    try {
+      return config.operationsRetention
+        ? openOperations(
+            config.dataDir,
+            config.operationsRetention,
+            config.tokenSecret,
+          )
+        : undefined;
+    } catch {
+      store.close();
+      throw Error("Cannot open operations journal");
+    }
+  })();
   const readState = () =>
     requestIdentity.getStore()?.preview?.state ?? store.state;
   const connection = (cid: string) => {
@@ -1472,7 +1491,10 @@ export async function createServer(
   let activeRequests = 0;
   let closed = false;
   const releaseWhenDrained = () => {
-    if (closed && activeRequests === 0) store.close();
+    if (closed && activeRequests === 0) {
+      operations?.close();
+      store.close();
+    }
   };
   async function prepareReleaseGraph(
     before: State,
@@ -1604,6 +1626,7 @@ export async function createServer(
   const handleRequest = async (req: IncomingMessage, res: ServerResponse) => {
     const requestContext = requestIdentity.getStore()!;
     const auditContext = requestContext.audit;
+    let operation: Operation | undefined;
     res.setHeader("X-Request-Id", auditContext.requestId);
     res.setHeader("Access-Control-Expose-Headers", "X-Request-Id, Retry-After");
     const closeAfterResponse = () => {
@@ -1688,6 +1711,33 @@ export async function createServer(
       const runRoute = path.match(
         /^\/api\/(?:dashboards\/([^/]+)\/)?runs(?:\/([^/]+))?(?:\/(cancel))?$/,
       );
+      if (operations) {
+        if (method === "POST") {
+          if (/^\/api\/drafts\/[^/]+\/review$/.test(path))
+            operation = { action: "review" };
+          else if (/^\/api\/drafts\/[^/]+\/publish$/.test(path))
+            operation = { action: "publish" };
+          else if (/^\/api\/releases\/[^/]+\/rollback$/.test(path))
+            operation = { action: "rollback" };
+          else if (
+            /^\/api\/dashboards\/[^/]+\/embed\/(sessions\/)?revoke$/.test(path)
+          )
+            operation = { action: "revoke" };
+          else if (
+            path === "/api/query" ||
+            path === "/api/query/diagnose" ||
+            path === "/api/sql/preview" ||
+            dashMatch?.[2] ||
+            analyticsMatch?.[2] === "query"
+          )
+            operation = { action: "query" };
+        }
+        if (
+          method === "DELETE" &&
+          /^\/api\/service-credentials\/[^/]+$/.test(path)
+        )
+          operation = { action: "revoke" };
+      }
       const claims = auth(
         req,
         runRoute?.[1]
@@ -1736,6 +1786,33 @@ export async function createServer(
           "PROTECTED_ASSET",
           "Use an independently reviewed release in this environment.",
         );
+      if (method === "GET" && path === "/api/operations") {
+        if (
+          !service ||
+          service.connectionIds !== "*" ||
+          service.scopes.length !== 1 ||
+          !service.scopes.includes("operations:read")
+        )
+          return fail(
+            403,
+            "INSUFFICIENT_SCOPE",
+            "Use a dedicated operations reader.",
+          );
+        if (!operations)
+          return fail(
+            409,
+            "OPERATIONS_DISABLED",
+            "Enable OPERATIONS_RETENTION and restart.",
+          );
+        json(
+          res,
+          200,
+          operations.page(
+            operationsQuery.parse(Object.fromEntries(url.searchParams)),
+          ),
+        );
+        return;
+      }
       if (runRoute) {
         const owner = runtimeOwner();
         const scope = owner === "administrator" ? undefined : owner;
@@ -1998,6 +2075,7 @@ export async function createServer(
           }
           if (draft)
             assertDraft(before, draft, options.expectedVersion, service);
+          if (operation) operation.revision = options.expectedVersion;
           if (review && draft) {
             if (!protection)
               return fail(
@@ -2005,7 +2083,9 @@ export async function createServer(
                 "REVIEW_DISABLED",
                 "This environment has no independent review gate.",
               );
-            json(res, 200, protection.record(draft, review, service));
+            const receipt = protection.record(draft, review, service);
+            if (operation && !review.passed) operation.result = "rejected";
+            json(res, 200, receipt);
             return;
           }
           if (action === "publish" && draft)
@@ -3981,6 +4061,30 @@ export async function createServer(
           ctx.execution.runError ??
             (res.statusCode >= 400 ? "REQUEST_FAILED" : undefined),
         );
+      if (operations && (operation || ctx.execution.run)) {
+        const run = ctx.execution.run;
+        const status = run?.record.status;
+        const result =
+          status === "cancelled"
+            ? "cancelled"
+            : res.statusCode >= 500
+              ? "failed"
+              : res.statusCode >= 400
+                ? "rejected"
+                : status === "failed"
+                  ? "failed"
+                  : "completed";
+        operations.record(
+          auditContext.requestId,
+          ctx.embed
+            ? "embed:" + (ctx.embed.quotaKey ?? ctx.token!)
+            : auditContext.actor.kind +
+                ":" +
+                ("id" in auditContext.actor ? auditContext.actor.id : ""),
+          operation ?? { action: "query" },
+          result,
+        );
+      }
       handlerDone = true;
       responseDone ||= res.writableFinished || res.destroyed;
       release();

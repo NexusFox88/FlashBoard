@@ -6,6 +6,37 @@
 
 [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
 
+## Embed a lightweight chart
+
+If your page owns the filters and visual design, use the 0.6.0 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
+
+```jsx
+import { useMemo } from "react";
+import { createViewerClient } from "@flash_board/client/viewer";
+import { Chart } from "@flash_board/react/chart";
+import "@flash_board/react/styles.css";
+
+export function Markets({ grant, filters }) {
+  const client = useMemo(() => createViewerClient(grant), [grant]);
+  return (
+    <Chart
+      client={client}
+      dashboardId={grant.dashboardId}
+      chartId="markets"
+      title="Revenue by country"
+      type="bar"
+      x="country"
+      y="revenue"
+      filters={filters}
+    />
+  );
+}
+```
+
+Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.6.0/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
+
+## Use the built-in controls
+
 For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.
 
 For an iframe mounted from React, follow the [controller integration](../EMBEDDING.md#open-an-order-from-a-dashboard-row). Remove action listeners and destroy the controller in effect cleanup.
@@ -13,7 +44,7 @@ For an iframe mounted from React, follow the [controller integration](../EMBEDDI
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.4.3 @flash_board/client@0.4.3 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.6.0 @flash_board/client@0.6.0 react@19 react-dom@19
 ```
 
 ```tsx

@@ -4,10 +4,17 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
 const dir = resolve(process.argv[2]);
-const manifest = JSON.parse(await readFile("release/manifest.json"));
-const tarballs = manifest.packages
-  .filter((p) => p.name !== "@flash_board/cli")
-  .map((p) => resolve("release", p.filename));
+const fromRegistry = process.argv[3] === "--public";
+const manifest = fromRegistry
+  ? null
+  : JSON.parse(await readFile("release/manifest.json"));
+const tarballs = fromRegistry
+  ? ["client", "react", "schema"].map(
+      (name) => "@flash_board/" + name + "@0.6.0",
+    )
+  : manifest.packages
+      .filter((p) => p.name !== "@flash_board/cli")
+      .map((p) => resolve("release", p.filename));
 const run = (cwd, bin, args, options = {}) =>
   execFileSync(bin, args, {
     cwd,
@@ -44,7 +51,11 @@ for (const version of ["baseline", "candidate"]) {
       const folder = join(root, "node_modules/@flash_board", name);
       assert.deepEqual(
         await readFile(join(folder, "dist/index.js")),
-        await readFile("packages/" + name + "/dist/index.js"),
+        await readFile(
+          (fromRegistry ? "node_modules/@flash_board/" : "packages/") +
+            name +
+            "/dist/index.js",
+        ),
       );
     }
     await copyFile("tests/g13/saved.jsx", join(app, "saved.jsx"));

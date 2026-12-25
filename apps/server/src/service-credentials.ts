@@ -62,6 +62,8 @@ export function requiredServiceScopes(
   method: string,
   path: string,
 ): ServiceScope[] | undefined {
+  if (method === "GET" && path === "/api/operations")
+    return ["operations:read"];
   if (
     (method === "GET" &&
       /^\/api\/(?:dashboards\/[^/]+\/)?runs(?:\/[^/]+)?$/.test(path)) ||

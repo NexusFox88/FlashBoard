@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { pages } from "./content";
+import { docs, pages } from "./content";
 
 const stages = [
   ["Live", "$4,000", "Both dashboards sum gross sales."],
@@ -101,7 +101,15 @@ export function ReviewStory() {
         <h2>What changes when you subtract refunds?</h2>
         <p>
           Codex edited one line. Two dashboards use it. Replay the review with
-          Acme’s four sample orders.
+          Acme’s four sample orders. Then{" "}
+          <a
+            href={
+              docs + "releases#require-independent-verification-on-the-server"
+            }
+          >
+            require an independent check
+          </a>{" "}
+          before publishing.
         </p>
         <a className="text-link" href={"./" + pages[2].slug + "/"}>
           Run the example →
