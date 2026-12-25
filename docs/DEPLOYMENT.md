@@ -33,6 +33,8 @@ Server configuration:
 
 If your process manager injects environment variables, run `node apps/server/dist/index.js` directly instead of npm start. Set a fixed working directory or absolute paths. The server listens on the configured port; place network exposure behind the deployment's ingress/firewall policy. Use the process manager's restart and log collection facilities. GET /api/health is a basic process liveness check, not a database readiness or query-health check.
 
+**Development builds** can require [independent release review](RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) with `RELEASE_PROTECTION_DIR`. Enable this only after provisioning the baseline and sealing the local snapshots. Verify a draft check returns `binding` after every deployment. Keep the service configuration and verifier identity outside author control. A restart discards pending decisions.
+
 ## Persistence, backup and restore
 
 The current metadata store is single-process. Do not run multiple API processes against one DATA_DIR. Keep the directory on durable storage. Source reporting tables remain in your database and are not copied into this store.

@@ -174,6 +174,12 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 Use drafts to edit a dependency component without changing live definitions. Check and preview it, publish atomically, then renew host sessions; a release can be rolled back as a complete component when its versions still match. See [the full release workflow](https://flashboard.mintlify.app/releases) for CLI/SDK/MCP and HTTP operations, separate draft/publisher scopes, fresh SQL validation context, conflicts and retention.
 
+### Server-enforced review on development builds
+
+`POST /api/drafts/:id/check` returns `metricImpact` entries with `viewId`, `metricId`, `dashboardId` and `chartId`. A protected server also returns a six-field `binding`. A trusted verifier calls `POST /api/drafts/:id/review` with the original `expectedVersion`, optional `validation`, unchanged `binding`, boolean `passed` and UTC `expiresAt` up to 15 minutes ahead. Success returns `draftId`, `draftVersion`, `passed` and `expiresAt`. A recorded negative decision blocks publication.
+
+The author cannot submit this decision. The publisher posts the ordinary release options to `/api/drafts/:id/publish`. The server checks the decision again inside the transaction. [Configure independent review and handle failures](https://flashboard.mintlify.app/releases#require-independent-verification-on-the-server).
+
 ## Runtime diagnostics
 
 `GET /api/runs`, `GET /api/runs/:requestId`, and `POST /api/runs/:requestId/cancel` (body `{}`) require an administrator or `queries:execute` service credential. Services access only their own runs. Embedded callers use `/api/dashboards/:dashboardId/runs` with their token and allowed Origin, limited to that exact session. SDK: `listRuns(dashboardId?)`, `getRun(id, dashboardId?)`, `cancelRun(id, dashboardId?)`. Query results include `execution`; errors expose the `X-Request-Id` header through `ApiError.requestId`. `query(input, {signal})` and `queryChart(..., {signal})` support cancellation. See [runtime diagnostics](https://flashboard.mintlify.app/query-runtime) for signed `quotaKey`, limits and operational boundaries.

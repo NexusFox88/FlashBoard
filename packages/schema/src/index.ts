@@ -1903,7 +1903,18 @@ export const releaseRecordSchema = z
       ctx.addIssue({ code: "custom", message: "Invalid release manifest" });
   });
 export type AssetRelease = z.infer<typeof releaseRecordSchema>;
+export type ReviewBinding = Record<
+  "environment" | "draft" | "dependencies" | "policy" | "suite" | "snapshot",
+  string
+>;
 export interface DraftCheck {
+  binding?: ReviewBinding;
+  metricImpact: {
+    viewId: string;
+    metricId: string;
+    dashboardId: string;
+    chartId: string;
+  }[];
   valid: true;
   draftId: string;
   draftVersion: number;

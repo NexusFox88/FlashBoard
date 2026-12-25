@@ -11,6 +11,8 @@ description: Review analytics as code in Git. Use for a shared metric change acr
 4. Local or remote drift invalidates the old approval. Stop on PROJECT_CHANGED or REMOTE_CHANGED. Reconcile, replan and obtain fresh independent review. Never approve your own edit or elevate privileges.
 5. A protected publisher may apply the approved input. If the response was lost, reconcile with that identical input. Verify a single release and fresh viewer totals. For an authorized rollback, restore the full release under its version conditions, then recheck both dashboards and tenant isolation. Do not rewrite source orders.
 
+If a development build reports `metricImpact`, check the metric and chart IDs against the intended change. A server binding requires the independent verification job. Stop on a missing, failed, expired or stale decision. Keep the verifier and publisher separate from the author. Recheck the actual sealed source and policy before promotion.
+
 ## Acceptance example
 
 For a synthetic change from gross to net revenue, use the same orders throughout. Both affected dashboards must agree on desktop and phone. Before publishing, live totals stay at 4,000 and 9,000 while the private draft shows 3,700 for the first tenant. A stale review creates zero releases. After independent approval the totals become 3,700 and 8,500. An identical retry creates zero additional releases. Rollback restores both original totals. Derive expectations independently for any other dataset.

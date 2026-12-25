@@ -47,6 +47,8 @@ For a [shared metric change](https://nexusfox88.github.io/FlashBoard/analytics-a
 
 ### Verify a reviewed change
 
+When a draft check reports `metricImpact`, compare the listed charts against the expected scope. If it returns a review binding, request the independent verification job. A local pass cannot authorize a server release. Stop on a stale binding and repeat verification. Keep reviewer credentials and private viewer links outside the agent workspace.
+
 On 0.4.3, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Do not add `acceptance.json` to a 0.4.3 project.
 
 For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, read `summary` and each `failures[].path`. For `session.context.snapshot`, ask the test operator to verify the frozen source. For `otherSession.draft`, renew the second viewer on the same approved draft version. Keep private file paths and values out of your report. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.

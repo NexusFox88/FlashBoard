@@ -176,6 +176,8 @@ With 0.4.3, [configure the test tenant and separate publisher](../RELEASE_WORKFL
 
 On development builds, create [the reviewed suite and private viewer context](../ANALYTICS_TESTS.md) before promotion. `flashboard test [directory]` reads `acceptance.json` from `analytics/` by default. Supply `FLASHBOARD_URL` and `FLASHBOARD_TEST_CONTEXT`. Read the JSON report on stdout. Exit 0 passes, 1 identifies failed assertions and 2 means the result could not be established. New project publications through `apply` require a passing suite for the reviewed draft.
 
+In development builds, `preview` includes `metricImpact` and `independentReviewRequired`. Use `flashboard drafts check DRAFT_ID OPTIONS_FILE` for the underlying diff. When a [protected service](../RELEASE_WORKFLOW.md#require-independent-verification-on-the-server) returns a binding, route it to the separate verifier. The author CLI cannot attest its own result.
+
 For a nonzero test result, read `summary` first and use [the failure path](../ANALYTICS_TESTS.md#find-the-first-fix) to decide whether to correct the model or restore the viewer context. The MCP tool returns the same report under `structuredContent.result`.
 
 Use `flashboard drafts project-preview DRAFT_ID OPTIONS_FILE NEW_SESSION_FILE` to renew the same preview. Include `expectedVersion`, the physical `dashboardId` and any required `validation`. The server controls the policy. The output file is private.

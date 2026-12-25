@@ -1,3 +1,4 @@
+import { ReleaseProtection, reviewInput } from "./release-protection.js";
 import {
   planAnalytics,
   publicCatalog,
@@ -42,6 +43,7 @@ import {
   assertDraft,
   graphFingerprint,
   releaseDiff,
+  metricImpact,
   makeRelease,
   rollbackOverlay,
   datasetDefinition,
@@ -301,6 +303,11 @@ export async function createServer(
       fail(404, "NOT_FOUND", "Connection not found")
     );
   };
+  const protection = config.releaseProtectionDir
+    ? new ReleaseProtection(config.releaseProtectionDir, (id) =>
+        decrypt(connection(id).secret, key),
+      )
+    : undefined;
   const dataset = (did: string) => {
     const ds =
       readState().datasets.find((d) => d.id === did) ??
@@ -1713,6 +1720,22 @@ export async function createServer(
           serviceBody,
         );
       }
+      if (
+        protection &&
+        ((["PUT", "DELETE"].includes(method) &&
+          /^\/api\/(connections|datasets|semantic-views|dashboards)\/[^/]+$/.test(
+            path,
+          )) ||
+          (method === "POST" &&
+            /^\/api\/(connections|datasets|semantic-views|dashboards)$/.test(
+              path,
+            )))
+      )
+        fail(
+          403,
+          "PROTECTED_ASSET",
+          "Use an independently reviewed release in this environment.",
+        );
       if (runRoute) {
         const owner = runtimeOwner();
         const scope = owner === "administrator" ? undefined : owner;
@@ -1770,7 +1793,7 @@ export async function createServer(
           return result;
         });
       const releaseRoute = path.match(
-        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|embed|project-preview|publish|rollback))?$/,
+        /^\/api\/(drafts|releases)(?:\/([^/]+))?(?:\/(check|preview|embed|project-preview|review|publish|rollback))?$/,
       );
       if (releaseRoute) {
         const [, kind, encodedId, action] = releaseRoute;
@@ -1873,6 +1896,7 @@ export async function createServer(
               fail(412, "REVISION_CONFLICT", "Draft changed");
             next.drafts = next.drafts!.filter((d) => d.id !== id);
           });
+          protection?.forget(id);
           json(res, 200, { id, deleted: true });
           return;
         }
@@ -1885,6 +1909,7 @@ export async function createServer(
               "preview",
               "embed",
               "project-preview",
+              "review",
               "publish",
             ].includes(action ?? "")) ||
             (kind === "releases" && action === "rollback"))
@@ -1921,13 +1946,19 @@ export async function createServer(
               "PREVIEW_NOT_ALLOWED",
               "Use the configured test-only developer credential and dashboard.",
             );
-          const options = project
-            ? draftEmbedSchema.parse({ ...project, policy: rule!.policy })
-            : action === "embed"
-              ? draftEmbedSchema.parse(await body(req))
-              : action === "preview"
-                ? draftPreviewSchema.parse(await body(req))
-                : releaseOptionsSchema.parse(await body(req));
+          const review =
+            action === "review"
+              ? reviewInput.parse(await body(req))
+              : undefined;
+          const options =
+            review ??
+            (project
+              ? draftEmbedSchema.parse({ ...project, policy: rule!.policy })
+              : action === "embed"
+                ? draftEmbedSchema.parse(await body(req))
+                : action === "preview"
+                  ? draftPreviewSchema.parse(await body(req))
+                  : releaseOptionsSchema.parse(await body(req)));
           const before = structuredClone(store.state),
             fingerprint = graphFingerprint(before);
           const draft =
@@ -1940,8 +1971,45 @@ export async function createServer(
               ? (before.releases?.find((r) => r.id === id) ??
                 fail(404, "NOT_FOUND", "Release not found"))
               : undefined;
+          if (protection && (action === "publish" || action === "rollback")) {
+            protection.publisher(service);
+            if (release?.operation === "rollback")
+              fail(
+                409,
+                "REVIEW_REQUIRED",
+                "Submit a new draft to republish a reverted change.",
+              );
+            if (
+              draft?.status === "published" &&
+              draft.version === options.expectedVersion + 1
+            ) {
+              const prior = before.releases?.find(
+                (r) => r.id === draft.releaseId && r.draftId === draft.id,
+              );
+              if (prior) {
+                requireConnections(service, [
+                  ...prior.connectionIds,
+                  ...connectionsFor(before, prior.after),
+                ]);
+                json(res, 200, prior);
+                return;
+              }
+            }
+          }
           if (draft)
             assertDraft(before, draft, options.expectedVersion, service);
+          if (review && draft) {
+            if (!protection)
+              return fail(
+                409,
+                "REVIEW_DISABLED",
+                "This environment has no independent review gate.",
+              );
+            json(res, 200, protection.record(draft, review, service));
+            return;
+          }
+          if (action === "publish" && draft)
+            protection?.authorize(before, draft, options);
           const candidate = draft
             ? draftOverlay(before, draft.input)
             : rollbackOverlay(
@@ -2020,6 +2088,8 @@ export async function createServer(
               draftId: id,
               draftVersion: draft!.version,
               assets: releaseDiff(before, candidate, refs),
+              metricImpact: metricImpact(before, candidate, draft!),
+              binding: protection?.binding(draft!, options),
               databaseExecuted: true,
               published: false,
             });
@@ -2110,6 +2180,7 @@ export async function createServer(
           }
           const published = await mutate((next) => {
             unchanged();
+            if (draft) protection?.authorize(next, draft, options);
             // Copy only this validated component, preserving audit/grants and other drafts.
             for (const ref of refs)
               put(next, {
@@ -2141,6 +2212,7 @@ export async function createServer(
             releaseCapacity(next);
             return record;
           });
+          if (draft) protection?.forget(draft.id);
           json(res, 201, published);
           return;
         }

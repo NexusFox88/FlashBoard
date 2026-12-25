@@ -40,6 +40,7 @@ const previewRules = z
       rows.length,
   );
 export interface ServerConfig {
+  releaseProtectionDir?: string;
   projectPreview?: z.infer<typeof previewRules>;
   sqlPython?: string;
   upstream?: UpstreamConfig;
@@ -67,6 +68,7 @@ export function loadConfig(
   overrides: Partial<ServerConfig> = {},
 ): ServerConfig {
   const config = {
+    releaseProtectionDir: process.env.RELEASE_PROTECTION_DIR,
     sqlPython: process.env.SQL_PYTHON || undefined,
     queryConcurrency: Number(process.env.QUERY_CONCURRENCY ?? 8),
     queryIdentityConcurrency: Number(
@@ -101,6 +103,11 @@ export function loadConfig(
         : parseUpstreamConfig(overrides.upstream),
     ...overrides,
   };
+  if (
+    config.releaseProtectionDir !== undefined &&
+    !config.releaseProtectionDir.trim()
+  )
+    throw Error("RELEASE_PROTECTION_DIR must not be empty");
   if (!["auto", "json", "sqlite"].includes(config.metadataBackend))
     throw new Error("METADATA_BACKEND must be auto, json or sqlite");
   if (

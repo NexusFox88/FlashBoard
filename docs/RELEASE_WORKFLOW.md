@@ -313,3 +313,68 @@ Rollback restores the whole component, advances versions and requires new sessio
 | `RELEASE_ROLLED_BACK`                                   | Start a new review if you intend to publish again.                                      |
 
 A review is valid for one service and environment. Moving to a different target requires its own mapping and review. Keep previews restricted to isolated test data.
+
+## Require independent verification on the server
+
+**Development builds only.** Leave `RELEASE_PROTECTION_DIR` unset to keep the existing release API. Enable it for an isolated, single-writer environment backed by sealed data. Once enabled, the server enforces review for CLI, MCP and direct HTTP publication, even if the caller skips the project workflow.
+
+Consider changing revenue from gross sales to sales after settled refunds. An order shared by two tenants must join refunds on both tenant and order ID. Calculate the reference independently from the underlying tables. For the synthetic example, the review should read as follows.
+
+| Customer |  Gross | After settled refunds | Change | Finance                 | Support      |
+| -------- | -----: | --------------------: | -----: | ----------------------- | ------------ |
+| Alpha    | $1,200 |                $1,130 |   −$70 | Summary, orders and CSV | Summary only |
+| Beta     |   $460 |                  $460 |     $0 | Summary, orders and CSV | Summary only |
+
+[Run the complete example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/metric-review) to see why a correct total can still fail review when support gains export access.
+
+### Configure the trust boundary
+
+1. Register the sources and baseline definitions before enabling protection. Direct connection or asset creation, update, deletion and single-asset restore are blocked in a protected environment. Use drafts for new models and charts. Session revocation remains available.
+2. Issue separate service credentials restricted to the relevant connections. The author needs draft write access. The verifier needs `releases:read`, `datasets:read`, `dashboards:read` and `queries:execute`. The example also gives it `embeds:write` for private role checks. Give the publisher `releases:publish`, `datasets:read`, `dashboards:read` and `queries:execute`. Neither verifier nor publisher may have `releases:write`. The verifier cannot publish. The bootstrap administrator cannot act as publisher.
+3. Stop writers to the source files. Checkpoint and close the databases. Mount the snapshots read-only, remove write permission bits and compute their SHA-256 digests independently. Use a separate operator-owned directory outside the agent checkout, web root and metadata directory. Only the trusted deployment process may replace its contents.
+4. Place three JSON files in that directory. Set `RELEASE_PROTECTION_DIR` to its absolute path in the server environment and restart. For containers, mount the directory and source files read-only at their configured paths.
+
+Example `environment.json` shape. Replace the placeholders with the verifier service credential ID, each registered connection ID and its lowercase 64-character file digest. Never put a token here.
+
+```json
+{
+  "environment": "refund-review",
+  "verifierId": "VERIFIER_CREDENTIAL_UUID",
+  "sources": { "REGISTERED_CONNECTION_ID": "SEALED_SOURCE_SHA256" }
+}
+```
+
+`policy.json` contains the exact authorization rules your trusted job tests. `suite.json` contains its independent assertions. The verifier must read these same files and check their bytes against the binding before issuing sessions or evaluating the suite. Include a revision or digest for external policy code and test logic. Update it when that logic changes. The server checks the file digests and the verifier identity. Your independent job owns the accuracy of the oracle and the mapping from real logins to grants.
+
+The initial snapshot checker supports up to eight native SQLite or DuckDB files of at most 16 MiB each, without pending journals. The example verifies SQLite. Operator JSON files are limited to 1 MiB each. Missing, mutable, mismatched or unsupported sources block review. A live warehouse or a timestamp alone cannot prove snapshot equality. This mode reads bounded files synchronously at review and publication. Use a dedicated small verification environment.
+
+### Inspect the change and submit the decision
+
+Run `flashboard drafts check DRAFT_ID release-options.json`. Inspect the full asset diff as well as `metricImpact`. The latter identifies saved chart references to changed semantic metrics, including ratios and calculations, on both sides. It does not infer SQL lineage or every effect of a dataset or policy edit.
+
+In the trusted job, load the reviewed draft version and any SQL validation context. Compare live and private draft sessions against the same sealed reference for each role. Check both allowed results and explicit permission denials. A network error cannot count as a denial.
+
+```js
+const checked = await verifier.checkDraft(draftId, options);
+if (!checked.binding) throw new Error("Server protection is disabled");
+const passed = await runIndependentChecks(checked);
+await verifier.reviewDraft(draftId, {
+  ...options,
+  binding: checked.binding,
+  passed,
+  expiresAt: new Date(Date.now() + 600_000).toISOString(),
+});
+if (!passed) throw new Error("Review failed");
+```
+
+Here `verifier` is a server-side client. Implement `runIndependentChecks` in your trusted project. The [working verifier](https://github.com/NexusFox88/FlashBoard/blob/main/examples/metric-review/verify.mjs) demonstrates all twelve comparisons and explicit denials. Keep the decision API outside agent tools. Publish through the separate publisher with the same draft version and validation inputs.
+
+Decisions expire within 15 minutes and live only in the current server process. Restarting requires another review. The server checks the environment, draft and validation inputs, pinned dependencies, policy, suite and source bytes again at commit. Retrying a completed publication with the original draft ID and version returns the existing release. Inspect its status before using it. A rollback restores the full dependency component and revokes old sessions. To reapply a reverted change, submit a fresh draft.
+
+| Response                                                           | Recovery                                                                                 |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `REVIEW_REQUIRED`, `REVIEW_FAILED` or `REVIEW_EXPIRED`             | Obtain fresh independent checks and fix any failing cases.                               |
+| `REVIEW_*_CHANGED`, `REVISION_CONFLICT` or `RELEASE_GRAPH_CHANGED` | Compare the changed inputs. Rebase if necessary and get another decision.                |
+| `REVIEW_SNAPSHOT_UNPROVEN`                                         | Verify the source files match the independently sealed bytes and have no active writers. |
+| `REVIEW_SEPARATION_REQUIRED` or `REVIEW_VERIFIER_REQUIRED`         | Use the appropriate separate service identity.                                           |
+| `PROTECTED_ASSET`                                                  | Submit the intended definition through the draft workflow.                               |

@@ -166,6 +166,8 @@ jobs:
       - run: npm run test:distribution
       - name: Install Chromium for browser regression
         run: npx playwright install --with-deps chromium
+      - name: Check protected releases through CLI, MCP, HTTP and signed-in iframes
+        run: node tests/g12/run.mjs "$RUNNER_TEMP/metric-review.json"
       - name: Check SQL registry harness before publishing
         env:
           TEST_LOCAL_SERVICE: "1"

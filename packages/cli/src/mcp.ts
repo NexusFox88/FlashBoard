@@ -255,7 +255,7 @@ export function createMcpServer(client: FlashboardClient, version: string) {
       operation === "preview"
         ? "Execute an author-only bounded query on the unpublished graph. Schema: draftPreview. This does not authorize viewers."
         : operation === "check"
-          ? "Revalidate sources and the complete dependency graph, return definition diffs. Schema: releaseOptions."
+          ? "Revalidate sources and the complete dependency graph, return definition diffs and affected metric charts. A binding requires independent review. Schema: releaseOptions."
           : "Atomically publish a checked draft graph, revalidating live sources and dependencies. Schema: releaseOptions. Invalidates affected embed sessions; never blindly retry.",
       resource.extend({ input: document }),
       operation !== "publish",

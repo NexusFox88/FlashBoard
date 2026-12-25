@@ -163,6 +163,8 @@ npx --no-install flashboard plan test
 
 Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s private draft shows **$3,700** while live stays at **$4,000**. Edit a chart after review and the publisher refuses the old approval. A fresh review publishes both dashboards together. Rollback restores $4,000 without touching the refunds.
 
+**On main** · [Run the protected refund example](examples/metric-review/README.md). Check which charts change, compare two tenants and two roles, and see the service block an outdated approval through CLI, MCP and HTTP. [Choose a lightweight React entry](docs/CONTRACT.md) for a host-controlled chart. These additions require a source build.
+
 [Configure private previews](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [CLI commands](https://flashboard.mintlify.app/cli#review-analytics-in-git) · [Upgrade](docs/UPGRADE.md)
 
 ## Where FlashBoard fits

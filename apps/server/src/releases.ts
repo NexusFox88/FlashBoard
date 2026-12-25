@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import jsonpatch from "fast-json-patch";
 import {
   datasetInputSchema,
+  calculationReferences,
   type AssetKind,
   type DraftInput,
   type ReleaseDraft,
@@ -414,4 +415,64 @@ export function rollbackOverlay(
 export function datasetDefinition(ds: Dataset) {
   const { id: _, fields: __, ...input } = ds;
   return datasetInputSchema.parse(input);
+}
+
+// Narrower than the release component: changing one measure does not affect
+// every chart on the same dataset. Follow derived metrics on both revisions.
+export function metricImpact(
+  before: State,
+  after: State,
+  draft: ReleaseDraft,
+): DraftCheck["metricImpact"] {
+  const hits = new Map<string, DraftCheck["metricImpact"][number]>();
+  for (const edit of draft.input.assets) {
+    if (edit.kind !== "semanticView") continue;
+    const viewId = edit.id;
+    const versions = [before, after].map(
+      (s) => s.semanticViews?.find((v) => v.id === viewId)?.metrics ?? [],
+    );
+    const changed = new Set(
+      versions
+        .flat()
+        .map((m) => m.id)
+        .filter(
+          (id) =>
+            JSON.stringify(versions[0].find((m) => m.id === id)) !==
+            JSON.stringify(versions[1].find((m) => m.id === id)),
+        ),
+    );
+    if (!changed.size) continue;
+    for (const [i, state] of [before, after].entries()) {
+      const affected = new Set(changed);
+      let prior = 0;
+      while (prior !== affected.size) {
+        prior = affected.size;
+        for (const m of versions[i]) {
+          const parents =
+            m.kind === "ratio"
+              ? [m.numerator, m.denominator]
+              : m.kind === "calculation"
+                ? calculationReferences(m)
+                : [];
+          if ([...parents].some((id) => affected.has(id))) affected.add(m.id);
+        }
+      }
+      for (const board of state.dashboards)
+        for (const chart of board.charts) {
+          const ref = chart.query.semantic;
+          if (ref?.viewId !== viewId) continue;
+          for (const metricId of ref.metrics)
+            if (affected.has(metricId)) {
+              const hit = {
+                viewId,
+                metricId,
+                dashboardId: board.id,
+                chartId: chart.id,
+              };
+              hits.set(JSON.stringify(hit), hit);
+            }
+        }
+    }
+  }
+  return [...hits.values()];
 }

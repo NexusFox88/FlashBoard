@@ -196,7 +196,7 @@ export async function projectRelease(
         if (p.version !== (known.get(p.kind + ":" + p.id) ?? 0))
           conflict("REMOTE_CHANGED", p.kind + ":" + p.id);
       const options = { expectedVersion: draft.version, validation };
-      await client.checkDraft(draft.id, options);
+      const checked = await client.checkDraft(draft.id, options);
       const preview = await client.createProjectPreview(draft.id, {
         ...options,
         dashboardId,
@@ -219,6 +219,8 @@ export async function projectRelease(
       success = true;
       return {
         status: "preview",
+        metricImpact: checked.metricImpact,
+        independentReviewRequired: !!checked.binding,
         draftId: draft.id,
         sha256: hash(text),
         expiresAt: preview.expiresAt,

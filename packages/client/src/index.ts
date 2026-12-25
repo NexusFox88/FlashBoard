@@ -179,6 +179,20 @@ export function createClient(options: ClientOptions) {
       ),
     checkDraft: (id: string, options: ReleaseOptions) =>
       request<DraftCheck>("POST", `/drafts/${segment(id)}/check`, options),
+    reviewDraft: (
+      id: string,
+      decision: ReleaseOptions & {
+        binding: import("@flash_board/schema").ReviewBinding;
+        passed: boolean;
+        expiresAt: string;
+      },
+    ) =>
+      request<{
+        draftId: string;
+        draftVersion: number;
+        passed: boolean;
+        expiresAt: string;
+      }>("POST", `/drafts/${segment(id)}/review`, decision),
     createProjectPreview: (
       id: string,
       input: ReleaseOptions & { dashboardId: string },
