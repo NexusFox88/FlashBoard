@@ -46,6 +46,7 @@
     "@modelcontextprotocol/client": "2.5.0",
     "@playwright/test": "1.65.2",
     "@types/better-sqlite3": "9.6.0",
+    "@types/jsdom": "21.1.7",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "@types/react": "^19.0.0",
