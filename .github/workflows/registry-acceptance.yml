@@ -130,5 +130,8 @@ jobs:
             -e TEST_CONNECTOR_BACKEND=trino \
             "$image@$digest" sh -ec '
               "$UPSTREAM_PYTHON" apps/connectors/probe_trino.py
-              CONNECTOR_PYTHON="$UPSTREAM_PYTHON" node --test apps/connectors/test_http.mjs
+              # The HTTP harness injects its own executor with the fixture schema.
+              export CONNECTOR_PYTHON="$UPSTREAM_PYTHON"
+              unset DATA_EXECUTOR UPSTREAM_PYTHON UPSTREAM_SCHEMAS UPSTREAM_TIMEOUT_MS
+              node --test apps/connectors/test_http.mjs
             '
