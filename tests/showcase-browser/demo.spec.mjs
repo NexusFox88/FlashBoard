@@ -723,6 +723,15 @@ test("a visitor can play the refund case, compare both tenants and locate a requ
     await expect(values).toContainText("$" + a);
     await expect(values).toContainText("$" + b);
   }
+  await expect(page.locator("#ci + p + pre")).toContainText(
+    "--test-reporter=junit",
+  );
+  await expect(
+    page.getByRole("link", { name: "Subscribe via Atom" }),
+  ).toHaveAttribute(
+    "href",
+    "https://nexusfox88.github.io/FlashBoard/cases.atom",
+  );
   await page.locator("#run a[href*='observability']").click();
   await expect(page.locator("#resume")).toContainText("OPERATIONS_GAP");
   await expect(page.locator("#run pre")).toContainText("0.7.0-native");

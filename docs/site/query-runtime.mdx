@@ -7,6 +7,8 @@ A chart can be waiting for capacity, executing against the database, or already 
 
 Available in **0.7.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
+[Replay a query across a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/#run) with an offline SQLite fixture. Follow the original request through a rollback and deduplicate the records delivered twice.
+
 ## Find the request
 
 Open **Query details** beneath a successful embedded chart. It shows queue time, database execution time, total time and the request ID. A failed chart displays its request ID with the error. The HTTP response also carries `X-Request-Id`; SDK errors expose `error.requestId` and CLI errors include `error.requestId` in JSON.

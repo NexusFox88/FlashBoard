@@ -2,6 +2,16 @@
 
 Two tenants both have order 1. One customer has a settled refund of $70 and a pending refund of $10. The other has a pending refund of $5. Switching from gross to recognized revenue should move only the first total. Finance can export orders. Support can see the total.
 
+## Check a candidate in CI
+
+From this directory, use Node’s JUnit reporter in the published image. This checks the proposed field against the synthetic ledger without publishing.
+
+```sh
+docker run --rm --network none -e REVENUE_FIELD=net -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.7.0-native node --test --test-reporter=junit examples/metric-review/check.mjs > revenue.xml
+```
+
+With `net`, all twelve tests pass. Use `pending` for the negative control. Six tests fail and the process exits 1. Test names identify the tenant, role and operation. Missing or unknown fields fail the job. Keep the report private. [Inspect the independent calculation](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#verification) or [trace one request through a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/#request).
+
 ## Run with Docker
 
 From this directory, use the published native image. The container creates its own synthetic database, starts an isolated service, verifies two rejections, publishes and rolls back. It then restarts the service and checks the saved request ID against the retained operations. No Codex login, local build or external data is needed.

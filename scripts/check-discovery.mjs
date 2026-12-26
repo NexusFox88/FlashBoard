@@ -136,11 +136,53 @@ await check("product", async () => {
       await readFile("examples/next-postgres/app/" + name, "utf8"),
     );
   }
+  const feed = new JSDOM(await product("cases.atom"), {
+    contentType: "text/xml",
+  }).window.document;
+  assert.equal(
+    feed.documentElement.namespaceURI,
+    "http://www.w3.org/2005/Atom",
+  );
+  const entries = [...feed.querySelectorAll("entry")];
+  assert.deepEqual(
+    entries.map((entry) => entry.querySelector("id").textContent),
+    expected.slice(12),
+  );
+  for (const [i, entry] of entries.entries()) {
+    assert.equal(
+      entry.querySelector("link").getAttribute("href"),
+      expected[12 + i],
+    );
+    const content = html(entry.querySelector("content").textContent, site);
+    assert(
+      content.body.textContent.includes(
+        i ? "OPERATIONS_GAP" : "REVIEW_SUITE_CHANGED",
+      ),
+    );
+    assert(
+      content.body.textContent.includes(
+        i ? "operationId" : "--test-reporter=junit",
+      ),
+    );
+    assert(!content.querySelector("script, video, button, iframe"));
+    assert(
+      [...content.links].every((a) =>
+        a.getAttribute("href").startsWith("https://"),
+      ),
+    );
+    assert(
+      [...content.links].some((a) => a.href === site + "refund-test.tar.gz"),
+    );
+  }
   const titles = new Set();
   const guideReferences = new Set();
   for (const url of expected) {
     const d = html(await product(url.slice(site.length)), url);
     canonical(d, url);
+    assert.equal(
+      d.querySelector('link[rel=alternate][type="application/atom+xml"]')?.href,
+      site + "cases.atom",
+    );
     assert.doesNotMatch(d.body.textContent, /\bdeveloper[ -]+preview\b/i);
     assert.equal(
       d.querySelector('footer a[href*="/releases/tag/"]')?.href,
@@ -406,6 +448,7 @@ await check("product", async () => {
           [
             ...expected,
             site + "sample.html",
+            site + "cases.atom",
             site + "supabase.tar.gz",
             site + "sales-demo/",
             site + "r/result-switch.json",

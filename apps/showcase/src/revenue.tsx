@@ -369,7 +369,38 @@ docker run --rm --network none \\
             uses a guided Codex session with a separate verifier and publisher.
             The service and temporary data disappear on exit.
           </p>
+          {!ops && (
+            <>
+              <h2 id="ci">Run one candidate in CI</h2>
+              <p>
+                From the extracted directory, test the proposed field against
+                the independent ledger. This command checks the draft without
+                publishing. Save the JUnit report as a private build artifact.
+              </p>
+              <pre>
+                <code>{`docker run --rm --network none -e REVENUE_FIELD=net \\
+  -v "$PWD:/app/examples/metric-review:ro" \\
+  ghcr.io/nexusfox88/flashboard:0.7.0-native \\
+  node --test --test-reporter=junit examples/metric-review/check.mjs \\
+  > revenue.xml`}</code>
+              </pre>
+              <p>
+                <code>net</code> passes all 12 checks. Change it to{" "}
+                <code>pending</code> to see six failures and exit code 1. The
+                first failing test, <code>alpha/finance/summary</code>,
+                identifies the tenant, role and operation. This checks the
+                sample ledger. For your own dashboard,{" "}
+                <a href={docs + "analytics-tests"}>
+                  bind the test to your own data snapshot
+                </a>
+                .
+              </p>
+            </>
+          )}
           <div className="case-links">
+            <a type="application/atom+xml" href={site + "cases.atom"}>
+              Subscribe via Atom
+            </a>
             <a href={"../" + (ops ? testing : operations) + "/"}>
               {ops
                 ? "Watch the metric change"

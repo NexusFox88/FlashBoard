@@ -4,6 +4,7 @@ import { PortalGuide } from "./src/portal-guide";
 import { McpGuide } from "./src/mcp-guide";
 import { BuildGuide } from "./src/build-guide";
 import React from "react";
+import { JSDOM } from "jsdom";
 import { execFileSync } from "node:child_process";
 import { OrderGuide } from "./src/order-guide";
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
@@ -254,6 +255,7 @@ execFileSync(
     "-C",
     "examples/metric-review",
     "replay.mjs",
+    "check.mjs",
     "fixture.mjs",
     "ledger.sql",
     "verify.mjs",
@@ -261,6 +263,37 @@ execFileSync(
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
 const map: string[] = [];
+const feed = site + "cases.atom";
+const entries: string[] = [];
+// Use the article revision, never the build time or an unrelated commit.
+const caseUpdated = "2026-12-26T08:40:00Z";
+const caseUrls = new Set(
+  [testing, operations].map((slug) => site + slug + "/"),
+);
+const xml = (s: string) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+function articleEntry(url: string, body: string) {
+  const d = new JSDOM(body, { url }).window.document;
+  const article = d.querySelector("main")!;
+  // Keep the visible instructions, SQL and exact commands, without player UI.
+  const content = Array.from(article.querySelectorAll("h2,p,ol,pre"))
+    .map((el) => {
+      for (const a of el.querySelectorAll("a")) a.setAttribute("href", a.href);
+      return el.outerHTML;
+    })
+    .join("\n");
+  return `<entry>
+ <id>${xml(url)}</id><title>${xml(article.querySelector("h1")!.textContent!)}</title>
+ <updated>${caseUpdated}</updated>
+ <link rel="alternate" type="text/html" href="${xml(url)}"/>
+ <content type="html">${xml(content)}</content>
+ </entry>`;
+}
 async function page(
   slug: string,
   name: string,
@@ -271,6 +304,7 @@ async function page(
   const sample = slug === "sample.html";
   const prefix = slug && !sample ? "../" : "./";
   const url = site + slug;
+  if (caseUrls.has(url)) entries.push(articleEntry(url, body));
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
   const guard = film === "revenue-guard";
   const study = film === "build-vs-embed";
@@ -394,6 +428,12 @@ async function page(
         <>
           <link rel="canonical" href={url} />
           <link
+            rel="alternate"
+            type="application/atom+xml"
+            title="FlashBoard engineering examples"
+            href={feed}
+          />
+          <link
             rel="help"
             type="text/plain"
             title="FlashBoard documentation index"
@@ -485,8 +525,29 @@ for (const p of pages) {
 await writeFile(
   resolve(out, "sitemap.xml"),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    map.map((url) => "<url><loc>" + url + "</loc></url>").join("\n") +
+    map
+      .map(
+        (url) =>
+          "<url><loc>" +
+          xml(url) +
+          "</loc>" +
+          (caseUrls.has(url) ? "<lastmod>" + caseUpdated + "</lastmod>" : "") +
+          "</url>",
+      )
+      .join("\n") +
     "\n</urlset>\n",
+);
+await writeFile(
+  resolve(out, "cases.atom"),
+  `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+ <id>${feed}</id><title>FlashBoard engineering examples</title>
+ <updated>${caseUpdated}</updated>
+ <author><name>FlashBoard</name></author>
+ <link rel="self" href="${feed}"/><link rel="alternate" href="${site}"/>
+ ${entries.join("\n")}
+</feed>
+`,
 );
 // A plain-text sitemap lets Search Console test retrieval separately from XML parsing.
 await writeFile(resolve(out, "sitemap.txt"), map.join("\n") + "\n");
@@ -502,6 +563,11 @@ await writeFile(
       ") is maintained in [NexusFox88/FlashBoard](" +
       repo +
       "). The npm packages use the @flash_board scope.",
+    "",
+    "## Runnable examples",
+    "- [Embedded dashboard checks and request tracing](" +
+      feed +
+      ") — Atom feed with readable SQL, Docker commands and source links.",
     "",
     "## Integration questions",
     "- [How can a coding agent add a dashboard without receiving the database password?](" +

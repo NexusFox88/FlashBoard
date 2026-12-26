@@ -65,6 +65,20 @@ jobs:
           chmod 755 "$work"
           docker run --rm --network none -v "$work:/app/examples/metric-review:ro" \
             ghcr.io/nexusfox88/flashboard:0.7.0-native node examples/metric-review/replay.mjs
+          for field in net pending; do
+            status=0
+            docker run --rm --network none -v "$work:/app/examples/metric-review:ro" \
+              -e REVENUE_FIELD="$field" ghcr.io/nexusfox88/flashboard:0.7.0-native \
+              node --test --test-reporter=junit examples/metric-review/check.mjs > "$work.xml" || status=$?
+            python3 - "$work.xml" "$field" "$status" <<'PYTHON'
+          import sys, xml.etree.ElementTree as ET
+          xml, field, status = sys.argv[1:]
+          report = ET.parse(xml)
+          assert len(report.findall(".//testcase")) == 12
+          assert len(report.findall(".//failure")) == (6 if field == "pending" else 0)
+          assert int(status) == (1 if field == "pending" else 0)
+          PYTHON
+          done
       - name: Replay the downloadable metric review with the public CLI and image
         run: |
           work=$(mktemp -d)

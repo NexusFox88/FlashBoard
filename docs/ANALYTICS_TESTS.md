@@ -4,6 +4,8 @@ A chart can render successfully and still overstate revenue. Give your coding ag
 
 Use FlashBoard 0.7.0 for the CLI, renderer and service. Run `flashboard help` and confirm it lists `test`.
 
+[Try the two-tenant refund check in CI](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#ci) to see how subtracting a pending refund breaks six checks. The Docker example produces a JUnit report without connecting to your database. For your own data, start with one known value.
+
 ## Check one number
 
 Suppose the largest order in your frozen test data is $240. The draft dashboard should show $240 for tenant Alpha. If the agent accidentally sums all orders, the chart still loads. This check catches that mistake.
