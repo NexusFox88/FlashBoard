@@ -477,7 +477,11 @@ export function Showcase() {
             <a href={docs + "agent-embedding"}>agent integration</a> and the{" "}
             <a href={docs + "query-analytics"}>headless JavaScript API</a> in
             the official docs.{" "}
-            <a href={repo + "/tree/main/docs"}>Read on GitHub</a>.
+            <a href={docs + "explanations"}>Explain a number</a> or{" "}
+            <a href={docs + "query-runtime#collect-operations"}>
+              follow a query across restarts
+            </a>
+            . <a href={repo + "/tree/main/docs"}>Read on GitHub</a>.
           </p>
         </main>
       </div>

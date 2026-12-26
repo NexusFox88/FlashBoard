@@ -1,16 +1,20 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { AuthorDiagnostic } from "@flash_board/schema";
 
-export type AuthorTrace = Pick<AuthorDiagnostic, "statements" | "driver">;
+export type AuthorTrace = Pick<AuthorDiagnostic, "statements" | "driver"> & {
+  fingerprintOnly?: (text: string, parameterCount: number) => void;
+};
 export const authorTrace = new AsyncLocalStorage<AuthorTrace>();
 
-/** Only active in an explicitly authorized diagnostic request. Never retain values. */
+/** Chart traces keep only a fingerprint. SQL text is exclusive to author diagnostics. */
 export function recordStatement(statement: {
   text: string;
   values: unknown[];
 }) {
   const trace = authorTrace.getStore();
   if (!trace || trace.statements.length >= 8) return;
+  if (trace.fingerprintOnly)
+    return trace.fingerprintOnly(statement.text, statement.values.length);
   trace.statements.push({
     sql: statement.text.slice(0, 65536),
     truncated: statement.text.length > 65536,

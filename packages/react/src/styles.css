@@ -676,3 +676,19 @@
 .fb-dashboard.fb-single {
   min-width: 0;
 }
+
+.fb-point select {
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.fb-point [role="group"] {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.fb-point [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}

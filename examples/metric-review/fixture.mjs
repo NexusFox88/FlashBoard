@@ -10,11 +10,19 @@ import { createClient } from "@flash_board/client";
 export const hash = (data) => createHash("sha256").update(data).digest("hex");
 export const save = (file, value) =>
   writeFile(file, JSON.stringify(value), { mode: 0o600 });
-export async function fixture({ operationsRetention = 0, executor } = {}) {
+export async function fixture({
+  operationsRetention = 0,
+  executor,
+  explain = false,
+} = {}) {
   const dir = await mkdtemp(join(tmpdir(), "fb-ledger-"));
   const file = join(dir, "ledger.db");
   const db = new Database(file);
   db.exec(await readFile(new URL("ledger.sql", import.meta.url), "utf8"));
+  if (explain)
+    db.exec(
+      "CREATE VIEW monthly_ledger AS SELECT *, month || '-01' AS month_start FROM ledger",
+    );
   db.close();
   await chmod(file, 0o444);
   const secret = () => randomBytes(32).toString("hex");
@@ -58,7 +66,7 @@ export async function fixture({ operationsRetention = 0, executor } = {}) {
       name: "Orders",
       connectionId: connection.id,
       schema: "main",
-      table: "ledger",
+      table: explain ? "monthly_ledger" : "ledger",
       columns: [
         "tenant",
         "order_id",
@@ -69,17 +77,23 @@ export async function fixture({ operationsRetention = 0, executor } = {}) {
         "repeated",
         "pending",
         "beta_error",
+        ...(explain ? ["month_start"] : []),
       ],
     });
     const definition = {
       name: "Sales",
       datasetId: source.id,
       grain: { kind: "rows", keys: ["tenant", "order_id"] },
-      dimensions: ["tenant", "month"].map((field) => ({
-        field,
-        label: field,
-        type: "string",
-      })),
+      dimensions: ["tenant", "month", ...(explain ? ["month_start"] : [])].map(
+        (field) => ({
+          field,
+          label: field,
+          type: field === "month_start" ? "date" : "string",
+        }),
+      ),
+      ...(explain
+        ? { time: { field: "month_start", timezone: "UTC", grains: ["month"] } }
+        : {}),
       metrics: [
         {
           id: "revenue",
@@ -87,6 +101,12 @@ export async function fixture({ operationsRetention = 0, executor } = {}) {
           kind: "aggregate",
           op: "sum",
           field: "gross",
+          ...(explain
+            ? {
+                format: { style: "currency", currency: "USD", precision: 2 },
+                description: "Gross order amount.",
+              }
+            : {}),
         },
         { id: "orders", label: "Orders", kind: "aggregate", op: "count" },
       ],
@@ -95,10 +115,24 @@ export async function fixture({ operationsRetention = 0, executor } = {}) {
     const single = (id, metric = "revenue") => ({
       id,
       title: id,
+      ...(explain ? { showExplanation: true } : {}),
       type: "metric",
       y: metric,
       query: {
         datasetId: source.id,
+        ...(explain && id === "total"
+          ? {
+              timeRange: {
+                field: "month_start",
+                type: "date",
+                range: {
+                  kind: "absolute",
+                  start: "2026-01-01",
+                  end: "2026-02-01",
+                },
+              },
+            }
+          : {}),
         semantic: { viewId: model.id, metrics: [metric] },
       },
     });
@@ -171,6 +205,8 @@ export async function fixture({ operationsRetention = 0, executor } = {}) {
     async function proposal(field) {
       const proposed = structuredClone(definition);
       proposed.metrics[0].field = field;
+      if (explain && field === "net")
+        proposed.metrics[0].description = "Gross less settled refunds.";
       const { currentVersion } = await admin.listAssetHistory(
         "semanticView",
         model.id,

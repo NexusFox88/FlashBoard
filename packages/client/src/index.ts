@@ -408,6 +408,11 @@ export function createClient(options: ClientOptions) {
         validation,
       ),
     listDatasets: () => request<Dataset[]>("GET", "/datasets"),
+    getChartTrace: (requestId: string) =>
+      request<import("@flash_board/schema").ChartTrace>(
+        "GET",
+        `/query/traces/${segment(requestId)}`,
+      ),
     diagnoseQuery: (input: QueryExecutionInput) =>
       request<import("@flash_board/schema").AuthorDiagnostic>(
         "POST",

@@ -26,6 +26,8 @@ Source tags through 0.6.0 have new Git commit IDs. The npm packages, container i
 
 [FlashBoard 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
 
+[Collect query outcomes across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations) with a dedicated operations reader. Collection is off by default.
+
 Choose a [package for your project](https://flashboard.mintlify.app/installation#packages-and-upgrades). Embed one React chart, request data for your own UI, validate JSON locally or start a demo from the CLI. Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
 
 [Integration bundle](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/flashboard-preview-0.7.0.tar.gz) · [SHA-256](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/flashboard-preview-0.7.0.tar.gz.sha256) · [Public installation results](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/release-evidence.json)
@@ -36,6 +38,10 @@ mkdir received-0.7.0
 tar -xzf flashboard-preview-0.7.0.tar.gz -C received-0.7.0
 node received-0.7.0/verify-release.mjs received-0.7.0
 ```
+
+Expected SHA-256 is `2e09b3d189b20a76fed76c452f2be9e35ad92ef9bd687196f1ee39291ef75939`.
+
+[Source `32632a5`](https://github.com/NexusFox88/FlashBoard/commit/32632a50f0ff027b1ee8f006e267d3d2ca0e10b1) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/51874348789) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/51875512543) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/51875638381) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/51875727735) · [MCP Registry](https://github.com/NexusFox88/FlashBoard/actions/runs/51875764454)
 
 ## Previous release 0.6.0
 

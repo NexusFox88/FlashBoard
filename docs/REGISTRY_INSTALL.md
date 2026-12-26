@@ -33,7 +33,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](DATA_SOURCES.md), edit `analytics-service/compose.yaml`:
 
-- Find the digest with `docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:0.7.0-native`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
+- Pin the 0.7.0 native image with `ghcr.io/nexusfox88/flashboard@sha256:ff6e4a5c04fcf290ff36c3fcc5f1b931de6c8bec07aed107933186cf1ac19366`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
@@ -93,7 +93,7 @@ If upgrading from the old `@flashboard` archive packages, replace those dependen
 
 [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [Installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/release-evidence.json)
 
-Check the source and image digests in the release evidence linked above.
+[Source `32632a5`](https://github.com/NexusFox88/FlashBoard/commit/32632a50f0ff027b1ee8f006e267d3d2ca0e10b1) · [Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/51874348789) · [PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/51875512543) · [PostgreSQL native](https://github.com/NexusFox88/FlashBoard/actions/runs/51875638381) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/51875727735) · [MCP Registry](https://github.com/NexusFox88/FlashBoard/actions/runs/51875764454)
 
 ### 0.3.3 installation checks
 

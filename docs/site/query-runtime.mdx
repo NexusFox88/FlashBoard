@@ -154,6 +154,8 @@ For example, after a source column is renamed, inspect the failure category and 
 
 Private model SQL can contain authored literals and internal identifiers. Keep this report in the backend/author channel; never forward it to iframe viewers. Captured SQL and driver diagnostics are request-local and are not added to the public run list or audit journal. No diagnostic service or storage is introduced.
 
+For a successful chart query, [inspect the point and its saved metric revision](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point) using the viewer’s request ID. This lookup requires a source build after 0.7.0.
+
 ## Collect operations
 
 **Available in 0.7.0.** Use `GET /api/operations` to follow a query, release or access change across service restarts. Start with a request ID from your application. Collection is off by default.

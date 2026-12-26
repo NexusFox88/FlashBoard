@@ -6,7 +6,7 @@ Add a customer revenue card to a Next.js application. Sign in through Supabase, 
 
 ## Run the integration
 
-Use Node 22.20+ and Docker Compose v2. The first run downloads the official Supabase Postgres, GoTrue and PostgREST images and the public FlashBoard 0.6.0 native image. No hosted accounts or environment files are needed. Start from a clean checkout.
+Use Node 22.20+ and Docker Compose v2. The first run downloads the official Supabase Postgres, GoTrue and PostgREST images and the public FlashBoard 0.7.0 native image. No hosted accounts or environment files are needed. Start from a clean checkout.
 
 ```sh
 git clone --depth 1 https://github.com/NexusFox88/FlashBoard.git

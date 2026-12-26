@@ -48,6 +48,53 @@ The renderer requests this metadata only for opted-in charts. Opening and closin
 
 CSV remains a data export: it contains the currently authorized columns and rows, without extra explanation, policy or credential records. Explanation access does not authorize model editing, SQL preview, dataset listing or audit-log access; those retain their existing author/administrator scopes.
 
+## Inspect a single data point
+
+**Source builds after 0.7.0 only.** Use a matching renderer, client and server from the same checkout for point selection, trace lookup and replay. The published 0.7.0 packages support the chart-level explanation above.
+
+Suppose a buyer asks why March 10 shows $120 while March 9 shows $100. Open **Explain this result**, choose the metric and row, then select **Previous**. Check the currency, the period's exclusive end, the dashboard filters and the formula. Switch to **Current** to compare the same selection. React and iframe dashboards read both amounts from the result already on screen. Selecting a point does not run a second query.
+
+For a custom renderer, pair the selected row with the metric ID. Read the previous column from `result.comparison.fields[id].previous` and the interval from `result.comparison.previous`. Use the original metric's format for both values. The edges of `explanation.lineage` go from each output to its inputs. Saved measures follow the semantic view version. Inline expressions and windows follow the dashboard version. A version identifies a definition. It cannot tell you when an order or refund changed.
+
+### Investigate a changed total
+
+Ask for the **Query reference** and the selected point. Keep the customer's session token in their browser. On your backend, use a service credential scoped to the source connection with `datasets:read`, `dashboards:read`, `queries:execute` and `releases:read`.
+
+```sh
+flashboard query trace REQUEST_ID
+```
+
+The SDK method is `client.getChartTrace(requestId)`. HTTP clients use `GET /api/query/traces/{requestId}`. Compare the returned dataset, metric version, formula, release and timing. For example, a change from `SUM(gross)` to `SUM(net)` explains a move from $1,200 to $1,130 when the ledger contains $70 in settled refunds. Check that amount against the ledger independently. A rollback restores the old formula under a new version.
+
+The template includes metric expressions, dimensions and statement fingerprints where the driver supports capture. It omits SQL, bound values, tokens and result rows. A null release means the active model revision could not be linked to a publication. For a failing author query use [private diagnostics](QUERY_RUNTIME.md#diagnose-an-author-query).
+
+Look up a reference promptly. The service holds up to 256 traces in memory for up to 15 minutes. Restart, eviction, private previews and templates over 32 KiB can leave no trace. The [operations journal](QUERY_RUNTIME.md#collect-operations) can retain the outcome across restarts, without a replayable query.
+
+### Verify the original result
+
+**Verify by rerunning query** consumes another query against the same session. With the SDK, pass the original options and filters again.
+
+```js
+const first = await viewer.queryChart(id, chart, filters, { explain: true });
+const execution = first.explanation?.execution;
+if (execution?.replay === "available") {
+  const checked = await viewer.queryChart(id, chart, filters, {
+    explain: true,
+    replayOf: execution.requestId,
+  });
+  console.log(checked.explanation.execution.replay);
+}
+```
+
+Only a sealed, read-only local SQLite or DuckDB file up to 16 MiB with no journal or WAL is eligible. Keep it immutable during use. A live database without a verifiable snapshot still supports explanations. An exact replay requires the same authorized session, definition, selection, snapshot, resolved intervals and returned page. It verifies the visible result and cannot restore an earlier database.
+
+| What happened                           | What to do                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------- |
+| Source changed or snapshot missing      | Read the new result separately. Keep the original value marked unverified.      |
+| Definition changed or reference expired | Refresh the chart. Compare model versions and releases.                         |
+| Selection, interval or result changed   | Restore the selection and check whether a rolling period advanced.              |
+| Session expired or access revoked       | Return to the host application for authorization. A reference grants no access. |
+
 ## Check it with your own model
 
 Choose a metric with a known formula and a tenant whose expected result you can calculate independently. Enable explanations, filter the chart, inspect its dependencies, drill to source rows, renew the session, and compare the CSV. Confirm the query reference changes on renewal while the selection stays the same. Try the same request against a chart with explanations disabled and an expired/revoked session.

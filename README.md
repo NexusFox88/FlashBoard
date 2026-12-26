@@ -131,7 +131,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 - **Define the numbers.** Turn a read-only [SQL query](docs/SQL_AUTHORING.md) into a dataset, then define reusable [semantic metrics](docs/SEMANTIC_VIEWS.md), ratios and calculations. Discover existing metrics before creating another definition.
 - **Let customers explore.** Share filters across charts, compare periods, drill into categories and permitted source rows, and undo selections. The same tenant policy applies to the iframe, React renderer and CSV.
 - **Publish deliberately.** Preview related model and dashboard edits in a draft, check dependencies, publish together and roll back the component. Required version conditions prevent an agent from silently overwriting another author's work.
-- **Explain and diagnose.** Give viewers opt-in metric explanations. Give authors private SQL diagnostics with request IDs, queue/execution timings and actionable failures.
+- **Explain and diagnose.** [Explain a number](https://flashboard.mintlify.app/explanations) and [follow its request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). On main after 0.7.0, select a current or previous value, trace the saved formula to a release and verify a result against an unchanged snapshot.
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 

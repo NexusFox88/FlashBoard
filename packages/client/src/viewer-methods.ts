@@ -96,6 +96,7 @@ export function viewerMethods(request: ReturnType<typeof createRequest>) {
       filters?: Filter[],
       options: {
         signal?: AbortSignal;
+        replayOf?: string;
         page?: number;
         parameters?: SqlValues;
         dateFilters?: DateFilterValues;

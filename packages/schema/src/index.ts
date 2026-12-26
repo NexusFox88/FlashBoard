@@ -827,6 +827,7 @@ export const chartQueryInputSchema = z
     dateFilters: dateFilterValuesSchema.optional(),
     drill: chartDrillInputSchema.optional(),
     explain: z.boolean().optional(),
+    replayOf: z.string().uuid().optional(),
     filters: z.array(filterSchema).max(30).optional(),
     page: z.number().int().min(0).max(100000).optional(),
     parameters: sqlValuesSchema.optional(),

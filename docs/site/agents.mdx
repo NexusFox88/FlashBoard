@@ -11,6 +11,10 @@ For [MCP setup and specialist Skills](https://nexusfox88.github.io/FlashBoard/em
 
 For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
+## Explain a customer's number
+
+Check the installed versions first. On 0.7.0, use the opt-in chart explanation and correlate the query reference with [operations](https://flashboard.mintlify.app/query-runtime#collect-operations). On matching source builds after 0.7.0, follow [point tracing](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Check the selected row, period, filters, unit and formula before diagnosing a discrepancy. Never request the viewer token or infer freshness from query time.
+
 ## Start from what exists
 
 **Sample requested.** For the [first dashboard tutorial](https://flashboard.mintlify.app/first-dashboard), use Node.js 22.20+ and Docker Compose in a fresh directory. The published CLI creates the service, read-only SQLite source and local host.

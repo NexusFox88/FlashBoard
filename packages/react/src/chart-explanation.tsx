@@ -1,3 +1,4 @@
+import { PointDetails } from "./point-details.js";
 import React from "react";
 import type { QueryResult } from "@flash_board/schema";
 import { timeRangeText } from "./format.js";
@@ -5,9 +6,11 @@ import { timeRangeText } from "./format.js";
 export function ChartExplanation({
   data,
   title,
+  replay,
 }: {
   data: QueryResult;
   title: string;
+  replay: () => Promise<QueryResult>;
 }) {
   const explanation = data.explanation;
   if (!explanation) return null;
@@ -18,6 +21,7 @@ export function ChartExplanation({
   ];
   return (
     <section className="fb-explanation" aria-label={`Explanation for ${title}`}>
+      <PointDetails data={data} replay={replay} key={execution.requestId} />
       <div className="fb-explanation-source">
         <span className="fb-eyebrow">SOURCE</span>
         <strong>{source.dataset.name}</strong>
@@ -78,7 +82,7 @@ export function ChartExplanation({
               )}
             </div>
           ))}
-          {!!metrics.length && (
+          {metrics.some((m) => m.formula.includes("÷")) && (
             <p className="fb-note">
               Ratios use the aggregated inputs. Division by zero returns NULL.
             </p>

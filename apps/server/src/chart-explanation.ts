@@ -102,3 +102,46 @@ export function explainSource(
     lineage: "registered-dataset",
   };
 }
+
+/** Edges point from an output to its declared inputs. Chart expressions
+ * (including windows) follow the dashboard revision, saved metrics the view. */
+export function pointLineage(
+  source: ChartExplanation["source"],
+  metrics: ChartExplanation["metrics"],
+  dashboardVersion: number,
+  windows: string[],
+): import("@flash_board/schema").PointLineage {
+  const nodes = new Map<string, number>();
+  const edges: { from: string; to: string }[] = [];
+  const add = (key: string, version: number) => {
+    nodes.set(key, version);
+    return key;
+  };
+  const link = (from: string, to: string) => edges.push({ from, to });
+  const dataset = add("dataset:" + source.dataset.id, source.dataset.version);
+  const view = source.semanticView;
+  const root = view ? add("view:" + view.id, view.version) : dataset;
+  if (view) link(root, dataset);
+  for (const related of source.related ?? []) {
+    const target = add(
+      "view:" + related.semanticView.id,
+      related.semanticView.version,
+    );
+    link(root, target);
+    link(target, add("dataset:" + related.dataset.id, related.dataset.version));
+  }
+  for (const m of metrics) {
+    const key = add(
+      "metric:" + m.id,
+      windows.includes(m.id)
+        ? dashboardVersion
+        : (view?.version ?? dashboardVersion),
+    );
+    if (!m.dependencies.length) link(key, root);
+    for (const dep of new Set(m.dependencies)) link(key, "metric:" + dep);
+  }
+  return {
+    nodes: Array.from(nodes, ([key, version]) => ({ key, version })),
+    edges,
+  };
+}

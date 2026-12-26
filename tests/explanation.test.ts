@@ -254,6 +254,40 @@ for (const engine of ["sqlite", "duckdb"] as const)
             config.adminToken,
           ])
             assert.ok(!serialized.includes(secret), secret);
+          const other = await admin.createConnection({
+            name: "Another workspace",
+            connectionString: `${engine}://${source}`,
+          });
+          const outsider = await admin.createServiceCredential({
+            name: "Outside author",
+            scopes: [
+              "datasets:read",
+              "queries:execute",
+              "dashboards:read",
+              "releases:read",
+            ],
+            connectionIds: [other.id],
+            expiresIn: 600,
+          });
+          await assert.rejects(
+            createClient({ baseUrl, token: outsider.token }).getChartTrace(
+              info.execution.requestId,
+            ),
+            (e: unknown) =>
+              e instanceof ApiError &&
+              e.status === 403 &&
+              !/Published orders|Order metrics|average/.test(e.message),
+          );
+          await assert.rejects(
+            admin.getChartTrace(
+              (
+                await viewer.queryChart(dashboard.id, "private", [], {
+                  explain: true,
+                })
+              ).execution!.requestId,
+            ),
+            { status: 404 },
+          );
           const detail = await viewer.queryChart(dashboard.id, "average", [], {
             explain: true,
             drill: { values: ["US"], details: true },

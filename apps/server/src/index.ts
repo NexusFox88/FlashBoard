@@ -1,3 +1,4 @@
+import { ChartTraces } from "./chart-traces.js";
 import {
   openOperations,
   operationsQuery,
@@ -277,6 +278,7 @@ export async function createServer(
     }
     return value;
   };
+  const traces = new ChartTraces();
   const services = new WeakMap<IncomingMessage, StoredServiceCredential>();
   const requestIdentity = new AsyncLocalStorage<{
     service?: StoredServiceCredential;
@@ -1811,6 +1813,12 @@ export async function createServer(
             operationsQuery.parse(Object.fromEntries(url.searchParams)),
           ),
         );
+        return;
+      }
+      const traceMatch = path.match(/^\/api\/query\/traces\/([^/]+)$/);
+      if (method === "GET" && traceMatch) {
+        const id = z.string().uuid().parse(traceMatch[1]);
+        json(res, 200, traces.read(id, connection));
         return;
       }
       if (runRoute) {
@@ -3830,46 +3838,70 @@ export async function createServer(
               : undefined,
             rangeNow,
           );
-          const chartResult = await execute(
-            querySchema.parse({
-              ...drill.query,
-              ...(input.parameters
+          const runChart = () =>
+            execute(
+              querySchema.parse({
+                ...drill.query,
+                ...(input.parameters
+                  ? {
+                      parameters: {
+                        ...chart.query.parameters,
+                        ...input.parameters,
+                      },
+                    }
+                  : {}),
+                offset:
+                  (drill.query.offset ?? 0) +
+                  (drill.details
+                    ? 0
+                    : (input.page ?? 0) * (drill.query.limit ?? 1000)),
+              }),
+              [
+                ...mapDashboardFilters(saved, chart.id, input.filters),
+                ...(claims?.rowFilters ?? []),
+              ],
+              claims?.identity?.[chart.query.datasetId] ?? {},
+              drill.details
                 ? {
-                    parameters: {
-                      ...chart.query.parameters,
-                      ...input.parameters,
-                    },
+                    ...drill.details,
+                    offset: (input.page ?? 0) * (drill.details.limit ?? 100),
                   }
-                : {}),
-              offset:
-                (drill.query.offset ?? 0) +
-                (drill.details
-                  ? 0
-                  : (input.page ?? 0) * (drill.query.limit ?? 1000)),
-            }),
-            [
-              ...mapDashboardFilters(saved, chart.id, input.filters),
-              ...(claims?.rowFilters ?? []),
-            ],
-            claims?.identity?.[chart.query.datasetId] ?? {},
-            drill.details
-              ? {
-                  ...drill.details,
-                  offset: (input.page ?? 0) * (drill.details.limit ?? 100),
-                }
-              : undefined,
-            input.explain && chart.showExplanation
-              ? {
-                  filters: input.filters ?? [],
-                  drill: input.drill,
-                  fixedConditions: !!(
-                    chart.query.filters?.length || chart.query.where
-                  ),
-                }
-              : undefined,
-            undefined,
-            rangeNow,
-          );
+                : undefined,
+              input.explain && chart.showExplanation
+                ? {
+                    filters: input.filters ?? [],
+                    drill: input.drill,
+                    fixedConditions: !!(
+                      chart.query.filters?.length || chart.query.where
+                    ),
+                  }
+                : undefined,
+              undefined,
+              rangeNow,
+            );
+          const { replayOf, ...selection } = input;
+          const enabled = input.explain && chart.showExplanation;
+          if (replayOf && !enabled)
+            fail(403, "FORBIDDEN", "Replay requires an enabled explanation.");
+          const connectionId = dataset(chart.query.datasetId).connectionId;
+          const chartResult = enabled
+            ? await traces.run(
+                {
+                  state: readState,
+                  dashboardId: did,
+                  chartId: chart.id,
+                  dimensions: drill.query.dimensions ?? [],
+                  owner: runtimeOwner(),
+                  connectionId,
+                  credential: () =>
+                    decrypt(connection(connectionId).secret, key),
+                  preview: !!requestIdentity.getStore()?.preview,
+                  selection,
+                  replayOf,
+                },
+                runChart,
+              )
+            : await runChart();
           checkExecutionIdentity();
           json(res, 200, {
             ...chartResult,

@@ -51,7 +51,7 @@ function read(file: string, limit: number) {
   if (!stat.isFile() || !stat.size || stat.size > limit) throw Error();
   return readFileSync(file);
 }
-function snapshot(credential: string) {
+export function snapshot(credential: string) {
   const url = new URL(credential);
   if (
     !["sqlite:", "duckdb:"].includes(url.protocol) ||

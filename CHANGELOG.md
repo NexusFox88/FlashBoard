@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Inspect individual current and previous amounts in React or an iframe. Look up an explained chart by request ID with `query trace`. Verify the same selection on a sealed local snapshot when the session, definitions, data and result still match.
+
 ## 0.7.0 — Follow queries and access changes across restarts
 
 Opt into a bounded SQLite event journal with `OPERATIONS_RETENTION`. Export through `GET /api/operations` using a dedicated `operations:read` credential. Resume with the stream ID and cursor, deduplicate deliveries and detect missing history. Existing installations keep collection disabled.

@@ -275,7 +275,21 @@ function ChartPanel({
             {showExplanation ? "Hide explanation" : "Explain this result"}
           </button>
           {showExplanation && (
-            <ChartExplanation data={state.data} title={chart.title} />
+            <ChartExplanation
+              data={state.data}
+              title={chart.title}
+              replay={() =>
+                client.queryChart(dashboardId, chart.id, activeFilters, {
+                  replayOf: state.data!.explanation!.execution.requestId,
+                  explain: true,
+                  page,
+                  ...(activeDrill ? { drill: activeDrill } : {}),
+                  ...(Object.keys(activeDateFilters).length
+                    ? { dateFilters: activeDateFilters }
+                    : {}),
+                })
+              }
+            />
           )}
         </div>
       )}

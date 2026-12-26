@@ -179,6 +179,13 @@ export function requiredServiceScopes(
     return ["datasets:write"];
   if (method === "POST" && path === "/api/query/validate")
     return ["datasets:read"];
+  if (method === "GET" && /^\/api\/query\/traces\/[^/]+$/.test(path))
+    return [
+      "datasets:read",
+      "dashboards:read",
+      "queries:execute",
+      "releases:read",
+    ];
   if (method === "POST" && path === "/api/query/diagnose")
     return ["datasets:read", "queries:execute"];
   if (method === "POST" && path === "/api/query") return ["queries:execute"];

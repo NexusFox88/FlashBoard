@@ -11,7 +11,7 @@ services:
       timeout: 3s
       retries: 60
   bi:
-    image: ghcr.io/nexusfox88/flashboard@sha256:5bfc89305973edaa28e8f1422565bfa697f754db77f1d7f491a63d4971ccb97e
+    image: ghcr.io/nexusfox88/flashboard@sha256:ff6e4a5c04fcf290ff36c3fcc5f1b931de6c8bec07aed107933186cf1ac19366
     ports:
       - "127.0.0.1:${BI_PORT:?}:4170"
     environment:

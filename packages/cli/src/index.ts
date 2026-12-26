@@ -528,6 +528,8 @@ async function main() {
         return client.previewSql(sqlPreviewInputSchema.parse(await json(arg)));
       break;
     case "query":
+      if (action === "trace")
+        return client.getChartTrace(required(arg, "request ID"));
       if (action === "diagnose")
         return client.diagnoseQuery(
           queryExecutionInputSchema.parse(await json(arg)),
