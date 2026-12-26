@@ -63,6 +63,19 @@ for (const file of [
       `${file}: expected current CLI and release links for ${version}`,
     );
 }
+// Source and installation receipts must track the same release, even before
+// the final commit and workflow URLs are known. Historical sections stay pinned.
+const installation = (await readFile("docs/REGISTRY_INSTALL.md", "utf8"))
+  .split("### Public installation checks")[1]
+  ?.split("\n### ")[0];
+const repository = "https://github.com/NexusFox88/FlashBoard";
+for (const href of [
+  repository + "/tree/v" + version,
+  repository + "/releases/download/v" + version + "/release-evidence.json",
+]) {
+  if (!installation?.includes("(" + href + ")"))
+    failures.push("Installation guide missing current release link " + href);
+}
 // Product copy and drafts have different lifecycles. Keep genuine draft previews intact.
 for (const file of [...documents, "docs/site/index.mdx"]) {
   if (/\bdeveloper[ -]+preview\b/i.test(await readFile(file, "utf8")))
