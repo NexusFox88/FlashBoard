@@ -1,3 +1,4 @@
+import { RevenueGuide, testing, operations, sampleSource } from "./src/revenue";
 import { StudioGuide } from "./src/studio-guide";
 import { PortalGuide } from "./src/portal-guide";
 import { McpGuide } from "./src/mcp-guide";
@@ -245,6 +246,20 @@ await writeFile(
   resolve(out, "r/result-switch.json"),
   JSON.stringify(chart, null, 2) + "\n",
 );
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "refund-test.tar.gz"),
+    "-C",
+    "examples/metric-review",
+    "replay.mjs",
+    "fixture.mjs",
+    "ledger.sql",
+    "verify.mjs",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 const map: string[] = [];
 async function page(
   slug: string,
@@ -257,6 +272,7 @@ async function page(
   const prefix = slug && !sample ? "../" : "./";
   const url = site + slug;
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
+  const guard = film === "revenue-guard";
   const study = film === "build-vs-embed";
   const metric = film === "metric-review";
   const data = slug
@@ -289,16 +305,18 @@ async function page(
               citation: site + "next-postgres.json",
             }
           : {}),
+        ...(slug === operations + "/" ? { relatedLink: sampleSource } : {}),
         ...(film
           ? {
-              relatedLink:
-                repo +
-                "/tree/main/examples/" +
-                (study
-                  ? "build-vs-embed"
-                  : metric
-                    ? "reviewed-metrics"
-                    : "embedded-orders"),
+              relatedLink: guard
+                ? sampleSource
+                : repo +
+                  "/tree/main/examples/" +
+                  (study
+                    ? "build-vs-embed"
+                    : metric
+                      ? "reviewed-metrics"
+                      : "embedded-orders"),
               image: site + film + ".jpg",
               video: {
                 "@type": "VideoObject",
@@ -306,13 +324,21 @@ async function page(
                 description: summary,
                 thumbnailUrl: site + film + ".jpg",
                 contentUrl: site + film + ".mp4",
-                duration: study ? "PT36S" : metric ? "PT30S" : "PT18S",
+                duration: guard
+                  ? "PT60S"
+                  : study
+                    ? "PT36S"
+                    : metric
+                      ? "PT30S"
+                      : "PT18S",
                 // First release dates for the review and the two orders recordings.
-                uploadDate: study
-                  ? "2026-12-23T05:43:00Z"
-                  : metric
-                    ? "2026-12-23T04:29:00Z"
-                    : "2026-12-23T01:28:16Z",
+                uploadDate: guard
+                  ? "2026-12-26T05:00:00Z"
+                  : study
+                    ? "2026-12-23T05:43:00Z"
+                    : metric
+                      ? "2026-12-23T04:29:00Z"
+                      : "2026-12-23T01:28:16Z",
               },
             }
           : {}),
@@ -437,7 +463,9 @@ for (const p of pages) {
     p.headline + " | FlashBoard",
     p.intro,
     renderToString(
-      pages.slice(7).includes(p) ? (
+      p.slug === testing || p.slug === operations ? (
+        <RevenueGuide ops={p.slug === operations} />
+      ) : pages.slice(7).includes(p) ? (
         <StudioGuide slug={p.slug} />
       ) : pages.slice(5, 7).includes(p) ? (
         <PortalGuide custom={p.slug === "headless-embedded-analytics"} />

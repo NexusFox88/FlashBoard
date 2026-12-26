@@ -4,22 +4,35 @@
 
 # FlashBoard · Open-source embedded analytics
 
-**Embedded analytics, built by your agent.**
+**Embedded analytics your agent can ship.**
 
-FlashBoard helps you build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
+Build customer dashboards with Claude Code or Codex. Test the numbers before publishing. Embed with React or an iframe and keep your existing login.
 
-[**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill)
+[**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
 
-<a href="https://nexusfox88.github.io/FlashBoard/#codex"><img src="docs/brand/codex.gif" width="896" alt="Codex checks monthly sales in PostgreSQL and embeds a dashboard in Northwind. Filtering to US shows 804 orders and $105,900 in revenue."></a>
+<a href="https://nexusfox88.github.io/FlashBoard/#refunds"><img src="docs/brand/revenue-guard.gif" width="896" alt="FlashBoard blocks a $1,120 draft. Codex fixes the refund rule and the verified revenue is $1,130."></a>
 
-[Watch Codex in HD · 40s](https://nexusfox88.github.io/FlashBoard/#codex) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0)
+[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
 </div>
 
-In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **United States**. Revenue drops from **$280,200** to **$105,900**. Export the filtered result to check the total. The sample runs in your browser. The video shows a condensed Codex session with synthetic PostgreSQL orders and the resulting app.
+## Build a dashboard. Then change the numbers.
+
+**Starting from PostgreSQL?** [Watch Codex embed a dashboard in 40 seconds](https://nexusfox88.github.io/FlashBoard/#codex). In the [browser sample](https://nexusfox88.github.io/FlashBoard/#try), select **United States**. Revenue changes from **$280,200** to **$105,900**. Export the filtered orders to check the total.
+
+**Changing a shared metric?** Finance wants to subtract only settled refunds. The first draft also deducts a pending $10. The SQL runs, but the server blocks publication. [Compare both customers](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#compare) or [run the example with Docker](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run).
+
+| January revenue |   Live | Rejected draft | Verified release | Rollback |
+| --------------- | -----: | -------------: | ---------------: | -------: |
+| Alpha           | $1,200 |         $1,120 |           $1,130 |   $1,200 |
+| Beta            |   $460 |           $455 |             $460 |     $460 |
+
+The film condenses a guided Codex session with synthetic orders. Codex edits the metric. A separate verifier checks the ledger, and a different credential publishes. Changing the test suite invalidates the approval. The [offline replay](examples/metric-review/replay.mjs) repeats the checks without a model.
+
+**Investigating a customer report?** [Follow a request ID across a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/). With collection enabled, the journal records the query outcome. Use the ledger to verify the amount.
 
 ## Two checks for a customer dashboard
 

@@ -1,3 +1,4 @@
+import { RevenueStory } from "./revenue";
 import { ReviewStory } from "./metric-review";
 import React, { useState, useRef, useEffect } from "react";
 import { repo, docs, pages } from "./content";
@@ -301,16 +302,14 @@ export function Showcase() {
           <section className="hero">
             <Connections />
             <h1>
-              Embedded analytics,
-              <br />
-              built by your agent.
+              Embedded analytics <br />
+              your agent can ship.
             </h1>
             <div>
               <p>
-                Build customer dashboards{" "}
-                <span>with Claude Code or Codex.</span> <br />
-                Embed with React or <span>an iframe.</span>{" "}
-                <span>Keep your login.</span>
+                Build dashboards with Claude Code or Codex. Test the numbers.{" "}
+                <br />
+                Embed with React or an iframe and keep your login.
               </p>
               <div className="actions">
                 <a
@@ -332,6 +331,10 @@ export function Showcase() {
                 </a>
               </div>
             </div>
+            <a className="guard-link" href="#refunds">
+              <Icon name="play" size={16} />
+              See Codex fix a revenue error · 60s
+            </a>
           </section>
           <section id="try" className="try" aria-label="Interactive sample">
             <div
@@ -393,6 +396,7 @@ export function Showcase() {
               Browse all connectors <Icon name="arrow" />
             </a>
           </section>
+          <RevenueStory />
           <Walkthrough />
           <ReviewStory />
           <section id="start" className="split start">

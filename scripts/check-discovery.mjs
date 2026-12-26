@@ -97,6 +97,8 @@ await check("product", async () => {
       "recharts-embedded-dashboard",
       "shadcn-dashboard-template",
       "open-source-embedded-analytics",
+      "testing-embedded-analytics",
+      "embedded-analytics-observability",
     ].map((x) => site + x + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), expected);
@@ -217,7 +219,20 @@ await check("product", async () => {
       assert.equal(d.querySelectorAll("#comparison tbody tr").length, 3);
       for (const domain of ["www.metabase.com", "superset.apache.org"])
         assert([...d.links].some((a) => a.hostname === domain));
-    } else if (expected.slice(8).includes(url)) {
+    } else if (expected.slice(12).includes(url)) {
+      assert.equal(
+        entity.relatedLink,
+        "https://github.com/NexusFox88/FlashBoard/tree/main/examples/metric-review",
+      );
+      assert.equal(
+        d.querySelector("#run a[download]")?.href,
+        site + "refund-test.tar.gz",
+      );
+      assert(d.querySelector("#run pre").textContent.includes("0.7.0-native"));
+      assert(
+        d.querySelector(url === expected[12] ? "#verification" : "#resume"),
+      );
+    } else if (expected.slice(8, 11).includes(url)) {
       assert.equal(
         entity.relatedLink,
         "https://github.com/NexusFox88/FlashBoard/tree/main/examples/supabase",
@@ -339,15 +354,17 @@ await check("product", async () => {
         "missing Git guide",
       );
     }
-    if (expected.slice(1, 5).includes(url)) {
+    if (expected.slice(1, 5).includes(url) || url === expected[12]) {
       const film =
-        url === expected[4]
-          ? "build-vs-embed"
-          : url === expected[3]
-            ? "metric-review"
-            : url === expected[1]
-              ? "revoke"
-              : "one-chart";
+        url === expected[12]
+          ? "revenue-guard"
+          : url === expected[4]
+            ? "build-vs-embed"
+            : url === expected[3]
+              ? "metric-review"
+              : url === expected[1]
+                ? "revoke"
+                : "one-chart";
       const video = d.querySelector("#watch video");
       assert.equal(video.poster, site + film + ".jpg");
       assert.equal(entity.video.thumbnailUrl, video.poster);
@@ -355,7 +372,13 @@ await check("product", async () => {
       assert.equal(entity.video["@type"], "VideoObject");
       assert.equal(
         entity.video.duration,
-        url === expected[4] ? "PT36S" : url === expected[3] ? "PT30S" : "PT18S",
+        url === expected[12]
+          ? "PT60S"
+          : url === expected[4]
+            ? "PT36S"
+            : url === expected[3]
+              ? "PT30S"
+              : "PT18S",
       );
       assert.match(
         entity.video.uploadDate,
@@ -388,6 +411,7 @@ await check("product", async () => {
             site + "r/result-switch.json",
             site + "next-postgres.tar.gz",
             site + "next-postgres.json",
+            site + "refund-test.tar.gz",
             site + "embedded-orders.tar.gz",
             site + "reviewed-metrics.tar.gz",
             site + "build-vs-embed.tar.gz",

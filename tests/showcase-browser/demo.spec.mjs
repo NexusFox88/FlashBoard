@@ -5,7 +5,7 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
 }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Embedded analytics,",
+    "your agent can ship.",
   );
   await page.getByRole("link", { name: "Try the dashboard" }).click();
   const frame = page.frameLocator("iframe");
@@ -92,7 +92,7 @@ test.describe("without JavaScript", () => {
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
-    expect(links).toHaveLength(11);
+    expect(links).toHaveLength(13);
     for (const url of [page.url(), ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
@@ -693,4 +693,38 @@ test("tab icon keeps a transparent canvas at browser sizes", async ({
       });
     expect(transparent).toBe(true);
   }
+});
+
+test("a visitor can play the refund case, compare both tenants and locate a request", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("./");
+  await page.locator(".guard-link").click();
+  await expect(page).toHaveURL(/#refunds$/);
+  const movie = page.locator("#refunds video");
+  await expect(movie).toHaveAttribute("preload", "none");
+  await page.getByRole("button", { name: /Request ID/ }).click();
+  await expect
+    .poll(() => movie.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(48);
+  await movie.evaluate((v) => v.pause());
+  await page.getByRole("link", { name: /Run the refund test/ }).click();
+  await expect(page).toHaveURL(/testing-embedded-analytics\/$/);
+  const values = page.locator(".guard-values");
+  for (const [label, a, b] of [
+    ["All refunds", "1,120", "455"],
+    ["Settled only", "1,130", "460"],
+    ["Published", "1,130", "460"],
+    ["Rollback", "1,200", "460"],
+  ]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(values).toContainText("$" + a);
+    await expect(values).toContainText("$" + b);
+  }
+  await page.locator("#run a[href*='observability']").click();
+  await expect(page.locator("#resume")).toContainText("OPERATIONS_GAP");
+  await expect(page.locator("#run pre")).toContainText("0.7.0-native");
+  expect(errors).toEqual([]);
 });

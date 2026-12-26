@@ -1,3 +1,4 @@
+import { RevenueGuide } from "./revenue";
 import { StudioGuide } from "./studio-guide";
 import { PortalGuide } from "./portal-guide";
 import { McpGuide } from "./mcp-guide";
@@ -11,8 +12,12 @@ const root = document.getElementById("root")!;
 const sample = document.getElementById("order-sample");
 const review = document.getElementById("metric-review");
 const portal = root.querySelector<HTMLElement>(".portal-guide");
+const revenue = root.querySelector<HTMLElement>("[data-revenue]");
 const studio = root.querySelector<HTMLElement>("[data-studio]");
-if (studio) hydrateRoot(root, <StudioGuide slug={studio.dataset.studio!} />);
+if (revenue)
+  hydrateRoot(root, <RevenueGuide ops={revenue.dataset.revenue === "true"} />);
+else if (studio)
+  hydrateRoot(root, <StudioGuide slug={studio.dataset.studio!} />);
 else if (portal)
   hydrateRoot(root, <PortalGuide custom={portal.dataset.custom === "true"} />);
 else if (root.querySelector(".mcp-guide")) hydrateRoot(root, <McpGuide />);

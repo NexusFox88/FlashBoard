@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+The draft says $1,120. Finance expects $1,130.
+
+00:00:06.000 --> 00:00:12.000
+Subtract $70 in settled refunds. Leave the pending $10 out.
+
+00:00:12.000 --> 00:00:18.000
+Codex proposes a metric change affecting three charts.
+
+00:00:18.000 --> 00:00:24.000
+Both tenants fail reconciliation. The server blocks publication.
+
+00:00:24.000 --> 00:00:30.000
+Codex switches to net. All twelve comparisons pass.
+
+00:00:30.000 --> 00:00:36.000
+Changing the test suite invalidates the approval.
+
+00:00:36.000 --> 00:00:42.000
+After a fresh check, Alpha sees $1,130. Beta still sees $460.
+
+00:00:42.000 --> 00:00:48.000
+Rollback restores Alpha to $1,200. Beta stays at $460.
+
+00:00:48.000 --> 00:00:54.000
+After restart, the collector matches the request to a completed query.
+
+00:00:54.000 --> 00:01:00.000
+Run the refund test yourself with Docker.

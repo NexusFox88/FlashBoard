@@ -4,7 +4,7 @@ export const repo = "https://github.com/NexusFox88/FlashBoard";
 export const title =
   "FlashBoard — Open-source embedded analytics for coding agents";
 export const description =
-  "FlashBoard is open-source embedded analytics for SaaS. Build dashboards with Codex or Claude Code, then embed them with React or an iframe using your own login.";
+  "FlashBoard is open-source embedded analytics for SaaS. Build dashboards with Codex or Claude Code, test revenue before publishing, and embed with React or an iframe using your own login.";
 export const pages = [
   {
     slug: "multi-tenant-analytics",
@@ -94,6 +94,22 @@ export const pages = [
     headline: "Open-source embedded analytics for SaaS",
     intro:
       "Compare FlashBoard, Metabase and Apache Superset for customer dashboards. Choose between an iframe, a React component and your own chart UI.",
+    film: undefined,
+  },
+  {
+    slug: "testing-embedded-analytics",
+    name: "Test dashboard metrics",
+    headline: "Test an AI-generated dashboard before customers see it",
+    intro:
+      "A pending refund puts the wrong total on three charts. See Codex fix the formula, then test both tenants and block an outdated approval.",
+    film: "revenue-guard",
+  },
+  {
+    slug: "embedded-analytics-observability",
+    name: "Trace dashboard requests",
+    headline: "Debug an embedded dashboard with one request ID",
+    intro:
+      "A customer reports a discrepancy just before a restart. Match its request ID to a retained event, replay an interrupted page and handle missing records.",
     film: undefined,
   },
 ];

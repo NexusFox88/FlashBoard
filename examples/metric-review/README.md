@@ -2,6 +2,20 @@
 
 Two tenants both have order 1. One customer has a settled refund of $70 and a pending refund of $10. The other has a pending refund of $5. Switching from gross to recognized revenue should move only the first total. Finance can export orders. Support can see the total.
 
+## Run with Docker
+
+From this directory, use the published native image. The container creates its own synthetic database, starts an isolated service, verifies two rejections, publishes and rolls back. It then restarts the service and checks the saved request ID against the retained operations. No Codex login, local build or external data is needed.
+
+```sh
+docker run --rm --network none -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.7.0-native node examples/metric-review/replay.mjs
+```
+
+Look for `REVIEW_FAILED`, then `REVIEW_SUITE_CHANGED`. The verified totals are 1130 and 460. Rollback restores 1200 and 460. The final line confirms the original query completed. Assertion failures exit nonzero.
+
+[Compare both drafts](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/) · [Resume the collector](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/)
+
+## Include a browser and optional Codex session
+
 From the repository root, use Node 24, npm and Playwright Chromium. The exercise creates a disposable local SQLite database, a FlashBoard service, test credentials and an HTTP host with synthetic login cookies. It closes them on exit.
 
 ```sh

@@ -50,7 +50,27 @@ export function Figure({ slug }: { slug: string }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {slug === "supabase-embedded-analytics" ? (
+      {slug === "testing-embedded-analytics" ? (
+        <>
+          <rect x="20" y="22" width="126" height="75" rx="7" fill="white" />
+          <path d="M20 42h126M35 58h35m-35 20h35m19-20h36m-36 20h18" />
+          <circle cx="143" cy="76" r="23" fill="#e4f6f3" stroke="#118679" />
+          <path d="m133 76 7 7 14-15" stroke="#118679" strokeWidth="3" />
+        </>
+      ) : slug === "embedded-analytics-observability" ? (
+        <>
+          <path d="M28 38h134M28 77h134" strokeDasharray="4 5" />
+          <path d="M28 38h43q14 0 14 14v11q0 14 14 14h63" strokeWidth="2" />
+          {[
+            [28, 38],
+            [85, 58],
+            [162, 77],
+          ].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="10" fill="white" />
+          ))}
+          <circle cx="162" cy="77" r="5" stroke="none" fill="#118679" />
+        </>
+      ) : slug === "supabase-embedded-analytics" ? (
         <>
           <ellipse cx="51" cy="33" rx="27" ry="8" fill="white" />
           <path d="M24 33v47a27 8 0 0 0 54 0V33M24 57a27 8 0 0 0 54 0M78 56h36" />

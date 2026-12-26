@@ -11,6 +11,7 @@ on:
         "docs/site/llms.txt",
         "examples/supabase/**",
         "examples/reviewed-metrics/**",
+        "examples/metric-review/**",
         "examples/build-vs-embed/**",
         "scripts/check-discovery.mjs",
         "skills/flashboard/SKILL.md",
@@ -57,6 +58,13 @@ jobs:
           trap 'if [[ -d .demo/service ]]; then (cd .demo/service && docker compose down -v); fi' EXIT
           npm run setup
           npm test
+      - name: Test revenue and request recovery with the published native image
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/refund-test.tar.gz -C "$work"
+          chmod 755 "$work"
+          docker run --rm --network none -v "$work:/app/examples/metric-review:ro" \
+            ghcr.io/nexusfox88/flashboard:0.7.0-native node examples/metric-review/replay.mjs
       - name: Replay the downloadable metric review with the public CLI and image
         run: |
           work=$(mktemp -d)
