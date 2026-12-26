@@ -1,4 +1,5 @@
 import React from "react";
+import { version } from "../package.json";
 import { Header, Footer, Copy } from "./showcase";
 import { docs, repo, pages } from "./content";
 
@@ -254,8 +255,32 @@ function Compare() {
           </tbody>
         </table>
         <p className="case-note">
-          Documentation comparison, December 2026. The executable tests on this
-          site cover FlashBoard 0.4.3. No competing service was benchmarked.
+          Compare the same signed-in billing page. The{" "}
+          <a href={repo + "/releases/tag/v" + version}>
+            FlashBoard {version} release
+          </a>{" "}
+          includes a local iframe example. The Supabase example pins its service
+          image by digest in Compose. The other entries use vendor
+          documentation, with no performance comparison.
+        </p>
+      </section>
+      <section>
+        <h2>Which part should your team own?</h2>
+        <p>
+          For a dashboard your analysts already maintain, start with the
+          existing catalog. For a single metric inside your UI, compare a
+          <a href="../react-embedded-analytics/#example"> React chart</a> with a{" "}
+          <a href="../headless-embedded-analytics/#query">headless query</a>. If
+          the app already has authorized rows, try the{" "}
+          <a href="../headless-embedded-analytics/#install-chart">
+            standalone table switch
+          </a>{" "}
+          before deploying a service.
+        </p>
+        <p>
+          Check the exact package and edition you would deploy. In every path,
+          remove a viewer’s access and repeat the query and CSV export. Record
+          whether the next request fails and what the user can still see.
         </p>
       </section>
       <section>

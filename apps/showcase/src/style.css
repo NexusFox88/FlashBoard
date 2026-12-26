@@ -748,6 +748,47 @@ img {
   text-underline-offset: 3px;
   text-decoration: underline;
 }
+.hero p a {
+  text-decoration: underline;
+  text-decoration-color: #93a5bc;
+  text-underline-offset: 4px;
+}
+.hero p a:hover {
+  color: var(--blue);
+}
+.route-list > div + div {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.route-list h3 {
+  font-size: 20px;
+  font-weight: 550;
+}
+.route-list p {
+  font-size: 16px;
+  margin: 5px 0 8px;
+}
+.route-list a {
+  display: inline-block;
+  padding: 6px 0;
+  margin-right: 20px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--blue);
+}
+.route-list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.routes {
+  padding-top: 48px;
+}
+@media (max-width: 760px) {
+  .routes .route-list a {
+    padding: 10px 0;
+  }
+}
 .local-example {
   margin-top: 24px;
   border-top: 1px solid var(--line);

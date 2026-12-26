@@ -5,6 +5,8 @@ description: Build customer-facing embedded analytics from a database. Use for a
 
 # Build an embedded dashboard
 
+For one existing chart use the React chart workflow. For a complete dashboard use the iframe steps below. Choose the local demo if there is no data source yet.
+
 1. Inspect the host route and its existing login. Identify the requested measures, grain, filters and a known tenant-scoped source total. Reuse the application layout. Keep credentials and the identity decision on the server.
 2. With the local CLI, start with `npx --no-install flashboard doctor`, then `connections list` and `catalog CONNECTION_ID`. With MCP use `flashboard_health`, `flashboard_connections_list` and `flashboard_catalog`. Use the live schema for every input. If a dataset is missing, show the minimal proposed projection for approval. Create only approved assets in the authorized target and check for an existing equivalent before retrying.
 3. For each chart run `query validate query.json`, then `query query.json` and compare the result with the independent total. Run `dashboard validate dashboard.json` and `dashboard check dashboard.json` before `dashboard create dashboard.json`. Record the saved ID. A saved dashboard alone does not complete the integration.

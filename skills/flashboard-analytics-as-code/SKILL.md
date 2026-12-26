@@ -5,6 +5,8 @@ description: Review analytics as code in Git. Use for a shared metric change acr
 
 # Review a metric change in Git
 
+For a changed number in 0.8.0, start with the query reference and a scoped author trace. Verify the formula and release before proposing a draft. A live source cannot prove an exact historical result.
+
 1. Confirm the target environment, working tree and operator-provided review policy. Use an isolated copy of definitions. Never overwrite local changes. Compare the baseline to independently known test values. Inspect the semantic view usage before changing a shared formula.
 2. Make the smallest edit to the shared definition. Run `flashboard validate` then `flashboard plan test` from the project directory, substituting the verified environment. List all affected dashboards and proposed deletions. Unexpected impact blocks promotion.
 3. Use the project’s approved private preview job for each affected dashboard. The job runs `flashboard preview` and opens the draft in an isolated browser. It owns the viewer session and destroys it on completion. Request only the status, totals and reviewed digest. If no job is configured, stop at the read-only plan and identify the missing preview check. Prepare the diff and dependency list for review.

@@ -116,12 +116,25 @@ export function Copy({ value, label }: { value: string; label: string }) {
       className="copy"
       aria-label={label}
       title={label}
-      onClick={async () => {
+      onClick={async (event) => {
+        const container = event.currentTarget.parentElement?.closest("div");
         try {
           await navigator.clipboard.writeText(value);
           setStatus("Copied");
         } catch {
-          setStatus("Select and copy manually");
+          const target = Array.from(
+            container?.querySelectorAll("code, p, pre") ?? [],
+          ).find((item) => item.textContent === value);
+          const selection = window.getSelection();
+          if (target && selection) {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            setStatus("Selected · copy manually");
+          } else {
+            setStatus("Select and copy manually");
+          }
         }
       }}
     >
@@ -303,31 +316,25 @@ export function Showcase() {
             <Connections />
             <h1>
               Embedded analytics <br />
-              your agent can ship.
+              for your product.
             </h1>
             <div>
               <p>
-                Build dashboards with Claude Code or Codex. Test the numbers.{" "}
+                Add dashboards with React, an iframe or your own UI.
                 <br />
-                Embed with React or an iframe and keep your login.
+                Keep your login. Build in code or{" "}
+                <a href="#agent">with your agent</a>.
               </p>
               <div className="actions">
-                <a
-                  href="#try"
-                  className="button primary"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    switchMode(true);
-                  }}
-                >
-                  Try the dashboard <Icon name="down" size={17} />
+                <a href="#start" className="button primary">
+                  Start building <Icon name="arrow" size={17} />
                 </a>
                 <a
                   className="button secondary"
-                  href="#start"
-                  onClick={() => skillOption.current?.click()}
+                  href="#try"
+                  onClick={() => switchMode(true)}
                 >
-                  <Icon name="terminal" size={18} /> Install the Skill
+                  Live demo <Icon name="down" size={17} />
                 </a>
               </div>
             </div>
@@ -396,71 +403,126 @@ export function Showcase() {
               Browse all connectors <Icon name="arrow" />
             </a>
           </section>
+          <div id="start">
+            <section
+              className="split start routes"
+              aria-labelledby="route-title"
+            >
+              <div>
+                <span className="eyebrow">Start building</span>
+                <h2 id="route-title">Where are you starting?</h2>
+                <p>
+                  Your backend decides which rows each customer sees. Pick the
+                  smallest piece you need.
+                </p>
+                <details className="local-example">
+                  <summary>Try sample orders locally</summary>
+                  <p>
+                    Use Node.js 22.20+ and Docker Compose in a fresh directory.
+                    No account, agent or model key required.
+                  </p>
+                  <div>
+                    <code>{sampleCommand}</code>
+                    <Copy label="Copy sample commands" value={sampleCommand} />
+                  </div>
+                  <p>
+                    Open the printed URL. The iframe shows Acme’s $4,000. Enter
+                    US in Country for $2,600. If the service fails to start,
+                    check that Docker is running.
+                  </p>
+                  <p>
+                    Press Ctrl+C, then run <samp>cd ../service</samp> and{" "}
+                    <samp>docker compose down</samp>.{" "}
+                    <a href={docs + "first-dashboard"}>
+                      Follow the SQLite tutorial
+                    </a>
+                    .
+                  </p>
+                </details>
+              </div>
+              <div className="route-list">
+                <div>
+                  <h3>I have an app</h3>
+                  <p>Use your existing login and issue a scoped session.</p>
+                  <a href="./react-embedded-analytics/#example">React chart</a>
+                  <a href="./multi-tenant-analytics/#run">iframe</a>
+                  <a href="./nextjs-postgres-embedded-analytics/#run">
+                    Next.js template
+                  </a>
+                </div>
+                <div>
+                  <h3>I have data</h3>
+                  <p>Render existing rows or query a saved metric.</p>
+                  <a href="./headless-embedded-analytics/#install-chart">
+                    shadcn/ui
+                  </a>
+                  <a href="./recharts-embedded-dashboard/#run">
+                    Recharts template
+                  </a>
+                  <a href="./headless-embedded-analytics/#query">
+                    Headless API
+                  </a>
+                </div>
+                <div>
+                  <h3>I want to try it first</h3>
+                  <p>Filter five sample orders in your browser. No setup.</p>
+                  <a href="./multi-tenant-analytics/#example">Switch tenants</a>
+                  <a href="./testing-embedded-analytics/#run">Test a metric</a>
+                  <a href="#agent" onClick={() => skillOption.current?.click()}>
+                    Build with an agent
+                  </a>
+                </div>
+              </div>
+            </section>
+            <section id="agent" className="split start">
+              <div>
+                <span className="eyebrow">Optional · Claude Code or Codex</span>
+                <h2>Give your agent a task.</h2>
+                <p>
+                  Work in your project with Node.js 22.20+. Choose the Skill for
+                  a guided workflow or let your agent call the CLI directly.
+                </p>
+                <p>
+                  Already using tools?{" "}
+                  <a href="./embedded-analytics-mcp/#connect">
+                    Connect over MCP
+                  </a>
+                  . You can also{" "}
+                  <a href={docs + "embedding"}>embed without an agent</a>.
+                </p>
+                <a className="text-link" href={docs + "quickstart"}>
+                  Follow the quickstart <Icon name="arrow" />
+                </a>
+              </div>
+              <div className="setup">
+                <div
+                  role="group"
+                  aria-label="Installation method"
+                  className="setup-options"
+                >
+                  <label>
+                    <input
+                      type="radio"
+                      name="setup"
+                      value="skill"
+                      ref={skillOption}
+                      defaultChecked
+                    />
+                    Agent Skill
+                  </label>
+                  <label>
+                    <input type="radio" name="setup" value="cli" />
+                    CLI only
+                  </label>
+                </div>
+                <SetupSteps />
+                <SetupSteps cli />
+              </div>
+            </section>
+          </div>
           <RevenueStory />
           <Walkthrough />
           <ReviewStory />
-          <section id="start" className="split start">
-            <div>
-              <span className="eyebrow">Open-source embedded analytics</span>
-              <h2>Start in your app.</h2>
-              <p>
-                Work in your project with Node.js 22.20+. Claude Code and Codex
-                can use the Skill or call the CLI directly.
-              </p>
-              <p>
-                FlashBoard is open-source embedded analytics for SaaS. Your
-                agent builds the dashboard.{" "}
-                <a href={docs + "embedding"}>Your backend</a> decides which rows
-                each customer sees.
-              </p>
-              <a className="text-link" href={docs + "quickstart"}>
-                Follow the quickstart <Icon name="arrow" />
-              </a>
-              <details className="local-example">
-                <summary>Try sample orders locally</summary>
-                <p>
-                  With Docker Compose running, paste these commands into a
-                  terminal in a new directory.
-                </p>
-                <div>
-                  <code>{sampleCommand}</code>
-                  <Copy label="Copy sample commands" value={sampleCommand} />
-                </div>
-                <p>
-                  Open the printed URL. Acme sees $4,000. Enter US to see
-                  $2,600. This{" "}
-                  <a href={docs + "first-dashboard"}>SQLite tutorial</a> uses
-                  fixed access.{" "}
-                  <a href="./multi-tenant-analytics/">Test two accounts</a> to
-                  check permissions.
-                </p>
-              </details>
-            </div>
-            <div className="setup">
-              <div
-                role="group"
-                aria-label="Installation method"
-                className="setup-options"
-              >
-                <label>
-                  <input
-                    type="radio"
-                    name="setup"
-                    value="skill"
-                    ref={skillOption}
-                    defaultChecked
-                  />
-                  Agent Skill
-                </label>
-                <label>
-                  <input type="radio" name="setup" value="cli" />
-                  CLI only
-                </label>
-              </div>
-              <SetupSteps />
-              <SetupSteps cli />
-            </div>
-          </section>
           <section id="guides" aria-label="Embedding guides" className="guides">
             <span className="eyebrow">For developers</span>
             <h2>Embedding guides</h2>

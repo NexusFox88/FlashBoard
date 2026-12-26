@@ -10,10 +10,10 @@ The example uses synthetic orders for two tenants. Acme has **4,000** in revenue
 
 ## 1. Create the example
 
-You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image.
+You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image. You can use this tutorial without an agent, model key or existing database.
 
 ```sh
-npx --yes @flash_board/cli@0.7.0 demo analytics-demo
+npx --yes @flash_board/cli@0.8.0 demo analytics-demo
 ```
 
 The command chooses available local ports, creates private credentials, mounts the sample database read-only and saves a four-chart dashboard. It prints the application URL and a start command. Existing directories are never overwritten.
@@ -35,12 +35,12 @@ Open the Orders table and export CSV. It should contain Acme orders and no Beta 
 
 Select **Refresh session**. Your filter should remain selected. The host also renews the session automatically before expiry and shows dashboard/query status separately.
 
-## 3. Let your agent change the dashboard
+## 3. Optional · Let your agent change the dashboard
 
 From the `analytics-demo` directory, install the CLI for your agent and the FlashBoard Skill:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.7.0
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.0
 npx skills add NexusFox88/FlashBoard --skill flashboard
 ```
 
@@ -61,7 +61,7 @@ For your own data, choose a [database connector](CONNECTORS.md), provide a read-
 Try this second example if you already have filters in your app. With Docker running, create a new directory from the command line. The CLI starts the matching native image, creates synthetic orders and connects a new iframe to a separate host.
 
 ```sh
-npx --yes @flash_board/cli@0.7.0 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.8.0 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```

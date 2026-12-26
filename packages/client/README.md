@@ -1,13 +1,15 @@
 # @flash_board/client
 
-TypeScript SDK for headless embedded analytics. Query governed metrics for ECharts or a table and issue tenant-scoped dashboard sessions from Node.js.
+Query embedded analytics from TypeScript. Issue scoped sessions on your server, render rows in your app and trace a result by request ID.
+
+[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Query a saved metric](https://flashboard.mintlify.app/query-analytics) · [0.8.0 upgrade guide](https://flashboard.mintlify.app/upgrade)
 
 [Try the chart and table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) · [Download the Next.js project](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) · [Expected results](https://nexusfox88.github.io/FlashBoard/next-postgres.json)
 
 ## Query revenue once for two views
 
 ```sh
-npm install @flash_board/client@0.7.0
+npm install @flash_board/client@0.8.0
 ```
 
 Use a browser viewer session whose dashboard and grant both allow the semantic view, revenue metric and country dimension. The [Next.js Route Handler](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/api/viewer/route.js) returns these four values for the custom view.

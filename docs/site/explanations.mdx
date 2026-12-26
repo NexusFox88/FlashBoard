@@ -4,7 +4,7 @@ description: "Trace a result back to the metric definition and filters that prod
 ---
 
 
-Available in **0.7.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.8.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 An embedded dashboard should answer more than “what is the number?” A viewer may need to know which metric definition it uses, which selection produced it, and whether the displayed timestamp means the source data has refreshed.
 
@@ -54,7 +54,16 @@ CSV remains a data export: it contains the currently authorized columns and rows
 
 ## Inspect a single data point
 
-**Source builds after 0.7.0 only.** Use a matching renderer, client and server from the same checkout for point selection, trace lookup and replay. The published 0.7.0 packages support the chart-level explanation above.
+Use matching service, SDK and CLI versions. Enable explanations only for customers allowed to see metric definitions.
+
+| Capability                                                      | 0.7.0 | 0.8.0                   |
+| --------------------------------------------------------------- | ----- | ----------------------- |
+| Explain the chart and collect query outcomes                    | Yes   | Yes                     |
+| Select a current or previous point and inspect its dependencies | No    | Yes                     |
+| Look up the saved definition and release by request ID          | No    | Scoped author           |
+| Verify the same point on an immutable snapshot                  | No    | Original viewer session |
+
+[Upgrade all components together](https://flashboard.mintlify.app/upgrade). Keep the chart-level view on older deployments. A request ID alone grants no access.
 
 Suppose a buyer asks why March 10 shows $120 while March 9 shows $100. Open **Explain this result**, choose the metric and row, then select **Previous**. Check the currency, the period's exclusive end, the dashboard filters and the formula. Switch to **Current** to compare the same selection. React and iframe dashboards read both amounts from the result already on screen. Selecting a point does not run a second query.
 

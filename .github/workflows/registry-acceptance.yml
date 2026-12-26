@@ -89,3 +89,46 @@ jobs:
           name: public-install-${{ inputs.profile }}-${{ inputs.source }}-${{ matrix.runner }}
           path: public-install.json
           if-no-files-found: error
+  trino:
+    if: inputs.profile == 'base' && inputs.source == 'postgres'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Start the isolated read-only Trino fixture
+        run: |
+          docker run -d --name trino-fixture -p 127.0.0.1:8080:8080 \
+            -v "$PWD/tests/trino/flashboard_fixture.properties:/etc/trino/catalog/flashboard_fixture.properties:ro" \
+            -v "$PWD/tests/trino/jvm.config:/etc/trino/jvm.config:ro" \
+            -v "$PWD/tests/trino/access-control.properties:/etc/trino/access-control.properties:ro" \
+            -v "$PWD/tests/trino/access-rules.json:/etc/trino/access-rules.json:ro" \
+            trinodb/trino:484
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8080/v1/info | jq -e '.starting == false'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify public Trino image, tenant filters and denied writes
+        env:
+          EXPECTED_RELEASE_COMMIT: ${{ inputs.commit }}
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          version=$(jq -r .version package.json)
+          image=ghcr.io/nexusfox88/flashboard
+          digest=$(docker buildx imagetools inspect "$image:$version-trino" | awk '$1 == "Digest:" {print $2}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker pull "$image@$digest"
+          test "$(docker inspect "$image@$digest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$EXPECTED_RELEASE_COMMIT"
+          docker run --rm --network host -v "$PWD/tests:/app/tests:ro" \
+            -e TRINO_FIXTURE_SETUP=1 \
+            -e TEST_TRINO_ADMIN_URL=trino://fixture_owner@127.0.0.1:8080/flashboard_fixture \
+            "$image@$digest" node tests/setup-trino.mjs
+          docker run --rm --network host \
+            -e TEST_TRINO_URL=trino://fixture_reader@127.0.0.1:8080/flashboard_fixture/default \
+            -e TEST_CONNECTOR_BACKEND=trino \
+            "$image@$digest" sh -ec '
+              "$UPSTREAM_PYTHON" apps/connectors/probe_trino.py
+              CONNECTOR_PYTHON="$UPSTREAM_PYTHON" node --test apps/connectors/test_http.mjs
+            '

@@ -1,6 +1,8 @@
 # @flash_board/cli
 
-Build customer dashboards with Codex or Claude Code. A JSON CLI and local MCP server for embedded analytics, database discovery and Git review.
+Build embedded dashboards from the terminal or with Codex and Claude Code. Run a local demo, test metrics, trace queries and connect over stdio MCP.
+
+[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Run the sample locally](https://flashboard.mintlify.app/first-dashboard) · [0.8.0 upgrade guide](https://flashboard.mintlify.app/upgrade)
 
 [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Use your own database](https://flashboard.mintlify.app/quickstart) · [Review a change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)
 
@@ -9,7 +11,7 @@ Build customer dashboards with Codex or Claude Code. A JSON CLI and local MCP se
 Use Node.js 22.20+ and Docker Compose v2. Run in a new directory. The demo starts a local service with sample orders. Start the generated host in the last two steps.
 
 ```sh
-npm install @flash_board/cli@0.7.0
+npm install @flash_board/cli@0.8.0
 npx --no-install flashboard version
 npx --no-install flashboard demo analytics-demo
 cd analytics-demo/host

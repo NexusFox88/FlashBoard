@@ -5,6 +5,8 @@ description: Secure embedded BI for multiple tenants. Check organization switche
 
 # Verify tenant boundaries
 
+Test with the real host login. The local demo has fixed Acme access. Use it only for a first render and switch to a signed-in host before checking revocation.
+
 1. Map two authorized test identities to their expected rows and totals independently. Locate the host membership lookup and the session endpoint. Refuse unknown tenants, missing membership or client-supplied tenant overrides. Never turn a visual filter into a security control.
 2. Bind the effective tenant to the signed row policy for every exposed dataset. Scope dashboard, exact allowed origins, lifetime, details, actions and export separately. Check semantic queries if enabled. Do not grant a wider query scope to fix a failing chart.
 3. On logout, role change or account switch, revoke affected viewer sessions server-side and dispose of the old frame, handlers and cached state. Refuse renewal after access is removed. A short expiry alone does not demonstrate immediate revocation.

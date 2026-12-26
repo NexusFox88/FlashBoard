@@ -1,11 +1,11 @@
 {
   "name": "@flash_board/cli",
   "homepage": "https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "dependencies": {
-    "@flash_board/client": "0.7.0",
-    "@flash_board/schema": "0.7.0",
+    "@flash_board/client": "0.8.0",
+    "@flash_board/schema": "0.8.0",
     "@modelcontextprotocol/server": "2.5.0",
     "decimal.js": "10.6.0",
     "zod": "4.6.7"
@@ -51,7 +51,7 @@
       "optional": true
     }
   },
-  "description": "Build customer dashboards with Codex or Claude Code. A JSON CLI and local MCP server for embedded analytics, database discovery and Git review.",
+  "description": "Build embedded dashboards from the terminal or with Codex and Claude Code. Run a local demo, test metrics, trace queries and connect over stdio MCP.",
   "keywords": [
     "mcp-server",
     "model-context-protocol",

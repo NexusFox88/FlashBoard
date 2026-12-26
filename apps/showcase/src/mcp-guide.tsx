@@ -181,7 +181,7 @@ export function McpGuide() {
           <p>
             MCP exposes tools. A Skill tells the agent when to use them and what
             to verify. Pick one workflow, or use the{" "}
-            <a href="../#start">general Skill</a> for setup and troubleshooting.
+            <a href="../#agent">general Skill</a> for setup and troubleshooting.
           </p>
           {tasks.map(([id, title, detail]) => (
             <details key={id}>

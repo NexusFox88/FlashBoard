@@ -4,20 +4,46 @@
 
 # FlashBoard · Open-source embedded analytics
 
-**Embedded analytics your agent can ship.**
+**Embedded analytics for your product.**
 
-Build customer dashboards with Claude Code or Codex. Test the numbers before publishing. Embed with React or an iframe and keep your existing login.
+Add dashboards with React, an iframe or your own UI. Keep your login. Build in code or with Claude Code and Codex.
 
-[**Try the dashboard →**](https://nexusfox88.github.io/FlashBoard/#try) · [**Install the Skill**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
+[**Start building →**](#start-building) · [**Live demo**](https://nexusfox88.github.io/FlashBoard/#try) · [**Use an agent**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
 
 <a href="https://nexusfox88.github.io/FlashBoard/#refunds"><img src="docs/brand/revenue-guard.gif" width="896" alt="FlashBoard blocks a $1,120 draft. Codex fixes the refund rule and the verified revenue is $1,130."></a>
 
-[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0)
+[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.8.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.8.0)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
 </div>
+
+## Start building
+
+- **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
+- **I have data.** [Use your own components](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
+- **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.
+
+## Try sample orders locally
+
+No agent, model key or existing database is required. Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
+
+```sh
+npx --yes @flash_board/cli@0.8.0 demo analytics-demo
+cd analytics-demo/host
+npm start
+```
+
+Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**, enter **US** in Country and check **$2,600**. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [connect your existing login](https://flashboard.mintlify.app/embedding).
+
+If the service fails to start, check that Docker is running. To stop the demo, press Ctrl+C in the host terminal, then run `cd ../service` and `docker compose down`. The sample data remains on disk.
+
+| What do you need to check?                                | Run an example                                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Can an old session still read orders after a role change? | [Replay the request after revocation](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)                   |
+| Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
+| What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
 
 ## Build a dashboard. Then change the numbers.
 
@@ -78,24 +104,6 @@ The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service
 | Check row restrictions, logout and export access         | [flashboard-multi-tenant](skills/flashboard-multi-tenant/SKILL.md)             |
 | Preview a metric change and inspect dependencies in Git  | [flashboard-analytics-as-code](skills/flashboard-analytics-as-code/SKILL.md)   |
 
-## Try sample orders locally
-
-No database or login yet? Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
-
-```sh
-npx --yes @flash_board/cli@0.7.0 demo analytics-demo
-cd analytics-demo/host
-npm start
-```
-
-Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**, enter **US** in Country and check **$2,600**. [Follow the tutorial](https://flashboard.mintlify.app/first-dashboard) or [connect your existing login](https://flashboard.mintlify.app/embedding).
-
-| What do you need to check?                                | Run an example                                                                                                           |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Can an old session still read orders after a role change? | [Replay the request after revocation](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/)                   |
-| Can I embed one chart in my orders page?                  | [Measure one React chart against four iframe queries](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
-| What breaks if we change revenue?                         | [Review dependencies in Git and roll back a release](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)         |
-
 ## Choose an npm package
 
 | What you want to build                        | Install                                                                  | Example                                                                                               |
@@ -103,7 +111,7 @@ Open the printed URL. The local iframe has fixed Acme access. Verify **$4,000**,
 | One chart in a React 19 page                  | [@flash_board/react](https://www.npmjs.com/package/@flash_board/react)   | [Filter a chart from your toolbar](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) |
 | A custom chart or table with tenant isolation | [@flash_board/client](https://www.npmjs.com/package/@flash_board/client) | [Compare ECharts with a table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/)  |
 | A CI check for dashboard JSON                 | [@flash_board/schema](https://www.npmjs.com/package/@flash_board/schema) | [Review a metric change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)           |
-| A dashboard built by your coding agent        | [@flash_board/cli](https://www.npmjs.com/package/@flash_board/cli)       | [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/)              |
+| A local demo or a dashboard built in code     | [@flash_board/cli](https://www.npmjs.com/package/@flash_board/cli)       | [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/)              |
 
 ## Embed customer-facing analytics in Next.js
 
@@ -135,7 +143,7 @@ We’re observing five independent first-time projects using Claude Code or Code
 | “Put it in our app.”                 | An iframe renderer, React components and a generated host with session renewal and status notifications. |
 | “Each customer sees their own data.” | Backend-issued sessions and enforced row policies derived from your application's verified identity.     |
 
-Your coding agent does the authoring. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
+Use the CLI, TypeScript SDK or a coding agent to author dashboards. FlashBoard runs the queries and renders the result. Your application owns login and permissions. There is no internal model subscription to configure.
 
 Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MCP.md). They share the same query engine and permissions. FlashBoard does not run its own model.
 
@@ -144,14 +152,14 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 - **Define the numbers.** Turn a read-only [SQL query](docs/SQL_AUTHORING.md) into a dataset, then define reusable [semantic metrics](docs/SEMANTIC_VIEWS.md), ratios and calculations. Discover existing metrics before creating another definition.
 - **Let customers explore.** Share filters across charts, compare periods, drill into categories and permitted source rows, and undo selections. The same tenant policy applies to the iframe, React renderer and CSV.
 - **Publish deliberately.** Preview related model and dashboard edits in a draft, check dependencies, publish together and roll back the component. Required version conditions prevent an agent from silently overwriting another author's work.
-- **Explain and diagnose.** [Explain a number](https://flashboard.mintlify.app/explanations) and [follow its request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). On main after 0.7.0, select a current or previous value, trace the saved formula to a release and verify a result against an unchanged snapshot.
+- **Explain and diagnose.** [Explain a number](https://flashboard.mintlify.app/explanations) and [follow its request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). In 0.8.0, select a current or previous value, trace the saved formula to a release and verify a result against an unchanged snapshot.
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.7.0 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.8.0 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -176,6 +184,8 @@ npx --no-install flashboard plan test
 
 Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s private draft shows **$3,700** while live stays at **$4,000**. Edit a chart after review and the publisher refuses the old approval. A fresh review publishes both dashboards together. Rollback restores $4,000 without touching the refunds.
 
+**In 0.8.0** · [Explain one chart value](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Compare the current and previous periods, look up the formula by request ID and verify the exact selection on a sealed snapshot.
+
 **In 0.7.0** · [Trace a request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). Follow query outcomes, releases and access changes from your own collector. Events omit raw SQL, tokens and filter values. Collection starts disabled.
 
 **In 0.6.0** · [Run the protected refund example](examples/metric-review/README.md). Check which charts change, compare two tenants and two roles, and see the service block an outdated approval through CLI, MCP and HTTP. [Embed a lightweight React chart](https://flashboard.mintlify.app/react-embedding#embed-a-lightweight-chart) for a host-controlled chart.
@@ -186,7 +196,7 @@ Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s
 
 ![FlashBoard agentic BI architecture](docs/brand/architecture.svg)
 
-Your coding agent authors the analytics. FlashBoard runs the queries and serves the interactive view. Your application backend remains responsible for identity and row permissions.
+Your team defines the analytics in code, with or without a coding agent. FlashBoard runs the queries and serves the interactive view. Your application backend remains responsible for identity and row permissions.
 
 ## Built to fit your stack
 
@@ -202,7 +212,7 @@ Keep SQL datasets, metrics and dashboards with your application. Inspect a read-
 
 **[Check your numbers](https://flashboard.mintlify.app/analytics-tests)** · Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
 
-**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.7.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.8.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
 
 Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 

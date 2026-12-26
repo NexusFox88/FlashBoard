@@ -356,7 +356,7 @@ tar -xzf refund-test.tar.gz -C refund-test
 cd refund-test
 docker run --rm --network none \\
   -v "$PWD:/app/examples/metric-review:ro" \\
-  ghcr.io/nexusfox88/flashboard:0.7.0-native \\
+  ghcr.io/nexusfox88/flashboard:0.8.0-native \\
   node examples/metric-review/replay.mjs`}</code>
           </pre>
           <p>
@@ -380,7 +380,7 @@ docker run --rm --network none \\
               <pre>
                 <code>{`docker run --rm --network none -e REVENUE_FIELD=net \\
   -v "$PWD:/app/examples/metric-review:ro" \\
-  ghcr.io/nexusfox88/flashboard:0.7.0-native \\
+  ghcr.io/nexusfox88/flashboard:0.8.0-native \\
   node --test --test-reporter=junit examples/metric-review/check.mjs \\
   > revenue.xml`}</code>
               </pre>

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — Explain and verify a chart value
 
 Inspect individual current and previous amounts in React or an iframe. Look up an explained chart by request ID with `query trace`. Verify the same selection on a sealed local snapshot when the session, definitions, data and result still match.
 

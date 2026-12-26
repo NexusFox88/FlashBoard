@@ -43,7 +43,7 @@ Capture `execution.requestId` or `error.requestId`, then use `runs get REQUEST_I
 
 ## Diagnose SQL and version conflicts
 
-On source builds after 0.7.0, use `query trace REQUEST_ID` for a recent explained chart with an authorized backend credential. Compare the saved formula, release and execution timings. A reference can expire after restart or eviction. Only report an exact replay when the original session reruns the same selection and returns `exact`. Avoid retrying revoked credentials.
+On 0.8.0, use `query trace REQUEST_ID` for a recent explained chart with an authorized backend credential. Compare the saved formula, release and execution timings. A reference can expire after restart or eviction. Only report an exact replay when the original session reruns the same selection and returns `exact`. Avoid retrying revoked credentials.
 
 Use `query diagnose query.json` for a real bounded author query. Inspect `outcome`, `requestId`, captured SQL availability, parameter types and safe driver codes. Keep reports in the private author channel; never send them to iframe viewers. `428 PRECONDITION_REQUIRED` means the editing baseline is missing. `412 REVISION_CONFLICT` means someone changed the asset: reload the current definition, compare your intended change and merge it explicitly. Never silently substitute the latest version for an old full definition.
 

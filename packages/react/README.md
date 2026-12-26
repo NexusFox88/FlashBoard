@@ -1,6 +1,8 @@
 # @flash_board/react
 
-Embed one chart or a full dashboard in React 19. Add customer-facing analytics with tenant-scoped filters, CSV export and your own login.
+Embed a chart or dashboard in React 19. Filter and export scoped results, inspect a chart value or render existing rows in your own UI.
+
+[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Explain a chart value](https://flashboard.mintlify.app/explanations) · [0.8.0 upgrade guide](https://flashboard.mintlify.app/upgrade)
 
 [Try a single chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Run the sample app](https://nexusfox88.github.io/FlashBoard/embedded-orders.tar.gz) · [Session setup](https://flashboard.mintlify.app/embedding)
 
@@ -9,7 +11,7 @@ Embed one chart or a full dashboard in React 19. Add customer-facing analytics w
 Use `Chart` when your app already owns the layout. The chart loads a saved query with a short-lived viewer session from your backend. Your application supplies React 19 and a bundler that imports CSS.
 
 ```sh
-npm install @flash_board/react@0.7.0
+npm install @flash_board/react@0.8.0
 ```
 
 ```tsx

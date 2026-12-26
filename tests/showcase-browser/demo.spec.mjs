@@ -5,9 +5,9 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
 }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "your agent can ship.",
+    "for your product.",
   );
-  await page.getByRole("link", { name: "Try the dashboard" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Live demo" }).click();
   const frame = page.frameLocator("iframe");
   const revenue = frame.locator("article").filter({
     has: frame.getByRole("heading", { name: "Revenue · USD", exact: true }),
@@ -87,13 +87,17 @@ test.describe("without JavaScript", () => {
     await expect(
       cli.getByRole("link", { name: "CLI environment" }),
     ).toHaveAttribute("href", "https://flashboard.mintlify.app/cli-workflow");
+    await page.getByRole("link", { name: "Start building" }).click();
+    await expect(page.locator("#start")).toBeInViewport();
     await page.getByText("Try sample orders locally").click();
     await expect(page.locator("#start details code")).toBeVisible();
     const links = await page
       .locator("#guides a")
       .evaluateAll((nodes) => nodes.map((a) => a.href));
     expect(links).toHaveLength(13);
-    for (const url of [page.url(), ...links]) {
+    const home = page.url();
+    await page.goto("about:blank");
+    for (const url of [home, ...links]) {
       expect((await page.goto(url)).status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.locator("main h2").first()).toBeVisible();
@@ -209,8 +213,8 @@ test("the skill and agent brief copy independently", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("./");
-  await page.getByRole("link", { name: "Install the Skill" }).click();
-  await expect(page.locator("#start")).toBeInViewport();
+  await page.getByRole("link", { name: "Build with an agent" }).click();
+  await expect(page.locator("#agent")).toBeInViewport();
   await page.getByRole("button", { name: "Copy command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "npx skills add NexusFox88/FlashBoard --skill flashboard",
@@ -227,7 +231,7 @@ test("the skill and agent brief copy independently", async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     "CLI without a Skill",
   );
-  await page.getByRole("link", { name: "Install the Skill" }).click();
+  await page.getByRole("link", { name: "Build with an agent" }).click();
   await expect(page.getByRole("radio", { name: "Agent Skill" })).toBeChecked();
   await expect(page.locator(".instructions:visible")).toContainText(
     "npx skills list",
@@ -370,6 +374,9 @@ for (const mode of ["multi-tenant", "react-embedded"]) {
       if (chart) await expect(sample).toContainText("1 row returned");
       else await expect(sample.getByRole("table")).toContainText("#5");
       await expect(sample).not.toContainText("$2,600");
+      await sample.getByRole("button", { name: "Acme", exact: true }).click();
+      await expect(sample).toContainText("$4,000");
+      await expect(sample).not.toContainText("$9,000");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -734,6 +741,63 @@ test("a visitor can play the refund case, compare both tenants and locate a requ
   );
   await page.locator("#run a[href*='observability']").click();
   await expect(page.locator("#resume")).toContainText("OPERATIONS_GAP");
-  await expect(page.locator("#run pre")).toContainText("0.7.0-native");
+  await expect(page.locator("#run pre")).toContainText("0.8.0-native");
   expect(errors).toEqual([]);
+});
+
+test("choose a starting point and open an example in two steps", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("link", { name: "Start building" }).press("Enter");
+  await expect(page).toHaveURL(/#start$/);
+  const routes = page.locator("#start .route-list");
+  await expect(routes.getByRole("heading")).toHaveCount(3);
+  await expect(routes).not.toContainText(/Studio|remote MCP|marketplace/i);
+  const urls = await routes
+    .getByRole("link")
+    .evaluateAll((links) => links.map((a) => a.href));
+  expect(urls.length).toBeGreaterThanOrEqual(9);
+  await routes.getByRole("link", { name: "Switch tenants" }).press("Enter");
+  await expect(page).toHaveURL(/multi-tenant-analytics\/#example$/);
+  await expect(page.locator("#order-sample")).toContainText("$4,000");
+  await expect(page.locator("#example")).toBeInViewport();
+  await page.reload();
+  await expect(page.locator("#example")).toBeInViewport();
+  for (const url of urls) {
+    await page.goto("about:blank");
+    const { hash } = new URL(url);
+    expect(hash).toBeTruthy();
+    expect((await page.goto(url)).ok(), url).toBeTruthy();
+    await expect(page.locator(hash), url).toBeVisible();
+    await expect(
+      page.locator(hash).locator("button, code, a, input").first(),
+      url,
+    ).toBeAttached();
+  }
+});
+test("keyboard users can copy sample commands when clipboard access is denied", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw new Error("blocked");
+        },
+      },
+    }),
+  );
+  await page.goto("./#start");
+  const local = page.locator("#start details");
+  await local.locator("summary").press("Enter");
+  await expect(local).toContainText("Node.js 22.20+");
+  await expect(local).toContainText("docker compose down");
+  await local
+    .getByRole("button", { name: "Copy sample commands" })
+    .press("Enter");
+  await expect(local.getByRole("status")).toContainText("Selected");
+  expect(await page.evaluate(() => window.getSelection().toString())).toBe(
+    await local.locator("code").textContent(),
+  );
 });
