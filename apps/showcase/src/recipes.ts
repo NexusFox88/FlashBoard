@@ -31,90 +31,181 @@ export const templates = {
 } as const;
 export const recipes = [
   {
-    slug: "react-conversion-funnel",
-    title: "Count buyers once in a React funnel",
-    template: "product-analytics",
-    component: "funnel",
-    intro:
-      "Four people visited. Two signed up. One paid twice. A count of payment events would double the conversion rate.",
-    question: "Who passed the previous step?",
-    body: "Sort events by timestamp within one observation window. Keep the index of each visitor’s next required step. Advance it only on a match. A second payment does nothing, and a payment recorded before a visit cannot qualify later. Give tied timestamps an explicit order upstream.",
-    code: 'import { conversions } from "./components/funnel"\nimport { steps, events } from "./data"\n\nconst result = conversions(steps, events)\nconsole.table(result)',
-    check:
-      "The rows contain 4, 2 and 1 distinct users. Signup conversion is 2/4. Payment conversion is 1/2. End-to-end conversion is 1/4. Remove all visits and the denominator disappears. Display a dash.",
-    edge: "If you need time-to-convert or repeat purchase cycles, define the allowed interval and session key before counting. This example measures one conversion per user.",
-  },
-  {
-    slug: "react-cohort-retention",
-    title: "When a retention cell should stay empty",
-    template: "product-analytics",
-    component: "cohort",
-    intro:
-      "A zero says that nobody came back. An unfinished observation window cannot support that claim. Render those two cases differently.",
-    question: "Has the entire return week elapsed?",
-    body: "Bucket each user by the Monday of their first signup in UTC. For Week 1, count distinct original users active in the next Monday-to-Monday interval. Read events strictly before the cutoff. Keep an explicit null until that entire interval is observable.",
-    code: 'import { retention } from "./components/cohort"\nimport { activity } from "./data"\n\nfor (const end of ["2026-01-19", "2026-01-26"]) {\n  console.table(retention(activity, end))\n}',
-    check:
-      "Two people joined the week of January 5. One returned twice in the following week. At January 19 UTC their retention is 1/2. The January 12 cohort is still pending. On January 26 it has a measured 0/1.",
-    edge: "Supply complete signup history. If late events arrive, use a cutoff through which ingestion is complete. Otherwise a zero may just be a delayed batch.",
-  },
-  {
-    slug: "react-saas-mrr",
-    title: "Separate MRR from cash in a SaaS dashboard",
-    template: "saas-revenue",
-    component: "saas-overview",
-    intro:
-      "A $6,240 annual invoice adds $520 to monthly recurring revenue. A chart of paid invoices will show the entire payment in one month.",
-    question: "What does one row mean?",
-    body: "Use a current snapshot per subscription for MRR and a separate series for cash receipts. Sum active monthly prices and one twelfth of annual prices. Keep cancellations out. The example uses a single currency, no trials and no proration.",
-    code: 'import { monthly } from "./components/saas-overview"\nimport { plans } from "./data"\n\nconst mrr = monthly(plans)\nconsole.log(mrr?.total) // 2620',
-    check:
-      "Select Pro for $1,380 in MRR. Switch to Team for $1,240. The canceled $390 plan contributes nothing. All plans together give $2,620, while June collections total $2,860.",
-    edge: "Decide how your business treats discounts, refunds, pauses and FX before adopting this definition. Pass a single current price per ID.",
-  },
-  {
-    slug: "react-echarts-table",
-    title: "Switch ECharts to a table without a second query",
-    template: "customer-portal",
-    component: "result-switch",
-    intro:
-      "A reader switching from bars to exact values is asking for the same result. Keep the request in the parent and switch only the renderer.",
-    question: "Which changes invalidate the result?",
-    body: "Install the chart switch in a React app. Supply the current customer’s authorized grouped rows. Keep the same array when switching views. Cancel pending reads and forget the rows when the customer, metric or filter changes.",
-    code: 'import { ResultSwitch } from "@/components/result-switch"\n\nexport function Markets() {\n  const rows = [{ name: "US", value: 2600 },\n                { name: "GB", value: 1400 }]\n  return <ResultSwitch label="Sales" rows={rows}\n    dimension="Market" metric="USD" />\n}',
-    check:
-      "Open the component preview and press Enter on View as table. The data is already present. In the signed-in Next.js example, watch the analytics query count while switching renderers. Filtering US must issue a fresh request.",
-    edge: "Keep null values as missing. Avoid charting a truncated group list as a customer total. The accessible table uses the original values.",
-    extra: "nextjs-postgres-embedded-analytics/",
-  },
-  {
     slug: "react-token-cost",
-    title: "Keep request retries out of AI usage costs",
+    topic: "AI usage",
+    title: "Eight events, seven requests, one extra dollar",
+    intro:
+      "The usage chart says $20.86. The request log says $19.86. A single repeated event explains the difference. Here’s how to find it before you change a price.",
     template: "ai-usage",
     component: "usage-analytics",
-    intro:
-      "A provider can deliver the same event twice. Deduplicate billable requests before grouping tokens by model or estimating cost.",
-    question: "Which request should be billed?",
-    body: "Use one stable request ID per billable operation. Ignore identical redeliveries. Reject conflicting amounts for the same ID. Price input and output tokens separately at the effective rate per million, then round the displayed sum.",
-    code: 'import { meter } from "./meter"\nimport { requests, prices } from "./data"\n\nconst rows = meter(requests, prices)\nconsole.log(rows.length) // 7\nconsole.log(rows.reduce((n, r) => n + r.cost, 0))',
+    heading: "What did the provider actually bill?",
+    opening:
+      "Start with the smallest discrepancy. In this sample, request r1 used 300,000 input tokens and 50,000 output tokens. At $2 and $8 per million respectively, that’s $0.60 for input and $0.40 for output. The next event has the same ID, model, day and counts. Adding it again would charge the customer another dollar.",
+    experiment:
+      "Change the second delivery. An identical replay leaves the total alone. A new billable call adds a dollar. A revision needs a decision.",
+    method: "Keep the request ID until the last possible moment",
+    explanation:
+      "A daily total loses the evidence you need to tell those cases apart. First reconcile finalized calls inside one tenant and provider. Then apply the rate for each model and sum the unrounded costs. If your provider reuses IDs across projects, include the project in that key.",
+    code: `import { meter } from "./meter"
+import { requests, prices } from "./data"
+
+const calls = meter(requests, prices)
+const usd = calls.reduce((n, call) => n + call.cost, 0)
+console.log(calls.length, usd.toFixed(2)) // 7 "19.86"`,
     check:
-      "Request r1 has 300,000 input and 50,000 output tokens. At the fictional Swift rates it costs $0.60 + $0.40. Its replay is free. Change the replay’s token count and the calculation stops for reconciliation.",
-    edge: "A second model call with a new billable ID is a real charge. For invoices, use exact decimal arithmetic, dated rates and the provider’s separate cached-token rules.",
+      "Choose Swift in the full dashboard. Four calls account for 2.3 million input tokens and 470,000 output tokens. That gives $4.60 + $3.76 = $8.36. Atlas contributes the remaining $11.50.",
+    edgeTitle: "When the invoice still disagrees",
+    edge: "Check the effective date of each rate and whether the provider meters cached input, tools or reasoning separately. The example uses fictional, constant prices. For invoice reconciliation, use the provider’s billing units and exact decimal arithmetic. Never merge two real calls just because their prompts match.",
   },
   {
     slug: "tenant-safe-react-dashboard",
-    title: "Move a React dashboard behind your existing login",
+    topic: "Tenant isolation",
     template: "customer-portal",
-    component: "dimension-filter",
+    component: "sales-analytics",
+    title: "When the previous customer’s orders arrive late",
     intro:
-      "A customer selector is useful for a demo. Real accounts need the server to derive tenant scope and revoke old access on account changes.",
-    question: "Where is the access decision made?",
-    body: "The backend verifies membership and issues a short-lived session for the permitted origin. Keep the Viewer client in the parent. Feed the cards a total from the server and the chart a grouped query. Never infer an order count from the number of markets.",
-    code: 'import { createViewerClient } from "@flash_board/client/viewer"\n\nconst client = createViewerClient({ baseUrl, token })\nconst result = await client.queryAnalytics(dashboardId,\n  { viewId, metrics: ["revenue"] }, { signal })\nif (result.truncated) throw Error("Incomplete total")',
+      "Ada filters her dashboard to $2,600 in US orders. She switches workspaces. For a moment, Ben’s name sits above Ada’s revenue. Both queries may have passed every authorization check.",
+    heading: "The dangerous interval is between two renders",
+    opening:
+      "The account picker updates immediately. The orders request takes longer. If a component keeps the previous result until the new one arrives, the heading and the data describe different customers. A late response can bring the old rows back even after the new query finishes.",
+    experiment:
+      "Follow a request across the switch. The figures use synthetic orders. While the scopes disagree, there should be no amount to read or export.",
+    method: "Carry the scope that started the request",
+    explanation:
+      "Your server checks membership on every request and returns only the authorized rows. In React, capture a fresh scope key when starting a read. Keep it attached to the result. Never relabel an old response with the account that happens to be active when it resolves.",
+    code: `import { MultiTenantDashboard } from "@/components/multi-tenant-dashboard"
+import "@/components/report.css"
+
+export function Orders() {
+  const previous = {
+    scopeKey: "ada-1",
+    orders: [{ id: "A1", market: "US", amount: 1600 }],
+  }
+  return <MultiTenantDashboard
+    scopeKey="ben-2" snapshot={previous} />
+}`,
     check:
-      "Use the Next.js sample for Ada at $4,000, then US at $2,600 and Ben at $9,000. Abort an in-flight request during the switch. After logout, replay the old grant from the correct origin and expect 403.",
-    edge: "The public demo bundles synthetic rows. Do not send all customer data to the browser and filter it there. The signed-in downloads demonstrate server checks and filtered CSV separately.",
+      "This renders a waiting message. In the customer portal, select US, pause responses and switch to Ben. Ada’s $2,600 and the detail drawer should disappear. Resume responses and check that Ben has $9,000 across all markets. Sign out and confirm the rows disappear again.",
+    edgeTitle: "A hidden row can still leak through an export",
+    edge: "The scope key only protects the display. Rotate it on login, workspace and permission changes, including a return to the same workspace. Cancel superseded requests and ignore late completions. Clear the snapshot on denial. In the signed-in app, revoke access and retry the export with the old session. Expect a rejection even if the browser kept the URL.",
     extra: "multi-tenant-analytics/",
+    more: "Test revocation with a signed session",
+  },
+  {
+    slug: "react-saas-mrr",
+    topic: "Subscription revenue",
+    template: "saas-revenue",
+    component: "saas-overview",
+    title: "Why June cash is $240 higher than MRR",
+    intro:
+      "June receipts came to $2,860. The active subscriptions on the same dashboard add up to $2,620 a month. You can reconcile the gap without touching either formula.",
+    heading: "One number has a date. The other covers a month.",
+    opening:
+      "The Pro plan has two active contracts. The first costs $860 a month. The second costs $6,240 a year, or $520 a month. At the end of June the pair contributes $1,380 to monthly recurring revenue, regardless of when either customer last paid.",
+    experiment:
+      "Inspect each plan separately. The contract snapshot and the receipts ledger are independent inputs.",
+    method: "Give each series its own source",
+    explanation:
+      "Use a snapshot with one current price per subscription for MRR. Normalize annual prices to a month and exclude inactive subscriptions. Separately, group settled receipts by payment date. Joining the two tables before summing can repeat a subscription once per payment.",
+    code: `import { monthly } from "./components/saas-overview"
+import { plans, receipts } from "./data"
+
+const mrr = monthly(plans)?.total
+const june = receipts.reduce((n, p) => n + p.amounts[5], 0)
+console.log(mrr, june) // 2620 2860`,
+    check:
+      "Pro collected $1,540, a $160 difference. Team collected $1,320 against $1,240 in active monthly contracts, another $80. Together they explain the $240 difference by plan. The inactive $390 Team contract contributes nothing.",
+    edgeTitle: "What the chart cannot tell you",
+    edge: "These totals locate the gap. They cannot tell you which invoice caused it. To explain a prepayment, credit or refund, drill into a ledger with invoice IDs and service dates. Keep a separate rule for recognized revenue.",
+  },
+  {
+    slug: "react-cohort-retention",
+    topic: "Retention",
+    template: "product-analytics",
+    component: "cohort",
+    title: "The difference between zero retention and a week that hasn’t ended",
+    intro:
+      "The January 12 cohort has no recorded returns. On January 19 its week-one retention is unknown. On January 26 the same events support a measured zero.",
+    heading: "Draw the window before counting returns",
+    opening:
+      "Group each person by the Monday of their first signup in UTC. The January 12 cohort can return during the week beginning January 19. The observation window closes at midnight on January 26. An event exactly at that boundary belongs to the next week.",
+    experiment:
+      "Move the data cutoff by one week. The sample has the same five events at both cutoffs.",
+    method: "Make the missing value part of the result",
+    explanation:
+      "Wait until the full return week is observable before computing the rate. Preserve a missing count as null all the way to the renderer. A zero filled in by a formatter can create a false drop in the newest column of a heatmap.",
+    code: `import { retention } from "./components/cohort"
+import { activity } from "./data"
+
+for (const end of ["2026-01-19", "2026-01-26"]) {
+  const jan12 = retention(activity, end)
+    .find(group => group.start === "2026-01-12")
+  console.log(jan12?.retained) // null, then 0
+}`,
+    check:
+      "The January 5 cohort has two members. One came back twice. At either cutoff, that is one returning person out of two, or 50%. The January 12 cohort has one member. Only at the second cutoff can you report 0 of 1.",
+    edgeTitle: "Use the last complete batch",
+    edge: "If events arrive two days late, the wall clock overstates what you know. Use the latest complete ingestion boundary. Include signup history from before the selected range so returning customers do not silently become new signups.",
+  },
+  {
+    slug: "react-conversion-funnel",
+    topic: "Conversion",
+    template: "product-analytics",
+    component: "funnel",
+    title: "Three payments and just one converted visitor",
+    intro:
+      "Four people visited. Two signed up. The event log includes three payments. Depending on what you count, the dashboard can show 75%, 50% or 25%.",
+    heading: "Write down the sequence for each person",
+    opening:
+      "A visits, signs up and pays twice. B visits and signs up. C only visits. D has a payment before a visit and never signs up. Only A completes Visit → Signup → Pay in that order. A’s second payment matters for revenue, but adds no new buyer.",
+    experiment:
+      "Remove the repeat purchase or the early payment. Neither changes the number of people who completed the funnel.",
+    method: "Advance one step at a time",
+    explanation:
+      "Sort events by event time. For each person, remember the next step they need. Advance only when a matching event arrives. If two events have the same timestamp, use a stable source sequence to break the tie before passing them to the function.",
+    code: `import { conversions } from "./components/funnel"
+import { steps, events } from "./data"
+
+const stages = conversions(steps, events)
+const pay = stages[2]
+console.log(pay.count, pay.step, pay.total) // 1 50 25`,
+    check:
+      "Three payment events divided by four visitors yields 75%, which mixes units. One buyer divided by two signups gives 50% signup-to-payment conversion. One buyer divided by all four visitors gives 25% end-to-end conversion. Label the denominator next to each rate.",
+    edgeTitle: "When the denominator disappears",
+    edge: "An empty visit set has no conversion rate. Show a dash and keep the count visible. If a customer can convert once per checkout, group events by checkout ID instead. Define the time allowed between steps before comparing periods.",
+  },
+  {
+    slug: "react-echarts-table",
+    topic: "React and ECharts",
+    template: "customer-portal",
+    component: "result-switch",
+    title: "Why switching a chart to a table should cost zero queries",
+    intro:
+      "A customer wants the exact values behind two bars. A second query adds latency and can return different numbers if an order lands between views.",
+    heading: "Give the chart and table the same rows",
+    opening:
+      "Ada has three orders, grouped into two markets. The US bar represents $1,600 and $1,000. The GB bar represents $1,400. The corresponding table should have two rows. Showing all three orders would be a drilldown and would require a different permission check.",
+    experiment:
+      "Switch views with the keyboard. Both views read the same two local groups. The signed-in example below lets you check the network behavior.",
+    method: "Keep the request above the view switch",
+    explanation:
+      "In a React project with shadcn, install the result switch. The parent owns the request, loading state and authorized grouped rows. Give the renderer a label, the dimension and the unit. Keep presentation state out of the data request key.",
+    code: `import { ResultSwitch } from "@/components/result-switch"
+
+export function Markets() {
+  const rows = [
+    { name: "US", value: 2600 },
+    { name: "GB", value: 1400 },
+  ]
+  return <ResultSwitch label="Sales" rows={rows}
+    dimension="Market" metric="USD" />
+}`,
+    check:
+      "In the signed-in Next.js example, clear the network log after loading the chart. Toggle the table twice. The number of analytics queries should stay fixed. Filter to US and expect a fresh query. That action changes which rows belong in the result.",
+    edgeTitle: "When a switch really does need more data",
+    edge: "A top-ten chart cannot supply a full export. If the result is truncated, label its coverage. Ask the server for an authorized export or a paginated result. Keep missing measures distinct from numeric zero in both views.",
+    extra: "nextjs-postgres-embedded-analytics/",
+    more: "Check the signed-in Next.js example",
   },
 ] as const;
 export const pagePaths = [

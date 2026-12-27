@@ -451,7 +451,9 @@ export function Library({ id, files = [] }: { id?: string; files?: Source[] }) {
                 </a>{" "}
                 · <a href="../studio/architecture.svg">Data flow</a>
               </p>
-              <h2>Implementation guides</h2>
+              <h2>
+                <a href="../blog/">Engineering blog →</a>
+              </h2>
               {recipes.map((r) => (
                 <a key={r.slug} href={"../learn/" + r.slug + "/"}>
                   {r.title} →

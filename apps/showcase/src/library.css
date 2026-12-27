@@ -432,3 +432,294 @@
   line-height: 1.5;
   color: #485970;
 }
+
+.journal {
+  width: min(90%, 1000px);
+  margin: clamp(40px, 6vw, 88px) auto 112px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: #142337;
+}
+.journal a {
+  color: #0859bd;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.journal a:hover {
+  text-decoration: underline;
+}
+.journal :is(h1, h2) {
+  font-weight: 550;
+  line-height: 1.12;
+  text-wrap: balance;
+  letter-spacing: -0.037em;
+  margin: 0;
+}
+.journal h1 {
+  font-size: clamp(36px, 4.3vw, 58px);
+}
+.journal h2 {
+  font-size: clamp(24px, 2.65vw, 32px);
+}
+.journal p {
+  margin: 14px 0 0;
+  color: #44566b;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.note-head,
+.note-lead,
+.note-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+.note-head {
+  margin-bottom: 40px;
+  flex-wrap: wrap;
+}
+.note-head a,
+.note-lead span,
+.note-link > span,
+.note-meta,
+.note-next span {
+  font-size: 15px;
+  color: #4a627a;
+  font-weight: 500;
+}
+.note-lead {
+  border-block: 1px solid #d6e0e8;
+  padding: 48px 0;
+  gap: 6%;
+}
+.note-lead > div {
+  flex: 1;
+  min-width: 0;
+}
+.note-lead h2 {
+  font-size: clamp(30px, 3.8vw, 44px);
+  margin-top: 16px;
+}
+.note-lead h2 a,
+.journal a.note-link {
+  color: inherit;
+  text-decoration: none;
+}
+.note-lead p {
+  margin-bottom: 23px;
+}
+.note-lead fieldset {
+  width: 43%;
+}
+.journal a.note-link {
+  align-items: baseline;
+  border-bottom: 1px solid #d6e0e8;
+  padding: 36px 0;
+}
+.note-link > span {
+  width: 18%;
+}
+.note-link div {
+  flex: 1;
+}
+.note-link b {
+  font-size: 22px;
+  font-weight: 400;
+}
+.note-link:hover h2,
+.note-lead h2 a:hover {
+  color: #0859bd;
+}
+.journal.note {
+  max-width: 728px;
+}
+.note .note-meta {
+  margin-bottom: 22px;
+  word-spacing: 2px;
+}
+.note p.deck {
+  font-size: clamp(19px, 2.25vw, 23px);
+  line-height: 1.5;
+  color: #44566b;
+  letter-spacing: -0.018em;
+  border-bottom: 1px solid #d6e0e8;
+  margin-top: 22px;
+  padding-bottom: 34px;
+}
+.note article > h2 {
+  margin: 44px 0 16px;
+}
+.note article > p:not(.deck) {
+  font-size: clamp(17px, 1.7vw, 19px);
+  color: #2c4056;
+  line-height: 1.7;
+}
+.note figure {
+  margin: 32px 0;
+}
+.note figcaption {
+  margin: 12px 0;
+  color: #50647a;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.note-demo {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 3vw, 30px);
+  background: #f1f6fa;
+  border: 1px solid #dce5eb;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.note-demo .fs-report {
+  padding: 0;
+  background: none;
+}
+.note-demo [role="group"]:not(.fs-pick) {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.note-demo button:not(.fs-report button) {
+  font-weight: 500;
+  line-height: 1.4;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  border: 1px solid #c7d4df;
+  color: #23374c;
+  background: white;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.note-demo button[aria-pressed="true"]:not(.fs-report button) {
+  color: white;
+  background: #153755;
+  border-color: #153755;
+}
+.note-demo .reading {
+  color: #425670;
+  font-size: 15px;
+}
+.note-demo .reading strong {
+  display: block;
+  font-size: clamp(31px, 3.9vw, 46px);
+  color: #0a5459;
+  line-height: 1.15;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  margin: 4px 0 18px;
+}
+.note-demo dl {
+  margin: 0;
+}
+.note-demo dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  gap: 12px;
+  font-size: 15px;
+  border-top: 1px solid #d3dfe8;
+}
+.note-demo dd {
+  font-weight: 550;
+  margin: 0;
+}
+.note-demo table {
+  text-align: left;
+}
+.note-demo table,
+.note-bar {
+  margin-top: 16px;
+}
+.note-bar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 30px 1fr 92px;
+  gap: 12px;
+}
+.note-bar strong {
+  text-align: right;
+  font-weight: 500;
+}
+.note-bar i {
+  background: #087d81;
+  height: 18px;
+}
+.note pre {
+  overflow: auto;
+  background: #112137;
+  color: #f3fafc;
+  font:
+    14px/1.7 ui-monospace,
+    monospace;
+  padding: 20px;
+  border-radius: 10px;
+}
+.note-code {
+  margin: 24px 0;
+}
+.note-code > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #192e46;
+  color: #d7e7fa;
+  padding: 5px 14px 5px 20px;
+  border-radius: 10px 10px 0 0;
+  font-size: 14px;
+}
+.note-code pre {
+  border-radius: 0 0 10px 10px;
+  margin: 0;
+}
+.note-code .copy {
+  color: white;
+}
+.note p code {
+  background: #eff3f8;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.88em;
+}
+.note-next {
+  display: block;
+  margin-top: 58px;
+  border-top: 1px solid #d6e0e8;
+  padding-top: 24px;
+  font-size: 22px;
+  font-weight: 500;
+}
+.note-next span {
+  display: block;
+  margin-bottom: 8px;
+}
+@media (max-width: 800px) {
+  .note-lead,
+  .journal a.note-link {
+    display: block;
+    padding: 26px 0;
+  }
+  .note-lead fieldset {
+    width: 100%;
+    margin-top: 24px;
+  }
+  .note-link > span {
+    display: block;
+    width: auto;
+    margin-bottom: 9px;
+  }
+  .note-link b {
+    display: none;
+  }
+  .note-head {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .note-demo button:not(.fs-report button) {
+    padding: 8px 10px;
+  }
+}

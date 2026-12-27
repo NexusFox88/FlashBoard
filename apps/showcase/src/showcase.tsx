@@ -39,6 +39,7 @@ export function Header({ base = "./" }: { base?: string }) {
         </a>
         <a href={base + "components/"}>Components</a>
         <a href={base + "#guides"}>Guides</a>
+        <a href={base + "blog/"}>Blog</a>
         <a href={docs + "data-sources"}>Connectors</a>
         <a href={docs}>
           Docs <Icon name="external" size={13} />
@@ -74,6 +75,7 @@ export function Header({ base = "./" }: { base?: string }) {
             <a href={base + "#start"}>Get started</a>
             <a href={base + "components/"}>Components</a>
             <a href={base + "#guides"}>Guides</a>
+            <a href={base + "blog/"}>Blog</a>
             <a href={docs + "data-sources"}>Connectors</a>
             <a href={docs}>
               Docs <Icon name="external" size={13} />
@@ -97,6 +99,7 @@ export function Footer({ base = "./" }: { base?: string }) {
         <a href={repo + "/releases/tag/v" + version}>v{version}</a> ·{" "}
         <a href={repo + "/blob/main/LICENSE"}>MIT</a>
       </span>
+      <a href={base + "blog/"}>Blog</a>
       <a href={docs + "readiness"}>Deployment</a>
       <a href={base + "embedded-analytics-mcp/"}>MCP</a>
       <a href={docs + "downloads"}>Downloads</a>
@@ -119,7 +122,9 @@ export function Copy({ value, label }: { value: string; label: string }) {
       aria-label={label}
       title={label}
       onClick={async (event) => {
-        const container = event.currentTarget.parentElement?.closest("div");
+        const container =
+          event.currentTarget.closest(".note-code") ??
+          event.currentTarget.parentElement?.closest("div");
         try {
           await navigator.clipboard.writeText(value);
           setStatus("Copied");

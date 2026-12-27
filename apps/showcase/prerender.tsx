@@ -241,7 +241,7 @@ const xml = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const guideDate = "2026-12-27T08:50:00Z";
+const guideDate = "2026-12-27T15:20:00Z";
 function articleEntry(url: string, body: string, updated = caseUpdated) {
   const d = new JSDOM(body, { url }).window.document;
   const article = d.querySelector("main")!;
@@ -266,7 +266,8 @@ async function page(
   body: string,
   interactive = false,
 ) {
-  const templatePage = pagePaths.includes(slug) || slug === "components/";
+  const templatePage =
+    slug === "blog/" || pagePaths.includes(slug) || slug === "components/";
   const sample = slug === "sample.html";
   const prefix =
     slug && !sample
@@ -280,7 +281,13 @@ async function page(
   const metric = film === "metric-review";
   const data = slug
     ? {
-        "@type": "TechArticle",
+        "@type":
+          slug === "blog/"
+            ? "CollectionPage"
+            : slug.startsWith("learn/")
+              ? "BlogPosting"
+              : "TechArticle",
+        ...(slug.startsWith("learn/") ? { dateModified: guideDate } : {}),
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
@@ -539,6 +546,13 @@ for (const slug of pagePaths) {
   );
   if (guide) guides.push(articleEntry(site + slug, body, guideDate));
 }
+await page(
+  "blog/",
+  "Engineering blog | FlashBoard",
+  "Interactive examples for developers building customer dashboards. Reconcile usage costs, handle tenant switches and check the numbers behind a chart.",
+  renderToString(<Starter slug="blog/" />),
+  true,
+);
 await buildStarters(out);
 execFileSync(
   "tar",
@@ -550,7 +564,7 @@ await writeFile(
   `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
 <id>${site}guides.atom</id><title>FlashBoard React guides</title>
-<link rel="self" href="${site}guides.atom"/><link href="${site}components/#templates"/>
+<link rel="self" href="${site}guides.atom"/><link href="${site}blog/"/>
 <author><name>FlashBoard</name></author><updated>${guideDate}</updated>
 ${guides.join("\n")}
 </feed>`,
@@ -598,6 +612,7 @@ await writeFile(
       "). The npm packages use the @flash_board scope.",
     "",
     "## Dashboard templates and implementation guides",
+    "- [Engineering blog](" + site + "blog/)",
     ...Object.entries(templates).map(
       ([slug, [name]]) =>
         "- [" + name + "](" + site + "templates/" + slug + "/)",

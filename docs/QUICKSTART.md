@@ -1,16 +1,10 @@
-# From a question to an embedded dashboard
+# Build a customer dashboard with your coding agent
 
-Build customer dashboards with Claude Code or Codex. Embed with React or an iframe, keep your existing login and review changes in Git.
+Give Claude Code or Codex one job. Add a revenue dashboard to your app and show that a signed-in customer sees only their own orders.
 
-**Already have a Next.js or Vite app?** [Preview a chart, install the route and undo it](CLI_WORKFLOW.md#add-analytics-to-an-existing-app). This workflow needs no Skill or model key.
+**You will need** an application directory, a running [FlashBoard service](REGISTRY_INSTALL.md) and read-only access to an orders table. Pick a customer and a month whose revenue you can check independently. Keep that number for the final test.
 
-Choose [a first dashboard with SQLite](FIRST_DASHBOARD.md) to build from scratch or [a Next.js customer portal](AGENT_EMBEDDING.md) to test a login change against PostgreSQL.
-
-**Try the dashboard** in the [browser sample](https://nexusfox88.github.io/FlashBoard/#try). Select United States to filter $280,200 down to $105,900. No setup required.
-
-**No database yet?** [Run the five-order SQLite tutorial](FIRST_DASHBOARD.md) with Docker Compose. The local iframe shows Acme only. Check $4,000 before filtering and $2,600 for US.
-
-Use the steps below for your own application and read-only orders database.
+If you are starting without a database, [run the five-order SQLite example](FIRST_DASHBOARD.md). If your backend already returns the right rows, [use React components directly](COMPONENTS.md). To see exactly which files will change in Next.js or Vite, [preview the CLI integration](CLI_WORKFLOW.md#add-analytics-to-an-existing-app).
 
 ## 1. Install the Skill
 
@@ -56,15 +50,19 @@ If the service is missing and you want local setup, explicitly ask your agent to
 
 If your app has no authentication yet, ask for a **local preview** instead. The generated host binds to loopback and uses a fixed explicit policy; it is not a public multi-user application.
 
-The agent should hand back:
+## 4. Verify the result yourself
 
-- A working local or application URL and the saved dashboard ID.
-- The actual source/schema used and a verified query result comparison.
-- Working filtering, chart details and CSV export.
-- An embedded view with session renewal; for tenant data, evidence that excluded rows remain excluded.
-- Changed files and any deployment or authentication work still needed.
+Open the page inside your app. Keep the dashboard ID and the proposed code changes at hand.
 
-A dashboard definition alone is not completion. Open the embedded view and try changing a filter. If the agent stops early, ask it to continue the Skill's verification steps.
+| Check           | What to verify                                                            | If it fails                                                                     |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Monthly revenue | Match the total for the customer and month you picked.                    | Compare date boundaries, currency units and refund rules with the source query. |
+| Country filter  | Select one country and inspect the contributing rows.                     | Check that every chart uses the same filter field.                              |
+| CSV export      | Export as an authorized viewer and compare the file to the filtered rows. | Check both the export permission and the row policy.                            |
+| Account change  | Switch to another customer while the first query is pending.              | Clear the old result immediately. Verify that the backend issues a new scope.   |
+| Access removed  | Revoke the previous session and retry it.                                 | Check [revocation](embed/revoke-embed-session.md) before sharing the page.      |
+
+The fixed local preview can exercise the first three checks. Use the [signed-in example](AGENT_EMBEDDING.md) for the last two.
 
 ## Extend your existing app
 

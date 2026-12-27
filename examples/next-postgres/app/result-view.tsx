@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import React, { useId, useState, type ReactNode } from "react";
 
 type Cell = string | number | null;
 

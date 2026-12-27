@@ -6,47 +6,6 @@ description: "Copy React components or install them with shadcn. Start with auth
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
-## Install a dashboard in an existing app
-
-In a React project initialized with shadcn, choose one command. Both copy editable source and a shared stylesheet. Import `@/components/report.css` once, adjusting the path for your components alias.
-
-```bash
-npx shadcn@latest add NexusFox88/FlashBoard/ai-usage-dashboard
-npx shadcn@latest add NexusFox88/FlashBoard/multi-tenant-dashboard
-```
-
-- [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) accepts finalized request events and separate input and output prices per million tokens. Send a repeated event to verify it counts once.
-- [Multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) takes one server-authorized snapshot. Pause the sample response and change accounts to test stale data handling. Scope keys control display only. Enforce access on the server.
-
-Run `npx shadcn@latest list NexusFox88/FlashBoard` to browse all 19 components and both dashboards.
-
-## Start with a working dashboard
-
-Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.
-
-| Template                                                                                  | Check a result                                                                                             |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [SaaS revenue](https://nexusfox88.github.io/FlashBoard/templates/saas-revenue/)           | Select Pro. A $6,240 annual subscription adds $520 to monthly revenue.                                     |
-| [Product analytics](https://nexusfox88.github.io/FlashBoard/templates/product-analytics/) | Move the cutoff from January 19 to January 26. Pending retention becomes a measured zero.                  |
-| [AI usage](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/)                   | Eight deliveries represent seven billable requests. Verify the $19.86 total at the sample rates.           |
-| [Customer portal](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/)     | Filter Ada's orders to US for $2,600. Use the separate signed-in download for access and revocation tests. |
-
-[Watch all four in 28 seconds](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Read the calculation guides](https://nexusfox88.github.io/FlashBoard/guides.atom) · [View source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
-
-## Install from a named registry
-
-The full URL below works without a registry alias. To use short names in your project, merge this entry into the existing `registries` object in `components.json`. Keep the rest of the file.
-
-```json
-{
-  "registries": {
-    "@flashboard": "https://nexusfox88.github.io/FlashBoard/r/{name}.json"
-  }
-}
-```
-
-Run `npx shadcn@4.24.1 add @flashboard/funnel`. Inspect the generated funnel and panel files before accepting changes. The alias is local to your project.
-
 ## Put a revenue card in a page
 
 From a React 19 TypeScript project configured for shadcn, run this command. Inspect the diff before accepting changes to shared files.
@@ -71,6 +30,102 @@ export function OrdersHeader({ paidCents }: { paidCents: number | null }) {
 ```
 
 Pass 400000 to see **$4,000**. Pass 0 for **$0** and null for **—**. While a request is pending, pass `loading`. For a failed query, pass an approved message in `error` and a retry handler in `onRetry`. Keep database error details off the page. Set the container's CSS `color-scheme` to match your theme.
+
+## Install a dashboard in an existing app
+
+With React 19, TypeScript and shadcn configured, pick **one** example below. Each command copies source files into your project. If you use a different components alias, adjust both imports. Review changes to shared files before accepting an overwrite.
+
+### Show AI usage and estimated cost
+
+```sh
+npx shadcn@4.24.1 add NexusFox88/FlashBoard/ai-usage-dashboard
+```
+
+Save this as `Usage.tsx` and render `<Usage />` on a page. The two entries deliberately share a request ID.
+
+```tsx
+import { AIUsageDashboard } from "@/components/ai-usage-dashboard";
+import "@/components/report.css";
+
+export function Usage() {
+  const event = {
+    id: "r1",
+    model: "Swift",
+    day: "Mon",
+    input: 300000,
+    output: 50000,
+  };
+  return (
+    <AIUsageDashboard
+      requests={[event, event]}
+      prices={{ Swift: { input: 2, output: 8 } }}
+    />
+  );
+}
+```
+
+Expect **one request**, **350,000 tokens** and **$1** at these sample rates per million tokens. Replace the second event with `{ ...event, id: "r2" }` and the estimate doubles. If you change only its token count, the dashboard withholds the total until the conflicting events are resolved.
+
+Use finalized events in day order. Keep provider keys on the server. For multiple tenants or providers, use IDs that are unique across the authorized result. [Reconcile a duplicate charge](https://nexusfox88.github.io/FlashBoard/learn/react-token-cost/).
+
+### Show orders for the signed-in account
+
+```sh
+npx shadcn@4.24.1 add NexusFox88/FlashBoard/multi-tenant-dashboard
+```
+
+Save this as `Orders.tsx` and render `<Orders />`. The sample contains only rows the current viewer may see.
+
+```tsx
+import { MultiTenantDashboard } from "@/components/multi-tenant-dashboard";
+import "@/components/report.css";
+
+export function Orders() {
+  const snapshot = {
+    scopeKey: "ada-1",
+    orders: [
+      { id: "A1", market: "US", amount: 1600 },
+      { id: "A3", market: "US", amount: 1000 },
+    ],
+  };
+  return <MultiTenantDashboard scopeKey="ada-1" snapshot={snapshot} />;
+}
+```
+
+Expect **$2,600**. Change only the component’s `scopeKey` to `"ben-2"`. The old rows disappear while the component waits for a matching snapshot. [Try a delayed response in the browser](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/).
+
+When wiring the real API, capture the scope at request time. Rotate it on login, role or account changes, discard late responses, and clear both props on logout. This key protects the display. Authorize every read and export on the server. [Check the signed-in example](https://flashboard.mintlify.app/agent-embedding).
+
+### If a component is missing
+
+Run `npx shadcn@4.24.1 list NexusFox88/FlashBoard` to check the 19 components and two dashboards. If the import fails, compare your imports with the file paths printed by the CLI. If the layout has no styling, check where your framework allows global CSS and load `report.css` there once.
+
+## Start with a working dashboard
+
+Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.
+
+| Template                                                                                  | Check a result                                                                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [SaaS revenue](https://nexusfox88.github.io/FlashBoard/templates/saas-revenue/)           | Select Pro. A $6,240 annual subscription adds $520 to monthly revenue.                                     |
+| [Product analytics](https://nexusfox88.github.io/FlashBoard/templates/product-analytics/) | Move the cutoff from January 19 to January 26. Pending retention becomes a measured zero.                  |
+| [AI usage](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/)                   | Eight deliveries represent seven billable requests. Verify the $19.86 total at the sample rates.           |
+| [Customer portal](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/)     | Filter Ada's orders to US for $2,600. Use the separate signed-in download for access and revocation tests. |
+
+[Watch all four in 28 seconds](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Read the engineering blog](https://nexusfox88.github.io/FlashBoard/blog/) · [View source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
+## Install from a named registry
+
+The hosted registry contains the 19 individual components. Use the GitHub commands above for the two complete dashboards. To use short names in your project, merge this entry into the existing `registries` object in `components.json`. Keep the rest of the file.
+
+```json
+{
+  "registries": {
+    "@flashboard": "https://nexusfox88.github.io/FlashBoard/r/{name}.json"
+  }
+}
+```
+
+Run `npx shadcn@4.24.1 add @flashboard/funnel`. Inspect the generated funnel and panel files before accepting changes. The alias is local to your project.
 
 ## Pick the right input
 

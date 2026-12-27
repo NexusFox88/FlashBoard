@@ -115,7 +115,7 @@ await check("product", async () => {
     ..."saas-revenue product-analytics ai-usage customer-portal"
       .split(" ")
       .map((s) => "templates/" + s + "/"),
-    ..."react-conversion-funnel react-cohort-retention react-saas-mrr react-echarts-table react-token-cost tenant-safe-react-dashboard"
+    ..."react-token-cost tenant-safe-react-dashboard react-saas-mrr react-cohort-retention react-conversion-funnel react-echarts-table"
       .split(" ")
       .map((s) => "learn/" + s + "/"),
   ];
@@ -124,6 +124,7 @@ await check("product", async () => {
     components,
     ...names.map((id) => components + id + "/"),
     ...studio.map((s) => site + s),
+    site + "blog/",
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), all);
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), all);
@@ -131,6 +132,9 @@ await check("product", async () => {
   const catalog = html(await product("components/"), components);
   canonical(catalog, components);
   const atom = await product("guides.atom");
+  const blog = html(await product("blog/"), site + "blog/");
+  canonical(blog, site + "blog/");
+  assert(index.includes(site + "blog/"));
   for (const path of studio) {
     const url = site + path;
     const d = html(await product(path), url);
@@ -145,7 +149,14 @@ await check("product", async () => {
           d.querySelector('a[href="project.tar.gz"]'),
         url,
       );
-    else assert(atom.includes(url) && d.querySelector("article pre code"), url);
+    else {
+      assert(atom.includes(url) && d.querySelector("article pre code"), url);
+      assert(
+        [...blog.links].some((a) => a.href === url) &&
+          d.querySelector("article figure"),
+        url,
+      );
+    }
   }
   const hashes = JSON.parse(await product("r/checksums.json"));
   const digest = (text) => createHash("sha256").update(text).digest("hex");
@@ -521,8 +532,7 @@ await check("product", async () => {
       if (a.origin === new URL(site).origin)
         assert(
           [
-            ...expected,
-            components,
+            ...all,
             site + "sample.html",
             site + "cases.atom",
             site + "supabase.tar.gz",
