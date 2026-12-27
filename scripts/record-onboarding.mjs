@@ -1,4 +1,4 @@
-import { matchesBuild } from "./release-revisions.mjs";
+import { matchesBuild, matchesInstallRun } from "./release-revisions.mjs";
 // Observer-side only. No participant installs this tool or sends telemetry.
 import { execFileSync } from "node:child_process";
 import {
@@ -267,7 +267,13 @@ export function installationEvidence(release, receipt) {
     );
     check(
       run.workflow?.conclusion === "success" &&
-        run.workflow.headSha === sourceCommit &&
+        (run.workflow.headSha === sourceCommit || release === "0.8.0") &&
+        matchesInstallRun(
+          sourceCommit,
+          run.workflow.headSha,
+          run.workflow.databaseId,
+          profile,
+        ) &&
         digest.test(image.digest) &&
         Array.isArray(run.receipts) &&
         run.receipts.length === 2,

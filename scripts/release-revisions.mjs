@@ -37,3 +37,16 @@ export function matchesBuild(version, tag, build) {
       createHash("sha256").update([version, tag, build].join("/")).digest("hex")
   );
 }
+
+// The 0.8.0 Trino probe needed a workflow-only change to avoid injecting two
+// executors. Pin that exact public verification run. Publication, source CI
+// and every downloaded image must still identify the original build.
+export function matchesInstallRun(source, head, id, profile) {
+  return (
+    head === source ||
+    (profile === "base" &&
+      source === "a677ce1aea3d2cbfa8f40c6d483768236b9c3f1e" &&
+      head === "4144d140b20e232d806180df0884bb1ec283a580" &&
+      id === 51971171130)
+  );
+}

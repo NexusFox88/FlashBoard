@@ -414,9 +414,13 @@ test("U01 0.3.1 checks order returns in both PostgreSQL profiles, architectures 
     }
   }
 });
-for (const version of ["0.3.2", "0.3.3", "0.4.0"])
+for (const version of ["0.3.2", "0.3.3", "0.4.0", "0.8.0"])
   test("Public checks accumulate through " + version, () => {
-    const { receipt } = syntheticRelease(version, sourceCommit);
+    const build =
+      version === "0.8.0"
+        ? "a677ce1aea3d2cbfa8f40c6d483768236b9c3f1e"
+        : sourceCommit;
+    const { receipt } = syntheticRelease(version, build);
     const rows = receipt.publicAcceptance
       .filter((g) => g.source === "postgres")
       .flatMap((g) => g.receipts);
@@ -460,7 +464,7 @@ for (const version of ["0.3.2", "0.3.3", "0.4.0"])
           })),
         };
     }
-    if (version === "0.4.0") {
+    if (version === "0.4.0" || version === "0.8.0") {
       assert.throws(verify, /project receipt/);
       for (const r of rows)
         r.projectInstall = {
@@ -482,6 +486,24 @@ for (const version of ["0.3.2", "0.3.3", "0.4.0"])
         };
     }
     assert.doesNotThrow(verify);
+    if (version === "0.8.0") {
+      const base = receipt.publicAcceptance[0];
+      const head = "4144d140b20e232d806180df0884bb1ec283a580";
+      base.workflow = {
+        conclusion: "success",
+        headSha: head,
+        databaseId: 51971171130,
+      };
+      assert.doesNotThrow(verify);
+      base.workflow.databaseId++;
+      assert.throws(verify, /two public installation receipts/);
+      base.workflow.databaseId--;
+      for (const row of base.receipts) {
+        row.publishedImage.sourceCommit = head;
+        assert.throws(verify, /image revision/);
+        row.publishedImage.sourceCommit = build;
+      }
+    }
     for (const r of rows) {
       const copy = structuredClone(r);
       r.reactInstall.results[1].initialQueries++;

@@ -12,6 +12,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
+import { matchesInstallRun } from "./release-revisions.mjs";
 import { verifyRuns } from "./check-release-runs.mjs";
 import { installationEvidence } from "./record-onboarding.mjs";
 import { releasePackages, verifyRelease } from "./release-manifest.mjs";
@@ -39,11 +40,11 @@ function gh(...args) {
   }
 }
 const github = {
-  runs(id) {
+  runs(id, acceptanceIds) {
     const prefix = "repos/" + repo + "/actions/runs";
     const run = JSON.parse(gh("api", prefix + "/" + id));
     need(/^[a-f0-9]{40}$/.test(run.head_sha), "Invalid upstream revision");
-    return JSON.parse(
+    const rows = JSON.parse(
       gh(
         "api",
         "--paginate",
@@ -51,6 +52,11 @@ const github = {
         prefix + "?head_sha=" + run.head_sha + "&per_page=100",
       ),
     ).flatMap((p) => p.workflow_runs);
+    for (const runId of acceptanceIds) {
+      if (!rows.some((row) => row.id === runId))
+        rows.push(JSON.parse(gh("api", prefix + "/" + runId)));
+    }
+    return rows;
   },
   download(id, name, dir) {
     gh(
@@ -76,7 +82,6 @@ export function selectRuns(rows, upstream, ids) {
   );
   const valid = rows.filter(
     (r) =>
-      r.head_sha === sha &&
       r.head_repository?.full_name === repo &&
       r.repository?.full_name === repo &&
       r.conclusion === "success" &&
@@ -87,6 +92,14 @@ export function selectRuns(rows, upstream, ids) {
     const r = valid.find(
       (r) =>
         r.path === ".github/workflows/" + file + ".yml" &&
+        (file === "registry-acceptance"
+          ? matchesInstallRun(
+              sha,
+              r.head_sha,
+              r.id,
+              id === ids[1] ? "base" : "native",
+            )
+          : r.head_sha === sha) &&
         (id === undefined || r.id === id) &&
         (!manual || r.event === "workflow_dispatch"),
     );
@@ -96,7 +109,7 @@ export function selectRuns(rows, upstream, ids) {
     );
     return {
       workflowName: r.name,
-      headSha: sha,
+      headSha: r.head_sha,
       status: r.status,
       event: r.event,
       conclusion: r.conclusion,
@@ -347,7 +360,7 @@ export async function collectRelease([id, target, ...ids], io = github) {
     "Usage: collect-release.mjs UPSTREAM_ID NEW_DIRECTORY [PUBLISH_ID BASE_PG_ID NATIVE_PG_ID TUTORIAL_ID]",
   );
   const { sourceCommit, sourceRuns, publication, acceptance } = selectRuns(
-    await io.runs(Number(id)),
+    await io.runs(Number(id), ids.slice(1).map(Number)),
     Number(id),
     ids.map(Number),
   );

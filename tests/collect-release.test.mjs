@@ -253,3 +253,24 @@ test("release collector needs all six real-install results and never copies the 
   );
   assert.ok(!(await readdir(root)).includes("blocked"));
 });
+
+test("a workflow-only Trino correction keeps the signed build and both runner receipts pinned", () => {
+  const source = "a677ce1aea3d2cbfa8f40c6d483768236b9c3f1e";
+  const head = "4144d140b20e232d806180df0884bb1ec283a580";
+  const id = 51971171130;
+  const rows = runs.map((r) => ({ ...r, head_sha: source }));
+  rows[5] = { ...rows[5], id, head_sha: head };
+  const selected = selectRuns(rows, 1, [5, id, 7, 8]);
+  assert.equal(selected.acceptance[0].headSha, head);
+  assert.equal(selected.publication.headSha, source);
+  assert.throws(() => selectRuns(rows, 1, [5, 7, id, 8]));
+  for (const change of [
+    { id: id + 1 },
+    { head_sha: sha },
+    { conclusion: "failure" },
+    { path: rows[4].path },
+  ]) {
+    const altered = rows.map((r) => (r.id === id ? { ...r, ...change } : r));
+    assert.throws(() => selectRuns(altered, 1, [5, altered[5].id, 7, 8]));
+  }
+});
