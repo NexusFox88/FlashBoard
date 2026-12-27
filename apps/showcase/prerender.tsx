@@ -1,3 +1,6 @@
+import { Starter } from "./src/starters";
+import { templates, recipes, pagePaths } from "./src/recipes";
+import { buildStarters } from "./build-starters";
 import { Library } from "./src/library";
 import { buildRegistry } from "./build-registry";
 import { RevenueGuide, testing, operations, sampleSource } from "./src/revenue";
@@ -238,7 +241,8 @@ const xml = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-function articleEntry(url: string, body: string) {
+const guideDate = "2026-12-27T08:50:00Z";
+function articleEntry(url: string, body: string, updated = caseUpdated) {
   const d = new JSDOM(body, { url }).window.document;
   const article = d.querySelector("main")!;
   // Keep the visible instructions, SQL and exact commands, without player UI.
@@ -250,7 +254,7 @@ function articleEntry(url: string, body: string) {
     .join("\n");
   return `<entry>
  <id>${xml(url)}</id><title>${xml(article.querySelector("h1")!.textContent!)}</title>
- <updated>${caseUpdated}</updated>
+ <updated>${updated}</updated>
  <link rel="alternate" type="text/html" href="${xml(url)}"/>
  <content type="html">${xml(content)}</content>
  </entry>`;
@@ -262,6 +266,7 @@ async function page(
   body: string,
   interactive = false,
 ) {
+  const templatePage = pagePaths.includes(slug) || slug === "components/";
   const sample = slug === "sample.html";
   const prefix =
     slug && !sample
@@ -403,6 +408,12 @@ async function page(
             title="FlashBoard documentation index"
             href={site + "llms.txt"}
           />
+          <link
+            rel="alternate"
+            type="application/atom+xml"
+            href={site + "guides.atom"}
+            title="FlashBoard React guides"
+          />
           <meta property="og:site_name" content="FlashBoard" />
           <meta property="og:title" content={name} />
           <meta property="og:type" content={slug ? "article" : "website"} />
@@ -410,14 +421,18 @@ async function page(
           <meta property="og:url" content={url} />
           <meta
             property="og:image"
-            content={site + (film ?? "sales-overview") + ".jpg"}
+            content={
+              site +
+              (templatePage ? "studio/cover" : (film ?? "sales-overview")) +
+              ".jpg"
+            }
           />
           <meta property="og:image:width" content={film ? "1600" : "1200"} />
           <meta property="og:image:height" content={film ? "900" : "630"} />
           <meta
             property="og:image:alt"
             content={
-              film
+              film || templatePage
                 ? name
                 : "FlashBoard sample dashboard with revenue by country"
             }
@@ -505,6 +520,39 @@ for (const item of registry) {
     true,
   );
 }
+const guides: string[] = [];
+for (const slug of pagePaths) {
+  const guide = recipes.find((r) => "learn/" + r.slug + "/" === slug);
+  const [title, description] =
+    templates[
+      guide?.template ?? (slug.split("/")[1] as keyof typeof templates)
+    ];
+  const body = renderToString(<Starter slug={slug} />);
+  await page(
+    slug,
+    (guide?.title ?? title + " · React template") + " | FlashBoard",
+    guide?.intro ?? description,
+    body,
+    true,
+  );
+  if (guide) guides.push(articleEntry(site + slug, body, guideDate));
+}
+await buildStarters(out);
+execFileSync(
+  "tar",
+  ["-czf", resolve(out, "dashboard-media.tar.gz"), "-C", out, "studio"],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
+await writeFile(
+  resolve(out, "guides.atom"),
+  `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<id>${site}guides.atom</id><title>FlashBoard React guides</title>
+<link rel="self" href="${site}guides.atom"/><link href="${site}components/#templates"/>
+<author><name>FlashBoard</name></author><updated>${guideDate}</updated>
+${guides.join("\n")}
+</feed>`,
+);
 await writeFile(
   resolve(out, "sitemap.xml"),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -546,6 +594,15 @@ await writeFile(
       ") is maintained in [NexusFox88/FlashBoard](" +
       repo +
       "). The npm packages use the @flash_board scope.",
+    "",
+    "## Dashboard templates and implementation guides",
+    ...Object.entries(templates).map(
+      ([slug, [name]]) =>
+        "- [" + name + "](" + site + "templates/" + slug + "/)",
+    ),
+    ...recipes.map(
+      (r) => "- [" + r.title + "](" + site + "learn/" + r.slug + "/)",
+    ),
     "",
     "## React components",
     "- [Component catalog](" +

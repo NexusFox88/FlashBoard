@@ -6,6 +6,8 @@ Embed a chart or dashboard in React 19. Filter and export scoped results, inspec
 
 [Try a single chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Run the sample app](https://nexusfox88.github.io/FlashBoard/embedded-orders.tar.gz) · [Session setup](https://flashboard.mintlify.app/embedding)
 
+Start with a complete page or copy one component. [Explore four React templates](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Browse source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
 ## Add a sales chart to an existing page
 
 Use `Chart` when your app already owns the layout. The chart loads a saved query with a short-lived viewer session from your backend. Your application supplies React 19 and a bundler that imports CSS.

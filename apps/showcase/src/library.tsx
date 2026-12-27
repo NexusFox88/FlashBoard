@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
+import { templates, recipes } from "./recipes";
 import { Header, Footer } from "./showcase";
 import {
   catalog,
@@ -133,7 +134,10 @@ function Index() {
       <p className="lib-intro">
         Bring your own data. Copy the React source or install with shadcn.
         <br />
-        Add FlashBoard queries when you need server-side access control.
+        Add FlashBoard queries when you need server-side access control.{" "}
+        <a className="studio-anchor" href="#templates">
+          Try four dashboards ↓
+        </a>
       </p>
       <div className="lib-tools" id="catalog">
         <div role="group" aria-label="Category">
@@ -295,6 +299,20 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
           grant and a server callback.
         </p>
       )}
+      {[
+        "saas-overview",
+        "cohort",
+        "usage-analytics",
+        "sales-analytics",
+        "result-switch",
+        "metric-explanation",
+      ].includes(id) && (
+        <p>
+          <a className="studio-anchor" href={"../../studio/" + id + ".mp4"}>
+            Watch the 7-second example →
+          </a>
+        </p>
+      )}
       <h2>Install</h2>
       <div className="lib-command">
         <code>{cmd}</code>
@@ -393,7 +411,55 @@ export function Library({ id, files = [] }: { id?: string; files?: Source[] }) {
         {id ? (
           <Detail entry={catalog.find((e) => e[0] === id)!} files={files} />
         ) : (
-          <Index />
+          <>
+            <Index />
+            <section className="studio-links" id="templates">
+              <h2>Dashboard templates</h2>
+              <p>
+                Try the filters, check the numbers and take the React source.
+                Each project runs with local data.
+              </p>
+              <div>
+                {Object.entries(templates).map(([id, [title]]) => (
+                  <a key={id} href={"../templates/" + id + "/"}>
+                    {title} →
+                  </a>
+                ))}
+              </div>
+              <video
+                controls
+                playsInline
+                preload="none"
+                width="1600"
+                height="900"
+                style={{ height: "auto" }}
+                aria-label="Four dashboards in 28 seconds"
+                poster="../studio/templates.jpg"
+                src="../studio/templates.mp4"
+              >
+                <track
+                  kind="captions"
+                  srcLang="en"
+                  label="English"
+                  src="../studio/templates.vtt"
+                />
+              </video>
+              <p>
+                <a href="../studio/short.mp4">15-second version</a> ·{" "}
+                <a href="../dashboard-media.tar.gz" download>
+                  Download videos and images
+                </a>{" "}
+                · <a href="../studio/architecture.svg">Data flow</a>
+              </p>
+              <h2>Implementation guides</h2>
+              {recipes.map((r) => (
+                <a key={r.slug} href={"../learn/" + r.slug + "/"}>
+                  {r.title} →
+                </a>
+              ))}
+              <a href="../guides.atom">Subscribe via Atom</a>
+            </section>
+          </>
         )}
       </main>
       <Footer base={base} />

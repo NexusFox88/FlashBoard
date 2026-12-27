@@ -53,6 +53,19 @@ import { RevenueCard } from "@/components/revenue-card";
 
 Pass a dollar amount from your app. Zero displays as $0 and null as a dash. [Explore the registry](https://nexusfox88.github.io/FlashBoard/r/registry.json) · [Connect tenant-scoped queries later](https://flashboard.mintlify.app/components#connect-a-viewer)
 
+## Start with a working dashboard
+
+Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.
+
+| Template                                                                                  | Check a result                                                                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [SaaS revenue](https://nexusfox88.github.io/FlashBoard/templates/saas-revenue/)           | Select Pro. A $6,240 annual subscription adds $520 to monthly revenue.                                     |
+| [Product analytics](https://nexusfox88.github.io/FlashBoard/templates/product-analytics/) | Move the cutoff from January 19 to January 26. Pending retention becomes a measured zero.                  |
+| [AI usage](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/)                   | Eight deliveries represent seven billable requests. Verify the $19.86 total at the sample rates.           |
+| [Customer portal](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/)     | Filter Ada's orders to US for $2,600. Use the separate signed-in download for access and revocation tests. |
+
+[Watch all four in 28 seconds](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Read the calculation guides](https://nexusfox88.github.io/FlashBoard/guides.atom) · [View source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
 ## Try sample orders locally
 
 No agent, model key or existing database is required. Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.

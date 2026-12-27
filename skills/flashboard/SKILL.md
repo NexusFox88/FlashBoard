@@ -11,6 +11,8 @@ Build a verified dashboard or a single chart in the user's app. You author the d
 
 For [MCP setup and specialist Skills](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/), pick the task that fits. If MCP is already configured, follow the [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Otherwise use the CLI. No separate model is required.
 
+For an app that already has authorized rows, start from the [dashboard templates](https://nexusfox88.github.io/FlashBoard/components/#templates). Choose a revenue, conversion, usage or customer report. Check the sample totals before wiring real data. Sample account selection is display-only.
+
 For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
 ## Existing application

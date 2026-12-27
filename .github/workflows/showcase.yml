@@ -9,6 +9,7 @@ on:
         "examples/next-postgres/**",
         "examples/task-analytics/**",
         "examples/components/**",
+        "examples/starters/**",
         "docs/site/llms.txt",
         "examples/supabase/**",
         "examples/reviewed-metrics/**",
@@ -50,6 +51,13 @@ jobs:
       - run: npm run build:packages
       - run: npm ci --prefix examples/supabase --no-audit --no-fund
       - run: npm run build:showcase
+      - name: Build every downloadable dashboard in isolation
+        run: |
+          for name in saas-revenue product-analytics ai-usage customer-portal; do
+            work=$(mktemp -d)
+            tar -xzf "apps/showcase/dist/templates/$name/project.tar.gz" -C "$work"
+            (cd "$work" && grep -F "id=\"$name\"" main.tsx && npm ci --no-audit --no-fund && npm run build)
+          done
       - run: node scripts/pack-add.mjs
       - run: npm run discovery:check
       - run: npx playwright install --with-deps chromium

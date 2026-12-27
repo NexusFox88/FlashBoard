@@ -111,16 +111,42 @@ await check("product", async () => {
     ),
   );
   const components = site + "components/";
+  const studio = [
+    ..."saas-revenue product-analytics ai-usage customer-portal"
+      .split(" ")
+      .map((s) => "templates/" + s + "/"),
+    ..."react-conversion-funnel react-cohort-retention react-saas-mrr react-echarts-table react-token-cost tenant-safe-react-dashboard"
+      .split(" ")
+      .map((s) => "learn/" + s + "/"),
+  ];
   const all = [
     ...expected,
     components,
     ...names.map((id) => components + id + "/"),
+    ...studio.map((s) => site + s),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), all);
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), all);
   const index = await product("llms.txt");
   const catalog = html(await product("components/"), components);
   canonical(catalog, components);
+  const atom = await product("guides.atom");
+  for (const path of studio) {
+    const url = site + path;
+    const d = html(await product(path), url);
+    canonical(d, url);
+    assert(
+      index.includes(url) && [...catalog.links].some((a) => a.href === url),
+      url,
+    );
+    if (path.startsWith("templates/"))
+      assert(
+        d.querySelector(".fs-report") &&
+          d.querySelector('a[href="project.tar.gz"]'),
+        url,
+      );
+    else assert(atom.includes(url) && d.querySelector("article pre code"), url);
+  }
   const hashes = JSON.parse(await product("r/checksums.json"));
   const digest = (text) => createHash("sha256").update(text).digest("hex");
   for (const id of names) {

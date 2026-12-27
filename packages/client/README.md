@@ -6,6 +6,8 @@ Query embedded analytics from TypeScript. Issue scoped sessions on your server, 
 
 [Try the chart and table](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) · [Download the Next.js project](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz) · [Expected results](https://nexusfox88.github.io/FlashBoard/next-postgres.json)
 
+Connect authorized results to a working UI. [Explore four React templates](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Browse source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
 ## Query revenue once for two views
 
 ```sh

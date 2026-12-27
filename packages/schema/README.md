@@ -6,6 +6,8 @@ Validate dashboard JSON, metric queries and embed policies locally with Zod and 
 
 [Follow a metric change through Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Download the review exercise](https://nexusfox88.github.io/FlashBoard/reviewed-metrics.tar.gz)
 
+Check the expected shape of the sample data before mapping your own rows. [Explore four React templates](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Browse source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
 ## Validate a dashboard before opening a pull request
 
 Run locally with Node.js 22+. No database, service or credentials are needed.

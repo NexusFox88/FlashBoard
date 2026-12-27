@@ -220,6 +220,11 @@ export function McpGuide() {
             iframe, download the filtered CSV, then log out and verify the old
             session fails. Never send an author credential to the browser.
           </p>
+          <p>
+            Already have authorized rows? Start from a{" "}
+            <a href="../components/#templates">React dashboard template</a> and
+            verify the sample calculations before connecting a query.
+          </p>
           <a href="../analytics-as-code/">
             Preview the next metric change privately →
           </a>

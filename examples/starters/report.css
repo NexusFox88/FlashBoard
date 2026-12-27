@@ -1,0 +1,177 @@
+.fs-report {
+  --paper: white;
+  --wash: #f1f5fa;
+  --ink: #132539;
+  --dim: #506277;
+  --fb-accent: #105ccc;
+  --second: #0a8a88;
+  color-scheme: light;
+  background: var(--wash);
+  color: var(--ink);
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: clamp(12px, 3vw, 32px);
+  font:
+    15px/1.48 system-ui,
+    sans-serif;
+  text-align: left;
+  letter-spacing: -0.012em;
+}
+.fs-report[data-theme="dark"] {
+  --paper: #1c293a;
+  --wash: #101a28;
+  --ink: #eef5ff;
+  --dim: #bfd0e7;
+  --fb-accent: #8cbcff;
+  --second: #55d3ba;
+  color-scheme: dark;
+}
+.fs-report * {
+  box-sizing: border-box;
+}
+.fs-report p {
+  color: var(--dim);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  margin: 5px 0;
+}
+.fs-report section {
+  background: var(--paper) !important;
+}
+.fs-report .fs-top,
+.fs-report .fs-row,
+.fs-report .fs-top strong,
+.fs-report .fs-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.fs-report .fs-top strong {
+  font-size: clamp(17px, 2vw, 22px);
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.fs-report svg {
+  color: var(--fb-accent);
+}
+.fs-report button,
+.fs-report summary {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.fs-report button:disabled {
+  cursor: not-allowed;
+}
+.fs-report :focus-visible {
+  outline: 3px solid var(--fb-accent);
+  outline-offset: 3px;
+}
+.fs-report .fs-pick {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.fs-report .fs-pick button,
+.fs-report .fs-top button {
+  padding: 7px 13px;
+  border-radius: 7px;
+  color: var(--dim);
+  font-weight: 500;
+}
+.fs-report button[aria-pressed="true"],
+.fs-report .fs-top button {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #12254216;
+}
+.fs-report .fs-pick button[aria-pressed="true"] {
+  color: var(--fb-accent);
+}
+.fs-report .fs-pair,
+.fs-report .fs-split {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+}
+.fs-report .fs-amount {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.fs-report small {
+  font-size: 14px;
+  color: var(--dim);
+  letter-spacing: 0;
+}
+.fs-report .fs-trend {
+  display: flex;
+  gap: 4%;
+  height: 155px;
+  margin: 24px 0 16px;
+  border-top: 1px dashed color-mix(in srgb, currentColor 20%, transparent);
+}
+.fs-report .fs-trend button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+  align-items: center;
+  font-size: 12px;
+  color: var(--dim);
+  min-width: 0;
+  box-shadow: none;
+}
+.fs-report .fs-trend span {
+  background: var(--fb-accent);
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  max-height: 120px;
+}
+.fs-report .fs-trend button[aria-pressed="true"] span {
+  background: var(--second);
+}
+.fs-report details table {
+  width: 100%;
+  text-align: left;
+}
+.fs-report summary {
+  color: var(--fb-accent);
+}
+@media (min-width: 960px) {
+  .fs-report .fs-split {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .fs-report .fs-pick button,
+  .fs-report .fs-top button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .fs-report .fs-trend button {
+    font-size: 10px;
+  }
+}
+.fs-report {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.fs-report > * {
+  min-width: 0;
+}
+.fs-report .fs-trend button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}

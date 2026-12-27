@@ -8,6 +8,7 @@ import React from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "@flash_board/react/styles.css";
 import "./style.css";
+import "../../../examples/starters/report.css";
 import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
 const sample = document.getElementById("order-sample");
@@ -17,7 +18,13 @@ const revenue = root.querySelector<HTMLElement>("[data-revenue]");
 const studio = root.querySelector<HTMLElement>("[data-studio]");
 const library =
   root.querySelector<HTMLElement>("[data-library]")?.dataset.library;
-if (library) {
+const starter =
+  root.querySelector<HTMLElement>("[data-starter]")?.dataset.starter;
+if (starter)
+  void import("./starters").then(({ Starter }) =>
+    hydrateRoot(root, <Starter slug={starter} />),
+  );
+else if (library) {
   const files = Array.from(
     root.querySelectorAll<HTMLElement>("[data-source]"),
     (e) => ({ path: e.dataset.source!, content: e.textContent ?? "" }),

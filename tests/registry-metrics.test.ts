@@ -64,3 +64,35 @@ test("Only active MRR, unique requests and order facts count", () => {
     { total: 4000, count: 3 },
   );
 });
+
+import { meter } from "../examples/starters/meter";
+import { requests, prices } from "../examples/starters/data";
+
+test("Repeated deliveries are free, new operations are charged, conflicting costs fail closed", () => {
+  const rows = meter(requests, prices);
+  assert.equal(rows.length, 7);
+  const swift = rows.filter((row) => row.model === "Swift");
+  assert.equal(
+    swift.reduce((n, r) => n + r.units, 0),
+    2770000,
+  );
+  assert.equal(swift.reduce((n, r) => n + r.cost, 0).toFixed(2), "8.36");
+  assert.equal(rows.reduce((n, r) => n + r.cost, 0).toFixed(2), "19.86");
+  assert.equal(
+    meter([...requests, { ...requests[0], id: "other" }], prices).length,
+    8,
+  );
+  assert.throws(
+    () => meter([...requests, { ...requests[0], input: 1 }], prices),
+    /Conflicting/,
+  );
+  assert.throws(() => meter(requests, {}), /rates/);
+  assert.throws(
+    () => meter(requests, { ...prices, Swift: { input: -1, output: 2 } }),
+    /rates/,
+  );
+  assert.throws(
+    () => meter([{ ...requests[0], output: NaN }], prices),
+    /counts/,
+  );
+});

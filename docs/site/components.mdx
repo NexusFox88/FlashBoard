@@ -6,6 +6,33 @@ description: "Copy React components or install them with shadcn. Start with auth
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+## Start with a working dashboard
+
+Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.
+
+| Template                                                                                  | Check a result                                                                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [SaaS revenue](https://nexusfox88.github.io/FlashBoard/templates/saas-revenue/)           | Select Pro. A $6,240 annual subscription adds $520 to monthly revenue.                                     |
+| [Product analytics](https://nexusfox88.github.io/FlashBoard/templates/product-analytics/) | Move the cutoff from January 19 to January 26. Pending retention becomes a measured zero.                  |
+| [AI usage](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/)                   | Eight deliveries represent seven billable requests. Verify the $19.86 total at the sample rates.           |
+| [Customer portal](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/)     | Filter Ada's orders to US for $2,600. Use the separate signed-in download for access and revocation tests. |
+
+[Watch all four in 28 seconds](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Read the calculation guides](https://nexusfox88.github.io/FlashBoard/guides.atom) · [View source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
+
+## Install from a named registry
+
+The full URL below works without a registry alias. To use short names in your project, merge this entry into the existing `registries` object in `components.json`. Keep the rest of the file.
+
+```json
+{
+  "registries": {
+    "@flashboard": "https://nexusfox88.github.io/FlashBoard/r/{name}.json"
+  }
+}
+```
+
+Run `npx shadcn@4.24.1 add @flashboard/funnel`. Inspect the generated funnel and panel files before accepting changes. The alias is local to your project.
+
 ## Put a revenue card in a page
 
 From a React 19 TypeScript project configured for shadcn, run this command. Inspect the diff before accepting changes to shared files.
