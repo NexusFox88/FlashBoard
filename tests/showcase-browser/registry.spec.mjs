@@ -21,9 +21,9 @@ test("registry catalog filters, keyboard, source copies and optional Viewer link
   const cards = page.locator(".lib-list a");
   await expect(cards).toHaveCount(19);
   await audit(page, "catalog");
-  await page
-    .getByRole("button", { name: "Charts", exact: true })
-    .press("Enter");
+  const charts = page.getByRole("button", { name: "Charts", exact: true });
+  await expect(charts).toBeEnabled();
+  await charts.press("Enter");
   await expect(cards).toHaveCount(3);
   await page.getByRole("searchbox").fill("time");
   await expect(cards).toHaveCount(1);
@@ -148,4 +148,30 @@ test("registry controls apply valid dates, expose changes and keep restricted op
   await expect(demo).toContainText("Pending");
   await page.goto("./components/funnel/");
   await expect(demo).toContainText("25%");
+});
+
+test("registry leaves links and examples usable while controls await hydration", async ({
+  page,
+}) => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/library-*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto("./components/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".lib-list a")).toHaveCount(19);
+    await expect(page.getByRole("searchbox")).toBeDisabled();
+    const charts = page.getByRole("button", { name: "Charts", exact: true });
+    await expect(charts).toBeDisabled();
+    release();
+    await expect(charts).toBeEnabled();
+    await charts.press("Enter");
+    await expect(page.locator(".lib-list a")).toHaveCount(3);
+  } finally {
+    release();
+  }
 });

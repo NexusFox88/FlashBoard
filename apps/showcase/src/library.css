@@ -343,3 +343,7 @@
 .lib-canvas[data-dark="true"] .fb-result svg text {
   fill: currentColor;
 }
+.library :is(.lib-head, .lib-tools, .lib-command) :disabled {
+  cursor: wait;
+  opacity: 0.65;
+}

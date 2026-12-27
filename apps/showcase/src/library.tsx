@@ -108,7 +108,15 @@ function Sketch({ id }: { id: Id }) {
     </div>
   );
 }
+// The static catalog is usable before its asynchronous client bundle arrives.
+// Only enable actions once React can handle the user's first interaction.
+function useReady() {
+  const [ready, mount] = useState(false);
+  useEffect(() => mount(true), []);
+  return ready;
+}
 function Index() {
+  const ready = useReady();
   const [term, search] = useState(""),
     [group, filter] = useState("All");
   const entries = catalog.filter(
@@ -132,6 +140,7 @@ function Index() {
           {["All", "Metrics", "Charts", "Controls", "Reports"].map((g) => (
             <button
               key={g}
+              disabled={!ready}
               aria-pressed={group === g}
               onClick={() => filter(g)}
             >
@@ -140,6 +149,7 @@ function Index() {
           ))}
         </div>
         <input
+          disabled={!ready}
           placeholder="Search components"
           aria-label="Search components"
           type="search"
@@ -185,10 +195,12 @@ function signal(id: Id, action: string) {
   );
 }
 function Copy({
+  ready,
   value,
   id,
   action,
 }: {
+  ready: boolean;
   value: string;
   id: Id;
   action: string;
@@ -202,6 +214,7 @@ function Copy({
   return (
     <button
       className="lib-copy"
+      disabled={!ready}
       aria-live="polite"
       onClick={async () => {
         try {
@@ -222,8 +235,7 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
   const [id, title, group, summary, props] = entry;
   const [state, select] = useState("Sample");
   const [dark, theme] = useState(false);
-  const [ready, mount] = useState(false);
-  useEffect(() => mount(true), []);
+  const ready = useReady();
   const deps = dependencies(id);
   const cmd = install(id);
   const base = "../../r/" + id + "/";
@@ -240,6 +252,7 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
         <div className="lib-head">
           <strong>Preview</strong>
           <select
+            disabled={!ready}
             aria-label="Example state"
             value={state}
             onChange={(e) => select(e.target.value)}
@@ -250,7 +263,11 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
               ),
             )}
           </select>
-          <button onClick={() => theme(!dark)} aria-pressed={dark}>
+          <button
+            disabled={!ready}
+            onClick={() => theme(!dark)}
+            aria-pressed={dark}
+          >
             Dark mode
           </button>
         </div>
@@ -281,7 +298,7 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
       <h2>Install</h2>
       <div className="lib-command">
         <code>{cmd}</code>
-        <Copy id={id} action="install-command" value={cmd} />
+        <Copy ready={ready} id={id} action="install-command" value={cmd} />
       </div>
       <p>
         In a configured shadcn project, run the command above. Or copy{" "}
@@ -299,6 +316,7 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
           {sources.map(({ path }, i) => (
             <button
               key={path}
+              disabled={!ready}
               aria-pressed={tab === i}
               onClick={() => choose(i)}
             >
@@ -306,6 +324,7 @@ function Detail({ entry, files }: { entry: Entry; files: Source[] }) {
             </button>
           ))}
           <Copy
+            ready={ready}
             key={tab}
             value={sources[tab].content}
             id={id}
