@@ -20,6 +20,8 @@ For 0.8.0, run the public checks on the exact source commit for base PostgreSQL,
 
 For 0.8.0, verify the PostgreSQL receipts also contain `orderReturn` for 1340 and 390 pixels. Reject any missing or unfiltered restore, cross-user read or query after a grant downgrade.
 
+The base PostgreSQL workflow also pulls the public Trino image and checks that a restricted reader can query the fixture, cannot write to it and receives only scoped dashboard rows. For 0.8.0, use the current verification scripts to check [the installation run](https://github.com/NexusFox88/FlashBoard/actions/runs/51971171130). Its [test harness revision](https://github.com/NexusFox88/FlashBoard/compare/a677ce1aea3d2cbfa8f40c6d483768236b9c3f1e...4144d140b20e232d806180df0884bb1ec283a580) separates the injected test executor from the container default. The published build revision remains the same on both platforms. The verifier checks both identifiers and the downloaded image digests.
+
 ## Verify public availability
 
 A successful npm upload can precede public CDN availability. `node scripts/wait-registry.mjs` waits for all four package versions, downloads each public tarball and checks its SHA-512 integrity against registry metadata. The public installation verifier prefers fresh metadata and reports only a safe npm error code when installation fails. Do not republish an existing version to work around a propagation delay.

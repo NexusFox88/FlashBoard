@@ -36,7 +36,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](https://flashboard.mintlify.app/data-sources), edit `analytics-service/compose.yaml`:
 
-- Run `docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:0.8.0-native` and pin the reported index digest in Compose with `ghcr.io/nexusfox88/flashboard@sha256:<digest>`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
+- Pin the 0.8.0 native image in Compose with `ghcr.io/nexusfox88/flashboard@sha256:eb37dfe071ed079d3a002adb4f9cc13185b929b7f77b176568cc32441e9d4727`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 

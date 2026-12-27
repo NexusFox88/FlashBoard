@@ -7,7 +7,7 @@ Two tenants both have order 1. One customer has a settled refund of $70 and a pe
 From this directory, use Node’s JUnit reporter in the published image. This checks the proposed field against the synthetic ledger without publishing.
 
 ```sh
-docker run --rm --network none -e REVENUE_FIELD=net -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.7.0-native node --test --test-reporter=junit examples/metric-review/check.mjs > revenue.xml
+docker run --rm --network none -e REVENUE_FIELD=net -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.8.0-native node --test --test-reporter=junit examples/metric-review/check.mjs > revenue.xml
 ```
 
 With `net`, all twelve tests pass. Use `pending` for the negative control. Six tests fail and the process exits 1. Test names identify the tenant, role and operation. Missing or unknown fields fail the job. Keep the report private. [Inspect the independent calculation](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#verification) or [trace one request through a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/#request).
@@ -17,7 +17,7 @@ With `net`, all twelve tests pass. Use `pending` for the negative control. Six t
 From this directory, use the published native image. The container creates its own synthetic database, starts an isolated service, verifies two rejections, publishes and rolls back. It then restarts the service and checks the saved request ID against the retained operations. No Codex login, local build or external data is needed.
 
 ```sh
-docker run --rm --network none -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.7.0-native node examples/metric-review/replay.mjs
+docker run --rm --network none -v "$PWD:/app/examples/metric-review:ro" ghcr.io/nexusfox88/flashboard:0.8.0-native node examples/metric-review/replay.mjs
 ```
 
 Look for `REVIEW_FAILED`, then `REVIEW_SUITE_CHANGED`. The verified totals are 1130 and 460. Rollback restores 1200 and 460. The final line confirms the original query completed. Assertion failures exit nonzero.

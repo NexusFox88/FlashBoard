@@ -35,6 +35,10 @@ tar -xzf flashboard-preview-0.8.0.tar.gz -C received-0.8.0
 node received-0.8.0/verify-release.mjs received-0.8.0
 ```
 
+Expected SHA-256 is `dad90caea29d9e39f29028594550c67393cff5d2e12f93b79ad0fa49f5538b07`.
+
+[Registry publication](https://github.com/NexusFox88/FlashBoard/actions/runs/51969845979) · [PostgreSQL and Trino](https://github.com/NexusFox88/FlashBoard/actions/runs/51971171130) · [Native PostgreSQL](https://github.com/NexusFox88/FlashBoard/actions/runs/51970760434) · [SQLite and login](https://github.com/NexusFox88/FlashBoard/actions/runs/51970772728) · [MCP Registry](https://github.com/NexusFox88/FlashBoard/actions/runs/51970788674)
+
 ## Previous release 0.7.0
 
 [FlashBoard 0.7.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.7.0) · [Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change)
