@@ -26,6 +26,17 @@ export function controlledFrame(
 }
 ```
 
+## Why does React report a network error after logout?
+
+With a direct cross-origin request, the service checks the viewer grant before allowing the calling origin to read a response. If the grant has expired or was revoked, the server can return HTTP 403 while the browser hides the response. The viewer SDK then reports status `0`. A successful OPTIONS preflight only covers the proposed method and headers.
+
+1. Remove the old rows. Check the current login and membership on your backend before requesting another grant.
+2. Inspect the request in the browser’s Network panel and correlate the request with your service logs. A status of `0` alone cannot distinguish an expired grant from an unreachable service.
+3. Check the exact origin, including scheme and port. An iframe hosted by the service normally sends its own renderer origin. A direct React query sends the app origin.
+4. For a repeatable check, [run the HTTP clients](viewer-http.md). They can inspect the actual 403 after revocation. Keep the issuer credential on the backend and never log the viewer URL or token.
+
+Do not widen the origin list or replay an old grant to recover a failed login. Once the backend confirms access, issue a fresh session for the current account.
+
 ## Diagnose the symptom
 
 - If the browser refuses to display the frame, check the service’s frame ancestors policy and the host’s frame sources.

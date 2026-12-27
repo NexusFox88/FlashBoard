@@ -29,6 +29,6 @@ For Ada in the Next.js example, the function above returns the provisioned view 
 
 ## Failure and renewal
 
-On a 401 or 403, clear the result. Ask your backend to check membership again. An expired or revoked session should never fall back to an author token. A valid grant can still omit a field. Disable that choice instead of guessing an ID. Abort a pending request on unmount and discard late responses if the login changed. Retry a transient network failure only for the same active session.
+On a 401 or 403, clear the result. A [cross-origin failure](allowed-origins.md) may surface as SDK status `0` even when the server rejected a revoked grant. Ask your backend to check membership again. An expired or revoked session should never fall back to an author token. A valid grant can still omit a field. Disable that choice instead of guessing an ID. Abort a pending request on unmount and discard late responses if the login changed. Retry a transient network failure only for the same active session.
 
 [Run the HTTP example](viewer-http.md) to see the catalog succeed, then return 403 with the same token after revocation.

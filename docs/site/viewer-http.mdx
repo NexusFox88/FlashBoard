@@ -39,7 +39,7 @@ For example, use the view ID from the catalog and only the approved fields.
 }
 ```
 
-A 400 indicates invalid input. On 401 or 403, remove the result and recheck the current login, scope and origin. On an incomplete result, show a narrower filter or an error. Never present truncated rows as the full total. After a role change, [block reissue and revoke old access](https://flashboard.mintlify.app/revoke-user-access). Removing the iframe alone leaves any copied URL usable until expiry or revocation.
+The HTTP clients above can read the 403 directly. In a browser, [origin checks can hide the status](https://flashboard.mintlify.app/allowed-origins). A 400 indicates invalid input. On 401 or 403, remove the result and recheck the current login, scope and origin. On an incomplete result, show a narrower filter or an error. Never present truncated rows as the full total. After a role change, [block reissue and revoke old access](https://flashboard.mintlify.app/revoke-user-access). Removing the iframe alone leaves any copied URL usable until expiry or revocation.
 
 ## Connect a different backend
 
