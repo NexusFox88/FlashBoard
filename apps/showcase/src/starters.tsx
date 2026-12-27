@@ -9,6 +9,12 @@ export function Starter({ slug }: { slug: string }) {
   const id = guide?.template ?? (slug.split("/")[1] as ReportId);
   const [title, summary, example, first, second] = templates[id];
   const href = "../../templates/" + id + "/";
+  const block =
+    id === "ai-usage"
+      ? "ai-usage-dashboard"
+      : id === "customer-portal"
+        ? "multi-tenant-dashboard"
+        : null;
   const cmd =
     "mkdir " +
     id +
@@ -64,6 +70,7 @@ export function Starter({ slug }: { slug: string }) {
                 <a href="#run">Run locally</a>
               )}
             </div>
+            {block && <a href="#install">Install with shadcn ↓</a>}
             <Report id={id} />
             <article>
               <h2>Try it</h2>
@@ -81,6 +88,74 @@ export function Starter({ slug }: { slug: string }) {
                   </a>
                   .
                 </p>
+              )}
+              {block && (
+                <>
+                  <h2 id="install">Add to a React app</h2>
+                  <p>
+                    Run this in an app configured for shadcn. The CLI copies the
+                    source into your project. No FlashBoard server required.
+                  </p>
+                  <pre tabIndex={0}>
+                    <code>
+                      {"npx shadcn@latest add NexusFox88/FlashBoard/" + block}
+                    </code>
+                  </pre>
+                  {id === "ai-usage" ? (
+                    <>
+                      <p>
+                        Pass finalized requests in day order. Keep provider keys
+                        on the server. A retry with the same ID counts once.
+                        Conflicting revisions stop the calculation. Prices are
+                        USD per million tokens, excluding cache discounts and
+                        tool charges.
+                      </p>
+                      <pre tabIndex={0}>
+                        <code>{`import { AIUsageDashboard } from "@/components/ai-usage-dashboard"
+import "@/components/report.css"
+
+export function Usage() {
+  const event = { id: "r1", model: "Swift", day: "Mon",
+    input: 300000, output: 50000 }
+  return <AIUsageDashboard requests={[event, event]}
+    prices={{ Swift: { input: 2, output: 8 } }} />
+}`}</code>
+                      </pre>
+                      <p>
+                        Expected result · 1 request, 350,000 tokens, $1.00
+                        estimated cost.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        Try a late response above. Check Pause responses and
+                        switch accounts. The previous orders disappear
+                        immediately. Resume to see the new account with no
+                        market filter.
+                      </p>
+                      <pre tabIndex={0}>
+                        <code>{`import { MultiTenantDashboard } from "@/components/multi-tenant-dashboard"
+import "@/components/report.css"
+
+export function Orders() {
+  const snapshot = { scopeKey: "session-1", orders: [
+    { id: "A1", market: "US", amount: 1600 }
+  ] }
+  return <MultiTenantDashboard scopeKey="session-1" snapshot={snapshot} />
+}`}</code>
+                      </pre>
+                      <p>
+                        Authorize every request on the server. Return only that
+                        viewer’s orders. Bind each snapshot to the scope at
+                        request time. Rotate the key on login, tenant or
+                        permission changes. Clear both props on logout or
+                        denial. The key protects against stale display and
+                        grants no access.
+                      </p>
+                    </>
+                  )}
+                </>
               )}
               <h2 id="run">Run locally</h2>
               <p>

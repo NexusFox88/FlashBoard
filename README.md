@@ -21,6 +21,7 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 
 ## Start building
 
+- **Use shadcn.** Install an [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) or a [multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) directly from this [GitHub registry](registry.json). Try duplicate requests and late tenant responses in the browser.
 - **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
 - **I have data.** [Browse 19 React components](https://nexusfox88.github.io/FlashBoard/components/) with your own rows, [query a saved metric](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
 - **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.

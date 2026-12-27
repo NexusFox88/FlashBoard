@@ -13,7 +13,10 @@ export function UsageAnalytics({
   return (
     <Panel title="Metered usage" empty={!requests.length} {...state}>
       <Value>{amount(s?.total ?? null, "units")}</Value>
-      <p>{amount(s?.count ?? null)} distinct requests</p>
+      <p>
+        {amount(s?.count ?? null)} distinct{" "}
+        {s?.count === 1 ? "request" : "requests"}
+      </p>
     </Panel>
   );
 }

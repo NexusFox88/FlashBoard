@@ -5,6 +5,7 @@ on:
     paths:
       [
         "apps/showcase/**",
+        "registry.json",
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
         "examples/task-analytics/**",

@@ -22,15 +22,25 @@ export async function buildStarters(out: string) {
       "tsconfig.json",
       "index.html",
       "data.ts",
-      "meter.ts",
+
       "report.css",
     ])
       await copyFile(source + file, resolve(dir, file));
     await copyFile("LICENSE", resolve(dir, "LICENSE"));
+    await writeFile(
+      resolve(dir, "meter.ts"),
+      'export { meter } from "./components/meter";\n',
+    );
     const report = await readFile(source + "report.tsx", "utf8");
     await mkdir(resolve(dir, "components"));
     for (const name of [
       "fb-total.ts",
+      "fb-panel.tsx",
+      "meter.ts",
+      "sales-analytics.tsx",
+      "drilldown-drawer.tsx",
+      "csv-export.tsx",
+      "usage-analytics.tsx",
       ...Array.from(
         report.matchAll(/from "\.\.\/components\/([a-z-]+)"/g),
         (m) => m[1] + ".tsx",

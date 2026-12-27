@@ -1,16 +1,14 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { amount, Panel } from "../components/fb-panel";
+import { Picker, Trend } from "../components/dashboard-parts";
+import { AIUsageDashboard } from "../components/ai-usage-dashboard";
+import { MultiTenantDashboard } from "../components/multi-tenant-dashboard";
 import { Funnel, conversions } from "../components/funnel";
 import { Cohort } from "../components/cohort";
 import { KpiGrid } from "../components/kpi-grid";
 import { ComparisonCard } from "../components/comparison-card";
 import { SaasOverview } from "../components/saas-overview";
 import { Breakdown } from "../components/breakdown";
-import { SalesAnalytics } from "../components/sales-analytics";
-import { DrilldownDrawer } from "../components/drilldown-drawer";
-import { UsageAnalytics } from "../components/usage-analytics";
-import { CsvExport } from "../components/csv-export";
 import {
   orders,
   plans,
@@ -22,8 +20,6 @@ import {
   requests,
   prices,
 } from "./data";
-import { meter } from "./meter";
-
 export const titles = {
   "saas-revenue": "SaaS revenue",
   "product-analytics": "Product analytics",
@@ -31,86 +27,6 @@ export const titles = {
   "customer-portal": "Customer portal",
 };
 export type ReportId = keyof typeof titles;
-function Picker({
-  label,
-  values,
-  selected,
-  onPick,
-}: {
-  label: string;
-  values: string[];
-  selected: string;
-  onPick: (value: string) => void;
-}) {
-  return (
-    <div className="fs-pick" role="group" aria-label={label}>
-      {values.map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={selected === v}
-          onClick={() => onPick(v)}
-        >
-          {v}
-        </button>
-      ))}
-    </div>
-  );
-}
-function Trend({
-  title,
-  labels,
-  values,
-}: {
-  title: string;
-  labels: string[];
-  values: number[];
-}) {
-  const [index, point] = useState(values.length - 1);
-  const max = Math.max(1, ...values);
-  return (
-    <Panel title={title} empty={!values.length}>
-      <output className="fs-amount">
-        {amount(values[index], "$")} <small>{labels[index]}</small>
-      </output>
-      <div className="fs-trend">
-        {values.map((n, i) => (
-          <button
-            key={labels[i]}
-            type="button"
-            aria-label={labels[i] + " " + amount(n, "$")}
-            aria-pressed={i === index}
-            onClick={() => point(i)}
-            onFocus={() => point(i)}
-            onMouseEnter={() => point(i)}
-          >
-            <span style={{ height: (Math.max(0, n) * 76) / max + "%" }} />
-            {labels[i]}
-          </button>
-        ))}
-      </div>
-      <details>
-        <summary>View data table</summary>
-        <table aria-label={title}>
-          <thead>
-            <tr>
-              <th scope="col">Period</th>
-              <th scope="col">USD</th>
-            </tr>
-          </thead>
-          <tbody>
-            {labels.map((name, i) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                <td>{amount(values[i], "$")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </Panel>
-  );
-}
 function Revenue() {
   const [plan, pick] = useState("All");
   const invoices = receipts.filter((r) => plan === "All" || plan === r.plan);
@@ -192,61 +108,10 @@ function Product() {
     </>
   );
 }
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-function Usage() {
-  const [model, pick] = useState("All");
-  let rows;
-  try {
-    rows = meter(requests, prices).filter(
-      (r) => model === "All" || r.model === model,
-    );
-  } catch {
-    return (
-      <p role="alert">
-        Check request IDs, token counts and rates before computing totals.
-      </p>
-    );
-  }
-  const spend = rows.reduce((s, r) => s + r.cost, 0);
-  const models = Object.keys(prices);
+function Usage({ dark }: { dark: boolean }) {
   return (
     <>
-      <Picker
-        label="Model"
-        values={["All", ...models]}
-        selected={model}
-        onPick={pick}
-      />
-      <div className="fs-pair">
-        <UsageAnalytics requests={rows} />
-        <Panel title="Estimated cost">
-          <div className="fs-amount">{amount(spend, "$")}</div>
-          <p>Input and output billed separately</p>
-        </Panel>
-      </div>
-      <div className="fs-split">
-        <Trend
-          key={model}
-          title="Daily spend"
-          labels={days}
-          values={days.map((d) =>
-            rows.reduce((s, r) => s + (r.day === d ? r.cost : 0), 0),
-          )}
-        />
-        <Breakdown
-          title="Spend by model"
-          rows={models
-            .filter((n) => n === model || model === "All")
-            .map((name) => ({
-              name,
-              value: rows.reduce(
-                (n, r) => n + (r.model === name ? r.cost : 0),
-                0,
-              ),
-            }))}
-          unit="$"
-        />
-      </div>
+      <AIUsageDashboard requests={requests} prices={prices} dark={dark} />
       <p>
         One unit is one token. Fictional USD rates per million input / output
         tokens. Swift $2 / $8, Atlas $5 / $15. Duplicate deliveries count once.
@@ -254,12 +119,11 @@ function Usage() {
     </>
   );
 }
-function Portal() {
+function Portal({ dark }: { dark: boolean }) {
   const [account, pick] = useState("Ada");
-  const [market, filter] = useState("All");
-  const rows = orders.filter(
-    (r) => r.account === account && (market === "All" || r.market === market),
-  );
+  const [paused, pause] = useState(false);
+  const [signed, sign] = useState(true);
+  const [loaded, load] = useState("Ada");
   return (
     <>
       <div className="fs-row">
@@ -269,39 +133,42 @@ function Portal() {
           selected={account}
           onPick={(v) => {
             pick(v);
-            filter("All");
+            if (!paused) load(v);
           }}
         />
-        <Picker
-          label="Market"
-          values={["All", "US", "GB"]}
-          selected={market}
-          onPick={filter}
-        />
+        <label>
+          <input
+            type="checkbox"
+            checked={paused}
+            onChange={(e) => {
+              pause(e.target.checked);
+              if (!e.target.checked) load(account);
+            }}
+          />{" "}
+          Pause responses
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            sign(!signed);
+            load(account);
+          }}
+        >
+          {signed ? "Sign out" : "Sign in"}
+        </button>
       </div>
-      <div className="fs-pair">
-        <SalesAnalytics orders={rows} />
-        <Breakdown
-          title="Revenue by market"
-          unit="$"
-          rows={[...new Set(rows.map((r) => r.market))].map((name) => ({
-            name,
-            value: rows.reduce(
-              (n, r) => n + (r.market === name ? r.amount : 0),
-              0,
-            ),
-          }))}
-        />
-      </div>
-      <div className="fs-pair">
-        <DrilldownDrawer
-          key={account + market}
-          label="Order amounts"
-          unit="$"
-          rows={rows.map((r) => ({ name: r.id, value: r.amount }))}
-        />
-        <CsvExport />
-      </div>
+      <MultiTenantDashboard
+        dark={dark}
+        scopeKey={signed ? account : null}
+        snapshot={
+          signed
+            ? {
+                scopeKey: loaded,
+                orders: orders.filter((r) => r.account === loaded),
+              }
+            : null
+        }
+      />
       <p>
         Public sample data. Switching accounts here only changes the display.
         The signed-in example checks access on the server.
@@ -339,7 +206,7 @@ export function Report({ id }: { id: ReportId }) {
           Dark mode
         </button>
       </div>
-      <Content />
+      <Content dark={dark} />
     </fieldset>
   );
 }

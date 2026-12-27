@@ -1,5 +1,5 @@
 "use client";
-import { taskSummary, type TaskRecord } from "../task-analytics/task-summary";
+import { taskSummary, type TaskRecord } from "./task-summary";
 import { Panel, Bars, type Feedback } from "./fb-panel";
 export function CustomerActivity({
   tasks,

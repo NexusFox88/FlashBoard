@@ -11,10 +11,16 @@ test("Downloadable dashboards use the same fixtures as the live examples", async
     ["customer-portal", "$4,000", "US", "2 orders"],
   ]) {
     await page.goto("./templates/" + id + "/");
-    const report = page.locator(".fs-report");
+    const report = page.locator("fieldset.fs-report");
     await expect(report).toContainText(first);
     await report.getByRole("button", { name: button, exact: true }).click();
     await expect(report).toContainText(next);
+    if (id === "ai-usage") {
+      await expect(report).toContainText(
+        "2,300,000 input · 470,000 output tokens",
+      );
+      await expect(report).toContainText("$8.36");
+    }
     await report.getByRole("button", { name: "Dark mode" }).click();
     await expect(report).toHaveAttribute("data-theme", "dark");
     await expect(page.locator('a[href="project.tar.gz"]')).toBeVisible();
@@ -43,4 +49,28 @@ test("Downloadable dashboards use the same fixtures as the live examples", async
     }
   }
   expect(errors).toEqual([]);
+});
+test("Changing scopes clears filters and hides late responses", async ({
+  page,
+}) => {
+  await page.goto("./templates/customer-portal/");
+  const report = page.locator("fieldset.fs-report");
+  const button = (name) => report.getByRole("button", { name, exact: true });
+  await button("US").click();
+  await expect(report).toContainText("$2,600");
+  const delay = report.getByLabel("Pause responses");
+  await delay.check();
+  await button("Ben").click();
+  await expect(report).toContainText("Waiting for authorized orders");
+  await expect(report).not.toContainText("$2,600");
+  await expect(
+    report.getByRole("button", { name: /View details/ }),
+  ).toHaveCount(0);
+  await delay.uncheck();
+  await expect(report).toContainText("$9,000");
+  await button("Sign out").click();
+  await expect(report).toContainText("Sign in to view orders");
+  await expect(report).not.toContainText("$9,000");
+  await button("Sign in").click();
+  await expect(report).toContainText("$9,000");
 });

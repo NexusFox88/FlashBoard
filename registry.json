@@ -1,0 +1,430 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "flashboard",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/",
+  "items": [
+    {
+      "name": "result-switch",
+      "title": "Chart & table",
+      "description": "Switch between bars and a data table without a second query.",
+      "type": "registry:component",
+      "dependencies": ["echarts@6.0.0"],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/next-postgres/app/result-view.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/next-postgres/app/result-switch.tsx"
+        }
+      ]
+    },
+    {
+      "name": "task-analytics",
+      "title": "Task analytics",
+      "description": "Explore workload, completions and estimated backlog.",
+      "type": "registry:block",
+      "dependencies": ["@flash_board/react@0.8.1"],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/task-analytics/task-summary.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/task-analytics/task-analytics.tsx"
+        }
+      ]
+    },
+    {
+      "name": "revenue-card",
+      "title": "Revenue",
+      "description": "Show a single amount for a reporting period.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/revenue-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "comparison-card",
+      "title": "Period change",
+      "description": "Compare two values with the same unit and scope.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/comparison-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "kpi-grid",
+      "title": "KPI grid",
+      "description": "Group independent measures with their own units.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/kpi-grid.tsx"
+        }
+      ]
+    },
+    {
+      "name": "time-series",
+      "title": "Time series",
+      "description": "Plot ordered observations with gaps for missing values.",
+      "type": "registry:component",
+      "dependencies": ["recharts@3.8.0", "react-is@19"],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/time-series.tsx"
+        }
+      ]
+    },
+    {
+      "name": "breakdown",
+      "title": "Breakdown",
+      "description": "Compare categories with proportional bars and exact values.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/breakdown.tsx"
+        }
+      ]
+    },
+    {
+      "name": "date-range",
+      "title": "Date range",
+      "description": "Apply a valid pair of dates in one update.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/date-range.tsx"
+        }
+      ]
+    },
+    {
+      "name": "comparison-picker",
+      "title": "Comparison period",
+      "description": "Let readers choose a baseline for comparison.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/comparison-picker.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dimension-filter",
+      "title": "Dimension filter",
+      "description": "Filter by one authorized category or clear the selection.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/dimension-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "drilldown-drawer",
+      "title": "Drilldown",
+      "description": "Inspect authorized details without leaving the report.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/drilldown-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "metric-explanation",
+      "title": "Metric explanation",
+      "description": "Reveal the definition behind a number.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/metric-explanation.tsx"
+        }
+      ]
+    },
+    {
+      "name": "csv-export",
+      "title": "CSV export",
+      "description": "Request an export through your own permission check.",
+      "type": "registry:component",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/csv-export.tsx"
+        }
+      ]
+    },
+    {
+      "name": "funnel",
+      "title": "Conversion funnel",
+      "description": "Track distinct users through ordered events.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/funnel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "cohort",
+      "title": "Weekly retention",
+      "description": "Distinguish incomplete weeks from zero retention.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/cohort.tsx"
+        }
+      ]
+    },
+    {
+      "name": "saas-overview",
+      "title": "Subscription revenue",
+      "description": "Normalize current subscriptions into monthly revenue.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-total.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/saas-overview.tsx"
+        }
+      ]
+    },
+    {
+      "name": "sales-analytics",
+      "title": "Order revenue",
+      "description": "Read gross revenue and average order size together.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-total.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/sales-analytics.tsx"
+        }
+      ]
+    },
+    {
+      "name": "customer-activity",
+      "title": "Customer activity",
+      "description": "See tasks active per owner over seven days.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/task-analytics/task-summary.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/customer-activity.tsx"
+        }
+      ]
+    },
+    {
+      "name": "usage-analytics",
+      "title": "Metered usage",
+      "description": "Count units once per request, even on retries.",
+      "type": "registry:block",
+      "dependencies": [],
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-total.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/usage-analytics.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-usage-dashboard",
+      "title": "AI usage dashboard for React",
+      "description": "Compare requests, tokens and spend by model. The example uses a week of synthetic traffic and fictional input and output prices.",
+      "type": "registry:block",
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-total.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/usage-analytics.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/breakdown.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/dashboard-parts.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/starters/report.css"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/meter.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/ai-usage-dashboard.tsx"
+        }
+      ]
+    },
+    {
+      "name": "multi-tenant-dashboard",
+      "title": "Multi-tenant dashboard for React",
+      "description": "Explore a customer's orders by market. Start with public fixtures, then run the signed-in app to test access, export and revocation.",
+      "type": "registry:block",
+      "files": [
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-panel.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/fb-total.ts"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/sales-analytics.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/breakdown.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/drilldown-drawer.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/csv-export.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/dashboard-parts.tsx"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/starters/report.css"
+        },
+        {
+          "type": "registry:component",
+          "path": "examples/components/multi-tenant-dashboard.tsx"
+        }
+      ]
+    }
+  ]
+}

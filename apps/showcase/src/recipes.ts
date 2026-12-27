@@ -15,14 +15,14 @@ export const templates = {
     "cohort",
   ],
   "ai-usage": [
-    "AI usage dashboard",
+    "AI usage dashboard for React",
     "Compare requests, tokens and spend by model. The example uses a week of synthetic traffic and fictional input and output prices.",
     "Select Swift. Four distinct requests use 2,770,000 tokens and cost $8.36. The repeated delivery of r1 contributes once.",
     "usage-analytics",
     "breakdown",
   ],
   "customer-portal": [
-    "Customer analytics portal",
+    "Multi-tenant dashboard for React",
     "Explore a customer's orders by market. Start with public fixtures, then run the signed-in app to test access, export and revocation.",
     "Choose Ada and US to see $2,600. Open the order amounts for $1,600 and $1,000. Switch to Ben for $9,000 across all markets.",
     "sales-analytics",

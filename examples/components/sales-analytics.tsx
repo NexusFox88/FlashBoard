@@ -19,7 +19,7 @@ export function SalesAnalytics({
       <Value>{amount(s?.total ?? null, "$")}</Value>
       {s?.count != null && (
         <p>
-          {amount(s?.count ?? null)} orders ·{" "}
+          {amount(s?.count ?? null)} {s.count === 1 ? "order" : "orders"} ·{" "}
           {amount(s?.count && s.total != null ? s.total / s.count : null, "$")}{" "}
           per order
         </p>

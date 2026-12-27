@@ -6,6 +6,20 @@ description: "Copy React components or install them with shadcn. Start with auth
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+## Install a dashboard in an existing app
+
+In a React project initialized with shadcn, choose one command. Both copy editable source and a shared stylesheet. Import `@/components/report.css` once, adjusting the path for your components alias.
+
+```bash
+npx shadcn@latest add NexusFox88/FlashBoard/ai-usage-dashboard
+npx shadcn@latest add NexusFox88/FlashBoard/multi-tenant-dashboard
+```
+
+- [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) accepts finalized request events and separate input and output prices per million tokens. Send a repeated event to verify it counts once.
+- [Multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) takes one server-authorized snapshot. Pause the sample response and change accounts to test stale data handling. Scope keys control display only. Enforce access on the server.
+
+Run `npx shadcn@latest list NexusFox88/FlashBoard` to browse all 19 components and both dashboards.
+
 ## Start with a working dashboard
 
 Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.

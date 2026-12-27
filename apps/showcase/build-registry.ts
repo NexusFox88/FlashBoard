@@ -1,3 +1,6 @@
+import { deepStrictEqual } from "node:assert";
+import { access } from "node:fs/promises";
+import { templates } from "./src/recipes";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, basename } from "node:path";
@@ -21,7 +24,57 @@ function paths(id: Id) {
     "examples/components/" + id + ".tsx",
   ];
 }
+
+export function githubRegistry() {
+  const items = catalog.map(([name, title, group, description]) => ({
+    name,
+    title,
+    description,
+    type: group === "Reports" ? "registry:block" : "registry:component",
+    dependencies: dependencies(name),
+    files: paths(name).map((path) => ({ type: "registry:component", path })),
+  }));
+  const dashboards = [
+    ["ai-usage", "ai-usage-dashboard", ["usage-analytics", "breakdown"]],
+    [
+      "customer-portal",
+      "multi-tenant-dashboard",
+      ["sales-analytics", "breakdown", "drilldown-drawer", "csv-export"],
+    ],
+  ] as const;
+  const blocks = dashboards.map(([id, name, components]) => {
+    const [title, description] = templates[id];
+    const sources = new Set([
+      ...components.flatMap((id) => paths(id)),
+      "examples/components/dashboard-parts.tsx",
+      "examples/starters/report.css",
+      ...(id === "ai-usage" ? ["examples/components/meter.ts"] : []),
+      "examples/components/" + name + ".tsx",
+    ]);
+    return {
+      name,
+      title,
+      description,
+      type: "registry:block",
+      files: [...sources].map((path) => ({ type: "registry:component", path })),
+    };
+  });
+  return {
+    $schema: "https://ui.shadcn.com/schema/registry.json",
+    name: "flashboard",
+    homepage: site,
+    items: [...items, ...blocks],
+  };
+}
 export async function buildRegistry(out: string) {
+  const manifest = githubRegistry();
+  deepStrictEqual(
+    JSON.parse(await readFile("registry.json", "utf8")),
+    manifest,
+    "Regenerate the GitHub registry with npm run registry:build",
+  );
+  for (const item of manifest.items)
+    for (const file of item.files) await access(file.path);
   const dir = resolve(out, "r");
   await mkdir(dir, { recursive: true });
   const checksums: Record<string, string> = {};
@@ -36,10 +89,7 @@ export async function buildRegistry(out: string) {
     const files = [];
     for (const source of paths(name)) {
       const file = basename(source);
-      const content = (await readFile(source, "utf8")).replace(
-        '"../task-analytics/task-summary"',
-        '"./task-summary"',
-      );
+      const content = await readFile(source, "utf8");
       await save(name + "/" + file, content);
       files.push({
         type: "registry:component",

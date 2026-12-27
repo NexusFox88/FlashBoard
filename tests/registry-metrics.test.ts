@@ -96,3 +96,12 @@ test("Repeated deliveries are free, new operations are charged, conflicting cost
     /counts/,
   );
 });
+test("Usage rejects ambiguous dimensions and invalid totals", () => {
+  for (const changes of [
+    { day: "" },
+    { model: "All" },
+    { input: Number.MAX_SAFE_INTEGER, output: 1 },
+  ]) {
+    assert.throws(() => meter([{ ...requests[0], ...changes }], prices));
+  }
+});

@@ -175,3 +175,20 @@
   background: transparent;
   box-shadow: none;
 }
+.fs-report .fs-report {
+  padding: 0;
+}
+.fs-report .fs-trend {
+  overflow-x: auto;
+  gap: 8px;
+}
+.fs-report .fs-trend button {
+  min-width: max-content;
+}
+.fs-report .fs-row label {
+  font-size: 14px;
+  color: var(--dim);
+}
+.fs-report .fs-row > button {
+  color: var(--fb-accent);
+}

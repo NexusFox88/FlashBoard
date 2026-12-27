@@ -530,7 +530,9 @@ for (const slug of pagePaths) {
   const body = renderToString(<Starter slug={slug} />);
   await page(
     slug,
-    (guide?.title ?? title + " · React template") + " | FlashBoard",
+    (guide?.title ??
+      title + (title.endsWith("for React") ? "" : " · React template")) +
+      " | FlashBoard",
     guide?.intro ?? description,
     body,
     true,
