@@ -15,6 +15,7 @@
     "dist",
     "LICENSE",
     "templates",
+    "add",
     "deployment",
     "demo",
     "oidc",

@@ -33,7 +33,11 @@ async function freePort(): Promise<number> {
   await new Promise<void>((yes) => server.close(() => yes()));
   return port;
 }
-export async function createDemo(target: string, controls = false) {
+export async function createDemo(
+  target: string,
+  controls = false,
+  embedded?: { port: number; project: string },
+) {
   if (
     Number(process.versions.node.split(".")[0]) < 22 ||
     (Number(process.versions.node.split(".")[0]) === 22 &&
@@ -65,7 +69,8 @@ export async function createDemo(target: string, controls = false) {
   }
   const service = resolve(directory, "service");
   const host = resolve(directory, "host");
-  const project = `flashboard-demo-${randomBytes(6).toString("hex")}`;
+  const project =
+    embedded?.project ?? `flashboard-demo-${randomBytes(6).toString("hex")}`;
   const compose = ["compose", "--project-name", project];
   let started = false;
   let stage = "configuration";
@@ -100,8 +105,9 @@ export async function createDemo(target: string, controls = false) {
       );
       await writeFile(resolve(host, ".gitignore"), ".env\nnode_modules/\n");
     } else await initHost(host);
-    const port = await freePort();
-    let hostPort = await freePort();
+    let port = await freePort();
+    while (port === embedded?.port) port = await freePort();
+    let hostPort = embedded?.port ?? (await freePort());
     while (hostPort === port) hostPort = await freePort();
     const origin = `http://127.0.0.1:${port}`;
     const hostOrigin = `http://127.0.0.1:${hostPort}`;
@@ -130,7 +136,11 @@ export async function createDemo(target: string, controls = false) {
         "      - metadata:/data",
         "      - metadata:/data\n      - ./reporting:/sources:ro",
       );
-    const imageOverride = process.env.FLASHBOARD_DEMO_IMAGE;
+    if (embedded)
+      yaml = yaml.replace("pull_policy: always", "pull_policy: missing");
+    const imageOverride = embedded
+      ? undefined
+      : process.env.FLASHBOARD_DEMO_IMAGE;
     if (imageOverride) {
       if (!/^[a-zA-Z0-9][a-zA-Z0-9._/:@-]+$/.test(imageOverride))
         throw new Error("image");
@@ -219,10 +229,20 @@ export async function createDemo(target: string, controls = false) {
       });
     }
     stage = "host configuration";
+    const issuer = embedded
+      ? await client.createServiceCredential({
+          name: "Local orders host",
+          connectionIds: [connection.id],
+          scopes: ["embeds:write"],
+          expiresIn: 86400,
+        })
+      : null;
     const settings = {
       FLASHBOARD_URL: origin,
       FLASHBOARD_IFRAME_ORIGIN: origin,
-      FLASHBOARD_ADMIN_TOKEN: env.ADMIN_TOKEN,
+      ...(issuer
+        ? { FLASHBOARD_ISSUER: issuer.token }
+        : { FLASHBOARD_ADMIN_TOKEN: env.ADMIN_TOKEN }),
       FLASHBOARD_DASHBOARD_ID: dashboard.id,
       FLASHBOARD_ROW_FILTERS: JSON.stringify([
         { field: "tenant_id", op: "eq", value: controls ? "alpha" : "acme" },
@@ -287,7 +307,7 @@ From service/ use docker compose down to stop and docker compose up -d to restar
   }
 }
 
-function sampleDashboard(
+export function sampleDashboard(
   datasetId: string,
 ): import("@flash_board/schema").DashboardInput {
   return {
