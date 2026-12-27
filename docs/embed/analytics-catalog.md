@@ -6,10 +6,21 @@ Build a field picker from the current viewer's catalog. A new login can change t
 
 FlashBoard 0.8.1 accepts `POST /api/dashboards/{id}/analytics/catalog` with a JSON body of `{}`. Send the viewer bearer token and the exact permitted browser origin. The dashboard and the [viewer grant](create-embed-session.md) must both allow headless analytics on this view. Keep the issuer credential on the server.
 
-```js
+```ts
 import { createViewerClient } from "@flash_board/client/viewer";
 
-export async function fields({ baseUrl, token, dashboardId }, signal) {
+export async function fields(
+  {
+    baseUrl,
+    token,
+    dashboardId,
+  }: {
+    baseUrl: string;
+    token: string;
+    dashboardId: string;
+  },
+  signal?: AbortSignal,
+) {
   const viewer = createViewerClient({ baseUrl, token });
   const catalog = await viewer.analyticsCatalog(dashboardId, { signal });
   return {
