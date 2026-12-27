@@ -2575,3 +2575,20 @@ img {
     font-size: 13px;
   }
 }
+
+.inline-install {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 28px 0 16px;
+  border: 1px solid var(--line, #d9e1ea);
+  border-radius: 12px;
+}
+#existing-app summary {
+  cursor: pointer;
+  color: #12539f;
+  font-weight: 550;
+}
+#existing-app {
+  scroll-margin-top: 28px;
+}

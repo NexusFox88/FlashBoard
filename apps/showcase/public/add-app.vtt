@@ -1,0 +1,28 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+A Next.js sales portal with a new revenue chart. The orders are synthetic.
+
+00:00:04.000 --> 00:00:09.000
+Review the files and digest. Stop here to cancel. Nothing has been written.
+
+00:00:09.000 --> 00:00:14.000
+Install the isolated dependency and start a private sample service. Build and run the host.
+
+00:00:14.000 --> 00:00:17.000
+Before login the session endpoint returns HTTP 401.
+
+00:00:17.000 --> 00:00:21.000
+Acme has $4,000 in orders. The server applies the tenant filter.
+
+00:00:21.000 --> 00:00:25.000
+The US selection returns $2,600 for Acme.
+
+00:00:25.000 --> 00:00:29.000
+Beta sees $9,000. The previous selection is cleared.
+
+00:00:29.000 --> 00:00:33.000
+Sign out and retry the previous cookie. The server denies it with HTTP 401.
+
+00:00:33.000 --> 00:00:38.000
+Stop the host. Preview undo and confirm its new digest. Edited files are kept.

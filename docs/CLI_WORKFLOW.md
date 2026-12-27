@@ -2,6 +2,91 @@
 
 Claude Code and Codex can use the FlashBoard CLI directly. This path works without an installed Skill. To try five sample orders before connecting your database, [run the local tutorial](FIRST_DASHBOARD.md).
 
+## Add analytics to an existing app
+
+Use the standalone [integration CLI](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) for the commands in this section. It runs with FlashBoard 0.8.0. The npm release `@flash_board/cli@0.8.0` predates `add`. You can [check the SHA-256](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz.sha256) of the download. Keep the same CLI build for preview, application and removal.
+
+### Preview a chart
+
+Start inside a trusted Next.js App Router or Vite React project. Use Node.js 22.20+ and npm. Install your own app's dependencies before building it. This shell function keeps the example short.
+
+```sh
+flashboard_app() {
+  npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz "$@"
+}
+flashboard_app add chart --demo --json
+```
+
+The CLI prints file digests, conflicts, server settings, dependencies, a removal list and an `approval` digest. It does not edit the app, install app dependencies or start a service. The initial npx download uses the npm cache. Stop here to cancel. Run the same preview with `--diff` to read the proposed source, or use `add --interactive --demo` to select a target.
+
+| Target          | What opens                                                           |
+| --------------- | -------------------------------------------------------------------- |
+| `chart`         | A React revenue chart backed by the saved countries query            |
+| `dashboard`     | A signed, interactive iframe with country filtering                  |
+| `analytics-api` | An authenticated POST endpoint and a page that shows its JSON result |
+
+For a workspace choose the application with `--dir apps/portal` on every command. If two App Router trees exist, resolve the ambiguity before applying. Automatic installation requires a single npm lock. For pnpm, Yarn, Bun or mixed locks use `--diff` for manual integration and your existing package manager. An ordinary HTML site can [embed an iframe](EMBEDDING.md) with a separate server-side session endpoint.
+
+### Install and check
+
+Review the files and ensure `conflicts` is empty. The following example uses the first command's digest in place of `PASTE_REVIEWED_DIGEST`. Add the same flags you previewed. Start Docker with Compose and make sure port 3000 is free. Use `--port 4100` on both commands if necessary.
+
+```sh
+flashboard_app add chart --demo --apply PASTE_REVIEWED_DIGEST
+node --test flashboard/access.test.mjs
+npm run build
+# Vite only, after the normal build
+# node flashboard/build.mjs
+flashboard_app run-app
+```
+
+A root Next.js app gets these additions. With `src/app`, the two routes move under `src`. The CLI installs the client in the new folder with scripts disabled. Your root package manifest and lock stay untouched.
+
+```diff
++ app/analytics/page.jsx
++ app/api/flashboard/route.js
++ flashboard/Analytics.jsx
++ flashboard/handler.mjs
++ flashboard/identity.mjs
++ flashboard/definition.json
++ flashboard/access.test.mjs
+```
+
+Open `/analytics` on Next.js or `/analytics.html` on Vite at the printed loopback address. Vite gets a separate local backend. The sample uses five SQLite orders and a connection-scoped issuer valid for one day. The local account buttons simulate login. Before login expect HTTP 401. Choose Ada for $4,000, filter to the United States for $2,600, then switch to Ben for $9,000. Sign out. An old cookie must fail with 401.
+
+### Connect the application login
+
+For a real integration, omit `--demo` from both the preview and apply commands in a clean project. Leave `FLASHBOARD_SAMPLE` unset. The handler denies issuance until you implement `flashboard/identity.mjs`. Replace the lookup functions below with your server's verified session and database calls.
+
+```js
+export async function identity(request) {
+  const login = await readVerifiedSession(request);
+  if (!login) return null;
+  const member = await findCurrentMembership(login.userId, login.activeTeam);
+  return {
+    tenantId: member?.canReadRevenue ? member.tenantId : null,
+    accessKey: login.analyticsRevocationKey,
+  };
+}
+```
+
+Use an opaque per-login revocation key. Revoke issued sessions with that key on logout or permission changes. Recheck membership for each request. Never accept tenant IDs, dashboard IDs or row filters from browser input. A verified login without membership gets 403. See [issuing and revoking sessions](EMBEDDING.md).
+
+Set `APP_ORIGIN`, `FLASHBOARD_URL`, `FLASHBOARD_DASHBOARD_ID` and `FLASHBOARD_ISSUER` only on your server. Give the issuer `embeds:write` on the required connection. Use a registered dashboard matching the template's `tenant_id` policy and `country` filter. Adapt the sample definition and chart IDs to your model before deploying. No remote assets are created in this mode. Next.js mounts the handler automatically. With Vite, mount the exported Web Request handler at `POST /api/flashboard` on your own backend. Never deploy the local account switcher. Install the nested dependency on build hosts with `npm install --prefix flashboard --workspaces=false --ignore-scripts --no-package-lock`.
+
+### Cancel or undo
+
+A preview needs no cleanup. If you applied it, stop the app and run these commands from the same checkout and OS account. Copy the **new** digest from the removal preview.
+
+```sh
+flashboard_app undo
+flashboard_app undo --apply PASTE_REMOVAL_DIGEST
+```
+
+Undo compares the original file hashes. It removes only unchanged generated files, unchanged isolated dependencies and the dedicated sample service and volume. Review `conflicts` for edited files that remain. Rebuild the host to refresh any old build output. The receipt is private to this machine under `~/.flashboard/add`. Keep the project path stable until cleanup. If Docker is offline, restore it and repeat the removal preview. If the plan is stale, preview again. Never overwrite an existing route or replace a symbolic link to force installation.
+
+[Watch the Next.js walkthrough](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
+
 ## Install in your app
 
 With Node.js 22.20+ in your application directory, install the CLI and confirm the version.

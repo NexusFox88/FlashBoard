@@ -18,6 +18,9 @@ on:
         "docs/site/index.mdx",
         "README.md",
         "packages/react/**",
+        "packages/cli/**",
+        "scripts/pack-add.mjs",
+        "scripts/verify-add.mjs",
         "packages/client/**",
         "packages/schema/**",
         "docs/brand/**",
@@ -46,9 +49,12 @@ jobs:
       - run: npm run build:packages
       - run: npm ci --prefix examples/supabase --no-audit --no-fund
       - run: npm run build:showcase
+      - run: node scripts/pack-add.mjs
       - run: npm run discovery:check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:showcase
+      - name: Install, test and remove customer analytics in existing apps
+        run: node scripts/verify-add.mjs
       - name: Test the downloadable app against the published service
         run: |
           work=$(mktemp -d)

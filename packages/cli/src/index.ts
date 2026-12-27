@@ -114,6 +114,8 @@ async function main() {
   const args = parseInvocation(process.argv.slice(2));
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (["add", "undo", "run-app"].includes(command))
+    return (await import("./add.js")).integrate(args);
   if (command === "test") {
     const { runAcceptance } = await import("./acceptance.js");
     const report = await runAcceptance(action);
@@ -590,7 +592,9 @@ async function main() {
 main()
   .then((result) => {
     if (result !== undefined)
-      process.stdout.write(`${JSON.stringify(result)}\n`);
+      process.stdout.write(
+        `${JSON.stringify(result, null, process.stdout.isTTY && ["add", "undo"].includes(process.argv[2]) && !process.argv.includes("--json") ? 2 : undefined)}\n`,
+      );
   })
   .catch((error) => {
     const output =

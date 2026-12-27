@@ -25,6 +25,16 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 - **I have data.** [Use your own components](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
 - **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.
 
+## Add a chart to an existing app
+
+From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. This uses the [standalone integration CLI](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) with the 0.8.0 service. The npm 0.8.0 CLI predates `add`.
+
+```sh
+npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz add chart --demo
+```
+
+Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
+
 ## Try sample orders locally
 
 No agent, model key or existing database is required. Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.

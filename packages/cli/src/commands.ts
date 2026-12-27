@@ -1,3 +1,4 @@
+import { parseAdd } from "./add-plan.js";
 import { ApiError } from "@flash_board/client";
 
 interface Command {
@@ -171,11 +172,20 @@ function syntax(command: Command): string {
         : []),
   ].join(" ");
 }
-export const commandSyntax = commands.map(syntax);
+export const commandSyntax = [
+  ...commands.map(syntax),
+  "add [dashboard|chart|analytics-api] [--dir path] [--demo [--port port]] [--interactive | --json] [--diff] [--dry-run | --apply digest]",
+  "undo [--dir path] [--json] [--dry-run | --apply digest]",
+  "run-app [--dir path]",
+];
 
 /** Validate the whole invocation before credentials, input reads or side effects. */
 export function parseInvocation(input: readonly string[]): string[] {
   const args = [...input];
+  if (["add", "undo", "run-app"].includes(args[0])) {
+    parseAdd(args);
+    return args;
+  }
   if (args[0] === "--version") args[0] = "version";
   if (args[0] === "dataset") args[0] = "datasets";
   if (args[0] === "dashboards") args[0] = "dashboard";

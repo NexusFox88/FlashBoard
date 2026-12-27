@@ -444,6 +444,9 @@ export function Showcase() {
                 <div>
                   <h3>I have an app</h3>
                   <p>Use your existing login and issue a scoped session.</p>
+                  <a href="./nextjs-postgres-embedded-analytics/#existing-app">
+                    Add to Next.js or Vite
+                  </a>
                   <a href="./react-embedded-analytics/#example">React chart</a>
                   <a href="./multi-tenant-analytics/#run">iframe</a>
                   <a href="./nextjs-postgres-embedded-analytics/#run">

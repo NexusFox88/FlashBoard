@@ -13,6 +13,10 @@ For [MCP setup and specialist Skills](https://nexusfox88.github.io/FlashBoard/em
 
 For examples with synthetic orders, see [Test two tenants in one iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) or [Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/). Derive access from verified membership on the server. Chart selection only controls presentation.
 
+## Existing application
+
+For a requested in-place integration, read the [existing app guide](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app). Check that the installed CLI lists `add` and `undo` first. The 0.8.0 npm CLI does not include them. Use the integration build only with approval. Preview `add chart --json`, `add dashboard --json` or `add analytics-api --json` in the selected project. Require a specific app for workspaces. Use `--demo` only for an explicitly requested local sample. Show changed paths, dependencies, conflicts and the identity adapter. Stop on conflicts or a changed digest. Obtain explicit approval before applying the reviewed digest, installing dependencies or starting services. Never infer membership or substitute a sample identity. Test login, switch accounts and verify denial after logout. Preview removal separately and preserve edited files.
+
 ## Explain a customer's number
 
 Check the installed versions first. On 0.8.0, use the opt-in chart explanation and correlate the query reference with [operations](https://flashboard.mintlify.app/query-runtime#collect-operations). On matching 0.8.0 packages, follow [point tracing](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Check the selected row, period, filters, unit and formula before diagnosing a discrepancy. Never request the viewer token or infer freshness from query time.

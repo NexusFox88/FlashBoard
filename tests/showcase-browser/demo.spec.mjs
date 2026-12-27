@@ -801,3 +801,39 @@ test("keyboard users can copy sample commands when clipboard access is denied", 
     await local.locator("code").textContent(),
   );
 });
+
+test("an existing app can preview a chart from the homepage and play the walkthrough", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#start");
+  await page.getByRole("link", { name: "Add to Next.js or Vite" }).click();
+  await expect(page).toHaveURL(
+    /nextjs-postgres-embedded-analytics\/#existing-app$/,
+  );
+  const entry = page.locator("#existing-app");
+  await expect(entry.locator("pre")).toContainText(
+    "flashboard-add.tgz add chart --demo",
+  );
+  await expect(entry.locator("a")).toHaveAttribute(
+    "href",
+    /cli-workflow#add-analytics-to-an-existing-app$/,
+  );
+  const video = entry.locator("video");
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(video.locator('track[kind="captions"]')).toHaveCount(1);
+  const duration = await video.evaluate(async (v) => {
+    await v.play();
+    v.pause();
+    return v.duration;
+  });
+  expect(duration).toBeCloseTo(38, 0);
+  await entry.locator("summary").click();
+  await expect(entry).toContainText("$2,600");
+  await expect(entry).toContainText("401");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+});

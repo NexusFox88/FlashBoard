@@ -1,6 +1,71 @@
 import React, { useEffect, useState } from "react";
 import { Header, Footer, Copy } from "./showcase";
 import { docs, pages, repo } from "./content";
+function ExistingApp() {
+  const preview =
+    "npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz add chart --demo";
+  return (
+    <section id="existing-app">
+      <h2>Add analytics to an existing Next.js app</h2>
+      <p>
+        Preview a chart in a Next.js App Router or Vite React project with an
+        npm lock. This downloads the CLI and lists proposed files. Stop here to
+        cancel.
+      </p>
+      <div className="mcp-code">
+        <pre>
+          <code>{preview}</code>
+        </pre>
+        <Copy value={preview} label="Copy preview command" />
+      </div>
+      <p>
+        Use Node.js 22.20+. Applying the sample requires Docker Compose and an
+        available port. The chart uses five SQLite orders. Your existing routes
+        and root lockfile stay intact.
+      </p>
+      <video
+        className="inline-install"
+        aria-label="Add and remove a revenue chart in Next.js"
+        controls
+        playsInline
+        preload="metadata"
+        width="1280"
+        height="720"
+        poster="../add-app.jpg"
+      >
+        <source src="../add-app.mp4" type="video/mp4" />
+        <source src="../add-app.webm" type="video/webm" />
+        <track
+          kind="captions"
+          srcLang="en"
+          label="English"
+          src="../add-app.vtt"
+        />
+      </video>
+      <details>
+        <summary>38 seconds · Read the walkthrough</summary>
+        <p>
+          Review the new analytics page, session route and flashboard directory.
+          Append <code>--apply</code> and the reviewed digest. Test the handler,
+          build the app and run <code>run-app</code>. The session route returns
+          401 until you sign in.
+        </p>
+        <p>
+          As Ada, check $4,000 and filter to the US for $2,600. Ben sees $9,000.
+          Signing out invalidates the previous login. Stop the host, preview{" "}
+          <code>undo</code> and confirm the new digest. Files you edited stay in
+          place.
+        </p>
+      </details>
+      <p>
+        <a href={docs + "cli-workflow#add-analytics-to-an-existing-app"}>
+          Apply the plan and connect your login →
+        </a>
+      </p>
+    </section>
+  );
+}
+
 const source = repo + "/tree/main/examples/next-postgres";
 const run = [
   "npm ci",
@@ -160,6 +225,7 @@ export function PortalGuide({ custom }: { custom: boolean }) {
           This preview uses the installable component with local rows. The
           download runs the same checks against PostgreSQL.
         </p>
+        {!custom && <ExistingApp />}
         <section id="install-chart">
           <h2>Install the ECharts and table switch</h2>
           <p>

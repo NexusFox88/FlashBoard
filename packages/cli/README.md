@@ -6,6 +6,16 @@ Build embedded dashboards from the terminal or with Codex and Claude Code. Run a
 
 [Connect an MCP client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/) · [Use your own database](https://flashboard.mintlify.app/quickstart) · [Review a change in Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/)
 
+## Add a chart to an existing app
+
+From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. This uses the [standalone integration CLI](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) with the 0.8.0 service. The npm 0.8.0 CLI predates `add`.
+
+```sh
+npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz add chart --demo
+```
+
+Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
+
 ## See a dashboard before connecting your database
 
 Use Node.js 22.20+ and Docker Compose v2. Run in a new directory. The demo starts a local service with sample orders. Start the generated host in the last two steps.
