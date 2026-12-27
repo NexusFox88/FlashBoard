@@ -116,15 +116,15 @@ const sample = [
   },
 ];
 type Switch =
-  typeof import("../../../examples/next-postgres/app/result-switch").ResultSwitch;
+  typeof import("../../../examples/next-postgres/app/RevenueViews").RevenueViews;
 function Receipt() {
   const [tenant, setTenant] = useState(0);
   const [market, setMarket] = useState("");
   const [Switch, setSwitch] = useState<Switch>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    import("../../../examples/next-postgres/app/result-switch").then(
-      (m) => setSwitch(() => m.ResultSwitch),
+    import("../../../examples/next-postgres/app/RevenueViews").then(
+      (m) => setSwitch(() => m.RevenueViews),
       () => setFailed(true),
     );
   }, []);
@@ -187,7 +187,7 @@ function Receipt() {
         )}
       </div>
       <div className="receipt-foot">
-        <span>Sample rows · in memory</span>
+        <span>Sample rows · in memory · no server requests</span>
         <a href="#run">Check SQL counts ↓</a>
       </div>
     </div>
@@ -201,12 +201,12 @@ export function PortalGuide({ custom }: { custom: boolean }) {
       <Header base="../" />
       <main className="field-guide portal-guide" data-custom={String(custom)}>
         <div className="eyebrow">
-          {custom ? "React  /  Apache ECharts" : "Next.js  /  PostgreSQL"}
+          {custom ? "React  /  ECharts + Recharts" : "Next.js  /  PostgreSQL"}
         </div>
         <h1>{entry.headline}</h1>
         <p className="lede">
           {custom
-            ? "Call FlashBoard’s queryAnalytics once. Give the rows to ECharts and a React table. Check the PostgreSQL statement count before and after switching views."
+            ? "Call FlashBoard’s queryAnalytics once. Switch between ECharts, Recharts and a table without fetching the rows again. Check the PostgreSQL statement count before and after switching views."
             : "Use your existing login to scope a dashboard to each customer. A Next.js App Router handler issues a five-minute session. PostgreSQL credentials stay out of React and your coding agent’s workspace."}
         </p>
         <div className="case-links">
@@ -221,8 +221,9 @@ export function PortalGuide({ custom }: { custom: boolean }) {
         <Receipt />
         <p className="mcp-note">
           Switch between chart and table. Then select US and change customers.
-          This preview uses the installable component with local rows. The
-          download runs the same checks against PostgreSQL.
+          This preview filters local rows. The app fetches a fresh result for
+          each market or account change. The download runs the same checks
+          against PostgreSQL.
         </p>
         {!custom && <ExistingApp />}
         <section id="install-chart">

@@ -100,3 +100,16 @@ select {
   padding: 6px;
   font: inherit;
 }
+.revenue-views {
+  margin: 16px 0;
+  min-width: 0;
+}
+.revenue-views .mcp-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.revenue-views button[aria-pressed="true"] {
+  background: #112944;
+  color: white;
+}

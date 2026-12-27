@@ -133,7 +133,20 @@ try {
       " · synthetic accounts only · Ctrl+C removes this sample.",
   );
   stage = "browser verification";
-  if (check) {
+  if (process.argv.includes("--http")) {
+    for (const [exe, file] of [
+      [process.execPath, "client.mjs"],
+      ["python3", "client.py"],
+      ["bash", "client.sh"],
+    ]) {
+      stage = "HTTP example " + file;
+      const { stdout } = await run(exe, ["http/" + file], {
+        env: { ...nodeEnv, ...config, APP_ORIGIN: origin },
+        timeout: 90000,
+      });
+      console.log(stdout.trim());
+    }
+  } else if (check) {
     const countReads = async () =>
       Number(
         await sql(

@@ -1020,7 +1020,7 @@ export function EmbeddedDashboard({
         {ready && !error && !view && (
           <p role="alert">Chart unavailable for this session or component.</p>
         )}
-        {loaded && view && !error && (
+        {loaded && view && (
           <DashboardView
             theme={theme}
             single={!!target}

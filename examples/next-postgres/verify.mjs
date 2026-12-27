@@ -134,6 +134,14 @@ export async function verify(origin, config, countReads, secrets) {
         await p.getByRole("button", { name: /View as chart/ }).click();
         await p.getByRole("img").locator("svg").waitFor();
       }
+      for (let i = 0; i < 3; i++) {
+        await p.getByRole("button", { name: "Recharts", exact: true }).click();
+        await p.locator('[data-library="recharts"] svg').first().waitFor();
+        await p.getByRole("button", { name: /View as table/ }).click();
+        await p.getByRole("cell", { name: "$2,600" }).waitFor();
+        await p.getByRole("button", { name: "ECharts", exact: true }).click();
+        await p.getByRole("img").locator("svg").waitFor();
+      }
       const switched = await countReads();
       assert.equal(switched - loaded, 0);
       assert.equal(queries, 1);

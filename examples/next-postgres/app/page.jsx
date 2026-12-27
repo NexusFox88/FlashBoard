@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@flash_board/client";
-import { ResultSwitch } from "./ResultSwitch";
+import { createViewerClient } from "@flash_board/client/viewer";
+import { RevenueViews } from "./RevenueViews";
 const usd = (value) => "$" + Number(value).toLocaleString("en-US");
 async function send(action, account) {
   const response = await fetch("/api/viewer", {
@@ -22,7 +22,7 @@ export default function Home() {
     setData({ ...data, country, rows: null });
     try {
       const rows = await data.load(country);
-      setData({ ...data, country, rows });
+      setData({ ...data, country, rows, requests: data.requests + 1 });
     } catch {
       setData(null);
       setError(true);
@@ -45,23 +45,53 @@ export default function Home() {
         new URLSearchParams(window.location.search).get("view") === "headless";
       const frame = headless ? null : await send("iframe");
       const viewer = await send("custom");
-      const client = createClient({
+      const client = createViewerClient({
         baseUrl: viewer.baseUrl,
         token: viewer.token,
       });
+      const catalog = await client.analyticsCatalog(viewer.dashboardId);
+      if (
+        catalog.viewId !== viewer.viewId ||
+        !catalog.metrics.some((m) => m.id === "revenue") ||
+        !catalog.dimensions.includes("country") ||
+        !catalog.filters.includes("country")
+      )
+        throw Error("Revenue unavailable");
       async function load(country) {
-        const { rows } = await client.queryAnalytics(viewer.dashboardId, {
-          ...(country
-            ? { filters: [{ field: "country", op: "eq", value: country }] }
-            : {}),
-          viewId: viewer.viewId,
-          metrics: ["revenue"],
-          dimensions: ["country"],
-          orderBy: [{ field: "country", direction: "asc" }],
-        });
+        const { rows, columns, truncated } = await client.queryAnalytics(
+          viewer.dashboardId,
+          {
+            ...(country
+              ? { filters: [{ field: "country", op: "eq", value: country }] }
+              : {}),
+            viewId: viewer.viewId,
+            metrics: ["revenue"],
+            dimensions: ["country"],
+            orderBy: [{ field: "country", direction: "asc" }],
+          },
+        );
+        if (
+          truncated ||
+          !["country", "revenue"].every((f) => columns.includes(f)) ||
+          rows.some(
+            (r) =>
+              typeof r.country !== "string" ||
+              r.revenue == null ||
+              !Number.isFinite(Number(r.revenue)),
+          )
+        ) {
+          throw Error("Incomplete revenue result");
+        }
         return rows;
       }
-      setData({ account, frame, load, country: "", rows: await load("") });
+      setData({
+        account,
+        frame,
+        load,
+        requests: 1,
+        country: "",
+        rows: await load(""),
+      });
     } catch {
       setError(true);
     } finally {
@@ -93,7 +123,7 @@ export default function Home() {
       {busy && <p role="status">Loading report…</p>}
       {error && (
         <p role="alert">
-          Session unavailable. Restart the sample and try again.
+          Report unavailable or incomplete. Select an account to retry.
         </p>
       )}
       {!data && !busy && !error && <p>Choose an account to view its orders.</p>}
@@ -112,7 +142,13 @@ export default function Home() {
                 <option value="US">US</option>
               </select>
             </label>
-            {data.rows && (
+            <small aria-live="polite">
+              Grouped queries this login · {data.requests}
+            </small>
+            {data.rows?.length === 0 && (
+              <p role="status">No orders match this market.</p>
+            )}
+            {data.rows?.length > 0 && (
               <>
                 <output>
                   {usd(
@@ -122,7 +158,7 @@ export default function Home() {
                     ),
                   )}
                 </output>
-                <ResultSwitch
+                <RevenueViews
                   label="Revenue by country"
                   dimension="Country"
                   metric="Revenue"

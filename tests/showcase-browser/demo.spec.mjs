@@ -582,6 +582,12 @@ for (const slug of [
       page.on("request", (r) => {
         if (["xhr", "fetch"].includes(r.resourceType())) requests.push(r.url());
       });
+      await card.getByRole("button", { name: "Recharts", exact: true }).click();
+      await expect(
+        card.locator('[data-library="recharts"] svg').first(),
+      ).toBeVisible();
+      await card.getByRole("button", { name: "ECharts", exact: true }).click();
+      await expect(chart).toBeVisible();
       const toggle = card.getByRole("button", { name: /View as table/ });
       await toggle.focus();
       await page.keyboard.press("Enter");

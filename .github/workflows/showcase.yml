@@ -106,6 +106,7 @@ jobs:
           cd "$work"
           npm ci --no-audit --no-fund
           npm test
+          node run.mjs --http
       - name: Replay Supabase Auth, RLS and chart checks from the public archive
         run: |
           work=$(mktemp -d)

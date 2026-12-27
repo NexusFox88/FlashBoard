@@ -58,3 +58,11 @@ To measure the headless view alone, append `?view=headless` to the printed app U
 ## Adapt to a production host
 
 The account buttons are a loopback-only test fixture. Replace them and the in-memory map with verified host authentication, shared session storage and a fresh membership lookup. Keep issuer credentials server-side. Use HTTPS and secure cookies. Renew before expiry and revoke both keys on logout or membership changes. Limit customer-specific dimensions, metrics and filters in the grant. This example enforces row-level security through FlashBoard query policies. It does not configure PostgreSQL RLS or measure database query cost.
+
+## One database query, three renderers
+
+Open the printed URL with `?view=headless`. Choose Ada. Change ECharts to Recharts and open the accessible table. All three use GB $1,400 and US $2,600 from one response. The grouped query counter tracks successful requests in this view. The separate iframe has its own queries. Run `npm test` to measure actual aggregates with PostgreSQL's pg_stat_statements. Changing the market to US or switching to Ben runs a new query. A truncated or malformed response must never become a total.
+
+## Try the HTTP API without a browser
+
+After `npm ci`, run `node run.mjs --http` with Docker Compose, Python 3, bash, curl and jq available. This creates an isolated service and the same five orders. Each [Node](http/client.mjs), [Python](http/client.py) and [curl](http/client.sh) example issues a short viewer grant, checks the metric catalog, queries revenue by country, revokes its session and checks that the next read returns 403. The launcher supplies temporary credentials to server processes and removes its sample on exit. Never use the hard-coded sample tenant as a substitute for application membership.
