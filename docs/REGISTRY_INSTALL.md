@@ -33,7 +33,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](DATA_SOURCES.md), edit `analytics-service/compose.yaml`:
 
-- Run `docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:0.8.1-native` and pin the reported index digest in Compose with `ghcr.io/nexusfox88/flashboard@sha256:<digest>`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
+- Pin the 0.8.1 native image in Compose with `ghcr.io/nexusfox88/flashboard@sha256:0a4ec43117342c22da6e8b7813b5934fc13e7cec07058247c0878f226734b29d`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 

@@ -39,6 +39,20 @@ export function Markets({ grant, filters }) {
 
 Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.8.1/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
 
+## Match the component to the saved query
+
+For a dashboard with a total, a breakdown and a detail table, pick the smallest surface that answers the question. Count successful chart-query POSTs separately from dashboard metadata reads. The following counts assume one mount, no retries and no filter changes.
+
+| Surface                                          | What loads                                     | Chart queries |
+| ------------------------------------------------ | ---------------------------------------------- | ------------: |
+| iframe or `EmbeddedDashboard`                    | All three authorized charts                    |             3 |
+| `MetricCard`                                     | The saved revenue total                        |             1 |
+| `Chart`                                          | The saved country breakdown                    |             1 |
+| `DataTable`                                      | The saved order rows                           |             1 |
+| [JavaScript queryChart](https://flashboard.mintlify.app/query-chart) | The selected chart's rows, with no rendered UI |             1 |
+
+An order table that exposes individual records needs detail access on the dashboard and viewer grant. Do not enable details to make a summary work. For a chart and an accessible table of the same **aggregated** rows, [reuse one result](https://flashboard.mintlify.app/query-analytics). For different permissions, publish separate dashboards. Rendering a single component does not narrow an issued grant.
+
 ## Use the built-in controls
 
 For one saved chart, use `MetricCard`, `Chart` or `DataTable`. Import `@flash_board/react/styles.css`. Sign the exact app origin on the backend. Refresh the token and remount on login change. Check the first mount makes one chart query at both widths. Never use chart selection to restrict access.

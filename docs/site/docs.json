@@ -89,6 +89,8 @@
         "pages": [
           "mcp-integration",
           "api",
+          "viewer-http",
+          "analytics-catalog",
           "connector-reference",
           "architecture",
           "registry-publishing"

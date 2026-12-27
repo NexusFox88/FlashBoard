@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Revenue</title>
+  <iframe
+    data-renderer="https://bi.example.com"
+    title="Revenue"
+    referrerpolicy="no-referrer"
+    width="100%"
+    height="600"
+  ></iframe>
+  <p role="alert" hidden>Report unavailable. Check your access.</p>
+  <script type="module">
+    import { mountReport } from "./viewer.js";
+    const frame = document.querySelector("iframe");
+    const dispose = mountReport(frame, () => {
+      document.querySelector("p").hidden = false;
+    });
+    window.addEventListener("pagehide", dispose, { once: true });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) location.reload();
+    });
+  </script>
+</html>

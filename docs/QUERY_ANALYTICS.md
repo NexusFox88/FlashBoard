@@ -1,17 +1,30 @@
-# Use one query for ECharts and a React table
+# Use one query for ECharts, Recharts and a React table
 
-Call `client.queryAnalytics(dashboardId, input, { signal })` once per authorized selection. Store the returned rows in the parent component. Pass the same rows to ECharts or the table. A view toggle changes React state only. A different customer, filter, grouping or metric requires a fresh result.
+Call `client.queryAnalytics(dashboardId, input, { signal })` once per authorized selection. Store the returned rows in the parent component. Pass the same rows to ECharts, Recharts or the table. A view toggle changes React state only. A different customer, filter, grouping or metric requires a fresh result.
 
 ## Request revenue by country
 
-Install `@flash_board/client` and supply a [viewer session](embed/create-embed-session.md) with an analytics grant. The dashboard and the session must both allow this view, metric and dimension. For an interactive field picker, read `client.analyticsCatalog(dashboardId)` first. The sample uses a fixed view ID and a fixed selection.
+Install `@flash_board/client` and supply a [viewer session](embed/create-embed-session.md) with an analytics grant. The dashboard and the session must both allow this view, metric and dimension. For an interactive field picker, read the [viewer catalog](embed/analytics-catalog.md) first. The sample uses a fixed view ID and a fixed selection.
 
 ```js
-import { createClient } from "@flash_board/client";
+import { createViewerClient } from "@flash_board/client/viewer";
 
 export async function loadRevenue(viewer, signal) {
-  const client = createClient({ baseUrl: viewer.baseUrl, token: viewer.token });
-  const { rows } = await client.queryAnalytics(
+  const client = createViewerClient({
+    baseUrl: viewer.baseUrl,
+    token: viewer.token,
+  });
+  const { viewId, metrics, dimensions } = await client.analyticsCatalog(
+    viewer.dashboardId,
+    { signal },
+  );
+  if (
+    viewId !== viewer.viewId ||
+    !metrics.some((m) => m.id === "revenue") ||
+    !dimensions.includes("country")
+  )
+    throw Error("Breakdown unavailable");
+  const { rows, columns, truncated } = await client.queryAnalytics(
     viewer.dashboardId,
     {
       viewId: viewer.viewId,
@@ -21,6 +34,9 @@ export async function loadRevenue(viewer, signal) {
     },
     { signal },
   );
+  if (truncated || !["country", "revenue"].every((k) => columns.includes(k))) {
+    throw Error("Incomplete breakdown");
+  }
   return rows.map((r) => ({
     name: r.country,
     value: r.revenue == null ? null : Number(r.revenue),
@@ -31,6 +47,10 @@ export async function loadRevenue(viewer, signal) {
 The SDK sends `POST /api/dashboards/{id}/analytics/query`. The example returns GB with 1,400 and US with 2,600 for Acme. Ben belongs to a different tenant. His US value is 5,200. Keep tenant restrictions in the signed policy. Filtering the returned array cannot enforce access.
 
 ## Render without fetching again
+
+[Run the three-view app](../examples/next-postgres/README.md) with `?view=headless`. The [React component](../examples/next-postgres/app/RevenueViews.tsx) only receives rows and labels. Switch libraries, open the table, then return to the chart. The counter should remain at one. Changing the server filter to US increments it to two. Discard the old rows on identity or scope change. Use a new request for any change of metric, dimension or time grain.
+
+For the two-view version, use the following registry item.
 
 In a React app with shadcn configured, install the component and ECharts 6. You can also copy [the chart](../examples/next-postgres/app/result-switch.tsx) and [the table switch](../examples/next-postgres/app/result-view.tsx) into the same directory and install `echarts@6.0.0`.
 
@@ -65,12 +85,12 @@ Call the loader when the selection changes. Cancel pending requests, clear old r
 
 [Download the project](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz), extract it and run `npm ci`, `npx playwright install chromium` and `npm test` with Node.js 22.20+ and Docker Compose. To explore manually run `npm start` and append `?view=headless` to the printed URL. The default page also mounts a separate iframe.
 
-| Action in headless mode                  | Additional analytics POSTs | Additional PostgreSQL revenue aggregates |
-| ---------------------------------------- | -------------------------: | ---------------------------------------: |
-| Load Acme                                |                          1 |                                        1 |
-| Switch chart → table → chart three times |                          0 |                                        0 |
-| Filter Acme to US                        |                          1 |                                        1 |
-| Switch to Beta (all markets)             |                          1 |                                        1 |
+| Action in headless mode                      | Additional analytics POSTs | Additional PostgreSQL revenue aggregates |
+| -------------------------------------------- | -------------------------: | ---------------------------------------: |
+| Load Acme                                    |                          1 |                                        1 |
+| Cycle ECharts → Recharts → table three times |                          0 |                                        0 |
+| Filter Acme to US                            |                          1 |                                        1 |
+| Switch to Beta (all markets)                 |                          1 |                                        1 |
 
 Select US by adding `filters: [{ field: "country", op: "eq", value: "US" }]` to the query input. Acme sees 2,600. The independent iframe keeps its all-market total of 4,000. Switching to Beta clears the selection and shows 9,000.
 

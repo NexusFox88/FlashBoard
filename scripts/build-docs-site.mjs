@@ -19,10 +19,14 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const descriptions = {
+  "analytics-catalog":
+    "Build an authorized field picker. Read the current viewer’s metrics, dimensions and filters before running a dashboard query.",
+  "viewer-http":
+    "Run the same dashboard session in curl, Node.js and Python. Issue a grant, query PostgreSQL, revoke it and confirm the old token returns 403.",
   "agent-embedding":
     "Give a coding agent a registered data source and scoped author access. Verify that only the application can issue viewer grants.",
   "query-analytics":
-    "Call the FlashBoard JavaScript SDK once and render the same revenue rows with ECharts and a React table. Verify the aggregate count in PostgreSQL.",
+    "Call the FlashBoard JavaScript SDK once and render the same revenue rows with ECharts, Recharts and a React table. Verify the aggregate count in PostgreSQL.",
   "cli-workflow":
     "Connect a read-only data source, check a dashboard and embed it with the FlashBoard CLI from a terminal or coding agent.",
   "registry-publishing":
@@ -76,6 +80,8 @@ const descriptions = {
     "Refresh a viewer session before it expires and preserve allowed dashboard state after rechecking the current login.",
 };
 const pages = {
+  "analytics-catalog": ["docs/embed/analytics-catalog.md", "analyticsCatalog"],
+  "viewer-http": ["docs/embed/viewer-http.md", "Viewer HTTP API"],
   "agent-embedding": ["docs/AGENT_EMBEDDING.md", "Embed with a coding agent"],
   "query-analytics": [
     "docs/QUERY_ANALYTICS.md",

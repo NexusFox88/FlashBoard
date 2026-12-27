@@ -17,9 +17,11 @@ For examples with synthetic orders, see [Test two tenants in one iframe](https:/
 
 For a requested in-place integration, read the [existing app guide](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app). Check that the installed CLI lists `add` and `undo` first. Use the published @flash_board/cli@0.8.1 for these commands. Preview `add chart --json`, `add dashboard --json` or `add analytics-api --json` in the selected project. Require a specific app for workspaces. Use `--demo` only for an explicitly requested local sample. Show changed paths, dependencies, conflicts and the identity adapter. Stop on conflicts or a changed digest. Obtain explicit approval before applying the reviewed digest, installing dependencies or starting services. Never infer membership or substitute a sample identity. Test login, switch accounts and verify denial after logout. Preview removal separately and preserve edited files.
 
-## Explain a customer's number
+## Use an existing UI
 
-For a custom chart, read analyticsCatalog, confirm the granted fields and issue one queryAnalytics request. Keep the result above the chart and table. Reject missing columns or incomplete totals. Count requests while switching views and changing a filter. Cancel pending reads and clear results before changing accounts. Verify that the old grant fails after revocation.
+For a custom chart, read [analyticsCatalog](https://flashboard.mintlify.app/analytics-catalog), confirm the granted fields and issue one queryAnalytics request. Keep the result above the chart and table. Reject missing columns or incomplete totals. Count requests while switching views and changing a filter. Cancel pending reads and clear results before changing accounts. Verify that the old grant fails after revocation. For a non-React host, use the [iframe adapters](https://github.com/NexusFox88/FlashBoard/tree/main/examples/host-adapters) or run the [HTTP clients](https://flashboard.mintlify.app/viewer-http) before porting the calls to the app's backend.
+
+## Explain a customer's number
 
 Check the installed versions first. On 0.8.1, use the opt-in chart explanation and correlate the query reference with [operations](https://flashboard.mintlify.app/query-runtime#collect-operations). On matching 0.8.1 packages, follow [point tracing](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Check the selected row, period, filters, unit and formula before diagnosing a discrepancy. Never request the viewer token or infer freshness from query time.
 

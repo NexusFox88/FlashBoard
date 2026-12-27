@@ -1,0 +1,41 @@
+---
+title: "analyticsCatalog"
+description: "Build an authorized field picker. Read the current viewer’s metrics, dimensions and filters before running a dashboard query."
+---
+
+
+Build a field picker from the current viewer's catalog. A new login can change the available fields even when the dashboard URL stays the same. Remove the old rows and field choices before loading the next customer's catalog.
+
+## Request
+
+FlashBoard 0.8.1 accepts `POST /api/dashboards/{id}/analytics/catalog` with a JSON body of `{}`. Send the viewer bearer token and the exact permitted browser origin. The dashboard and the [viewer grant](https://flashboard.mintlify.app/create-embed-session) must both allow headless analytics on this view. Keep the issuer credential on the server.
+
+```js
+import { createViewerClient } from "@flash_board/client/viewer";
+
+export async function fields({ baseUrl, token, dashboardId }, signal) {
+  const viewer = createViewerClient({ baseUrl, token });
+  const catalog = await viewer.analyticsCatalog(dashboardId, { signal });
+  return {
+    view: catalog.viewId,
+    metrics: catalog.metrics.map((metric) => metric.id),
+    dimensions: catalog.dimensions,
+    filters: catalog.filters,
+  };
+}
+```
+
+Install [@flash_board/client](https://www.npmjs.com/package/@flash_board/client) at 0.8.1. Browsers send Origin automatically. The [Node example](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/http/client.mjs) sets it explicitly for a server-side test.
+
+## Response
+
+For Ada in the Next.js example, the function above returns the provisioned view ID, one metric (`revenue`), a dimension (`country`) and a permitted filter (`country`). The catalog contains field descriptions, not customer rows. Use those IDs in [queryAnalytics](https://flashboard.mintlify.app/query-analytics) and keep any time grain within the grant. Never use a chart's display filter as a tenant policy.
+
+## Failure and renewal
+
+On a 401 or 403, clear the result. Ask your backend to check membership again. An expired or revoked session should never fall back to an author token. A valid grant can still omit a field. Disable that choice instead of guessing an ID. Abort a pending request on unmount and discard late responses if the login changed. Retry a transient network failure only for the same active session.
+
+[Run the HTTP example](https://flashboard.mintlify.app/viewer-http) to see the catalog succeed, then return 403 with the same token after revocation.
+
+
+[View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/analytics-catalog.md)

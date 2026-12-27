@@ -4,6 +4,17 @@
 
 Start with [tenant row policies](embed/row-level-security.md), [create a viewer](embed/create-embed-session.md) and [check the renderer origin](embed/allowed-origins.md). On logout, [revoke existing access](embed/revoke-embed-session.md) before reporting success.
 
+## Choose the UI your customer needs
+
+| Goal                                     | Start here                                                                                                | Your app owns                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Show a complete dashboard in any app     | [iframe events](embed/iframe-events.md) and [HTML, Vue or SvelteKit](../examples/host-adapters/README.md) | The login, session renewal and surrounding controls |
+| Place a KPI or chart inside a React page | [React components](reference/REACT.md)                                                                    | Layout and loading, empty and retry states          |
+| Reuse an existing chart library          | [Field discovery](embed/analytics-catalog.md) and [one query for three views](QUERY_ANALYTICS.md)         | Rendering and the lifetime of the rows              |
+| Issue sessions from a different server   | [HTTP examples](embed/viewer-http.md)                                                                     | Membership checks, tenant policy and revocation     |
+
+A single chart changes what you render. A dashboard grant can still authorize the other charts. Publish a separate dashboard if the customer must never access them.
+
 ## Start with a complete login example
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.

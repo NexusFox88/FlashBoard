@@ -7,6 +7,17 @@ title: "Embed with iframe"
 
 Start with [tenant row policies](https://flashboard.mintlify.app/row-level-security), [create a viewer](https://flashboard.mintlify.app/create-embed-session) and [check the renderer origin](https://flashboard.mintlify.app/allowed-origins). On logout, [revoke existing access](https://flashboard.mintlify.app/revoke-embed-session) before reporting success.
 
+## Choose the UI your customer needs
+
+| Goal                                     | Start here                                                                                                | Your app owns                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Show a complete dashboard in any app     | [iframe events](https://flashboard.mintlify.app/iframe-events) and [HTML, Vue or SvelteKit](https://github.com/NexusFox88/FlashBoard/blob/main/examples/host-adapters/README.md) | The login, session renewal and surrounding controls |
+| Place a KPI or chart inside a React page | [React components](https://flashboard.mintlify.app/react-embedding)                                                                    | Layout and loading, empty and retry states          |
+| Reuse an existing chart library          | [Field discovery](https://flashboard.mintlify.app/analytics-catalog) and [one query for three views](https://flashboard.mintlify.app/query-analytics)         | Rendering and the lifetime of the rows              |
+| Issue sessions from a different server   | [HTTP examples](https://flashboard.mintlify.app/viewer-http)                                                                     | Membership checks, tenant policy and revocation     |
+
+A single chart changes what you render. A dashboard grant can still authorize the other charts. Publish a separate dashboard if the customer must never access them.
+
 ## Start with a complete login example
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.

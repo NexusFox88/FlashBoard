@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createViewerClient } from "@flash_board/client/viewer";
 import { RevenueViews } from "./RevenueViews";
 const usd = (value) => "$" + Number(value).toLocaleString("en-US");
@@ -16,24 +16,33 @@ export default function Home() {
   const [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(false);
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
   async function changeCountry(country) {
     if (!data || busy || country === data.country) return;
     setBusy(true);
     setData({ ...data, country, rows: null });
+    const signal = active.current.signal;
     try {
       const rows = await data.load(country);
+      signal.throwIfAborted();
       setData({ ...data, country, rows, requests: data.requests + 1 });
     } catch {
+      if (signal.aborted) return;
       setData(null);
       setError(true);
     } finally {
-      setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
   }
   async function select(account) {
     setData(null);
     setBusy(true);
     setError(false);
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    const { signal } = controller;
 
     try {
       if (!account) {
@@ -49,7 +58,9 @@ export default function Home() {
         baseUrl: viewer.baseUrl,
         token: viewer.token,
       });
-      const catalog = await client.analyticsCatalog(viewer.dashboardId);
+      const catalog = await client.analyticsCatalog(viewer.dashboardId, {
+        signal,
+      });
       if (
         catalog.viewId !== viewer.viewId ||
         !catalog.metrics.some((m) => m.id === "revenue") ||
@@ -69,14 +80,16 @@ export default function Home() {
             dimensions: ["country"],
             orderBy: [{ field: "country", direction: "asc" }],
           },
+          { signal },
         );
         if (
-          truncated ||
+          truncated !== false ||
           !["country", "revenue"].every((f) => columns.includes(f)) ||
           rows.some(
             (r) =>
               typeof r.country !== "string" ||
-              r.revenue == null ||
+              !["string", "number"].includes(typeof r.revenue) ||
+              String(r.revenue).trim() === "" ||
               !Number.isFinite(Number(r.revenue)),
           )
         ) {
@@ -84,18 +97,20 @@ export default function Home() {
         }
         return rows;
       }
+      const rows = await load("");
+      signal.throwIfAborted();
       setData({
         account,
         frame,
         load,
         requests: 1,
         country: "",
-        rows: await load(""),
+        rows,
       });
     } catch {
-      setError(true);
+      if (!signal.aborted) setError(true);
     } finally {
-      setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
   }
   return (
@@ -116,7 +131,7 @@ export default function Home() {
             {a} · {i ? "Beta" : "Acme"}
           </button>
         ))}
-        <button disabled={busy} onClick={() => select(null)}>
+        <button disabled={busy && !data} onClick={() => select(null)}>
           Sign out
         </button>
       </nav>

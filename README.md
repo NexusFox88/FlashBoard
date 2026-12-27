@@ -25,6 +25,8 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 - **I have data.** [Use your own components](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
 - **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.
 
+[React components](https://www.npmjs.com/package/@flash_board/react) · [Viewer client](https://www.npmjs.com/package/@flash_board/client) · [iframe controls](https://flashboard.mintlify.app/iframe-events) · [HTTP in curl, Python and Node](https://flashboard.mintlify.app/viewer-http)
+
 ## Add a chart to an existing app
 
 From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.

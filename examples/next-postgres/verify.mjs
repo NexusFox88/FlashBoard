@@ -288,6 +288,84 @@ export async function verify(origin, config, countReads, secrets) {
       console.log(JSON.stringify(observed.at(-1)));
       await context.close();
     }
+    // Inject bad responses only after measuring the real, unmodified requests.
+    const page = await browser.newPage();
+    page.setDefaultTimeout(15000);
+    await page.goto(origin + "/?view=headless");
+    const choose = () => page.getByRole("button", { name: /Ada/ }).click();
+    // Intercept only the final, already authorized response. The browser still
+    // sends its own Origin and the real viewer credential to the service.
+    await page.evaluate(() => {
+      const network = window.fetch.bind(window);
+      window.fetch = async (url, init) => {
+        if (!String(url).endsWith("/analytics/query"))
+          return network(url, init);
+        const mode = document.body.dataset.fixture;
+        if (mode === "hold") {
+          document.body.dataset.filter = "pending";
+          return new Promise((_, reject) => {
+            init.signal.addEventListener(
+              "abort",
+              () => {
+                document.body.dataset.filter = "aborted";
+                reject(init.signal.reason);
+              },
+              { once: true },
+            );
+          });
+        }
+        const response = await network(url, init);
+        if (!response.ok || !mode) return response;
+        document.body.dataset.received = mode;
+        if (mode === "denied") return Response.json({}, { status: 403 });
+        return Response.json({
+          ...(await response.json()),
+          ...JSON.parse(mode),
+        });
+      };
+    });
+    for (const patch of [
+      { truncated: true },
+      { columns: ["country"] },
+      { rows: [{ country: "GB", revenue: null }], rowCount: 1 },
+      "denied",
+      { rows: [], rowCount: 0 },
+    ]) {
+      const mode = typeof patch === "string" ? patch : JSON.stringify(patch);
+      await page.evaluate((value) => {
+        document.body.dataset.fixture = value;
+      }, mode);
+      await choose();
+      await page.waitForFunction(
+        (value) => document.body.dataset.received === value,
+        mode,
+      );
+      if (Array.isArray(patch.rows) && patch.rows.length === 0) {
+        await page.getByText("No orders match this market.").waitFor();
+      } else
+        await page
+          .getByText("Report unavailable or incomplete.", { exact: false })
+          .waitFor();
+      assert.equal(await page.locator("output,iframe").count(), 0);
+    }
+    await page.evaluate(() => {
+      delete document.body.dataset.fixture;
+    });
+    await choose();
+    await page.getByText("$4,000", { exact: true }).first().waitFor();
+    await page.evaluate(() => {
+      document.body.dataset.fixture = "hold";
+    });
+    await page.getByRole("combobox").selectOption("US");
+    await page.locator('body[data-filter="pending"]').waitFor();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.locator('body[data-filter="aborted"]').waitFor();
+    await page.getByText("Choose an account to view its orders.").waitFor();
+    assert.equal(await page.locator("output,iframe").count(), 0);
+    console.log(
+      "Incomplete, denied and empty results, retry and cancellation verified.",
+    );
+    await page.close();
     assert.deepEqual(
       observed,
       JSON.parse(

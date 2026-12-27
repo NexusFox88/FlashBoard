@@ -49,7 +49,7 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${JWT_SECRET}
   bi:
-    image: ghcr.io/nexusfox88/flashboard@sha256:eb37dfe071ed079d3a002adb4f9cc13185b929b7f77b176568cc32441e9d4727
+    image: ghcr.io/nexusfox88/flashboard@sha256:0a4ec43117342c22da6e8b7813b5934fc13e7cec07058247c0878f226734b29d
     ports:
       - "127.0.0.1:${BI_PORT:?}:4170"
     environment:

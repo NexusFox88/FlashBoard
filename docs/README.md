@@ -74,6 +74,8 @@
 
 - [MCP integration](MCP.md) · [Hosted guide](https://flashboard.mintlify.app/mcp-integration)
 - [API and SDK](reference/API.md) · [Hosted guide](https://flashboard.mintlify.app/api)
+- [Viewer HTTP API](embed/viewer-http.md) · [Hosted guide](https://flashboard.mintlify.app/viewer-http)
+- [analyticsCatalog](embed/analytics-catalog.md) · [Hosted guide](https://flashboard.mintlify.app/analytics-catalog)
 - [Database capabilities](reference/CONNECTORS.md) · [Hosted guide](https://flashboard.mintlify.app/connector-reference)
 - [Architecture](reference/ARCHITECTURE.md) · [Hosted guide](https://flashboard.mintlify.app/architecture)
 - [Registry publishing](REGISTRY_PUBLISHING.md) · [Hosted guide](https://flashboard.mintlify.app/registry-publishing)

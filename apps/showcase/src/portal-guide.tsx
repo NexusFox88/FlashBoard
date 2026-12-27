@@ -403,6 +403,18 @@ ORDER BY tenant;`}</code>
             <Copy value={run} label="Copy project commands" />
           </div>
           <p>
+            Prefer HTTP? Run <code>node run.mjs --http</code> in the extracted
+            project. The{" "}
+            <a href={docs + "viewer-http"}>curl, Node and Python examples</a>{" "}
+            check the same revenue, revoke the session and verify a 403. See{" "}
+            <a href={docs + "analytics-catalog"}>the viewer catalog</a> or
+            install{" "}
+            <a href="https://www.npmjs.com/package/@flash_board/client">
+              the client
+            </a>{" "}
+            for your own UI.
+          </p>
+          <p>
             Choose Ada, switch to the table, then select US. The custom total
             changes from $4,000 to $2,600. The separate iframe still covers all
             markets. Choose Ben to clear the filter and load $9,000. Press

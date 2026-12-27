@@ -1,6 +1,6 @@
-# Next.js embedded analytics with PostgreSQL and ECharts
+# Next.js embedded analytics with PostgreSQL, ECharts and Recharts
 
-Run a customer reporting page with two presentations of one revenue metric. The iframe contains a saved dashboard. The custom React view loads one grouped result for ECharts and a table. Both use the same five orders. Switch accounts and replay the old grants.
+Run a customer reporting page with two presentations of one revenue metric. The iframe contains a saved dashboard. The custom React view loads one grouped result for ECharts, Recharts and a table. Both use the same five orders. Switch accounts and replay the old grants.
 
 [Next.js implementation](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/) · [Headless embedded analytics](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) · [Download this folder](https://nexusfox88.github.io/FlashBoard/next-postgres.tar.gz)
 
