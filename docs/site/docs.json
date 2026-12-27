@@ -39,6 +39,7 @@
           "agent-embedding",
           "embedding",
           "react-embedding",
+          "components",
           "query-analytics"
         ]
       },

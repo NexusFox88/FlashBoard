@@ -1,3 +1,4 @@
+import "./library.css";
 import { RevenueGuide } from "./revenue";
 import { StudioGuide } from "./studio-guide";
 import { PortalGuide } from "./portal-guide";
@@ -14,7 +15,20 @@ const review = document.getElementById("metric-review");
 const portal = root.querySelector<HTMLElement>(".portal-guide");
 const revenue = root.querySelector<HTMLElement>("[data-revenue]");
 const studio = root.querySelector<HTMLElement>("[data-studio]");
-if (revenue)
+const library =
+  root.querySelector<HTMLElement>("[data-library]")?.dataset.library;
+if (library) {
+  const files = Array.from(
+    root.querySelectorAll<HTMLElement>("[data-source]"),
+    (e) => ({ path: e.dataset.source!, content: e.textContent ?? "" }),
+  );
+  void import("./library").then(({ Library }) =>
+    hydrateRoot(
+      root,
+      <Library id={library === "all" ? undefined : library} files={files} />,
+    ),
+  );
+} else if (revenue)
   hydrateRoot(root, <RevenueGuide ops={revenue.dataset.revenue === "true"} />);
 else if (studio)
   hydrateRoot(root, <StudioGuide slug={studio.dataset.studio!} />);

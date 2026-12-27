@@ -1,3 +1,5 @@
+import { Library } from "./src/library";
+import { buildRegistry } from "./build-registry";
 import { RevenueGuide, testing, operations, sampleSource } from "./src/revenue";
 import { StudioGuide } from "./src/studio-guide";
 import { PortalGuide } from "./src/portal-guide";
@@ -205,52 +207,7 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
-// Serve source that shadcn can install into a host app, without runtime calls to us.
-await mkdir(resolve(out, "r"), { recursive: true });
-const item = {
-  $schema: "https://ui.shadcn.com/schema/registry-item.json",
-  name: "task-analytics",
-  type: "registry:block",
-  title: "Task analytics",
-  description:
-    "Render weekly velocity, backlog and assignment counts from the tasks already visible in your React app.",
-  dependencies: ["@flash_board/react@" + version],
-  files: await Promise.all(
-    ["task-summary.ts", "task-analytics.tsx"].map(async (file) => ({
-      type: "registry:component",
-      path: "components/" + file,
-      content: await readFile("examples/task-analytics/" + file, "utf8"),
-    })),
-  ),
-};
-await writeFile(
-  resolve(out, "r/task-analytics.json"),
-  JSON.stringify(item, null, 2) + "\n",
-);
-const chart = {
-  $schema: item.$schema,
-  name: "result-switch",
-  type: "registry:component",
-  title: "React ECharts and table switch",
-  description:
-    "Render the same grouped result as an SVG bar chart or an accessible HTML table. No network calls.",
-  dependencies: [
-    "echarts@" +
-      JSON.parse(await readFile("examples/next-postgres/package.json", "utf8"))
-        .dependencies.echarts,
-  ],
-  files: await Promise.all(
-    ["result-view.tsx", "result-switch.tsx"].map(async (file) => ({
-      type: "registry:component",
-      path: "components/" + file,
-      content: await readFile("examples/next-postgres/app/" + file, "utf8"),
-    })),
-  ),
-};
-await writeFile(
-  resolve(out, "r/result-switch.json"),
-  JSON.stringify(chart, null, 2) + "\n",
-);
+const registry = await buildRegistry(out);
 execFileSync(
   "tar",
   [
@@ -306,7 +263,10 @@ async function page(
   interactive = false,
 ) {
   const sample = slug === "sample.html";
-  const prefix = slug && !sample ? "../" : "./";
+  const prefix =
+    slug && !sample
+      ? "../".repeat(slug.split("/").filter(Boolean).length)
+      : "./";
   const url = site + slug;
   if (caseUrls.has(url)) entries.push(articleEntry(url, body));
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
@@ -526,6 +486,25 @@ for (const p of pages) {
     p.slug !== "build-vs-embed",
   );
 }
+await page(
+  "components/",
+  "React analytics components and shadcn registry | FlashBoard",
+  "Browse React charts, KPIs and reports. Install with shadcn or copy the MIT source. Start with your own data.",
+  renderToString(<Library />),
+  true,
+);
+for (const item of registry) {
+  const { files } = JSON.parse(
+    await readFile(resolve(out, "r", item.name + ".json"), "utf8"),
+  );
+  await page(
+    "components/" + item.name + "/",
+    item.title + " · React component | FlashBoard",
+    item.description + " Install with shadcn or copy the React source.",
+    renderToString(<Library id={item.name} files={files} />),
+    true,
+  );
+}
 await writeFile(
   resolve(out, "sitemap.xml"),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -567,6 +546,24 @@ await writeFile(
       ") is maintained in [NexusFox88/FlashBoard](" +
       repo +
       "). The npm packages use the @flash_board scope.",
+    "",
+    "## React components",
+    "- [Component catalog](" +
+      site +
+      "components/) · [shadcn registry](" +
+      site +
+      "r/registry.json)",
+    ...registry.map(
+      (i) =>
+        "- [" +
+        i.title +
+        "](" +
+        site +
+        "components/" +
+        i.name +
+        "/) — " +
+        i.description,
+    ),
     "",
     "## Runnable examples",
     "- [Embedded dashboard checks and request tracing](" +

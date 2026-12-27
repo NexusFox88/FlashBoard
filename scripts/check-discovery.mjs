@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -101,9 +102,57 @@ await check("product", async () => {
       "embedded-analytics-observability",
     ].map((x) => site + x + "/"),
   ];
-  assert.deepEqual(locs(await product("sitemap.xml")), expected);
-  assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), expected);
+  const registry = JSON.parse(await product("r/registry.json"));
+  const names = registry.items.map((i) => i.name);
+  assert.deepEqual(
+    names,
+    "result-switch task-analytics revenue-card comparison-card kpi-grid time-series breakdown date-range comparison-picker dimension-filter drilldown-drawer metric-explanation csv-export funnel cohort saas-overview sales-analytics customer-activity usage-analytics".split(
+      " ",
+    ),
+  );
+  const components = site + "components/";
+  const all = [
+    ...expected,
+    components,
+    ...names.map((id) => components + id + "/"),
+  ];
+  assert.deepEqual(locs(await product("sitemap.xml")), all);
+  assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), all);
   const index = await product("llms.txt");
+  const catalog = html(await product("components/"), components);
+  canonical(catalog, components);
+  const hashes = JSON.parse(await product("r/checksums.json"));
+  const digest = (text) => createHash("sha256").update(text).digest("hex");
+  for (const id of names) {
+    const url = components + id + "/";
+    assert(
+      [...catalog.links].some((a) => a.href === url) && index.includes(url),
+      url,
+    );
+    const doc = html(await product("components/" + id + "/"), url);
+    canonical(doc, url);
+    const payload = await product("r/" + id + ".json");
+    assert.equal(digest(payload), hashes[id + ".json"]);
+    const item = JSON.parse(payload);
+    assert.equal(item.name, id);
+    assert(
+      doc.body.textContent.includes(
+        "npx shadcn@4.24.1 add " + site + "r/" + id + ".json",
+      ),
+    );
+    for (const file of item.files) {
+      const path = id + "/" + file.path.split("/").pop();
+      assert.equal(digest(file.content), hashes[path]);
+      assert.equal(
+        doc.querySelector('[data-source="' + file.path + '"]').textContent,
+        file.content,
+      );
+      if (!live) assert.equal(await product("r/" + path), file.content);
+    }
+  }
+  if (!live)
+    for (const [path, hash] of Object.entries(hashes))
+      assert.equal(digest(await product("r/" + path)), hash, path);
   const sources = await readFile("docs/site/llms.txt", "utf8");
   for (const line of sources.split("\n").filter((l) => l.startsWith("- ["))) {
     assert(
@@ -212,7 +261,7 @@ await check("product", async () => {
       url === site ? "SoftwareApplication" : "TechArticle",
     );
     if (url === site) {
-      for (const sub of expected.slice(1))
+      for (const sub of [...expected.slice(1), components])
         assert(
           [...d.links].some((x) => x.href === sub) && index.includes(sub),
           sub,
@@ -447,6 +496,7 @@ await check("product", async () => {
         assert(
           [
             ...expected,
+            components,
             site + "sample.html",
             site + "cases.atom",
             site + "supabase.tar.gz",

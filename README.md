@@ -22,7 +22,7 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 ## Start building
 
 - **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
-- **I have data.** [Use your own components](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
+- **I have data.** [Browse 19 React components](https://nexusfox88.github.io/FlashBoard/components/) with your own rows, [query a saved metric](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
 - **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.
 
 [React components](https://www.npmjs.com/package/@flash_board/react) · [Viewer client](https://www.npmjs.com/package/@flash_board/client) · [iframe controls](https://flashboard.mintlify.app/iframe-events) · [HTTP in curl, Python and Node](https://flashboard.mintlify.app/viewer-http)
@@ -36,6 +36,22 @@ npx --yes @flash_board/cli@0.8.1 add chart --demo
 ```
 
 Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
+
+## Start with your own rows
+
+Copy the [React source](https://nexusfox88.github.io/FlashBoard/components/revenue-card/) or run this in an existing shadcn project. The revenue card only needs React.
+
+```bash
+npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/revenue-card.json
+```
+
+```tsx
+import { RevenueCard } from "@/components/revenue-card";
+
+<RevenueCard value={4000} period="January 2026" />;
+```
+
+Pass a dollar amount from your app. Zero displays as $0 and null as a dash. [Explore the registry](https://nexusfox88.github.io/FlashBoard/r/registry.json) · [Connect tenant-scoped queries later](https://flashboard.mintlify.app/components#connect-a-viewer)
 
 ## Try sample orders locally
 

@@ -5,7 +5,9 @@ description: Embed one saved metric, KPI, table, bar or line chart directly in a
 
 # Render one chart in React
 
-For existing authorized rows use a local chart component. For a saved chart follow the SDK steps below. Route full dashboard requests to the embedded analytics workflow.
+When the host already has authorized rows, use a local React component. Choose revenue-card for a dollar total, breakdown for grouped values, time-series for ordered points or result-switch for one chart and table over the same rows. Start with existing source or a reviewed FlashBoard shadcn registry item. Inspect aliases, dependencies, shared helpers and local changes before installation. Preserve the MIT notice. Pass only authorized values, check units, test zero, null, empty, error and keyboard access, then stop. No service setup is needed.
+
+For a saved chart follow the SDK steps below. Route full dashboard requests to the embedded analytics workflow.
 
 1. Locate the React 19 component boundary, bundler CSS support and existing viewer endpoint. Inspect saved chart IDs with `npx --no-install flashboard dashboard get DASHBOARD_ID`. Confirm this viewer is allowed to see the dashboard. Choosing one component does not restrict access to other charts.
 2. When the host owns presentation in 0.8.1, use @flash_board/client/viewer and @flash_board/react/chart. For a table toggle, keep one hook from @flash_board/react/hooks mounted. Verify zero new queries on toggles and clear results on account change. Use the root renderer for saved presentation, CSV and drilling. Install the matching renderer with `npm install @flash_board/react@0.8.1` if absent. Have the backend derive identity, sign the browser origin and return a short-lived scoped viewer session. Keep the service credential out of the bundle.

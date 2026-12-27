@@ -19,6 +19,8 @@ For a requested in-place integration, read the [existing app guide](https://flas
 
 ## Use an existing UI
 
+When the host already has authorized rows, start with the [React component catalog](https://nexusfox88.github.io/FlashBoard/components/). Match the input grain and units before copying source or installing the selected shadcn item. Check the project's aliases, shared helpers and local edits. Review dependencies and preserve the MIT notice. Verify zero, null, empty, error and keyboard behavior. Skip service setup for local rows. For scoped queries use the [Viewer adapter](https://flashboard.mintlify.app/components#connect-a-viewer) in the parent. Never pass credentials to presentation components or recreate restricted exports.
+
 For a custom chart, read [analyticsCatalog](https://flashboard.mintlify.app/analytics-catalog), confirm the granted fields and issue one queryAnalytics request. Keep the result above the chart and table. Reject missing columns or incomplete totals. Count requests while switching views and changing a filter. Cancel pending reads and clear results before changing accounts. Verify that the old grant fails after revocation. For a non-React host, use the [iframe adapters](https://github.com/NexusFox88/FlashBoard/tree/main/examples/host-adapters) or run the [HTTP clients](https://flashboard.mintlify.app/viewer-http) before porting the calls to the app's backend.
 
 ## Explain a customer's number

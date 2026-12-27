@@ -37,6 +37,7 @@ export function Header({ base = "./" }: { base?: string }) {
         <a href={base + "#codex"}>
           <Icon name="play" size={16} /> Watch Codex
         </a>
+        <a href={base + "components/"}>Components</a>
         <a href={base + "#guides"}>Guides</a>
         <a href={docs + "data-sources"}>Connectors</a>
         <a href={docs}>
@@ -71,6 +72,7 @@ export function Header({ base = "./" }: { base?: string }) {
               <Icon name="play" size={16} /> Watch Codex
             </a>
             <a href={base + "#start"}>Get started</a>
+            <a href={base + "components/"}>Components</a>
             <a href={base + "#guides"}>Guides</a>
             <a href={docs + "data-sources"}>Connectors</a>
             <a href={docs}>
@@ -456,9 +458,7 @@ export function Showcase() {
                 <div>
                   <h3>I have data</h3>
                   <p>Render existing rows or query a saved metric.</p>
-                  <a href="./headless-embedded-analytics/#install-chart">
-                    shadcn/ui
-                  </a>
+                  <a href="./components/#catalog">19 React components</a>
                   <a href="./recharts-embedded-dashboard/#run">
                     Recharts template
                   </a>

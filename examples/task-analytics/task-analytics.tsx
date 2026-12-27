@@ -87,7 +87,17 @@ export function TaskAnalytics({
     return { dashboard, client, missing, empty: workload.length === 0 };
   }, [tasks, days]);
   return (
-    <section aria-label="Task analytics">
+    <section
+      aria-label="Task analytics"
+      style={
+        {
+          colorScheme: dark ? "dark" : "light",
+          background: dark ? "#121a28" : "#ffffff",
+          color: dark ? "#f5f7fc" : "#18202e",
+          "--fb-muted": dark ? "#bac7da" : "#48596e",
+        } as React.CSSProperties
+      }
+    >
       <label>
         Time period{" "}
         <select

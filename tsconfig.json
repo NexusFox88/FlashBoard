@@ -18,7 +18,8 @@
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "examples/task-analytics/*.tsx",
+    "examples/components/*.tsx",
     "tests/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "apps/showcase/dist"]
 }

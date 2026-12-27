@@ -1,0 +1,345 @@
+.library {
+  width: min(90%, 1120px);
+  margin: 78px auto 108px;
+  letter-spacing: -0.01em;
+}
+.library h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 550;
+  margin: 18px 0;
+}
+.library p {
+  line-height: 1.55;
+  color: #48586c;
+}
+.library .lib-intro {
+  font-size: clamp(17px, 2vw, 20px);
+  line-height: 1.45;
+}
+.lib-tools,
+.lib-head,
+.lib-command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lib-tools {
+  justify-content: space-between;
+  margin: 46px 0 24px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+.lib-tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.lib-tools button,
+.lib-head button,
+.lib-head select,
+.lib-tools input,
+.lib-copy {
+  border-radius: 7px;
+  padding: 9px 13px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.lib-tools input {
+  font-family: inherit;
+  font-weight: 400;
+  min-width: min(245px, 100%);
+  border: 1px solid #bac5d2;
+}
+.lib-tools input::placeholder {
+  color: #59677b;
+}
+.lib-tools button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.lib-count,
+.lib-meta {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 16px 0;
+}
+.library .lib-meta {
+  margin-top: 45px;
+}
+.lib-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 38px 22px;
+}
+.lib-list a {
+  display: block;
+  min-width: 0;
+}
+.lib-sketch {
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.96;
+  background: #f3f6fa;
+  border: 1px solid #e9edf3;
+  transition: background 0.2s;
+}
+.lib-sketch > div {
+  box-shadow:
+    0 4px 10px #12356008,
+    0 1px 3px #132f5110;
+  border-radius: 11px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #115ece;
+  min-height: 94px;
+  width: 68%;
+  border: 1px solid #e2e7ef;
+}
+.lib-sketch b,
+.lib-sketch strong {
+  font-weight: 550;
+  font-size: clamp(18px, 1.65vw, 24px);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.lib-sketch span {
+  color: var(--ink);
+  font-size: 14px;
+  padding: 8px 11px;
+  border: 1px solid #ccd5e0;
+  border-radius: 6px;
+}
+.lib-sketch svg {
+  max-width: 78%;
+}
+.lib-sketch b + svg {
+  max-width: 32%;
+}
+.lib-list a:nth-child(3n + 2) .lib-sketch > div {
+  color: #08827d;
+}
+.lib-list a:hover .lib-sketch {
+  background: #e7f0fd;
+}
+.lib-list h2 {
+  font-size: 20px;
+  font-weight: 550;
+  margin: 16px 0 5px;
+  letter-spacing: -0.03em;
+}
+.lib-list h2 span {
+  font-size: 16px;
+  float: right;
+  color: var(--muted);
+}
+.lib-list p {
+  font-size: 15px;
+}
+.lib-detail {
+  max-width: 910px;
+  margin-top: 50px;
+}
+.lib-detail > h2 {
+  margin: 44px 0 12px;
+  font-size: 26px;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+.library p a,
+.lib-link,
+.lib-frame a {
+  color: var(--blue);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lib-frame,
+.lib-command {
+  border: 1px solid #d7dfe9;
+  border-radius: 14px;
+  margin: 24px 0 16px;
+}
+.lib-head,
+.lib-command {
+  padding: 12px 16px;
+  gap: 6px;
+}
+.lib-head {
+  border-bottom: 1px solid var(--line);
+}
+.lib-head strong {
+  margin-right: auto;
+  font-weight: 550;
+}
+.lib-head button,
+.lib-head select,
+.lib-copy {
+  font-size: 14px;
+  padding: 7px 10px;
+}
+.lib-head select,
+.lib-copy {
+  border: 1px solid #bac5d2;
+}
+.lib-head [aria-pressed="true"] {
+  background: #e6effc;
+  color: #044eb9;
+}
+.lib-canvas {
+  background: #f4f7fb;
+  color: #101b2b;
+  padding: 40px;
+  min-height: 275px;
+  display: grid;
+  align-items: center;
+  border-radius: 0 0 14px 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lib-demo {
+  background: #fff;
+  border-radius: 14px;
+  margin: auto;
+  width: min(100%, 580px);
+  box-shadow: 0 3px 9px #122c500a;
+}
+.lib-demo[data-id$="-card"],
+.lib-demo[data-id="sales-analytics"],
+.lib-demo[data-id="saas-overview"],
+.lib-demo[data-id="usage-analytics"] {
+  max-width: 340px;
+}
+.lib-demo:is([data-id="task-analytics"], [data-id="result-switch"]),
+.lib-demo > p {
+  padding: 18px;
+  width: 100%;
+}
+.lib-canvas[data-dark="true"] {
+  background: #101825;
+  color: #f1f6ff;
+  color-scheme: dark;
+}
+.lib-canvas[data-dark="true"] .lib-demo {
+  background: #192638;
+}
+.lib-canvas[data-dark="true"] :is(p, .lib-link) {
+  color: inherit;
+}
+.lib-canvas button:disabled {
+  cursor: not-allowed;
+}
+.lib-demo .fb-result button {
+  margin: 8px;
+  text-decoration: underline;
+}
+.lib-demo output {
+  display: block;
+  padding: 0 18px 15px;
+}
+.lib-tabs {
+  flex-wrap: wrap;
+}
+.lib-copy {
+  margin-left: auto;
+  font-weight: 500;
+  background: white;
+}
+.lib-command code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 135px;
+}
+.library pre,
+.library code {
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+}
+.library pre {
+  padding: 20px;
+  max-height: 430px;
+  overflow: auto;
+  margin: 0;
+  background: #f6f8fb;
+}
+.lib-frame a {
+  display: inline-block;
+  margin: 16px;
+  font-size: 14px;
+}
+.lib-detail > details {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-top: 36px;
+  overflow-wrap: anywhere;
+}
+.library summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.lib-detail > details p {
+  margin-top: 14px;
+}
+@media (max-width: 980px) {
+  .lib-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .library {
+    margin-top: 36px;
+  }
+  .lib-tools input {
+    width: 100%;
+  }
+  .lib-tools button {
+    font-size: 14px;
+    padding: 7px;
+  }
+  .lib-tools {
+    margin-top: 24px;
+  }
+  .lib-list {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .lib-head {
+    padding: 10px;
+  }
+  .lib-canvas {
+    padding: 12px;
+  }
+  .lib-demo:is([data-id="task-analytics"], [data-id="result-switch"]) {
+    padding: 8px;
+  }
+  .lib-head button,
+  .lib-head select {
+    padding: 7px 5px;
+  }
+  .lib-detail .lib-command {
+    padding: 12px;
+  }
+  .lib-frame pre {
+    padding: 12px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .nav-center a[href$="data-sources"] {
+    display: none;
+  }
+}
+.lib-demo button {
+  transition: none;
+}
+.lib-demo button:hover {
+  color: inherit;
+}
+.lib-canvas[data-dark="true"] .fb-result svg text {
+  fill: currentColor;
+}

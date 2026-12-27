@@ -19,6 +19,8 @@ async function emit(path, content) {
 const root = resolve(".");
 const out = resolve("docs/site");
 const descriptions = {
+  components:
+    "Copy React components or install them with shadcn. Start with authorized rows and add the Viewer SDK when your app needs tenant-scoped queries.",
   "analytics-catalog":
     "Build an authorized field picker. Read the current viewer’s metrics, dimensions and filters before running a dashboard query.",
   "viewer-http":
@@ -80,6 +82,7 @@ const descriptions = {
     "Refresh a viewer session before it expires and preserve allowed dashboard state after rechecking the current login.",
 };
 const pages = {
+  components: ["docs/COMPONENTS.md", "React components and shadcn"],
   "analytics-catalog": ["docs/embed/analytics-catalog.md", "analyticsCatalog"],
   "viewer-http": ["docs/embed/viewer-http.md", "Viewer HTTP API"],
   "agent-embedding": ["docs/AGENT_EMBEDDING.md", "Embed with a coding agent"],

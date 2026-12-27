@@ -8,6 +8,7 @@ on:
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
         "examples/task-analytics/**",
+        "examples/components/**",
         "docs/site/llms.txt",
         "examples/supabase/**",
         "examples/reviewed-metrics/**",
