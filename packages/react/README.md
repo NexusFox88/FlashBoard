@@ -2,7 +2,7 @@
 
 Embed a chart or dashboard in React 19. Filter and export scoped results, inspect a chart value or render existing rows in your own UI.
 
-[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Explain a chart value](https://flashboard.mintlify.app/explanations) · [0.8.0 upgrade guide](https://flashboard.mintlify.app/upgrade)
+[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Explain a chart value](https://flashboard.mintlify.app/explanations) · [0.8.1 upgrade guide](https://flashboard.mintlify.app/upgrade)
 
 [Try a single chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) · [Run the sample app](https://nexusfox88.github.io/FlashBoard/embedded-orders.tar.gz) · [Session setup](https://flashboard.mintlify.app/embedding)
 
@@ -11,7 +11,7 @@ Embed a chart or dashboard in React 19. Filter and export scoped results, inspec
 Use `Chart` when your app already owns the layout. The chart loads a saved query with a short-lived viewer session from your backend. Your application supplies React 19 and a bundler that imports CSS.
 
 ```sh
-npm install @flash_board/react@0.8.0
+npm install @flash_board/react@0.8.1
 ```
 
 ```tsx
@@ -46,3 +46,9 @@ Use the chart ID from your saved dashboard. To display the entire dashboard, imp
 Check the [React guide](https://flashboard.mintlify.app/react-embedding) for selection events, renewal, themes and error handling.
 
 [Source](https://github.com/NexusFox88/FlashBoard/tree/main/packages/react) · [Documentation](https://flashboard.mintlify.app/) · [Report a problem](https://github.com/NexusFox88/FlashBoard/issues) · MIT
+
+## Change accounts safely
+
+Keep the viewer client stable while one session is active. Unmount the report and discard the previous result before switching users. Create a new client with the new viewer token. In 0.8.1, `getDashboard(id, { signal })` and `analyticsCatalog(id, { signal })` accept an AbortSignal just like queries. The saved dashboard components cancel the previous metadata read automatically. Retry a temporary load failure with the Retry button. For a denied or expired grant, check membership again on your server.
+
+A single chart is a presentation choice. Put restricted data on a separately authorized dashboard. For a custom chart, read [one result in multiple views](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query).

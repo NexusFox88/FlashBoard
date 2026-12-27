@@ -38,11 +38,13 @@ export function viewerMethods(request: ReturnType<typeof createRequest>) {
     return value;
   }
   return {
-    analyticsCatalog: (id: string) =>
+    analyticsCatalog: (id: string, options: { signal?: AbortSignal } = {}) =>
       request<AnalyticsCatalog>(
         "POST",
         `/dashboards/${segment(id)}/analytics/catalog`,
         {},
+        {},
+        options.signal,
       ),
     queryAnalytics: (
       id: string,
@@ -56,8 +58,14 @@ export function viewerMethods(request: ReturnType<typeof createRequest>) {
         {},
         options.signal,
       ),
-    getDashboard: (id: string) =>
-      request<Dashboard>("POST", `/dashboards/${segment(id)}/read`),
+    getDashboard: (id: string, options: { signal?: AbortSignal } = {}) =>
+      request<Dashboard>(
+        "POST",
+        `/dashboards/${segment(id)}/read`,
+        undefined,
+        {},
+        options.signal,
+      ),
     exportChart: async (
       id: string,
       chartId: string,

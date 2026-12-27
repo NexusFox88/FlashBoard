@@ -5,7 +5,7 @@ title: "Diagnose query runs"
 
 A chart can be waiting for capacity, executing against the database, or already finished with an error. FlashBoard gives each request a server-generated ID so your application, agent and operator can refer to the same run.
 
-Available in **0.8.0**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
 
 [Replay a query across a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/#run) with an offline SQLite fixture. Follow the original request through a rollback and deduplicate the records delivered twice.
 
@@ -67,7 +67,7 @@ The React renderer cancels superseded chart requests when filters change, a sess
 
 ### Why did a chart get a 429?
 
-Look up the failed chart's request ID. In 0.8.0, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
+Look up the failed chart's request ID. In 0.8.1, the queue checks the deadline again when a database slot opens. A delayed timer can make `queueMs` longer than the configured wait. The expired operation still stops before reaching the driver.
 
 | Error code                | What happened                                                | What to do                                                                                        |
 | ------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -80,9 +80,9 @@ For a timeout on the first database operation, expect `rejected`, zero `executio
 
 ### Find out who stopped a request
 
-In 0.8.0, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
+In 0.8.1, the native PostgreSQL adapter also asks PostgreSQL to cancel a running statement. It opens one short-lived connection with the same credentials and checks the database, role, backend ID and transaction marker before sending the request. A cancelled chart should free a lock wait before the five-second statement timeout. If the extra connection or cancellation is denied, FlashBoard closes the original connection and the database timeout still applies. Keep connection headroom for cancellations. Do not grant an application role permission to signal other users' sessions.
 
-In 0.8.0, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
+In 0.8.1, a cancelled run reports `cancellationReason`. The first cancellation wins. `manual` means someone called the cancellation endpoint, while `disconnect` means the HTTP response closed before completion. An interrupted connection cannot tell you whether the user navigated away or the network failed.
 
 With the bootstrap administrator, `flashboard runs list` also returns a process-wide `summary`. Scoped credentials and viewer sessions receive only their own runs. Use `active` for occupied execution slots and `queued` for waiting work. When a tenant reports a slow chart, check whether the queue is growing before raising concurrency.
 
@@ -127,7 +127,7 @@ HTTP 429 errors identify the cause: `IDENTITY_QUOTA_EXCEEDED`, `QUERY_QUEUE_FULL
 
 The existing chart notification `requestId` is a renderer-local value used to pair `loading` with `success`/`error`. Successful and failed requests additionally include `serverRequestId` when available. Use that value to find the server run or its existing `query.execute` audit entries. The generated observer keeps source/origin/channel/sequence validation and forwards only the validated UUID; it does not send SQL, filters, results, credentials or raw errors across windows. Transport failures before the service responds may have no server ID.
 
-Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. In 0.8.0, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
+Run records keep the request ID, status, timestamps, cumulative timings, actor kind, cancellation reason and safe error codes. They are process-local, retain at most 1,000 recent/active records under the HTTP admission bound, and list the newest 100 visible records. In 0.8.1, a run moves to the top when it finishes, so a long query remains visible even after many shorter calls. Fetch a known ID directly while it remains retained. They are not a permanent audit archive. Diagnostic reads/cancellation do not create more run records. Rate buckets retain at most 10,000 identities and reclaim expired idle entries at capacity.
 
 Restarting clears diagnostic records and quota windows. There is no cross-instance quota enforcement, durable query scheduler, billing meter or external metrics exporter. Keep the supported single-process deployment and use your proxy/observability system for broader operational controls. Existing persisted audit records remain separate from these short-lived diagnostics.
 
@@ -156,11 +156,11 @@ For example, after a source column is renamed, inspect the failure category and 
 
 Private model SQL can contain authored literals and internal identifiers. Keep this report in the backend/author channel; never forward it to iframe viewers. Captured SQL and driver diagnostics are request-local and are not added to the public run list or audit journal. No diagnostic service or storage is introduced.
 
-For a successful chart query, [inspect the point and its saved metric revision](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point) using the viewer’s request ID. Use the same ID with `flashboard query trace REQUEST_ID` on 0.8.0 while the trace is in memory. The journal only stores the outcome.
+For a successful chart query, [inspect the point and its saved metric revision](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point) using the viewer’s request ID. Use the same ID with `flashboard query trace REQUEST_ID` on 0.8.1 while the trace is in memory. The journal only stores the outcome.
 
 ## Collect operations
 
-**Available in 0.8.0.** Use `GET /api/operations` to follow a query, release or access change across service restarts. Start with a request ID from your application. Collection is off by default.
+**Available in 0.8.1.** Use `GET /api/operations` to follow a query, release or access change across service restarts. Start with a request ID from your application. Collection is off by default.
 
 Set `OPERATIONS_RETENTION=20000` on the single writer and restart. This keeps the last 20,000 terminal events in `DATA_DIR/operations.sqlite`, separate from the metadata snapshot. Retention counts events, independent of their age. The range is 1 to 1,000,000. Zero disables collection and leaves any existing file on disk. Protect the directory as private. Export before restoring metadata or replacing a volume.
 

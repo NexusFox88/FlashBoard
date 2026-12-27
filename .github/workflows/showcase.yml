@@ -70,11 +70,11 @@ jobs:
           tar -xzf apps/showcase/dist/refund-test.tar.gz -C "$work"
           chmod 755 "$work"
           docker run --rm --network none -v "$work:/app/examples/metric-review:ro" \
-            ghcr.io/nexusfox88/flashboard:0.8.0-native node examples/metric-review/replay.mjs
+            ghcr.io/nexusfox88/flashboard:0.8.1-native node examples/metric-review/replay.mjs
           for field in net pending; do
             status=0
             docker run --rm --network none -v "$work:/app/examples/metric-review:ro" \
-              -e REVENUE_FIELD="$field" ghcr.io/nexusfox88/flashboard:0.8.0-native \
+              -e REVENUE_FIELD="$field" ghcr.io/nexusfox88/flashboard:0.8.1-native \
               node --test --test-reporter=junit examples/metric-review/check.mjs > "$work.xml" || status=$?
             python3 - "$work.xml" "$field" "$status" <<'PYTHON'
           import sys, xml.etree.ElementTree as ET

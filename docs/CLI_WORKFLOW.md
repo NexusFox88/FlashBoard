@@ -4,7 +4,7 @@ Claude Code and Codex can use the FlashBoard CLI directly. This path works witho
 
 ## Add analytics to an existing app
 
-Use the standalone [integration CLI](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) for the commands in this section. It runs with FlashBoard 0.8.0. The npm release `@flash_board/cli@0.8.0` predates `add`. You can [check the SHA-256](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz.sha256) of the download. Keep the same CLI build for preview, application and removal.
+Use the same npm CLI version for preview, application and removal. The commands below use 0.8.1.
 
 ### Preview a chart
 
@@ -12,7 +12,7 @@ Start inside a trusted Next.js App Router or Vite React project. Use Node.js 22.
 
 ```sh
 flashboard_app() {
-  npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz "$@"
+  npx --yes @flash_board/cli@0.8.1 "$@"
 }
 flashboard_app add chart --demo --json
 ```
@@ -92,7 +92,7 @@ Undo compares the original file hashes. It removes only unchanged generated file
 With Node.js 22.20+ in your application directory, install the CLI and confirm the version.
 
 ```sh
-npm install @flash_board/cli@0.8.0
+npm install @flash_board/cli@0.8.1
 npx --no-install flashboard version
 ```
 

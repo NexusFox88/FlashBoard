@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — Add analytics to an existing app
+
+Preview, apply and undo an integration in a Next.js App Router or Vite React project with an npm lock. Run the five-order sample locally or connect a verified login. Cancel stale dashboard and analytics catalog reads when switching accounts. Reuse the same grouped result across ECharts, Recharts and a table.
+
 ## 0.8.0 — Explain and verify a chart value
 
 Inspect individual current and previous amounts in React or an iframe. Look up an explained chart by request ID with `query trace`. Verify the same selection on a sealed local snapshot when the session, definitions, data and result still match.

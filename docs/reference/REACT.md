@@ -8,7 +8,7 @@
 
 ## Embed a lightweight chart
 
-If your page owns the filters and visual design, use the 0.8.0 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
+If your page owns the filters and visual design, use the 0.8.1 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
 
 ```jsx
 import { useMemo } from "react";
@@ -33,7 +33,7 @@ export function Markets({ grant, filters }) {
 }
 ```
 
-Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.8.0/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
+Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.8.1/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
 
 ## Use the built-in controls
 
@@ -44,7 +44,7 @@ For an iframe mounted from React, follow the [controller integration](../EMBEDDI
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.8.0 @flash_board/client@0.8.0 react@19 react-dom@19
+npm install --registry=https://registry.npmjs.org @flash_board/react@0.8.1 @flash_board/client@0.8.1 react@19 react-dom@19
 ```
 
 ```tsx
@@ -85,3 +85,9 @@ Use [iframe embedding](../EMBEDDING.md) if you prefer the ready-made session and
 ## Custom charts
 
 [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library) · Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
+
+## Change accounts safely
+
+Keep the viewer client stable while one session is active. Unmount the report and discard the previous result before switching users. Create a new client with the new viewer token. In 0.8.1, `getDashboard(id, { signal })` and `analyticsCatalog(id, { signal })` accept an AbortSignal just like queries. The saved dashboard components cancel the previous metadata read automatically. Retry a temporary load failure with the Retry button. For a denied or expired grant, check membership again on your server.
+
+A single chart is a presentation choice. Put restricted data on a separately authorized dashboard. For a custom chart, read [one result in multiple views](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query).

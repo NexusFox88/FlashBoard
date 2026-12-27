@@ -741,7 +741,7 @@ test("a visitor can play the refund case, compare both tenants and locate a requ
   );
   await page.locator("#run a[href*='observability']").click();
   await expect(page.locator("#resume")).toContainText("OPERATIONS_GAP");
-  await expect(page.locator("#run pre")).toContainText("0.8.0-native");
+  await expect(page.locator("#run pre")).toContainText("0.8.1-native");
   expect(errors).toEqual([]);
 });
 
@@ -813,7 +813,7 @@ test("an existing app can preview a chart from the homepage and play the walkthr
   );
   const entry = page.locator("#existing-app");
   await expect(entry.locator("pre")).toContainText(
-    "flashboard-add.tgz add chart --demo",
+    "@flash_board/cli@0.8.1 add chart --demo",
   );
   await expect(entry.locator("a")).toHaveAttribute(
     "href",

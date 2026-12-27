@@ -2,7 +2,7 @@
 
 Validate dashboard JSON, metric queries and embed policies locally with Zod and TypeScript. Check analytics definitions in CI before deploying.
 
-[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Check metric results](https://flashboard.mintlify.app/analytics-tests) · [0.8.0 upgrade guide](https://flashboard.mintlify.app/upgrade)
+[Choose an integration](https://nexusfox88.github.io/FlashBoard/#start) · [Check metric results](https://flashboard.mintlify.app/analytics-tests) · [0.8.1 upgrade guide](https://flashboard.mintlify.app/upgrade)
 
 [Follow a metric change through Git](https://nexusfox88.github.io/FlashBoard/analytics-as-code/) · [Download the review exercise](https://nexusfox88.github.io/FlashBoard/reviewed-metrics.tar.gz)
 
@@ -11,7 +11,7 @@ Validate dashboard JSON, metric queries and embed policies locally with Zod and 
 Run locally with Node.js 22+. No database, service or credentials are needed.
 
 ```sh
-npm install @flash_board/schema@0.8.0
+npm install @flash_board/schema@0.8.1
 ```
 
 Save as `check.mjs` and run `node check.mjs`. Pass a file with `node check.mjs dashboard.json` to check an authored definition instead.

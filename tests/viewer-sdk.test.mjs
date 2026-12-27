@@ -157,3 +157,28 @@ test("browser parsers preserve the authoring schema's safe diagnostics and forma
     }
   }
 });
+
+for (const method of ["getDashboard", "analyticsCatalog"]) {
+  test(
+    method + " aborts pending metadata when the host switches accounts",
+    async () => {
+      const controller = new AbortController();
+      const client = createViewerClient({
+        baseUrl: "https://analytics.example",
+        token: "viewer",
+        fetch: async (_url, init) =>
+          new Promise((_, reject) => {
+            assert.equal(init.signal, controller.signal);
+            init.signal.addEventListener(
+              "abort",
+              () => reject(init.signal.reason),
+              { once: true },
+            );
+          }),
+      });
+      const pending = client[method]("sales", { signal: controller.signal });
+      controller.abort();
+      await assert.rejects(pending, { code: "REQUEST_CANCELLED" });
+    },
+  );
+}

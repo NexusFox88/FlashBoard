@@ -394,10 +394,10 @@ export async function integrate(args: string[]) {
     route,
     files: hashes,
     conflicts: collisions,
-    dependencies: { "@flash_board/client": "0.8.0" },
+    dependencies: { "@flash_board/client": "0.8.1" },
     install: automatic
       ? "Isolated npm install under flashboard/. Host dependencies and lock unchanged."
-      : "Manual only. Use your package manager to install @flash_board/client@0.8.0. No lockfile changes.",
+      : "Manual only. Use your package manager to install @flash_board/client@0.8.1. No lockfile changes.",
     environment: [
       "APP_ORIGIN",
       "FLASHBOARD_URL",
@@ -411,7 +411,7 @@ export async function integrate(args: string[]) {
           "127.0.0.1:" + opts.port,
           "private sample service",
         ]
-      : ["FlashBoard 0.8.0 and an authorized dashboard"],
+      : ["FlashBoard 0.8.1 and an authorized dashboard"],
     identity:
       "flashboard/identity.mjs: verify login and tenant membership on every request",
     undo: [

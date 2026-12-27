@@ -2,9 +2,9 @@
 # Materialize only the test drivers, public npm packages and unmodified GHCR runtime.
 set -euo pipefail
 umask 077
-v=${1:?Supply 0.5.0, 0.6.0, 0.7.0 or 0.8.0}
+v=${1:?Supply 0.5.0, 0.6.0, 0.7.0 or 0.8.1}
 case "$v" in
-  0.5.0|0.6.0|0.7.0|0.8.0) ;;
+  0.5.0|0.6.0|0.7.0|0.8.0|0.8.1) ;;
   *) echo "Unsupported replay version" >&2; exit 1 ;;
 esac
 sha=${2:-$(git rev-parse "v$v^{commit}")}
@@ -31,9 +31,9 @@ mkdir -p "$tmp/apps" "$tmp/packages" "$tmp/scripts"
 for dir in apps/server apps/playground apps/connectors apps/sql scripts/backup.mjs scripts/metadata.mjs scripts/patch-mysql2.mjs;do docker cp "$cid:/app/$dir" "$tmp/$dir";done
 files="tests/project-release-fixture.mjs tests/g11 tests/acceptance-matrix.test.mjs tests/acceptance.test.mjs tests/browser/acceptance.spec.mjs tests/browser/query-diagnostics.spec.mjs tests/browser/recovery.spec.mjs playwright.config.mjs tests/fixture.sql tests/postgres-result-budget.sql docs/acceptance/g11-workload.sql docs/acceptance/g11-query-cost.sql scripts/embedded-load.mjs scripts/observe-query-cost.mjs scripts/rehearse-acceptance.mjs scripts/acceptance-evidence.mjs skills/flashboard/SKILL.md"
 case "$v" in
-  0.7.0|0.8.0) files="$files tests/g14" ;;
+  0.7.0|0.8.0|0.8.1) files="$files tests/g14" ;;
 esac
-if [ "$v" = 0.8.0 ]; then
+if [[ "$v" == 0.8.* ]]; then
   files="$files tests/point-trace.test.mjs tests/browser/point-details.spec.mjs"
 fi
 if [ "$v" != 0.5.0 ];then files="$files tests/g12 examples/metric-review scripts/check-viewer-size.mjs tests/viewer-sdk.test.mjs tests/g13 examples/next-postgres/provision.mjs examples/next-postgres/app/api/viewer/route.js examples/next-postgres/next.config.mjs";fi

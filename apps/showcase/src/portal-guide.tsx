@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Header, Footer, Copy } from "./showcase";
 import { docs, pages, repo } from "./content";
 function ExistingApp() {
-  const preview =
-    "npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz add chart --demo";
+  const preview = "npx --yes @flash_board/cli@0.8.1 add chart --demo";
   return (
     <section id="existing-app">
       <h2>Add analytics to an existing Next.js app</h2>

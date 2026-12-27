@@ -270,7 +270,7 @@ await check("product", async () => {
         d.querySelector("#run a[download]")?.href,
         site + "refund-test.tar.gz",
       );
-      assert(d.querySelector("#run pre").textContent.includes("0.8.0-native"));
+      assert(d.querySelector("#run pre").textContent.includes("0.8.1-native"));
       assert(
         d.querySelector(url === expected[12] ? "#verification" : "#resume"),
       );

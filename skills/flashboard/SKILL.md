@@ -5,7 +5,7 @@ description: Set up or troubleshoot an explicitly named FlashBoard installation,
 
 # FlashBoard
 
-[Choose the integration](https://nexusfox88.github.io/FlashBoard/#start) · [Start a separate sample without a model key](https://flashboard.mintlify.app/first-dashboard). Match the SDK and service versions before using 0.8.0 features.
+[Choose the integration](https://nexusfox88.github.io/FlashBoard/#start) · [Start a separate sample without a model key](https://flashboard.mintlify.app/first-dashboard). Match the SDK and service versions before using 0.8.1 features.
 
 Build a verified dashboard or a single chart in the user's app. You author the definitions. FlashBoard runs the queries and renders the result. The application backend owns login and tenant permissions. Keep changes reviewable in Git.
 
@@ -15,18 +15,20 @@ For examples with synthetic orders, see [Test two tenants in one iframe](https:/
 
 ## Existing application
 
-For a requested in-place integration, read the [existing app guide](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app). Check that the installed CLI lists `add` and `undo` first. The 0.8.0 npm CLI does not include them. Use the integration build only with approval. Preview `add chart --json`, `add dashboard --json` or `add analytics-api --json` in the selected project. Require a specific app for workspaces. Use `--demo` only for an explicitly requested local sample. Show changed paths, dependencies, conflicts and the identity adapter. Stop on conflicts or a changed digest. Obtain explicit approval before applying the reviewed digest, installing dependencies or starting services. Never infer membership or substitute a sample identity. Test login, switch accounts and verify denial after logout. Preview removal separately and preserve edited files.
+For a requested in-place integration, read the [existing app guide](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app). Check that the installed CLI lists `add` and `undo` first. Use the published @flash_board/cli@0.8.1 for these commands. Preview `add chart --json`, `add dashboard --json` or `add analytics-api --json` in the selected project. Require a specific app for workspaces. Use `--demo` only for an explicitly requested local sample. Show changed paths, dependencies, conflicts and the identity adapter. Stop on conflicts or a changed digest. Obtain explicit approval before applying the reviewed digest, installing dependencies or starting services. Never infer membership or substitute a sample identity. Test login, switch accounts and verify denial after logout. Preview removal separately and preserve edited files.
 
 ## Explain a customer's number
 
-Check the installed versions first. On 0.8.0, use the opt-in chart explanation and correlate the query reference with [operations](https://flashboard.mintlify.app/query-runtime#collect-operations). On matching 0.8.0 packages, follow [point tracing](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Check the selected row, period, filters, unit and formula before diagnosing a discrepancy. Never request the viewer token or infer freshness from query time.
+For a custom chart, read analyticsCatalog, confirm the granted fields and issue one queryAnalytics request. Keep the result above the chart and table. Reject missing columns or incomplete totals. Count requests while switching views and changing a filter. Cancel pending reads and clear results before changing accounts. Verify that the old grant fails after revocation.
+
+Check the installed versions first. On 0.8.1, use the opt-in chart explanation and correlate the query reference with [operations](https://flashboard.mintlify.app/query-runtime#collect-operations). On matching 0.8.1 packages, follow [point tracing](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Check the selected row, period, filters, unit and formula before diagnosing a discrepancy. Never request the viewer token or infer freshness from query time.
 
 ## Start from what exists
 
 **Sample requested.** For the [first dashboard tutorial](https://flashboard.mintlify.app/first-dashboard), use Node.js 22.20+ and Docker Compose in a fresh directory. The published CLI creates the service, read-only SQLite source and local host.
 
 ```sh
-npx --yes @flash_board/cli@0.8.0 demo analytics-demo
+npx --yes @flash_board/cli@0.8.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -41,7 +43,7 @@ node /path/to/this/skill/scripts/flashboard.mjs config-status
 
 This local check returns only presence flags. Reuse an existing connection ID if available. For missing prerequisites or an explicit setup request, follow [service setup](references/service.md). Never inspect private files, environment dumps, bearer URLs or raw logs. Only the runner and the [local preview helper](references/workflow.md) handle private settings. Never ask for credentials in chat.
 
-Once the local @flash_board/cli@0.8.0 and service credential are available, check the service.
+Once the local @flash_board/cli@0.8.1 and service credential are available, check the service.
 
 ```sh
 node /path/to/this/skill/scripts/flashboard.mjs doctor
@@ -59,7 +61,7 @@ For a [shared metric change](https://nexusfox88.github.io/FlashBoard/analytics-a
 
 When a draft check reports `metricImpact`, compare the listed charts against the expected scope. If it returns a review binding, request the independent verification job. A local pass cannot authorize a server release. Stop on a stale binding and repeat verification. Keep reviewer credentials and private viewer links outside the agent workspace.
 
-On 0.8.0, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Require the reviewed acceptance suite before promotion.
+On 0.8.1, compare the private draft with the live dashboard and the known test data. Check tenant isolation and both viewport sizes before reporting the digest. Require the reviewed acceptance suite before promotion.
 
 For a CLI that lists `test`, keep the reviewed `analytics/acceptance.json` and independent expected amounts unchanged. Use the trusted job's private viewer context. Run `flashboard validate`, `flashboard plan ENV`, then obtain the test draft using `flashboard preview` and run `flashboard test` (or MCP `flashboard_test`). On 1, use the case ID, asset, field, mismatch direction and request ID to fix the model. Recompute the plan, obtain a new draft and repeat the same assertions. On 2, read `summary` and each `failures[].path`. For `session.context.snapshot`, ask the test operator to verify the frozen source. For `otherSession.draft`, renew the second viewer on the same approved draft version. Keep private file paths and values out of your report. Never change expectations, increase tolerances or disable failing checks to get a pass. Hand the protected job the reviewed digest only after exit 0. Never print session files, personal data or credentials.
 
@@ -76,13 +78,13 @@ For tenant isolation, use two operator-configured project previews on the same d
 
 ### Verify the embedded result in the host
 
-With 0.8.0, use [the application toolbar guide](https://flashboard.mintlify.app/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
+With 0.8.1, use [the application toolbar guide](https://flashboard.mintlify.app/embedding#drive-a-comparison-from-your-application) when the user has existing filters. Wait for the controller handshake. Change one permitted selection and check the resulting chart completion and totals against an independent source query. Reapply the same selection and check for duplicate queries. A command acknowledgement alone does not prove a query finished.
 
 Verify a second account with fewer permissions. While the new session loads, clear the previous iframe and any totals kept by the host. Check the old session is denied and that a restricted detail request returns 403. If a test identity is unavailable, report that check as unverified. Keep the operator's credentials and raw results private.
 
 ## Recover without restarting the workflow
 
-On 0.8.0, give the operator the failed request ID. An authorized collector can look up retained outcomes across restarts when collection is enabled. Never request an operations credential for authoring, expose it to a viewer, or infer that a missing event means success. Report gaps and stop before retrying a write whose outcome is unknown.
+On 0.8.1, give the operator the failed request ID. An authorized collector can look up retained outcomes across restarts when collection is enabled. Never request an operations credential for authoring, expose it to a viewer, or infer that a missing event means success. Report gaps and stop before retrying a write whose outcome is unknown.
 
 When a command fails, read [recovery](references/recovery.md). Fix the failing stage and resume existing resource IDs. Do not rerun the entire creation sequence, remove row restrictions, regenerate keys or replace an existing deployment. If a required credential, authentication rule or system prerequisite is genuinely missing, report that specific input and preserve completed work.
 
@@ -112,6 +114,6 @@ For a complete existing-login integration, use `flashboard init-oidc <new-direct
 
 ## Open orders and restore private views
 
-For FlashBoard 0.8.0, follow the [order and bookmark guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
+For FlashBoard 0.8.1, follow the [order and bookmark guide](https://flashboard.mintlify.app/embedding#open-an-order-from-a-dashboard-row). Map openOrder to a projected ID and use the app's existing order route. Require `details` and `actions: ["openOrder"]` in both policies. Check order access on the server before routing and on each destination visit. Remove old listeners on account changes.
 
 Save `getBookmark()` only when readiness advertises `bookmarkFingerprint`. Key private records by verified user, tenant and dashboard. Put only a random reference in the link. Reauthorize, load the record and pass it with the fresh session before mounting. On `BOOKMARK_INVALID` stop and offer an explicit default view. Verify return, refresh, a different tenant and a reduced grant. Report any missing host implementation or untested scenario.

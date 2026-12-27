@@ -566,6 +566,10 @@ Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view,
 
 Use `pull` in a clean directory, `validate` offline and `plan` against the mapped environment. Check both changed and affected assets. Keep the preview URL private. Require review before applying. Stop on drift and re-plan without overwriting local changes. Verify the published and restored totals.
 
+## Cancel pending metadata reads in 0.8.1
+
+Both `getDashboard(id, { signal })` and `analyticsCatalog(id, { signal })` accept an optional AbortSignal. Cancellation produces `REQUEST_CANCELLED`. The wire format and scope checks are unchanged. On identity change, discard prior results immediately, even if a cancelled request has already reached the service.
+
 ## Read-only browser entry points in 0.8.0
 
 Install matching 0.8.0 packages. The package roots remain supported.

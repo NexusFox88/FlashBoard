@@ -26,7 +26,7 @@ The published containers support AMD64 and ARM64. Use a [read-only database acco
 Run inside your application's project directory:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.0
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.1
 npx --no-install flashboard deploy analytics-service
 ```
 
@@ -36,7 +36,7 @@ This creates `analytics-service/compose.yaml`, a private `.env` with new instanc
 
 For the [database setup guides](https://flashboard.mintlify.app/data-sources), edit `analytics-service/compose.yaml`:
 
-- Pin the 0.8.0 native image in Compose with `ghcr.io/nexusfox88/flashboard@sha256:eb37dfe071ed079d3a002adb4f9cc13185b929b7f77b176568cc32441e9d4727`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
+- Run `docker buildx imagetools inspect ghcr.io/nexusfox88/flashboard:0.8.1-native` and pin the reported index digest in Compose with `ghcr.io/nexusfox88/flashboard@sha256:<digest>`. The [two-tenant example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/) keeps its original 0.4.0 image for reproducibility.
 - Remove `UPSTREAM_SCHEMAS` and `UPSTREAM_TIMEOUT_MS` from its environment.
 - Preserve the generated keys, metadata volume and other settings.
 
@@ -46,7 +46,7 @@ Already running FlashBoard? Reuse that instance. Do not change its image profile
 
 **Other published profiles.**
 
-The generated default image, `ghcr.io/nexusfox88/flashboard:0.8.0`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.8.0-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](https://flashboard.mintlify.app/deployment#independent-connector-compose) and [connector reference](https://flashboard.mintlify.app/connector-reference).
+The generated default image, `ghcr.io/nexusfox88/flashboard:0.8.1`, uses the extracted PostgreSQL, SQLite and DuckDB drivers. `0.8.1-trino` adds the extracted Trino driver. These profiles use different URI options from the native recipes; keep their `UPSTREAM_*` configuration. See [deployment profiles](https://flashboard.mintlify.app/deployment#independent-connector-compose) and [connector reference](https://flashboard.mintlify.app/connector-reference).
 
 ## 4. Start and check the service
 
@@ -88,15 +88,15 @@ Back up metadata and instance keys before upgrading. See [deployment](https://fl
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
-This guide targets **0.8.0**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.8.0` and React in your application.
+This guide targets **0.8.1**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.8.1` and React in your application.
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 
 ### Public installation checks
 
-[Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [Installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.8.0/release-evidence.json)
+[Review and deploy analytics from Git](https://flashboard.mintlify.app/releases#preview-and-promote-a-git-change) · [Installation receipts](https://github.com/NexusFox88/FlashBoard/releases/download/v0.8.1/release-evidence.json)
 
-[Source `v0.8.0`](https://github.com/NexusFox88/FlashBoard/tree/v0.8.0) · [Verify the download](https://flashboard.mintlify.app/downloads#download-flashboard)
+[Source `v0.8.1`](https://github.com/NexusFox88/FlashBoard/tree/v0.8.1) · [Verify the download](https://flashboard.mintlify.app/downloads#download-flashboard)
 
 ### 0.7.0 installation checks
 

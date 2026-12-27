@@ -293,7 +293,7 @@ export async function templates(layout: Layout, target: string) {
         name: "app-analytics",
         private: true,
         type: "module",
-        dependencies: { "@flash_board/client": "0.8.0" },
+        dependencies: { "@flash_board/client": "0.8.1" },
       },
       null,
       2,

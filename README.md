@@ -12,7 +12,7 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 
 <a href="https://nexusfox88.github.io/FlashBoard/#refunds"><img src="docs/brand/revenue-guard.gif" width="896" alt="FlashBoard blocks a $1,120 draft. Codex fixes the refund rule and the verified revenue is $1,130."></a>
 
-[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.8.0](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.8.0)
+[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.8.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.8.1)
 
 [![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
@@ -27,10 +27,10 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 
 ## Add a chart to an existing app
 
-From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. This uses the [standalone integration CLI](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) with the 0.8.0 service. The npm 0.8.0 CLI predates `add`.
+From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.
 
 ```sh
-npx --yes https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz add chart --demo
+npx --yes @flash_board/cli@0.8.1 add chart --demo
 ```
 
 Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
@@ -40,7 +40,7 @@ Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. 
 No agent, model key or existing database is required. Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.8.0 demo analytics-demo
+npx --yes @flash_board/cli@0.8.1 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -162,14 +162,14 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 - **Define the numbers.** Turn a read-only [SQL query](docs/SQL_AUTHORING.md) into a dataset, then define reusable [semantic metrics](docs/SEMANTIC_VIEWS.md), ratios and calculations. Discover existing metrics before creating another definition.
 - **Let customers explore.** Share filters across charts, compare periods, drill into categories and permitted source rows, and undo selections. The same tenant policy applies to the iframe, React renderer and CSV.
 - **Publish deliberately.** Preview related model and dashboard edits in a draft, check dependencies, publish together and roll back the component. Required version conditions prevent an agent from silently overwriting another author's work.
-- **Explain and diagnose.** [Explain a number](https://flashboard.mintlify.app/explanations) and [follow its request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). In 0.8.0, select a current or previous value, trace the saved formula to a release and verify a result against an unchanged snapshot.
+- **Explain and diagnose.** [Explain a number](https://flashboard.mintlify.app/explanations) and [follow its request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). In 0.8.1, select a current or previous value, trace the saved formula to a release and verify a result against an unchanged snapshot.
 
 [SQL datasets](docs/SQL_AUTHORING.md) · [Semantic views](docs/SEMANTIC_VIEWS.md) · [Exploration](docs/DRILLDOWN.md) · [Publish and roll back](docs/RELEASE_WORKFLOW.md) · [Diagnose queries](docs/QUERY_RUNTIME.md)
 
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.8.0 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.8.1 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```
@@ -194,7 +194,7 @@ npx --no-install flashboard plan test
 
 Codex changes Revenue from gross to net. The plan flags two dashboards. Acme’s private draft shows **$3,700** while live stays at **$4,000**. Edit a chart after review and the publisher refuses the old approval. A fresh review publishes both dashboards together. Rollback restores $4,000 without touching the refunds.
 
-**In 0.8.0** · [Explain one chart value](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Compare the current and previous periods, look up the formula by request ID and verify the exact selection on a sealed snapshot.
+**In 0.8.1** · [Explain one chart value](https://flashboard.mintlify.app/explanations#inspect-a-single-data-point). Compare the current and previous periods, look up the formula by request ID and verify the exact selection on a sealed snapshot.
 
 **In 0.7.0** · [Trace a request across restarts](https://flashboard.mintlify.app/query-runtime#collect-operations). Follow query outcomes, releases and access changes from your own collector. Events omit raw SQL, tokens and filter values. Collection starts disabled.
 
@@ -222,7 +222,7 @@ Keep SQL datasets, metrics and dashboards with your application. Inspect a read-
 
 **[Check your numbers](https://flashboard.mintlify.app/analytics-tests)** · Inspect which charts a metric change affects. Require independent checks on sealed SQLite or DuckDB data with `RELEASE_PROTECTION_DIR`. Embed a single chart with `@flash_board/react/chart` or share one result across renderers with `@flash_board/react/hooks` and `@flash_board/client/viewer`.
 
-**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.8.0/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
+**Before you ship** · [Check the release evidence](https://github.com/NexusFox88/FlashBoard/releases/download/v0.8.1/release-evidence.json) · [Plan an upgrade](docs/UPGRADE.md)
 
 Use separate [service credentials](docs/SERVICE_CREDENTIALS.md) for authoring and publishing. Your backend verifies each customer’s identity and signs their access. Run one FlashBoard instance per metadata directory and [check capacity and recovery](docs/PRODUCT_READINESS.md) against your own workload.
 

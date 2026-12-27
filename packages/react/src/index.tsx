@@ -908,6 +908,7 @@ export function EmbeddedDashboard({
   onDrillChange?: (values: Record<string, ChartDrill>) => void;
   onQueryStatus?: (event: ChartQueryStatus) => void;
 }) {
+  const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<EmbedStatus>();
   const statusCallback = useRef(onStatusChange);
   useEffect(() => {
@@ -918,7 +919,7 @@ export function EmbeddedDashboard({
   }, [status]);
   const client = useMemo(
     () => createViewerClient({ baseUrl, token }),
-    [baseUrl, token, refreshKey],
+    [baseUrl, token, refreshKey, attempt],
   );
   const [loaded, setLoaded] = useState<{
     start?: SelectionSnapshot;
@@ -938,7 +939,7 @@ export function EmbeddedDashboard({
     const abort = new AbortController();
     setStatus({ status: "loading", dashboardId });
     client
-      .getDashboard(dashboardId)
+      .getDashboard(dashboardId, { signal: abort.signal })
       .then(async (dashboard) => {
         if (!active) return;
         const start = await prepareSelection?.(dashboard, abort.signal);
@@ -1000,6 +1001,11 @@ export function EmbeddedDashboard({
         <div className="fb-error" role="alert">
           <h2>Dashboard unavailable</h2>
           <p>{error}</p>
+          {status?.status === "error" && !status.accessDenied && (
+            <button type="button" onClick={() => retry((n) => n + 1)}>
+              Retry
+            </button>
+          )}
           <p>
             Ask the dashboard owner for a fresh embed link if this session has
             expired.
@@ -1014,7 +1020,7 @@ export function EmbeddedDashboard({
         {ready && !error && !view && (
           <p role="alert">Chart unavailable for this session or component.</p>
         )}
-        {loaded && view && (
+        {loaded && view && !error && (
           <DashboardView
             theme={theme}
             single={!!target}
