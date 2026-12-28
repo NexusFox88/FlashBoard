@@ -74,3 +74,53 @@ test("Changing scopes clears filters and hides late responses", async ({
   await button("Sign in").click();
   await expect(report).toContainText("$9,000");
 });
+
+test("Workshop tasks expose code and verification without changing the preview", async ({
+  page,
+}) => {
+  for (const [route, area, task] of [
+    ["templates/ai-usage", ".fs-pick", "AI SDK"],
+    ["templates/customer-portal", ".fs-row .fs-pick", "403"],
+    ["testing-embedded-analytics", ".guard-options", "pending"],
+  ]) {
+    await page.goto("./" + route + "/#workshop");
+    const lab = page.locator("#workshop");
+    const toggle = lab.getByRole("button", { name: "Highlight component" });
+    await toggle.press("Enter");
+    await expect(lab.locator(area).first()).toHaveCSS("outline-style", "solid");
+    await lab.getByRole("button", { name: "Hide highlight" }).click();
+    await expect(lab.locator(".lab-hint")).toHaveCount(0);
+    await lab.locator("summary").last().press("Enter");
+    await expect(lab.locator(".lab-grid")).toContainText(task);
+    await expect(lab.getByText("Working code ↗")).toHaveAttribute(
+      "href",
+      /^https:\/\/github.com\/NexusFox88\//,
+    );
+    await lab.getByRole("button", { name: "Copy task" }).click();
+    await expect(lab.locator(".lab-grid [role=status]")).toHaveText(
+      /Copied|Select the text/,
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+test("The merchant example reconciles each store and removes finance downloads for support", async ({
+  page,
+}) => {
+  await page.goto("./testing-embedded-analytics/#workshop");
+  const panel = page.locator(".order-ledger");
+  await panel.locator("summary").press("Enter");
+  await expect(panel.locator("dd b")).toHaveText("$1120");
+  await page.getByRole("button", { name: "Settled only" }).click();
+  await expect(panel.locator("dd b")).toHaveText("$1130");
+  await panel.getByLabel("Store").selectOption("1");
+  await expect(panel.locator("dd b")).toHaveText("$460");
+  const link = await panel.getByRole("link").getAttribute("href");
+  expect(decodeURIComponent(link)).toContain("Beta,1,460,0,5,460");
+  await panel.getByLabel("Role").selectOption("support");
+  await expect(panel.getByRole("link")).toHaveCount(0);
+  await expect(panel.locator("dd")).toHaveCount(1);
+});

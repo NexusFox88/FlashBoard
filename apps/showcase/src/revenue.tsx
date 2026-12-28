@@ -1,3 +1,4 @@
+import { Workshop } from "./workshop";
 import React, { useEffect, useRef, useState } from "react";
 import { docs, pages, repo, site } from "./content";
 import { Header, Footer } from "./showcase";
@@ -137,6 +138,80 @@ const states = [
     "Both customers see gross revenue again. The orders and refunds remain in the database.",
   ],
 ] as const;
+const accounts = [
+  { shop: "Alpha", gross: 1200, settled: 70, pending: 10 },
+  { shop: "Beta", gross: 460, settled: 0, pending: 5 },
+];
+function Order({ stage }: { stage: number }) {
+  const [shop, setShop] = useState(0);
+  const [finance, setFinance] = useState(true);
+  const { gross, settled, pending } = accounts[shop];
+  const total =
+    gross - (stage === 3 ? 0 : settled) - (stage === 0 ? pending : 0);
+  const csv = [
+    "shop,order,gross,settled,pending,revenue",
+    [accounts[shop].shop, 1, gross, settled, pending, total].join(","),
+  ].join("\r\n");
+  return (
+    <details className="order-ledger">
+      <summary>Inspect order #1 · sample merchant portal</summary>
+      <div className="lab-tools">
+        <label>
+          Store{" "}
+          <select
+            value={shop}
+            onChange={(e) => setShop(Number(e.target.value))}
+          >
+            <option value={0}>Alpha</option>
+            <option value={1}>Beta</option>
+          </select>
+        </label>
+        <label>
+          Role{" "}
+          <select
+            value={finance ? "finance" : "support"}
+            onChange={(e) => setFinance(e.target.value === "finance")}
+          >
+            <option value="finance">Finance</option>
+            <option value="support">Support</option>
+          </select>
+        </label>
+      </div>
+      <dl>
+        {finance && (
+          <>
+            <dt>Gross</dt>
+            <dd>${gross}</dd>
+            <dt>Settled refund</dt>
+            <dd>${settled}</dd>
+            <dt>Pending refund</dt>
+            <dd>${pending}</dd>
+          </>
+        )}
+        <dt>{stage < 2 ? "Proposed" : "Published"} revenue</dt>
+        <dd>
+          <b>${total}</b>
+        </dd>
+      </dl>
+      {finance ? (
+        <a
+          download="order-1.csv"
+          href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
+        >
+          Download order CSV ↓
+        </a>
+      ) : (
+        <p>
+          Support sees totals only. Order details and exports are unavailable.
+        </p>
+      )}
+      <p>
+        All rows here are fictional. Run the workshop to verify these
+        permissions on a server.
+      </p>
+    </details>
+  );
+}
 function Comparison() {
   const [step, select] = useState(0);
   const [ready, setReady] = useState(false);
@@ -177,6 +252,7 @@ function Comparison() {
         </div>
         <p>{note}</p>
       </div>
+      {ready && <Order stage={step} />}
     </div>
   );
 }
@@ -195,7 +271,9 @@ function Checks() {
           Switch stages to replay the example in your browser. The Docker
           exercise below runs the actual checks.
         </p>
-        <Comparison />
+        <Workshop id="refund">
+          <Comparison />
+        </Workshop>
       </section>
       <section id="verification">
         <h2>Test the result against the ledger</h2>

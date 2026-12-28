@@ -54,6 +54,12 @@ import { RevenueCard } from "@/components/revenue-card";
 
 Pass a dollar amount from your app. Zero displays as $0 and null as a dash. [Explore the registry](https://nexusfox88.github.io/FlashBoard/r/registry.json) · [Connect tenant-scoped queries later](https://flashboard.mintlify.app/components#connect-a-viewer)
 
+## Run a workshop in a real app
+
+[AI usage dashboard for React](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) pairs Next.js and PostgreSQL with Better Auth, an AI SDK callback and a tenant-scoped iframe. [Watch the walkthrough](https://nexusfox88.github.io/FlashBoard/usage.mp4) or run `npm run verify` in the example after installing dependencies and Playwright Chromium.
+
+[Check a retry](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#workshop) · [Switch customers](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#workshop) · [Block a refund regression](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#workshop) · [Hand off to a client or request an integration review](docs/DELIVERY.md)
+
 ## Start with a working dashboard
 
 Run a template in the browser or download the React project. Each one uses synthetic data. Open the project with Node 22.20+ and run `npm ci` followed by `npm run dev`.

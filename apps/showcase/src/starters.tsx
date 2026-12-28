@@ -1,3 +1,4 @@
+import { Workshop } from "./workshop";
 import { Blog, Article } from "./journal";
 import React from "react";
 import { Header, Footer } from "./showcase";
@@ -46,7 +47,13 @@ export function Starter({ slug }: { slug: string }) {
           )}
         </div>
         {block && <a href="#install">Install with shadcn ↓</a>}
-        <Report id={id} />
+        {id === "ai-usage" || id === "customer-portal" ? (
+          <Workshop id={id}>
+            <Report id={id} />
+          </Workshop>
+        ) : (
+          <Report id={id} />
+        )}
         <article>
           <h2>Try it</h2>
           <p>{example}</p>

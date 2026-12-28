@@ -463,6 +463,9 @@ export function Showcase() {
                 <div>
                   <h3>I have data</h3>
                   <p>Render existing rows or query a saved metric.</p>
+                  <a href="./templates/ai-usage/#workshop">
+                    AI usage dashboard
+                  </a>
                   <a href="./components/#catalog">19 React components</a>
                   <a href="./recharts-embedded-dashboard/#run">
                     Recharts template
@@ -545,6 +548,21 @@ export function Showcase() {
               ))}
             </div>
           </section>
+          <p className="project-source">
+            Building for a customer?{" "}
+            <a href="./templates/customer-portal/#workshop">
+              Test a tenant switch
+            </a>
+            ,{" "}
+            <a href="./testing-embedded-analytics/#workshop">
+              check a refund in CI
+            </a>{" "}
+            or{" "}
+            <a href={repo + "/blob/main/docs/DELIVERY.md"}>
+              prepare a client handoff
+            </a>
+            .
+          </p>
           <p className="project-source">
             FlashBoard embedded analytics is maintained at{" "}
             <a href={repo}>NexusFox88/FlashBoard</a>. Find the{" "}

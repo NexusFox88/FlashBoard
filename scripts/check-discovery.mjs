@@ -143,6 +143,20 @@ await check("product", async () => {
       index.includes(url) && [...catalog.links].some((a) => a.href === url),
       url,
     );
+    if (
+      path === "templates/ai-usage/" ||
+      path === "templates/customer-portal/"
+    ) {
+      const video = path === "templates/ai-usage/" ? "usage.mp4" : "revoke.mp4";
+      assert(
+        d.querySelector('#workshop a[href="' + site + video + '"]'),
+        "Missing workshop video for " + path,
+      );
+      assert(
+        d.querySelector("#workshop code")?.textContent.includes("npm "),
+        "Missing test instructions for " + path,
+      );
+    }
     if (path.startsWith("templates/"))
       assert(
         d.querySelector(".fs-report") &&
@@ -535,6 +549,9 @@ await check("product", async () => {
             ...all,
             site + "sample.html",
             site + "cases.atom",
+            site + "revenue-guard.mp4",
+            site + "templates/ai-usage/",
+            site + "templates/customer-portal/",
             site + "supabase.tar.gz",
             site + "sales-demo/",
             site + "r/result-switch.json",

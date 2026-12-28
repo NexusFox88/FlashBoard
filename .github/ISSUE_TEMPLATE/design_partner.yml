@@ -1,0 +1,38 @@
+name: Try an integration with your own product
+description: Request a public technical review of a dashboard workflow.
+title: "Integration review · "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a public issue. Keep all credentials, tenant names, customer data, private logs and session URLs out of it. Use synthetic examples. No endorsement or public case study is required.
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Which workflow are you testing?
+      options:
+        - Metered AI usage and cost
+        - Customer portal and access removal
+        - Metric checks in a pull request
+        - Other embedded report
+    validations:
+      required: true
+  - type: textarea
+    id: integration
+    attributes:
+      label: Which app and data source should work together?
+      description: Give the frameworks and versions. A public reproduction is optional.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should a customer see, and what must stay private?
+      description: Include one expected value and one denied action with fictional data.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Where did the integration stop?
+      description: A short redacted error code and the last successful step are enough.
