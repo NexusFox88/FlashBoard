@@ -36,6 +36,28 @@ Open the client's MCP status, check that FlashBoard is connected and ask for a r
 
 Then ask for one customer-scoped chart. Compare a known total and a denied viewer before embedding. For a shared metric change, ask for the dependency plan and private preview before authorizing publication.
 
+## Connect Cursor Agent from a terminal
+
+If `cursor-agent mcp list` already shows FlashBoard, skip these steps. Some clients read only the explicit MCP configuration. Keep a reviewed copy of this plugin in a stable directory and complete the private profile setup above. From the **application directory** run
+
+```sh
+plugin="$HOME/.cursor/plugins/local/flashboard"
+node "$plugin/cursor.mjs"          # preview only
+node "$plugin/cursor.mjs" --install
+cursor-agent mcp list
+```
+
+If Cursor reports `needs approval`, review the Node and launcher paths in the project entry. Once you trust both paths, run `cursor-agent mcp enable flashboard` in this project. Then verify the server and tools.
+
+```sh
+cursor-agent mcp list
+cursor-agent mcp list-tools flashboard
+```
+
+Look for `flashboard: ready` and `flashboard_health`. Listing tools checks the launcher. Ask the agent to check service health and list datasets before granting access to an application.
+
+The installer creates a project-local `.cursor/mcp.json` only if it is absent. If the file exists, it stops and prints the proposed configuration. Merge only the `flashboard` entry under `mcpServers`. Keep the machine-specific paths out of Git. No token is written to the project. Rerun the preview if you move the plugin or change the Node installation. This entry sets up MCP only. Use [project skills](https://github.com/NexusFox88/FlashBoard#install-the-skill) if your client does not load plugin skills.
+
 ## Remove
 
-In Claude Code run `/plugin uninstall flashboard@flashboard-tools` followed by `/plugin marketplace remove flashboard-tools`. For a manual install, remove only the plugin directory you copied. Revoke the service credential and remove the private profile if no longer in use. Uninstalling never deletes published dashboards.
+In Claude Code run `/plugin uninstall flashboard@flashboard-tools` followed by `/plugin marketplace remove flashboard-tools`. For Cursor Agent, run `cursor-agent mcp disable flashboard`, then remove only the `flashboard` entry from the project MCP configuration and confirm that the server disappears from `cursor-agent mcp list`. For a manual install, remove only the plugin directory you copied. Revoke the service credential and remove the private profile if no longer in use. Uninstalling never deletes published dashboards.
