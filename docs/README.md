@@ -31,7 +31,7 @@
 
 - [Embed with a coding agent](AGENT_EMBEDDING.md) · [Hosted guide](https://flashboard.mintlify.app/agent-embedding)
 - [Embed with iframe](EMBEDDING.md) · [Hosted guide](https://flashboard.mintlify.app/embedding)
-- [Embed with React](reference/REACT.md) · [Hosted guide](https://flashboard.mintlify.app/react-embedding)
+- [React SDK for embedded analytics](reference/REACT.md) · [Hosted guide](https://flashboard.mintlify.app/react-embedding)
 - [React components and shadcn](COMPONENTS.md) · [Hosted guide](https://flashboard.mintlify.app/components)
 - [queryAnalytics with ECharts and React](QUERY_ANALYTICS.md) · [Hosted guide](https://flashboard.mintlify.app/query-analytics)
 

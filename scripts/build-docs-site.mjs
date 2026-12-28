@@ -45,7 +45,7 @@ const descriptions = {
   quickstart:
     "Connect your own database and give Codex or Claude Code a verifiable dashboard task. Keep the login in your app.",
   "react-embedding":
-    "Embed a dashboard or a single saved chart with the React package and a short-lived viewer session.",
+    "Embed a React chart without an iframe, pass authorized rows to ResultChart or load a saved dashboard. Run the Next.js and PostgreSQL example.",
   sql: "Use reviewed SQL for a reusable dataset and test the result before granting access to a customer dashboard.",
   "mcp-integration":
     "Configure the FlashBoard MCP server and check which authoring tools your coding agent can call.",
@@ -145,7 +145,10 @@ const pages = {
   quickstart: ["docs/QUICKSTART.md", "Quickstart"],
   "first-dashboard": ["docs/FIRST_DASHBOARD.md", "Your first dashboard"],
   embedding: ["docs/EMBEDDING.md", "Embed with iframe"],
-  "react-embedding": ["docs/reference/REACT.md", "Embed with React"],
+  "react-embedding": [
+    "docs/reference/REACT.md",
+    "React SDK for embedded analytics",
+  ],
   agents: ["docs/agents/connect.md", "Connect your agent"],
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
   "registry-publishing": ["docs/REGISTRY_PUBLISHING.md", "Registry publishing"],

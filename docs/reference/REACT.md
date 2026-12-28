@@ -1,50 +1,116 @@
-# React embedding
+# React SDK for embedded analytics
 
-[Run the Recharts example](https://nexusfox88.github.io/FlashBoard/recharts-embedded-dashboard/) or [use the shadcn/ui starter](https://nexusfox88.github.io/FlashBoard/shadcn-dashboard-template/). Both render [saved chart results](../embed/query-chart.md) in your own UI.
+Use `@flash_board/react` to embed a single chart or a dashboard in React 19 without an iframe. If your backend already returns the rows, start with `ResultChart`. It renders the data you pass in and makes no network requests.
 
-[Embed one React chart without an iframe](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) and verify the first render sends one chart query. The downloadable example includes a SQLite database and a browser test.
+[Run the Next.js example](https://github.com/NexusFox88/nextjs-ai-usage-dashboard#embed-one-react-chart-without-an-iframe) to switch between a React chart and a full iframe dashboard under the same login. For a smaller project, [download the single-chart example](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) with SQLite and a browser test.
 
-[Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
+## Choose where the query runs
 
-## Pick the component by who owns the result
+| What you need                                       | React entry point                             | What the browser receives                             |
+| --------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------- |
+| A chart over rows fetched by your backend           | `ResultChart` from `@flash_board/react/chart` | Authorized rows and column names                      |
+| One saved chart with host styling                   | `Chart` from `@flash_board/react/chart`       | A viewer session, then one chart result               |
+| A saved report with filters, drill and CSV controls | `EmbeddedDashboard` from `@flash_board/react` | A viewer session, report definition and query results |
+| Your own Recharts or ECharts components             | `useChart` from `@flash_board/react/hooks`    | One result shared by your components                  |
 
-| What the page needs                            | Start with                                 | What belongs in application state                      |
-| ---------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
-| A complete report with saved controls          | [Embedded dashboard](../EMBEDDING.md)      | Current login and renewed grant                        |
-| One saved visual inside your layout            | `Chart` from `@flash_board/react/chart`    | Chart selection and viewer lifecycle                   |
-| An ECharts plot and a table over the same rows | [queryAnalytics](../QUERY_ANALYTICS.md)    | One result above both views, keyed by viewer and query |
-| A chart over rows the app already owns         | [Local React components](../COMPONENTS.md) | Data, loading state and presentation                   |
+In an existing React 19 project, install the SDK and its viewer client.
 
-Keep the previous result out of the next account's first render. A late response from the old account must be ignored even if cancellation arrives too late.
+```sh
+npm install @flash_board/react@0.8.1 @flash_board/client@0.8.1
+```
+
+Import `@flash_board/react/styles.css` once. In Next.js, you can put that import in the root layout.
+
+## Render a chart with your own rows
+
+Paste this component into a client page. Select **Atlas** with a click or Enter. The label changes, and **Show table** displays the same three totals. Neither action calls FlashBoard.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ResultChart } from "@flash_board/react/chart";
+import "@flash_board/react/styles.css";
+
+const rows = [
+  { model: "Atlas", tokens: 1839600 },
+  { model: "Forge", tokens: 1795800 },
+  { model: "Swift", tokens: 1949100 },
+];
+
+export function ModelUsage() {
+  const [model, setModel] = useState("All");
+  return (
+    <>
+      <p aria-live="polite">Selected model: {model}</p>
+      <ResultChart
+        type="bar"
+        title="Output tokens by model"
+        x="model"
+        y="tokens"
+        data={{
+          columns: ["model", "tokens"],
+          rows,
+          rowCount: rows.length,
+          truncated: false,
+        }}
+        onSelect={(_, value) => {
+          if (typeof value === "string")
+            setModel(model === value ? "All" : value);
+        }}
+      />
+    </>
+  );
+}
+```
+
+### Connect the same chart to PostgreSQL
+
+The [Next.js project](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) uses this pattern for customer-facing AI usage. After starting the demo, open `/?view=chart` and choose **Paper Supply**.
+
+1. The [report route](https://github.com/NexusFox88/nextjs-ai-usage-dashboard/blob/main/app/api/report/route.ts) checks the login and workspace membership. The backend issues a short-lived viewer grant with a mandatory workspace filter.
+2. The [server query](https://github.com/NexusFox88/nextjs-ai-usage-dashboard/blob/main/lib/embed.ts) runs the saved `outputs` chart with that grant. The chart payload contains only model names, token counts and result shape. The viewer token stays on the server.
+3. The [React page](https://github.com/NexusFox88/nextjs-ai-usage-dashboard/blob/main/app/console.tsx) passes the result to `ResultChart`. Selecting **Atlas** filters the host’s cost cards, request list and CSV. The three bars keep showing the whole workspace.
+
+Check for **5,584,500 output tokens** in Paper Supply. Selecting Atlas changes the estimate from **$127.61 to $66.91**. Switch to **Studio North** and check for **11,169,000 output tokens** and a cleared model filter. The [browser test](https://github.com/NexusFox88/nextjs-ai-usage-dashboard/blob/main/test/browser.ts) compares each bar with the underlying requests and checks that revoked access returns 403.
+
+The demo also sends authorized request details to the browser for the cost cards and CSV. If users may see only aggregates, leave the ledger out of your response. Hiding the table still leaves its rows available in browser memory.
 
 ## Embed a lightweight chart
 
-If your page owns the filters and visual design, use the 0.8.1 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.
+Use `Chart` when the browser should fetch a saved visualization directly. Your backend checks membership and [issues a viewer session](../EMBEDDING.md). Return the service origin as `baseUrl`, the authorized `dashboardId` and a short-lived `token`. Include your application's exact browser origin in `allowedOrigins`. Keep the issuer credential on the server.
 
-```jsx
+```tsx
+"use client";
+
 import { useMemo } from "react";
 import { createViewerClient } from "@flash_board/client/viewer";
 import { Chart } from "@flash_board/react/chart";
 import "@flash_board/react/styles.css";
 
-export function Markets({ grant, filters }) {
-  const client = useMemo(() => createViewerClient(grant), [grant]);
+type Grant = { baseUrl: string; dashboardId: string; token: string };
+
+export function Markets({ grant }: { grant: Grant }) {
+  const { baseUrl, token, dashboardId } = grant;
+  const client = useMemo(
+    () => createViewerClient({ baseUrl, token }),
+    [baseUrl, token],
+  );
   return (
     <Chart
       client={client}
-      dashboardId={grant.dashboardId}
+      dashboardId={dashboardId}
       chartId="markets"
       title="Revenue by country"
       type="bar"
       x="country"
       y="revenue"
-      filters={filters}
     />
   );
 }
 ```
 
-Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Expect one query on mount. To switch between a chart and a table, keep one hook from `@flash_board/react/hooks` mounted above both views and pass its result down. [See the working React, ECharts and Recharts example](https://github.com/NexusFox88/FlashBoard/blob/v0.8.1/tests/g13/compare.jsx). Use the root `@flash_board/react` components for built-in drilling, CSV controls and saved presentation.
+Replace `markets`, `country` and `revenue` with the saved chart ID and its output columns. Check the browser’s Network panel for one successful chart query on a production mount. A dashboard grant can authorize other charts even if this component displays just one. Publish a separate dashboard when the audience must have narrower access.
 
 ## Match the component to the saved query
 
@@ -68,11 +134,9 @@ For an iframe mounted from React, follow the [controller integration](../EMBEDDI
 
 Use `EmbeddedDashboard` to render a saved dashboard inside your React tree. It uses the same scoped sessions and row restrictions as the iframe.
 
-```sh
-npm install --registry=https://registry.npmjs.org @flash_board/react@0.8.1 @flash_board/client@0.8.1 react@19 react-dom@19
-```
-
 ```tsx
+"use client";
+
 import { EmbeddedDashboard } from "@flash_board/react";
 import "@flash_board/react/styles.css";
 
@@ -108,6 +172,8 @@ The generated authenticated handler intentionally returns only an iframe URL and
 Use [iframe embedding](../EMBEDDING.md) if you prefer the ready-made session and event integration. For lower-level renderer and client options, see the [React package reference](../../packages/react/README.md).
 
 ## Custom charts
+
+If you already use [Recharts](https://nexusfox88.github.io/FlashBoard/recharts-embedded-dashboard/), [shadcn/ui](https://nexusfox88.github.io/FlashBoard/shadcn-dashboard-template/) or [ECharts](../QUERY_ANALYTICS.md), call `useChart` once above the plot and table. Both children read the same [saved result](../embed/query-chart.md). Switching views should leave the query count unchanged. [Compare the renderers](https://github.com/NexusFox88/FlashBoard/blob/v0.8.1/tests/g13/compare.jsx).
 
 [Use your own charts with governed metrics](https://flashboard.mintlify.app/embedding#use-your-own-chart-library) · Read `analyticsCatalog` before using `queryAnalytics`. Restrict the signed view, metrics, dimensions, filters and time grains. Verify totals against the saved chart and deny an out-of-scope field. Reuse results across renderers. A fixed chart filter does not constrain new groupings.
 
