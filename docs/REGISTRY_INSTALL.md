@@ -6,6 +6,12 @@ Run FlashBoard alongside your application. The service connects to your database
 
 For Git-managed analytics, configure a [private test tenant](RELEASE_WORKFLOW.md#preview-and-promote-a-git-change) after creating the test dashboard. No preview rule is enabled by default.
 
+## What should I install?
+
+- **A chart over existing rows.** Start with [React components](COMPONENTS.md). You can skip the service.
+- **A report in an existing project.** [Preview the app changes](CLI_WORKFLOW.md) before installing dependencies.
+- **Queries against your database.** Continue below. Choose the image for [your database](DATA_SOURCES.md) before starting the service. The default image and the native image use different driver families.
+
 ## 1. Prepare your environment
 
 You need Node 22+ and Docker Engine with Compose. Start Docker, then check:

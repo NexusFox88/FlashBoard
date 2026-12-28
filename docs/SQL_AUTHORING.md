@@ -1,6 +1,6 @@
 # Turn SQL into an embedded dashboard
 
-Available on supported native and extracted routes in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Use a table dataset when a row already represents the fact you want to count. Use SQL when you need to change that grain. For example, reduce order lines to one row per tenant and order before computing average order value. Keep the tenant column in the output for [viewer policies](embed/row-level-security.md). Check the supported routes for 0.8.1 below.
 
 For a grouped sum such as revenue by country, [query a metric directly](QUERY_ANALYTICS.md). The [Next.js + PostgreSQL example](AGENT_EMBEDDING.md) lets you check the result against five orders before you add custom SQL.
 

@@ -1,6 +1,6 @@
 # Review and restore an earlier definition
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+A previous definition can restore a deleted chart. It cannot restore yesterday’s orders. Check the definition diff first, then run the old calculation against the data you have today. If a metric and several charts changed together, use [release rollback](RELEASE_WORKFLOW.md) to keep them consistent.
 
 Use history when an edit changed a metric or dashboard and you need to inspect or restore the earlier definition. It keeps the existing asset ID and applies the selected definition through the ordinary update checks. It does not restore source data or rewind related assets.
 

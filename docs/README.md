@@ -9,7 +9,7 @@
 - [FlashBoard for embedded analytics](site/index.mdx) · [Hosted guide](https://flashboard.mintlify.app/)
 - [Your first dashboard](FIRST_DASHBOARD.md) · [Hosted guide](https://flashboard.mintlify.app/first-dashboard)
 - [Quickstart](QUICKSTART.md) · [Hosted guide](https://flashboard.mintlify.app/quickstart)
-- [Connect your agent](../skills/flashboard/SKILL.md) · [Hosted guide](https://flashboard.mintlify.app/agents)
+- [Connect your agent](agents/connect.md) · [Hosted guide](https://flashboard.mintlify.app/agents)
 
 ## Build and embed
 
@@ -67,9 +67,9 @@
 
 - [CLI](reference/CLI.md) · [Hosted guide](https://flashboard.mintlify.app/cli)
 - [CLI workflow](CLI_WORKFLOW.md) · [Hosted guide](https://flashboard.mintlify.app/cli-workflow)
-- [Skill service setup](../skills/flashboard/references/service.md) · [Hosted guide](https://flashboard.mintlify.app/skill-service)
-- [Skill authoring workflow](../skills/flashboard/references/workflow.md) · [Hosted guide](https://flashboard.mintlify.app/skill-workflow)
-- [Skill recovery](../skills/flashboard/references/recovery.md) · [Hosted guide](https://flashboard.mintlify.app/skill-recovery)
+- [Skill service setup](agents/service.md) · [Hosted guide](https://flashboard.mintlify.app/skill-service)
+- [Skill authoring workflow](agents/workflow.md) · [Hosted guide](https://flashboard.mintlify.app/skill-workflow)
+- [Skill recovery](agents/recovery.md) · [Hosted guide](https://flashboard.mintlify.app/skill-recovery)
 
 ## Reference
 

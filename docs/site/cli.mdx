@@ -15,6 +15,19 @@ npx --no-install flashboard help
 
 The commands below use `flashboard` as shorthand for `npx --no-install flashboard`. Run them from the application project where the package is installed.
 
+## Choose the operation
+
+Run `flashboard` from an installed CLI or use `npx --yes @flash_board/cli@0.8.1` in its place. The examples below use positional IDs. Replace each placeholder with the value from the previous response.
+
+| I need to             | Read or validate first                                                                  | Write only after review                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Add a chart to an app | `flashboard add chart --demo --json`                                                    | [Apply the reviewed file changes](https://flashboard.mintlify.app/cli-workflow)                                       |
+| Find a source table   | `flashboard catalog CONNECTION_ID`                                                      | `flashboard datasets create dataset.json`                                                   |
+| Inspect a result      | `flashboard query validate query.json` checks the request                               | `flashboard query query.json` reads source data without saving a chart                      |
+| Change a saved chart  | `flashboard dashboard get DASHBOARD_ID` and `flashboard dashboard check dashboard.json` | `flashboard dashboard update DASHBOARD_ID dashboard.json --if-revision OBSERVED_UPDATED_AT` |
+
+If the process loses its connection during a write, read the saved state before retrying. A missing client response does not tell you whether a create succeeded.
+
 ## Configuration
 
 | Variable                       | Purpose                                                                 |
@@ -26,7 +39,7 @@ The commands below use `flashboard` as shorthand for `npx --no-install flashboar
 | `FLASHBOARD_TOKEN`             | Scoped token for testing an embedded view. Overrides admin credentials. |
 | `FLASHBOARD_ORIGIN`            | Exact renderer origin required when using a scoped token.               |
 
-The CLI reads process environment variables, not dotenv files. The [Skill runner](https://flashboard.mintlify.app/agents) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
+The CLI reads process environment variables, not dotenv files. The [Skill runner](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/SKILL.md) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
 
 ## Discover and connect
 

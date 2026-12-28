@@ -1,6 +1,6 @@
 # Define a metric once and reuse it
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+One $90 order with three line items becomes three $90 rows after a join. A revenue metric that sums those rows will report $270 everywhere you reuse it. Decide what one row represents before you save the metric.
 
 A semantic view gives your agent a reusable business definition above a table or SQL dataset. Charts reference metric IDs instead of copying formulas.
 

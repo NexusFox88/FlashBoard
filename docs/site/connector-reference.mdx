@@ -5,6 +5,16 @@ title: "Database capabilities"
 
 Use this page to check behavior that can affect your queries or deployment. For connection strings and credentials, start with [database setup](https://flashboard.mintlify.app/data-sources).
 
+## Read a capability in context
+
+A driver, a working connection and a supported operation are three separate checks. For example, SQL Server has a native connection recipe. That alone does not enable a custom SQL dataset on that route.
+
+1. Use `flashboard connectors` to inspect **this service image**.
+2. Use `flashboard connections connector CONNECTION_ID` to identify the **saved route**. Inspect `sql` before [authoring SQL](https://flashboard.mintlify.app/sql).
+3. Run `flashboard catalog CONNECTION_ID` to check **this reader's visibility**. Confirm numeric types, timestamp semantics and a tenant key before saving a dataset.
+
+If inventory and the saved route disagree after an upgrade, restore the compatible image and investigate the connection profile before changing credentials.
+
 ## Check your running instance
 
 ```sh

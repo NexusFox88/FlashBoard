@@ -66,10 +66,48 @@ test("Readers without JavaScript can follow all six articles and examples", asyn
     for (const url of urls) {
       await page.goto(url);
       await expect(page.locator("article h1")).toBeVisible();
-      await expect(page.locator("article .note-code pre")).toBeVisible();
+      const snippet = page.locator("article .note-code pre");
+      await expect(snippet).toBeVisible();
+      if (
+        page
+          .url()
+          .match(
+            /react-(token-cost|saas-mrr|cohort-retention|conversion-funnel)\//,
+          )
+      ) {
+        const href = await page
+          .locator("article a[download]")
+          .getAttribute("href");
+        const res = await page.request.get(new URL(href, page.url()).href);
+        expect(res.ok()).toBeTruthy();
+        expect((await res.text()).trim()).toBe(
+          (await snippet.textContent()).trim(),
+        );
+      }
       await expect(page.locator('article a[href="../../blog/"]')).toBeVisible();
     }
   } finally {
     await page.close();
+  }
+});
+
+test("The query trace separates a renderer change from a new selection", async ({
+  page,
+}) => {
+  await page.goto("./learn/react-echarts-table/");
+  const replay = page.getByRole("group", { name: "Replay query counts" });
+  for (const [name, value] of [
+    ["Open", "1 total · +1"],
+    ["Table", "1 total · +0"],
+    ["US only", "2 total · +1"],
+    ["Switch", "3 total · +1"],
+  ]) {
+    const control = replay.getByRole("button", { name, exact: true });
+    await control.focus();
+    await control.press("Enter");
+    await expect(control).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".aggregate-replay .reading")).toContainText(
+      value,
+    );
   }
 });

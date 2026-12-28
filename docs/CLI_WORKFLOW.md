@@ -2,6 +2,10 @@
 
 Claude Code and Codex can use the FlashBoard CLI directly. This path works without an installed Skill. To try five sample orders before connecting your database, [run the local tutorial](FIRST_DASHBOARD.md).
 
+## Choose the working directory
+
+Run `add` at the app root that contains the target `package.json`. In a monorepo this may be `apps/web`. Inspect the proposed paths before applying. If another developer edits one of those files, repeat the preview and read the new diff. Keep a separate commit for later customizations so you can distinguish those edits when removing the integration.
+
 ## Add analytics to an existing app
 
 Use the same npm CLI version for preview, application and removal. The commands below use 0.8.1.

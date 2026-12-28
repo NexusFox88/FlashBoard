@@ -4,7 +4,7 @@ description: "Choose metadata storage, understand the writer lock and plan backu
 ---
 
 
-Available in 0.8.1. This changes metadata persistence, not the available analytics database connectors.
+Plan two recoveries separately. Restoring FlashBoard metadata brings back saved definitions and connection records. Recovering the rows those definitions query belongs to your warehouse backup. Test a restored connection and one scoped viewer query before directing users to the recovered service.
 
 ## Reuse and scope
 

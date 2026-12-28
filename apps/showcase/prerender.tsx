@@ -241,7 +241,7 @@ const xml = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const guideDate = "2026-12-27T15:20:00Z";
+const guideDate = "2026-12-28T01:25:00Z";
 function articleEntry(url: string, body: string, updated = caseUpdated) {
   const d = new JSDOM(body, { url }).window.document;
   const article = d.querySelector("main")!;
@@ -544,6 +544,12 @@ for (const slug of pagePaths) {
     body,
     true,
   );
+  if (
+    guide &&
+    !["sales-analytics", "result-switch"].includes(guide.component)
+  ) {
+    await writeFile(resolve(out, slug, "check.ts"), guide.code + "\n");
+  }
   if (guide) guides.push(articleEntry(site + slug, body, guideDate));
 }
 await page(

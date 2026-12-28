@@ -1,6 +1,6 @@
 # Let customers choose their reporting dates
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Give a trial account a date picker for order history while keeping its lifetime balance fixed. Target only the history chart. Change the range, clear it and compare both charts with their original values. A changing lifetime balance indicates a targeting mistake.
 
 Add a date control when customers need to switch reporting periods without asking an agent to edit the dashboard. A control offers presets, custom dates, Apply and Reset. It affects only the charts named in its targets. Your saved query limits and the application's signed tenant restrictions continue to apply.
 

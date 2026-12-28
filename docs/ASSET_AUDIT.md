@@ -1,6 +1,6 @@
 # Asset versions and audit records
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+Two authors open the same dashboard. One fixes the currency unit while the other changes the title. Submit the title against the revision you read. If the service rejects it, fetch the new definition, preserve the unit fix, then review the combined diff. Automatically retrying with the newest revision defeats this protection.
 
 ## Update the version you inspected
 

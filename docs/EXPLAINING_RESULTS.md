@@ -1,6 +1,6 @@
 # Explain a number without leaving the dashboard
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+When a customer asks why a chart says $2,600 while the invoice says $4,000, start with the selected point. In the [orders example](AGENT_EMBEDDING.md), US contributes $2,600 and GB contributes the other $1,400. Compare the scope, period and unit before changing a formula.
 
 An embedded dashboard should answer more than “what is the number?” A viewer may need to know which metric definition it uses, which selection produced it, and whether the displayed timestamp means the source data has refreshed.
 

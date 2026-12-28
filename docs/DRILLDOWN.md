@@ -1,6 +1,6 @@
 # Explore a category and inspect its source rows
 
-Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
+An Acme viewer selects the $2,600 US bar in the [orders example](AGENT_EMBEDDING.md). A useful drill shows the orders that contributed to the bar, keeps the US selection and excludes every Beta order. Check both the row identities and their sum before enabling that path.
 
 Start with revenue by country. Click **US** to see its industries, then select an industry to compare products. Open **Source rows** to inspect the records in that selection without leaving the embedded dashboard. The host's tenant restrictions apply at every step, including CSV downloads.
 

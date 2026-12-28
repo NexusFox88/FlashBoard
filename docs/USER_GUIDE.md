@@ -4,6 +4,10 @@ Start with a question your data can answer. Your agent turns it into charts, che
 
 You need the [FlashBoard Skill](QUICKSTART.md) and a [connected data source](CONNECTORS.md). Continue in the same project and agent session so the agent can reuse your connection and application context.
 
+## Start with a customer question
+
+“Which market contributed the most revenue to my account?” needs a sum, a country breakdown and a server-enforced account boundary. Start with [one metric](SEMANTIC_VIEWS.md) shared by the total and the bars. For this additive measure, sum the bars and compare with the total under the same filters. Do not apply that test to medians or distinct customers who can appear in multiple markets.
+
 ## Describe the result you want
 
 Tell your agent what you want to learn, which comparisons matter and where the dashboard belongs. For example:

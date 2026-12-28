@@ -9,7 +9,7 @@
 - [FlashBoard for embedded analytics](https://flashboard.mintlify.app/) · [Markdown](https://flashboard.mintlify.app/index.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/site/index.mdx)
 - [Your first dashboard](https://flashboard.mintlify.app/first-dashboard) — Run a five-order example locally, filter the dashboard and check the exported rows against a known revenue total. · [Markdown](https://flashboard.mintlify.app/first-dashboard.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/FIRST_DASHBOARD.md)
 - [Quickstart](https://flashboard.mintlify.app/quickstart) — Connect your own database and give Codex or Claude Code a verifiable dashboard task. Keep the login in your app. · [Markdown](https://flashboard.mintlify.app/quickstart.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/QUICKSTART.md)
-- [Connect your agent](https://flashboard.mintlify.app/agents) · [Markdown](https://flashboard.mintlify.app/agents.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/SKILL.md)
+- [Connect your agent](https://flashboard.mintlify.app/agents) · [Markdown](https://flashboard.mintlify.app/agents.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/agents/connect.md)
 
 ## Build and embed
 
@@ -67,9 +67,9 @@
 
 - [CLI](https://flashboard.mintlify.app/cli) — Look up FlashBoard commands and JSON inputs for connections, dashboards, queries and releases. · [Markdown](https://flashboard.mintlify.app/cli.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md)
 - [CLI workflow](https://flashboard.mintlify.app/cli-workflow) — Connect a read-only data source, check a dashboard and embed it with the FlashBoard CLI from a terminal or coding agent. · [Markdown](https://flashboard.mintlify.app/cli-workflow.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/CLI_WORKFLOW.md)
-- [Skill service setup](https://flashboard.mintlify.app/skill-service) — Set up the service and private configuration your coding agent needs to work with FlashBoard. · [Markdown](https://flashboard.mintlify.app/skill-service.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/references/service.md)
-- [Skill authoring workflow](https://flashboard.mintlify.app/skill-workflow) — Guide a coding agent from a registered database to a tested, interactive dashboard inside your application. · [Markdown](https://flashboard.mintlify.app/skill-workflow.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/references/workflow.md)
-- [Skill recovery](https://flashboard.mintlify.app/skill-recovery) — Recover an interrupted agent workflow by checking existing connections, dataset IDs and saved dashboards before retrying. · [Markdown](https://flashboard.mintlify.app/skill-recovery.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/skills/flashboard/references/recovery.md)
+- [Skill service setup](https://flashboard.mintlify.app/skill-service) — Set up the service and private configuration your coding agent needs to work with FlashBoard. · [Markdown](https://flashboard.mintlify.app/skill-service.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/agents/service.md)
+- [Skill authoring workflow](https://flashboard.mintlify.app/skill-workflow) — Guide a coding agent from a registered database to a tested, interactive dashboard inside your application. · [Markdown](https://flashboard.mintlify.app/skill-workflow.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/agents/workflow.md)
+- [Skill recovery](https://flashboard.mintlify.app/skill-recovery) — Recover an interrupted agent workflow by checking existing connections, dataset IDs and saved dashboards before retrying. · [Markdown](https://flashboard.mintlify.app/skill-recovery.md) · [GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/agents/recovery.md)
 
 ## Reference
 

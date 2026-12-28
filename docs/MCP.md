@@ -8,6 +8,10 @@ Available in **0.8.1**. Keep the service, CLI and renderer on matching versions;
 
 Your coding agent can discover a database, reuse semantic metrics, verify a query, save a dashboard and generate its host integration through MCP tools. FlashBoard still runs the database/query service; the MCP process is a small stdio adapter over the same SDK used by the CLI. It does not run an LLM, open an additional HTTP port or create a separate permission system.
 
+## Test the narrowest useful task
+
+With an author credential scoped to an existing connection, ask the client to list available tables, identify a numeric measure and return the proposed grouping without saving anything. Compare the result against `flashboard catalog CONNECTION_ID` under the same identity. A working tool list confirms transport only. A successful catalog read also exercises authorization and the database route.
+
 ## Connect an MCP-capable agent
 
 Start a matching FlashBoard service and obtain a private service credential with the required [operation and connection scopes](SERVICE_CREDENTIALS.md). A scoped agent can use an existing connection without receiving its database password. Creating a new connection additionally requires `connections:write` with all-connection authority; provide its read-only database URI privately as `FLASHBOARD_CONNECTION_STRING`. Issuing sessions requires `embeds:write`. Avoid using the bootstrap administration token for routine authoring.

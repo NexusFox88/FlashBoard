@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Header, Footer, Copy } from "./showcase";
+import {
+  AggregateTrace,
+  Dispatch,
+  Scope,
+  Stages,
+  WindowPlot,
+  ReceiptPlot,
+} from "./observations";
 import { recipes } from "./recipes";
 import {
   activity,
@@ -22,10 +30,12 @@ type Story = (typeof recipes)[number];
 const usd = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 function Ledger({
+  plot,
   label,
   amount,
   rows,
 }: {
+  plot: React.ReactNode;
   label: string;
   amount: string;
   rows: [string, string][];
@@ -36,6 +46,7 @@ function Ledger({
         {label}
         <strong>{amount}</strong>
       </div>
+      {plot}
       <dl>
         {rows.map(([k, v]) => (
           <div key={k}>
@@ -89,6 +100,7 @@ function Example({ story }: { story: Story }) {
             throw e;
           return (
             <Ledger
+              plot={<Dispatch deliveries={deliveries} conflict />}
               label="Request r1"
               amount="Check input"
               rows={[
@@ -103,6 +115,7 @@ function Example({ story }: { story: Story }) {
           calls.reduce((n, r) => n + (r.model === model ? r.cost : 0), 0);
         return (
           <Ledger
+            plot={<Dispatch deliveries={deliveries} />}
             label="Estimated cost"
             amount={usd(spend("Swift") + spend("Atlas"))}
             rows={[
@@ -118,6 +131,7 @@ function Example({ story }: { story: Story }) {
         const owner = choice === 2 ? "Ben" : "Ada";
         return (
           <div aria-live="polite">
+            <Scope account={scopeKey} response={scopeKey ? owner : null} />
             <MultiTenantDashboard
               scopeKey={scopeKey}
               snapshot={
@@ -145,6 +159,7 @@ function Example({ story }: { story: Story }) {
           .reduce((n, r) => n + r.amounts[5], 0);
         return (
           <Ledger
+            plot={<ReceiptPlot mrr={mrr} cash={cash} />}
             label="June cash above MRR"
             amount={usd(cash - mrr)}
             rows={[
@@ -162,6 +177,7 @@ function Example({ story }: { story: Story }) {
             : Math.round((100 * r.retained) / r.users) + "%";
         return (
           <Ledger
+            plot={<WindowPlot rows={rows} />}
             label="January 12 cohort"
             amount={rate(rows[1])}
             rows={rows.map((r) => [
@@ -187,6 +203,7 @@ function Example({ story }: { story: Story }) {
         const stages = conversions(steps, subset);
         return (
           <Ledger
+            plot={<Stages stages={stages} events={subset} />}
             label="Visit to payment"
             amount={stages[2].total + "%"}
             rows={[
@@ -322,6 +339,7 @@ export function Article({ story }: { story: Story }) {
             <Example story={story} />
             <figcaption>{story.experiment}</figcaption>
           </figure>
+          {story.slug === "react-echarts-table" && <AggregateTrace />}
           <h2>{story.method}</h2>
           <p>{story.explanation}</p>
           {block ? (
@@ -339,8 +357,11 @@ export function Article({ story }: { story: Story }) {
               Download the{" "}
               <a href={href + "project.tar.gz"}>sample React project</a>. With
               Node 22.20 or later, run <code>npm ci</code> in the extracted
-              folder. Paste this snippet into a new <code>check.ts</code> beside{" "}
-              <code>data.ts</code> and run <code>npx tsx check.ts</code>.
+              folder. Save{" "}
+              <a href="./check.ts" download>
+                check.ts
+              </a>{" "}
+              beside <code>data.ts</code> and run <code>npx tsx check.ts</code>.
             </p>
           )}
           <div className="note-code">
@@ -353,6 +374,8 @@ export function Article({ story }: { story: Story }) {
             </pre>
           </div>
           <p>{story.check}</p>
+          <h2>{story.challenge[0]}</h2>
+          <p>{story.challenge[1]}</p>
           <h2>{story.edgeTitle}</h2>
           <p>{story.edge}</p>
           <p>
@@ -366,6 +389,9 @@ export function Article({ story }: { story: Story }) {
             <p>
               <a href={href}>
                 Try the delayed response in the customer portal →
+              </a>{" "}
+              <a href="https://flashboard.mintlify.app/agent-embedding#reproduce-the-boundary">
+                Run the server checks →
               </a>
             </p>
           )}

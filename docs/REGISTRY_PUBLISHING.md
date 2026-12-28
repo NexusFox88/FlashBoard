@@ -2,6 +2,10 @@
 
 Maintainer reference for publishing packages and containers. For user installation, see [install the service](REGISTRY_INSTALL.md).
 
+## Verify what consumers receive
+
+Resolve an exact version from the public registry in an empty directory. Inspect package entry points from that installation and confirm the service image digest against [the published downloads](RELEASING.md). A workspace build can resolve local files missing from an npm tarball. Run the [standalone project](AGENT_EMBEDDING.md) separately to test the client and service together.
+
 ## Publishing and acceptance
 
 The manually dispatched Publish registry distribution workflow requires independent-distribution, connector-runtime, documentation and embedded-onboarding verification to have succeeded for the exact full source SHA. Image jobs build and test on native AMD64/ARM64 runners before pushing architecture tags; a final job creates multi-platform tags only after every image job succeeds. New GHCR packages may initially be private: publication is incomplete until their owner makes them public and anonymous pulls pass.

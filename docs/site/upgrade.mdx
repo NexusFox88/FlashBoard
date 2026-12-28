@@ -41,6 +41,10 @@ From 0.3.0, upgrade the browser controller as well as the service. If you copied
 
 Back up the service and upgrade the server, renderer and author tools together. Keep your original host until you have tested a second host against the new service.
 
+## Capture a comparison before switching
+
+Keep the previous image digest, connector profile, package versions and a consistent [metadata backup](https://flashboard.mintlify.app/metadata). Pick an unchanged dataset and record a total and a tenant-specific exclusion. Repeat both after the upgrade using a fresh grant. Use a fixed snapshot for the comparison so new source rows cannot masquerade as a version regression.
+
 ## Before changing an existing service
 
 Record the current image tag/digest, package lockfile and metadata directory. Back up metadata and retain the private connection-encryption and signing keys. Do not run setup again, regenerate keys, replace the volume or use `docker compose down -v`.

@@ -1,5 +1,7 @@
 # Downloads and releases
 
+Use [the installation guide](REGISTRY_INSTALL.md) for a new service. For an existing deployment, read [the upgrade instructions](UPGRADE.md) before changing versions. Choose a versioned archive if your build environment cannot install from npm. Keep the checksum from the same release as the archive.
+
 ## Run the sample dashboard
 
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.

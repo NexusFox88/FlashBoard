@@ -51,9 +51,19 @@ import { requests, prices } from "./data"
 
 const calls = meter(requests, prices)
 const usd = calls.reduce((n, call) => n + call.cost, 0)
-console.log(calls.length, usd.toFixed(2)) // 7 "19.86"`,
+console.log(calls.length, usd.toFixed(2)) // 7 "19.86"
+
+const extra = requests.map((r, i) => i === 1 ? { ...r, id: "r8" } : r)
+const changed = meter(extra, prices)
+if (calls.length !== 7 || changed.length !== 8 ||
+    Math.abs(changed.reduce((s, r) => s + r.cost, 0) - usd - 1) > 1e-9)
+  throw Error("A new request should add exactly one dollar")`,
     check:
       "Choose Swift in the full dashboard. Four calls account for 2.3 million input tokens and 470,000 output tokens. That gives $4.60 + $3.76 = $8.36. Atlas contributes the remaining $11.50.",
+    challenge: [
+      "What if the provider rounds each line?",
+      "Try 100 calls at $0.004 each. Rounding every call to cents yields $0.00. Rounding the batch yields $0.40. Those same requests can reconcile at the token level yet disagree at the invoice level. Check the invoice’s rounding boundary before blaming a missing event. The sample uses fictional rates and rounds only the displayed total.",
+    ],
     edgeTitle: "When the invoice still disagrees",
     edge: "Check the effective date of each rate and whether the provider meters cached input, tools or reasoning separately. The example uses fictional, constant prices. For invoice reconciliation, use the provider’s billing units and exact decimal arithmetic. Never merge two real calls just because their prompts match.",
   },
@@ -86,6 +96,10 @@ export function Orders() {
 }`,
     check:
       "This renders a waiting message. In the customer portal, select US, pause responses and switch to Ben. Ada’s $2,600 and the detail drawer should disappear. Resume responses and check that Ben has $9,000 across all markets. Sign out and confirm the rows disappear again.",
+    challenge: [
+      "Switch back before the first request finishes",
+      "Try Ada → Ben → Ada with the first response still in flight. Comparing only the name now admits an old result. Allocate a fresh scope key on each transition, even when returning to the same account. Resolve the first promise last and assert that its order IDs never appear. The selector above models a single switch. Test the access decision separately with the signed-in Next.js project.",
+    ],
     edgeTitle: "A hidden row can still leak through an export",
     edge: "The scope key only protects the display. Rotate it on login, workspace and permission changes, including a return to the same workspace. Cancel superseded requests and ignore late completions. Clear the snapshot on denial. In the signed-in app, revoke access and retry the export with the old session. Expect a rejection even if the browser kept the URL.",
     extra: "multi-tenant-analytics/",
@@ -112,9 +126,17 @@ import { plans, receipts } from "./data"
 
 const mrr = monthly(plans)?.total
 const june = receipts.reduce((n, p) => n + p.amounts[5], 0)
-console.log(mrr, june) // 2620 2860`,
+console.log(mrr, june) // 2620 2860
+
+const stale = monthly(plans.map(p => ({ ...p, active: true })))
+if (mrr !== 2620 || june !== 2860 || stale?.total !== 3010)
+  throw Error("Check subscription status and billing interval")`,
     check:
       "Pro collected $1,540, a $160 difference. Team collected $1,320 against $1,240 in active monthly contracts, another $80. Together they explain the $240 difference by plan. The inactive $390 Team contract contributes nothing.",
+    challenge: [
+      "A second error can hide the first",
+      "Leave the inactive $390 contract in MRR. The estimate rises from $2,620 to $3,010, turning a $240 cash surplus into a $150 shortfall. An annual prepayment and a stale status can offset one another. Reconcile each subscription ID against the active snapshot before comparing plan totals.",
+    ],
     edgeTitle: "What the chart cannot tell you",
     edge: "These totals locate the gap. They cannot tell you which invoice caused it. To explain a prepayment, credit or refund, drill into a ledger with invoice IDs and service dates. Keep a separate rule for recognized revenue.",
   },
@@ -141,9 +163,15 @@ for (const end of ["2026-01-19", "2026-01-26"]) {
   const jan12 = retention(activity, end)
     .find(group => group.start === "2026-01-12")
   console.log(jan12?.retained) // null, then 0
+  const expected = end === "2026-01-19" ? null : 0
+  if (jan12?.retained !== expected) throw Error("Check cutoff")
 }`,
     check:
       "The January 5 cohort has two members. One came back twice. At either cutoff, that is one returning person out of two, or 50%. The January 12 cohort has one member. Only at the second cutoff can you report 0 of 1.",
+    challenge: [
+      "What happens to the combined rate?",
+      "Exactly one person returns in both views. On January 19 only the January 5 group is eligible, so one of two has returned. A week later the denominator grows to three and the rate falls to 33.3%. Averaging the two cohort percentages would give 25%. Weight by eligible signups when you want a person-level rate.",
+    ],
     edgeTitle: "Use the last complete batch",
     edge: "If events arrive two days late, the wall clock overstates what you know. Use the latest complete ingestion boundary. Include signup history from before the selected range so returning customers do not silently become new signups.",
   },
@@ -168,9 +196,21 @@ import { steps, events } from "./data"
 
 const stages = conversions(steps, events)
 const pay = stages[2]
-console.log(pay.count, pay.step, pay.total) // 1 50 25`,
+console.log(pay.count, pay.step, pay.total) // 1 50 25
+
+const afterVisit = events.map(e => e.user === "D" && e.step === "Pay"
+  ? { ...e, at: "2026-01-05T10:00:00.000Z" } : e)
+const full = [...afterVisit,
+  { user: "D", step: "Signup", at: "2026-01-05T09:00:00.000Z" }]
+if (conversions(steps, afterVisit)[2].total !== 25 ||
+    conversions(steps, full)[2].total !== 50)
+  throw Error("Check ordering and missing stages")`,
     check:
       "Three payment events divided by four visitors yields 75%, which mixes units. One buyer divided by two signups gives 50% signup-to-payment conversion. One buyer divided by all four visitors gives 25% end-to-end conversion. Label the denominator next to each rate.",
+    challenge: [
+      "A passing total can conceal a broken sequence",
+      "Visitor D pays before visiting. Move that payment after the visit. Conversion still stays at 25% because D never signed up. Insert a signup between those two events and conversion rises to 50%. This mutation tests ordering and stage membership separately. Counting distinct payers would miss the distinction.",
+    ],
     edgeTitle: "When the denominator disappears",
     edge: "An empty visit set has no conversion rate. Show a dash and keep the count visible. If a customer can convert once per checkout, group events by checkout ID instead. Define the time allowed between steps before comparing periods.",
   },
@@ -202,6 +242,10 @@ export function Markets() {
 }`,
     check:
       "In the signed-in Next.js example, clear the network log after loading the chart. Toggle the table twice. The number of analytics queries should stay fixed. Filter to US and expect a fresh query. That action changes which rows belong in the result.",
+    challenge: [
+      "Can the counter miss a second request?",
+      "Yes. A service cache might answer two HTTP requests with one database call. Conversely, a single request can issue several statements. Count analytics requests in the browser as well as matching statements in PostgreSQL. Keep a filter change as a positive control so a broken counter cannot produce a convincing row of zeros.",
+    ],
     edgeTitle: "When a switch really does need more data",
     edge: "A top-ten chart cannot supply a full export. If the result is truncated, label its coverage. Ask the server for an authorized export or a paginated result. Keep missing measures distinct from numeric zero in both views.",
     extra: "nextjs-postgres-embedded-analytics/",

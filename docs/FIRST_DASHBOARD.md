@@ -8,6 +8,10 @@ This tutorial uses a local SQLite file. If your app already has a Next.js route 
 
 The example uses synthetic orders for two tenants. Acme has **4,000** in revenue; Beta has **9,000**. Your preview shows Acme only. No database account, API key or configuration editing is required.
 
+## Read the sample before editing it
+
+The five orders include two accounts. Acme's US orders total 1,200 + 1,400. GB adds 800 + 600. Write down **4,000** before applying the country control. Select US, expect **2,600**, then clear the filter. If you see **13,000**, the other account's 9,000 has entered the result. Check the server policy before changing the chart.
+
 ## 1. Create the example
 
 You need **Node.js 22.20 or newer** and **Docker with Compose running**. The first run downloads the FlashBoard service image. You can use this tutorial without an agent, model key or existing database.

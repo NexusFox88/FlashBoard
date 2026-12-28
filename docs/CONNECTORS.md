@@ -1,6 +1,17 @@
 # Connect your data
 
-Give your agent read-only access to your database. It can then discover your tables, check a query against real data, and build a dashboard in your app.
+Start with an existing reporting connection whenever possible. A scoped credential lets the agent inspect an approved catalog and validate a result while the database password stays with the operator.
+
+## Decide who needs access
+
+| What you have                     | What to give the author                         | Next check                                                            |
+| --------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
+| A saved connection                | Its ID and a scoped author credential           | List the catalog and find an approved table                           |
+| A database endpoint               | An operator registers a read-only account first | Choose the [service profile](DATA_SOURCES.md) before copying a URI    |
+| A database file                   | An operator mounts a consistent snapshot        | Confirm the path from inside the service container                    |
+| Rows already returned by your app | A sample of the row shape                       | Use [a local chart](COMPONENTS.md) without opening another connection |
+
+The agent can build the dashboard with an existing connection ID. Keep the source URI in the operator's environment.
 
 ## Choose your database
 
@@ -13,27 +24,28 @@ Open your database’s setup guide for the connection string, permissions and se
 | Distributed SQL       | [TiDB](DATA_SOURCES.md#tidb) · [Trino](DATA_SOURCES.md#trino)                                                                                             |
 | A local database file | [DuckDB](DATA_SOURCES.md#duckdb) · [SQLite](DATA_SOURCES.md#sqlite)                                                                                       |
 
-These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, your agent selects the published `0.8.1-native` image before starting it.
+These 11 engines have real-engine tests. Available drivers depend on your service image; the setup guides specify which one to use. For a new service following these recipes, the operator selects the published `0.8.1-native` image before starting it.
 
 **Using Snowflake, BigQuery, Databricks or another database?** There is no verified setup guide for those engines yet. Tell us your database and authentication method in a [GitHub issue](https://github.com/NexusFox88/FlashBoard/issues). Do not include credentials. See [version and feature coverage](reference/CONNECTORS.md) if you need to assess a specific deployment.
 
 ## Give your agent the connection
 
-If you have not installed the Skill, start with the [quickstart](QUICKSTART.md). Then create a private `.flashboard.env` in your application’s project directory:
+### When you already have a connection
 
-```dotenv
-FLASHBOARD_CONNECTION_STRING="your-read-only-connection-uri"
+Ask the operator for its ID and a [credential scoped to the connection](SERVICE_CREDENTIALS.md). Have your secret manager supply `FLASHBOARD_URL` and `FLASHBOARD_TOKEN` to the authoring process. If you use the [Skill](agents/connect.md), the runner can also read a private `.flashboard.env` from the project. Exclude that file from Git and restrict permissions to the owner. Direct CLI commands read their process environment.
+
+> Use the existing reporting connection CONNECTION_ID. Show the approved catalog, check the grain of the orders table and validate revenue grouped by country. Compare with the control total before saving anything. Do not register a second connection or print credentials.
+
+### When the database is new
+
+Have the operator choose a [driver and URI](DATA_SOURCES.md), then load `FLASHBOARD_CONNECTION_STRING` in the operator environment only. With the CLI installed and a credential authorized to register connections, run:
+
+```sh
+flashboard connectors
+flashboard connect Reporting
 ```
 
-Use the URI from your database’s setup guide, with your own credentials. Add `.flashboard.env` to `.gitignore` and restrict access with `chmod 600 .flashboard.env`. Give your agent the file path; keep the password out of chat.
-
-For an existing FlashBoard instance, also set `FLASHBOARD_URL` and `FLASHBOARD_ADMIN_TOKEN` in that file. For a new local instance, have Docker running—the Skill guides your agent through service setup.
-
-Then ask:
-
-> Use the flashboard skill to connect my database. The read-only connection is in .flashboard.env. Reuse my existing FlashBoard service, or set up a local service with the matching database profile. Inspect the available tables and help me build a revenue dashboard in this app. Check the real schema before choosing fields, run a bounded query, and tell me which tables you used. Keep credentials out of output.
-
-Replace “revenue dashboard” with your question: product usage, customer retention, inventory or another metric your data can answer.
+Store the returned ID and reuse it above. If setup stops after saving the connection, [resume with the existing ID](agents/recovery.md). Keep any bootstrap credential out of the app and agent environments.
 
 ## Know when it is working
 

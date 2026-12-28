@@ -1,27 +1,31 @@
 # API and SDK
 
-In 0.8.1, use [GET /api/operations](../QUERY_RUNTIME.md#collect-operations) with a dedicated operations reader to export terminal outcomes.
+Use the API to publish dashboard definitions from a trusted process and serve them to signed-in customers. Choose the caller first. A viewer can query an approved dashboard without ever receiving your database credentials.
 
 ## Embed API by task
 
-For a fixed chart, [query the saved chart](../embed/query-chart.md). If your users choose the grouping or metric, use [`queryAnalytics`](../QUERY_ANALYTICS.md). Switching the same grouped rows from chart to table needs no additional API call.
+| What the customer needs               | First call                                                                                                            | What the application keeps                                    |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Open a dashboard in an iframe         | [Issue a session](../embed/create-embed-session.md) on the backend                                                    | A server-side revocation handle. The iframe receives the URL. |
+| Render a saved chart in React         | [Query the saved chart](../embed/query-chart.md)                                                                      | The current viewer’s rows and filters                         |
+| Choose metrics or grouping            | [Read the viewer catalog](../embed/analytics-catalog.md), then [query the view](../QUERY_ANALYTICS.md)                | Only fields granted to this session                           |
+| Download the current selection        | [Grant CSV access](../embed/export-permissions.md)                                                                    | The same filters and tenant boundary used for display         |
+| Leave and return to a filtered report | [Save a private bookmark](../embed/deep-links.md)                                                                     | A user-bound reference in your application                    |
+| Stay on the page after expiry         | [Renew on the backend](../embed/renew-embed-session.md)                                                               | A new session after a fresh access check                      |
+| Sign out or lose a role               | [Revoke one session](../embed/revoke-embed-session.md) or [close all affected logins](../embed/revoke-user-access.md) | An access decision that also prevents reissue                 |
 
-[Separate coding agent permissions from viewer issuance](../AGENT_EMBEDDING.md) or [query a semantic metric and reuse its rows](../QUERY_ANALYTICS.md).
+**Try the HTTP contract.** [Run the same request with curl, Node.js and Python](../embed/viewer-http.md). Each client reads two authorized groups from PostgreSQL and verifies that the former viewer loses access. No application code or cloud account is required.
 
-- [Create an embed session](../embed/create-embed-session.md)
-- [Renew an iframe session](../embed/renew-embed-session.md)
-- [Revoke an embed session](../embed/revoke-embed-session.md)
-- [Remove a customer's dashboard access](../embed/revoke-user-access.md)
-- [Enforce tenant row filters](../embed/row-level-security.md)
-- [Configure iframe and React origins](../embed/allowed-origins.md)
-- [Query a saved chart](../embed/query-chart.md)
-- [Control dashboard CSV exports](../embed/export-permissions.md)
-- [Listen for iframe query completion](../embed/iframe-events.md)
-- [Link to a private dashboard view](../embed/deep-links.md)
+### Choose the credential
 
-For the 0.8.1 browser SDK see [order actions](../EMBEDDING.md#open-an-order-from-a-dashboard-row) and [private return links](../EMBEDDING.md#return-to-the-same-view-after-closing-an-order). Your backend owns the destination and bookmark endpoints.
+| Process                | Credential                                             | Boundary                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Author or coding agent | [Scoped service credential](../SERVICE_CREDENTIALS.md) | Grant only the approved connections and authoring operations.                                                                                  |
+| Application backend    | Separate service credential with `embeds:write`        | Derive the [row policy](../embed/row-level-security.md) from current membership and choose the [renderer origin](../embed/allowed-origins.md). |
+| Browser                | Short-lived viewer grant                               | Send the token as a bearer credential for a custom UI, or navigate the iframe to the signed URL.                                               |
+| Operator               | Bootstrap administrator                                | Manage credentials and deployment settings outside the browser.                                                                                |
 
-Use the TypeScript client when integrating FlashBoard into your backend. Use HTTP directly when your application runs in another language. Both expose the same saved connections, datasets, dashboards and embed sessions.
+The endpoint tables below omit the `/api` prefix. When using the SDK, pass the service origin **without** that prefix. In an iframe, [listen for chart events](../embed/iframe-events.md) before treating a dashboard as loaded.
 
 ## Create a client
 
@@ -35,7 +39,7 @@ import { createClient } from "@flash_board/client";
 // Backend code. These values come from your private configuration.
 const client = createClient({
   baseUrl: process.env.FLASHBOARD_URL!,
-  token: process.env.FLASHBOARD_ADMIN_TOKEN!,
+  token: process.env.FLASHBOARD_TOKEN!,
   timeoutMs: 30_000,
 });
 
@@ -45,6 +49,20 @@ const connections = await client.listConnections();
 `baseUrl` is the service origin without `/api`. `token` accepts a string or a function returning the current token. `timeoutMs` is optional, from 1 to 300000 milliseconds. Requests are not automatically retried.
 
 For HTTP, send `Authorization: Bearer TOKEN` and `Content-Type: application/json` when providing a body. Successful requests return the resource directly, without a `data` wrapper.
+
+### Check an integration without making a change
+
+Run `listConnections()` as the scoped author. Find the connection you expect, then ask for its catalog. Seeing a connection checks its visibility. Reading a table still depends on the database account. For a signed-in customer, start with the [viewer catalog](../embed/analytics-catalog.md) instead.
+
+```ts
+const source = connections.find(
+  (entry) => entry.id === process.env.CONNECTION_ID,
+);
+if (!source) throw new Error("Check the author scope and connection ID");
+const catalog = await client.catalog(source.id);
+```
+
+Keep catalog contents out of customer logs. A viewer only needs the fields its dashboard grants.
 
 ## Resources
 
@@ -59,7 +77,7 @@ An admin credential can author resources. An embed token can read its dashboard 
 
 ## Authoring endpoints
 
-All paths below start with `/api` and require admin authorization, except health.
+All paths below start with `/api`. Health is public. For protected resources use a service credential with the required operation and connection scope, or an administrator where the endpoint requires one.
 
 | HTTP                             | Client method                | Purpose                                              |
 | -------------------------------- | ---------------------------- | ---------------------------------------------------- |
@@ -83,7 +101,17 @@ All paths below start with `/api` and require admin authorization, except health
 
 ## Request schemas
 
-Retrieve JSON Schema from `GET /api/schemas/:name`, or `client.getInputSchema(name)`. Names are `connection`, `dataset`, `query`, `dashboard` and `embed`. The schema package also exports TypeScript types and Zod validators.
+Call `GET /api/schemas` for the names your running service exposes. Retrieve a contract with `GET /api/schemas/:name` or `client.getInputSchema(name)`. Check `requiresServerValidation` before assuming a local parse is sufficient.
+
+| Operation             | Schema names                                                                   |
+| --------------------- | ------------------------------------------------------------------------------ |
+| Source setup          | `connection`, `connectionUpdate`, `dataset`                                    |
+| Querying              | `query`, `queryExecution`, `chartQuery`                                        |
+| Dashboards and access | `dashboard`, `embed`, `serviceCredential`                                      |
+| Modeling              | `sqlValidate`, `sqlPreview`, `semanticView`, `semanticCheck`, `metricSearch`   |
+| Change control        | `assetRestore`, `releaseDraft`, `releaseOptions`, `draftPreview`, `draftEmbed` |
+
+`POST /api/query/validate` checks a structured query without executing it. A successful validation cannot prove database reachability, correct totals or viewer isolation. Execute a small query and compare one known group before publishing.
 
 For example, a query against an existing dataset:
 
@@ -105,6 +133,7 @@ Issue sessions on your authenticated backend after checking the user's access:
 
 ```ts
 const session = await client.createEmbed(dashboardId, {
+  permissions: {},
   expiresIn: 900,
   allowedOrigins: ["https://analytics.example.com"],
   rowFilters: [{ field: "tenant_id", op: "eq", value: verifiedTenantId }],
@@ -126,7 +155,33 @@ Scoped requests require the exact renderer `Origin`. Browser clients send it aut
 
 `exportChart` uses the same chart-query endpoint and formats its bounded result as CSV in the client; there is no separate export endpoint. Use the [generated host](../../packages/cli/templates/README.md) for iframe renewal, logout handling and status notifications.
 
+| Additional request                           | Body                                                 | Result                                                |
+| -------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- |
+| `POST /dashboards/:id/analytics/catalog`     | `{}`                                                 | Allowed view, metrics, dimensions, filters and grains |
+| `POST /dashboards/:id/analytics/query`       | `viewId`, `metrics` and optional grouping or filters | Authorized rows with a truncation flag                |
+| `POST /dashboards/:id/embed/sessions/revoke` | Exactly one of `sessionId` or `accessKey`            | Count of sessions revoked                             |
+
+The first two calls require an analytics grant. The last runs on your backend with issuer privileges. See [request and response examples](../embed/viewer-http.md#read-the-response).
+
 ## Updates and errors
+
+### Handle a rejected request
+
+Record the HTTP status, error code and `X-Request-Id`. Keep authorization headers, connection strings and complete iframe URLs out of logs. For a chart error, match the server request ID to [query diagnostics](../QUERY_RUNTIME.md).
+
+| HTTP | Example                                            | Recovery                                                                                       |
+| ---- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 400  | `INVALID_ANALYTICS_QUERY`                          | Compare the body with the allowed input shape. An empty metrics array is invalid.              |
+| 401  | `UNAUTHORIZED`                                     | Check the bearer header. The host must recheck the login before issuing a replacement.         |
+| 403  | `ORIGIN_DENIED`, `ANALYTICS_DENIED` or `FORBIDDEN` | Clear the old result. Check the origin, catalog and session status in that order.              |
+| 404  | `NOT_FOUND`                                        | Check the deployment, dashboard and chart IDs.                                                 |
+| 412  | `REVISION_CONFLICT`                                | Reload the current definition, compare and reapply the intended change.                        |
+| 428  | `PRECONDITION_REQUIRED`                            | Read the version first and supply the observed `If-Match` value.                               |
+| 429  | Request capacity reached                           | Respect `Retry-After` where present. Stop superseded reads and avoid replaying writes blindly. |
+
+### Save a change without losing another edit
+
+Suppose two editors read the same dashboard. The first saves it. The second sends the original ETag and receives 412. Show the new version and the pending edit together. Substituting the newest ETag without reviewing the diff would discard the first edit. [Walk through a concurrent update](../ASSET_AUDIT.md).
 
 Updates require an observed version: `{expectedVersion}` for datasets, views and dashboards, or the observed dashboard `updatedAt` as `updateDashboard(id, definition, {expectedRevision})`. Missing conditions return 428; stale conditions return 412. HTTP clients send it as a quoted `If-Match` value. A successful edit invalidates prior embed sessions.
 

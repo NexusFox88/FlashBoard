@@ -7,6 +7,17 @@ title: "Embed with iframe"
 
 Start with [tenant row policies](https://flashboard.mintlify.app/row-level-security), [create a viewer](https://flashboard.mintlify.app/create-embed-session) and [check the renderer origin](https://flashboard.mintlify.app/allowed-origins). On logout, [revoke existing access](https://flashboard.mintlify.app/revoke-embed-session) before reporting success.
 
+## What to implement in your host
+
+Give the page a same-origin endpoint that returns a fresh iframe URL using the current application login. Load the URL directly into the frame. Avoid recording it in analytics events or request logs. For a complete route, see [the Next.js viewer handler](https://github.com/NexusFox88/FlashBoard/blob/main/examples/next-postgres/app/api/viewer/route.js).
+
+| Event              | Host responsibility                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| First visit        | Verify membership, issue the grant and set the frame URL                                                |
+| Approaching expiry | [Renew](https://flashboard.mintlify.app/renew-embed-session) after repeating authorization                                     |
+| Tenant change      | Hide the previous frame, [revoke the old scope](https://flashboard.mintlify.app/revoke-user-access) and start with fresh state |
+| Logout             | Remove the frame and prevent both replay and new issuance                                               |
+
 ## Choose the UI your customer needs
 
 | Goal                                     | Start here                                                                                                | Your app owns                                       |

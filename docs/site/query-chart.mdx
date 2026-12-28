@@ -35,5 +35,16 @@ Use [row policies](https://flashboard.mintlify.app/row-level-security) to constr
 
 For custom groupings, see [custom chart queries](https://flashboard.mintlify.app/api#custom-chart-queries). For CSV downloads use [exportChart](https://flashboard.mintlify.app/export-permissions).
 
+## Distinguish an empty chart from an incomplete one
+
+| Result                               | Render                                        | Next call                                                                                   |
+| ------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `rowCount: 0` and `truncated: false` | An empty state with the active filters        | Wait for the viewer to change a filter.                                                     |
+| Nonempty rows with a null measure    | A missing value, distinct from a numeric zero | Inspect the input for missing amounts or an undefined ratio.                                |
+| `truncated: true`                    | Clearly label the partial result              | Ask for an aggregate or a narrower selection. Do not sum the visible page as a grand total. |
+| `403`                                | Remove old rows and export actions            | Check origin, membership and the operation allowed by the grant.                            |
+
+To correlate a slow chart with service logs, capture the HTTP `X-Request-Id`. For embedded chart events, use [serverRequestId](https://flashboard.mintlify.app/iframe-events) when present.
+
 
 [View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/query-chart.md)

@@ -6,6 +6,17 @@
 
 [Embed one chart in a React page](https://flashboard.mintlify.app/embedding#put-one-chart-in-a-react-page) · Show a customer one saved total, trend or table in your React layout. Match your theme and run only the selected chart. Keep a separate dashboard for audiences with different access.
 
+## Pick the component by who owns the result
+
+| What the page needs                            | Start with                                 | What belongs in application state                      |
+| ---------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| A complete report with saved controls          | [Embedded dashboard](../EMBEDDING.md)      | Current login and renewed grant                        |
+| One saved visual inside your layout            | `Chart` from `@flash_board/react/chart`    | Chart selection and viewer lifecycle                   |
+| An ECharts plot and a table over the same rows | [queryAnalytics](../QUERY_ANALYTICS.md)    | One result above both views, keyed by viewer and query |
+| A chart over rows the app already owns         | [Local React components](../COMPONENTS.md) | Data, loading state and presentation                   |
+
+Keep the previous result out of the next account's first render. A late response from the old account must be ignored even if cancellation arrives too late.
+
 ## Embed a lightweight chart
 
 If your page owns the filters and visual design, use the 0.8.1 viewer entry. The server selects the saved query. The host picks which fields to draw. Sign a fresh viewer grant on your backend with the current dashboard ID, token and base URL. Keep that object stable until renewal and unmount the chart on logout.

@@ -4,6 +4,17 @@
 
 Start with [tenant row policies](embed/row-level-security.md), [create a viewer](embed/create-embed-session.md) and [check the renderer origin](embed/allowed-origins.md). On logout, [revoke existing access](embed/revoke-embed-session.md) before reporting success.
 
+## What to implement in your host
+
+Give the page a same-origin endpoint that returns a fresh iframe URL using the current application login. Load the URL directly into the frame. Avoid recording it in analytics events or request logs. For a complete route, see [the Next.js viewer handler](../examples/next-postgres/app/api/viewer/route.js).
+
+| Event              | Host responsibility                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| First visit        | Verify membership, issue the grant and set the frame URL                                                |
+| Approaching expiry | [Renew](embed/renew-embed-session.md) after repeating authorization                                     |
+| Tenant change      | Hide the previous frame, [revoke the old scope](embed/revoke-user-access.md) and start with fresh state |
+| Logout             | Remove the frame and prevent both replay and new issuance                                               |
+
 ## Choose the UI your customer needs
 
 | Goal                                     | Start here                                                                                                | Your app owns                                       |

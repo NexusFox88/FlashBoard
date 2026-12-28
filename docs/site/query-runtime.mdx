@@ -9,6 +9,12 @@ Available in **0.8.1**. Keep the service, CLI and renderer on matching versions;
 
 [Replay a query across a restart](https://nexusfox88.github.io/FlashBoard/embedded-analytics-observability/#run) with an offline SQLite fixture. Follow the original request through a rollback and deduplicate the records delivered twice.
 
+## A slow chart in two requests
+
+Suppose a 2.1-second request spends 1.8 seconds queued and 0.2 seconds executing. Start with concurrency and account quotas. For another 2.1-second request with 0.1 seconds queued and 1.9 seconds executing, inspect grouping cardinality and source performance first. These are illustrative timings. Neither breakdown measures browser rendering.
+
+Record the response's `X-Request-Id` before retrying. A retry is a separate observation.
+
 ## Find the request
 
 Open **Query details** beneath a successful embedded chart. It shows queue time, database execution time, total time and the request ID. A failed chart displays its request ID with the error. The HTTP response also carries `X-Request-Id`; SDK errors expose `error.requestId` and CLI errors include `error.requestId` in JSON.

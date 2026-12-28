@@ -4,6 +4,10 @@ FlashBoard 0.8.1 runs as a single service. Your backend authenticates viewers an
 
 [Run the first dashboard](FIRST_DASHBOARD.md) · [Deploy the service](DEPLOYMENT.md) · [Upgrade an existing installation](UPGRADE.md)
 
+## Decide whether one service fits
+
+Can you tolerate a maintenance window while a single writer is replaced? Can you recover encrypted connection metadata and reconnect a scoped reader within that window? Rehearse a [restore](METADATA_STORAGE.md) against an isolated instance and time a real viewer read. If the requirement is uninterrupted multi-writer failover, this deployment model does not meet it.
+
 ## What you can use
 
 - [Order actions and private return links](EMBEDDING.md#open-an-order-from-a-dashboard-row) with application-owned authorization and bookmark storage. An opaque reference alone never grants access.

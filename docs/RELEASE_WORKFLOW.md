@@ -6,6 +6,10 @@ Available in 0.8.1. It releases analytics definitions inside your running servic
 
 **Already managing analytics in Git?** Start with [the CLI project workflow](reference/CLI.md#review-analytics-in-git), then [preview and promote the reviewed change](#preview-and-promote-a-git-change). The steps below cover direct draft management for applications that own their release UI.
 
+## Decide what should move together
+
+Changing a chart title can use a [revision-checked update](ASSET_AUDIT.md). Changing gross revenue to net revenue affects the metric, its labels, dependencies and business tests. Put those changes into one draft. Check a refunded order in private preview and verify that the published dashboard still shows gross revenue. After publishing, rollback should restore the definition even if new orders have since arrived.
+
 ## 1. Build a draft from the versions you inspected
 
 Read the current definitions and numeric versions first:

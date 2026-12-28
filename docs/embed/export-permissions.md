@@ -25,3 +25,9 @@ The client uses the [chart query](query-chart.md) route with an export request a
 3. If a permitted download fails inside a sandboxed iframe, check the browser’s `allow-downloads` setting and the [iframe setup](../EMBEDDING.md).
 
 [Run the tenant and CSV example](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/).
+
+## What a successful export proves
+
+An export of grouped revenue contains one row per group. In the [PostgreSQL sample](viewer-http.md), three orders produce two country groups. A two-row file can be complete even when it contains no order IDs.
+
+Compare the column names, filters and totals against the screen. Check truncation before offering a full report. If customers need individual orders, review drill and detail permissions separately. Turning off CSV cannot prevent someone from copying values already visible in the browser.

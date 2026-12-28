@@ -146,7 +146,7 @@ const pages = {
   "first-dashboard": ["docs/FIRST_DASHBOARD.md", "Your first dashboard"],
   embedding: ["docs/EMBEDDING.md", "Embed with iframe"],
   "react-embedding": ["docs/reference/REACT.md", "Embed with React"],
-  agents: ["skills/flashboard/SKILL.md", "Connect your agent"],
+  agents: ["docs/agents/connect.md", "Connect your agent"],
   installation: ["docs/REGISTRY_INSTALL.md", "Install the service"],
   "registry-publishing": ["docs/REGISTRY_PUBLISHING.md", "Registry publishing"],
   "data-sources": ["docs/DATA_SOURCES.md", "Choose your database"],
@@ -171,18 +171,9 @@ const pages = {
   "asset-history": ["docs/ASSET_HISTORY.md", "Restore an earlier definition"],
   api: ["docs/reference/API.md", "API and SDK"],
   architecture: ["docs/reference/ARCHITECTURE.md", "Architecture"],
-  "skill-recovery": [
-    "skills/flashboard/references/recovery.md",
-    "Skill recovery",
-  ],
-  "skill-service": [
-    "skills/flashboard/references/service.md",
-    "Skill service setup",
-  ],
-  "skill-workflow": [
-    "skills/flashboard/references/workflow.md",
-    "Skill authoring workflow",
-  ],
+  "skill-recovery": ["docs/agents/recovery.md", "Skill recovery"],
+  "skill-service": ["docs/agents/service.md", "Skill service setup"],
+  "skill-workflow": ["docs/agents/workflow.md", "Skill authoring workflow"],
 };
 // Mintlify omits files outside the navigation from its sitemap and llms.txt.
 const { navigation, seo } = JSON.parse(
@@ -327,6 +318,13 @@ for (const [route, [file, title]] of Object.entries(pages)) {
         .join("");
     })
     .join("\n");
+  if (route === "downloads") {
+    text = text.replace(
+      /^(## Previous release[^\n]*)\n([\s\S]*?)(?=^## )/gm,
+      (_, title, body) =>
+        `${title}\n\n<Accordion title="Show release details">\n\n${body.trim()}\n\n</Accordion>\n\n`,
+    );
+  }
   await emit(
     resolve(out, route + ".mdx"),
     `---\ntitle: ${JSON.stringify(title)}\n${descriptions[route] ? "description: " + JSON.stringify(descriptions[route]) + "\n" : ""}---\n\n${text}\n\n[View source on GitHub](${repository}/blob/main/${file})\n`,

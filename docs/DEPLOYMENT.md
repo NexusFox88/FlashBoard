@@ -2,6 +2,16 @@
 
 FlashBoard serves its compiled frontend and API from one Node process. Source deployment requires Node 22+, Python 3 and a C++ build toolchain for the native SQLite dependency, and access from the server to a supported reporting database. On Debian/Ubuntu install `python3 make g++`; on macOS install Xcode Command Line Tools and Python 3 before `npm ci`. A source-built container and Compose configuration are also provided below. For public AMD64/ARM64 images and installation without building source, use [the prebuilt deployment guide](REGISTRY_INSTALL.md).
 
+## Test from three places
+
+| Caller              | Test                                             | What failure usually narrows down                                                      |
+| ------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Service container   | Read one permitted table with the reporting role | Private DNS, network access, database TLS or grants                                    |
+| Application backend | Issue a session after login                      | Service address, issuer scope or membership lookup                                     |
+| Customer browser    | Load the frame, change a filter and sign out     | Public HTTPS address, [allowed origins](embed/allowed-origins.md) or session lifecycle |
+
+Run the browser test against the final public hostname. A successful server-to-server request cannot test frame policy.
+
 ## Build and run
 
 ```sh

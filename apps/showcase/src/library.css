@@ -723,3 +723,114 @@
     padding: 8px 10px;
   }
 }
+
+.observation,
+.obs-axis {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #445e72;
+  font-variant-numeric: tabular-nums;
+}
+.observation {
+  margin: 2px 0 19px;
+}
+.deliveries,
+.owner-track,
+.obs-axis {
+  display: grid;
+  gap: 5px;
+}
+.deliveries {
+  grid-template-columns: repeat(8, 1fr);
+  margin-bottom: 9px;
+}
+.deliveries span {
+  background: #126779;
+  color: white;
+  padding: 8px 0;
+  border-radius: 4px;
+  text-align: center;
+}
+.deliveries [data-kind="duplicate"],
+.obs-strip [data-empty="true"] {
+  background: repeating-linear-gradient(125deg, #eaf1f7 0 4px, #c6d7e1 4px 6px);
+  color: #123a49;
+}
+.deliveries [data-kind="conflict"] {
+  background: #993e22;
+}
+.owner-track {
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid #d3dfe8;
+  padding-bottom: 15px;
+}
+.owner-track b {
+  display: block;
+  font-size: 17px;
+  color: #0a5459;
+}
+.owner-track [data-stop="true"] {
+  color: #993e22;
+}
+.obs-strip {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.obs-strip span:nth-child(2) {
+  background-color: #dce7ee;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.obs-strip i {
+  display: block;
+  height: 14px;
+  background: #116ba5;
+}
+.obs-strip:nth-child(even) i {
+  background: #008677;
+}
+.obs-strip b {
+  text-align: right;
+  font-weight: 550;
+}
+.aggregate-replay svg {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+}
+.aggregate-replay .reading strong {
+  font-size: clamp(23px, 3vw, 34px);
+}
+.aggregate-replay .reading div {
+  min-height: 3.1em;
+  line-height: 1.55;
+}
+.obs-axis {
+  grid-template-columns: repeat(4, 1fr);
+  margin-left: 5%;
+  text-align: center;
+  gap: 0;
+}
+.note-demo button:focus-visible {
+  outline: 3px solid #006ac3;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .obs-strip i {
+    transition: width 0.28s ease;
+  }
+  .aggregate-replay svg g {
+    transition: opacity 0.2s ease;
+  }
+}
+@media (max-width: 520px) {
+  .aggregate-replay .reading div {
+    min-height: 4.65em;
+  }
+  .obs-axis {
+    font-size: 12px;
+  }
+}

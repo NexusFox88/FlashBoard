@@ -36,3 +36,9 @@ For a one-off server query use `await issuer.revokeEmbedSessions(dashboardId, { 
 4. Replay the previous viewer request with the original renderer origin. Expect 403. A separate authorized customer should still succeed.
 
 [Run the two-tenant replay](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/). Revocation prevents future reads. It cannot recall data already delivered. The dashboard-wide `POST /api/dashboards/:id/embed/revoke` affects other viewers too.
+
+## Interpret the count
+
+HTTP 200 returns `{"dashboardId":"sales","revoked":1}` for one active match. Repeating the same single-session request can return `revoked: 0`. A zero count alone cannot establish that you targeted the right grant.
+
+Keep a second authorized test viewer open. Replay the first viewer’s [catalog request](viewer-http.md) from its original origin and expect 403. The second viewer should still succeed. Use fresh grants with different access keys for this test. A dashboard-wide revoke would invalidate both.

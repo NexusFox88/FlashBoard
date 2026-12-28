@@ -25,6 +25,18 @@ Start with the error code, the failing command and the operation stage. Do not c
 | Wrong aggregate totals                | Join keys/cardinality and tenant conditions                  | Repeated join matches multiply rows. Inspect the source and model, not only chart formatting.                                         |
 | Missing saved data after restart      | DATA_DIR, persistent volume and CONNECTION_KEY               | Stop writes and inspect the original storage/configuration. Never regenerate the key as a repair.                                     |
 
+## Find the first failed request
+
+Open the browser Network panel and repeat one action. Keep the status, route without query parameters, error code and request ID. Remove bearer tokens, cookies, grant URLs and returned rows before sharing anything.
+
+| Observation                                               | First thing to inspect                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Your app rejects the viewer request                       | Current login and active team membership                                         |
+| FlashBoard returns `ORIGIN_DENIED`                        | [Exact scheme, host and port](embed/allowed-origins.md)                          |
+| Catalog succeeds but the query returns `ANALYTICS_DENIED` | [Granted metric and dimension IDs](embed/analytics-catalog.md)                   |
+| HTTP succeeds but a total looks low                       | Result truncation, filters, units and [point explanation](EXPLAINING_RESULTS.md) |
+| A chart is waiting                                        | [Queue and execution times](QUERY_RUNTIME.md) for that request                   |
+
 ## Preserve state while recovering
 
 Inspect saved connections before retrying a create whose response was lost. Inspect the current dashboard revision before retrying updates or revocation. Names are not unique. Export files must use new paths. Do not use `docker compose down -v` during an upgrade or incident.

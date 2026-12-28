@@ -31,3 +31,14 @@ The minimal request body is `{"filters":[]}`. The result includes `columns`, `ro
 Use [row policies](row-level-security.md) to constrain the records. A chart ID chooses a visualization. It does not restrict a token to that chart alone. Put sensitive charts on a separate dashboard.
 
 For custom groupings, see [custom chart queries](../reference/API.md#custom-chart-queries). For CSV downloads use [exportChart](export-permissions.md).
+
+## Distinguish an empty chart from an incomplete one
+
+| Result                               | Render                                        | Next call                                                                                   |
+| ------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `rowCount: 0` and `truncated: false` | An empty state with the active filters        | Wait for the viewer to change a filter.                                                     |
+| Nonempty rows with a null measure    | A missing value, distinct from a numeric zero | Inspect the input for missing amounts or an undefined ratio.                                |
+| `truncated: true`                    | Clearly label the partial result              | Ask for an aggregate or a narrower selection. Do not sum the visible page as a grand total. |
+| `403`                                | Remove old rows and export actions            | Check origin, membership and the operation allowed by the grant.                            |
+
+To correlate a slow chart with service logs, capture the HTTP `X-Request-Id`. For embedded chart events, use [serverRequestId](iframe-events.md) when present.

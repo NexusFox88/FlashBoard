@@ -96,4 +96,18 @@ Select US by adding `filters: [{ field: "country", op: "eq", value: "US" }]` to 
 
 The [test runner](../examples/next-postgres/run.mjs) reads the difference in `pg_stat_statements.calls` for the fixture reporting role and statements containing both `orders` and `SUM(`. It excludes metadata reads and runs in a fresh isolated database. Concurrent queries by another app on the same role could change the count. The test does not enable statistics on your database.
 
+### Reproduce the counter
+
+[Step through the four transitions](https://nexusfox88.github.io/FlashBoard/learn/react-echarts-table/) or run this read in the isolated project database as the operator before and after each action.
+
+```sql
+SELECT COALESCE(SUM(calls), 0)
+FROM pg_stat_statements
+WHERE userid = 'reporter'::regrole
+  AND query ILIKE '%orders%'
+  AND query ILIKE '%sum(%';
+```
+
+Subtract adjacent readings. For a baseline of 12, readings of 13, 13, 14 and 15 mean one initial aggregate, zero on view change, one for the US filter and one for the new account. The baseline can already include the fixture's independent control query. If the second reading increases, inspect the Network panel for another analytics request before debugging the SQL. Use the isolated headless path so the frame cannot contribute a second set of queries.
+
 If a metric returns 403, compare the viewer catalog with the signed grant. For a fixed breakdown, [query a saved chart](embed/query-chart.md) instead. [Explore the headless example](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/) or [embed one React chart](reference/REACT.md).

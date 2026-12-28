@@ -37,3 +37,9 @@ Here `team` comes from an authenticated membership lookup. If users can switch o
 ## Prove the boundary
 
 Run the [starter](https://github.com/NexusFox88/FlashBoard/tree/main/examples/supabase). Under the same US display filter, Ada must see 2,600 and Ben 5,200. Cam gets 403. Remove Ada’s membership and repeat the read. The handler rechecks on each request. For long-lived viewers also [revoke the old login grants](revoke-embed-session.md). Test exports and detail access separately.
+
+## Test a filter that both customers share
+
+Give both customers rows for the same country and use distinct amounts. A test with disjoint countries could pass accidentally even when the host sends only a country filter. Compare the same selection as Ada and Ben, clear it, then repeat against the export endpoint.
+
+For a second dataset with a different tenant column, verify the policy mapping before publishing it alongside the first. If you cannot express the same boundary, keep that dataset off the shared dashboard. Do not ship both customers’ rows and hide the other customer in React.

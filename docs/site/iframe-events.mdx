@@ -34,5 +34,17 @@ Await `controller.ready()` and check that capabilities include `refresh` before 
 
 For an expired viewer, [renew the session](https://flashboard.mintlify.app/renew-embed-session). For a route change that removes the iframe, [save a private bookmark](https://flashboard.mintlify.app/deep-links).
 
+## Keep a separate state for every chart
+
+| Event                           | Chart A    | Chart B | What the host should show          |
+| ------------------------------- | ---------- | ------- | ---------------------------------- |
+| A1 and B1 start                 | Loading    | Loading | Two placeholders                   |
+| B1 succeeds                     | Loading    | Ready   | B is usable immediately            |
+| A2 starts after a filter change | Loading A2 | Ready   | Replace A’s pending request ID     |
+| A1 finishes late                | Loading A2 | Ready   | Ignore A1                          |
+| A2 fails                        | Error      | Ready   | Offer a retry for A and preserve B |
+
+Use the pair `chartId` and `requestId` for local state. Track the newest loading event per chart. Accept a terminal event only for that ID. Drop this map when replacing the controller. The browser’s request ID and the optional server diagnostic ID serve different purposes.
+
 
 [View source on GitHub](https://github.com/NexusFox88/FlashBoard/blob/main/docs/embed/iframe-events.md)

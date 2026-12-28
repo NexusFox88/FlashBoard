@@ -44,3 +44,13 @@ Do not widen the origin list or replay an old grant to recover a failed login. O
 - If the chart works but the toolbar times out, confirm the parent was authorized as the controller and [check capabilities](iframe-events.md).
 
 Keep the list explicit in each environment. Origins do not establish the user's tenant. Verify the login before [issuing a session](create-embed-session.md).
+
+## Diagnose the failing layer
+
+Use the browser’s network panel on a development dashboard. Avoid copying complete signed URLs into tickets.
+
+1. **The frame itself is blocked.** Inspect the renderer document’s `Content-Security-Policy` and the host’s frame policy. A parent allowed to send commands still needs permission to frame the document.
+2. **The document loads but chart reads fail.** Inspect the request’s actual `Origin`. A different port counts as a different origin. Compare it with the server-issued allowlist.
+3. **Rows render but host controls do nothing.** Check the signed `controlOrigin` against the parent window and subscribe before navigation. See [iframe events](iframe-events.md).
+
+A useful negative test is to keep the grant unchanged and send a catalog request from a second development origin. The [HTTP example](viewer-http.md) can observe `403 ORIGIN_DENIED` directly.
