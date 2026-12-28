@@ -56,7 +56,9 @@ Pass a dollar amount from your app. Zero displays as $0 and null as a dash. [Exp
 
 ## Run a workshop in a real app
 
-[AI usage dashboard for React](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) pairs Next.js and PostgreSQL with Better Auth, an AI SDK callback and a tenant-scoped iframe. [Watch the walkthrough](https://nexusfox88.github.io/FlashBoard/usage.mp4) or run `npm run verify` in the example after installing dependencies and Playwright Chromium.
+[AI usage dashboard for React](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) pairs Next.js and PostgreSQL with Better Auth, an AI SDK callback and a tenant-scoped iframe. [Run the checks in your own GitHub repository](https://github.com/NexusFox88/nextjs-ai-usage-dashboard#try-the-dashboard-on-github) to verify the two workspace totals and download desktop and phone screenshots. GitHub Actions uses synthetic requests. No local Docker setup or model key is required.
+
+[Watch the walkthrough](https://nexusfox88.github.io/FlashBoard/usage.mp4) or run `npm run verify` in the example after installing dependencies and Playwright Chromium.
 
 [Check a retry](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#workshop) · [Switch customers](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#workshop) · [Block a refund regression](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#workshop) · [Hand off to a client or request an integration review](docs/DELIVERY.md)
 
@@ -186,7 +188,7 @@ For one chart behind an existing login, we would start with direct SQL. Codex wr
 
 [Watch the 36-second comparison](https://nexusfox88.github.io/FlashBoard/build-vs-embed/#watch) · [Run both implementations](examples/build-vs-embed/README.md) · [Inspect the measurements](examples/build-vs-embed/results.json)
 
-We’re observing five independent first-time projects using Claude Code or Codex. [Read the study requirements](https://github.com/NexusFox88/FlashBoard/issues/3) before installing.
+Want to help us measure first-time setup? We’re looking for five independent projects using Claude Code or Codex. [Volunteering for the study](https://github.com/NexusFox88/FlashBoard/issues/3) is optional.
 
 ## Give your agent the analytics plumbing
 

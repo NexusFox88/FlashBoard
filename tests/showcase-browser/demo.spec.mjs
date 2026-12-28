@@ -512,6 +512,14 @@ test("engineering comparison exposes the measured run, film and source", async (
     /build-vs-embed\.tar\.gz$/,
   );
   await expect(page.locator('#run a[href$="/issues/3"]')).toHaveCount(1);
+  await expect(
+    page
+      .locator("#run")
+      .getByRole("link", { name: /Next.js example in GitHub Actions/ }),
+  ).toHaveAttribute(
+    "href",
+    "https://github.com/NexusFox88/nextjs-ai-usage-dashboard#try-the-dashboard-on-github",
+  );
 });
 
 test("MCP guide filters illustrative orders and offers four installation paths", async ({

@@ -272,6 +272,14 @@ npm test`}</code>
             Prettier 3.6.2. One pair cannot predict another team’s times.
           </p>
           <p>
+            Want to check tenant isolation without running Docker locally?{" "}
+            <a href="https://github.com/NexusFox88/nextjs-ai-usage-dashboard#try-the-dashboard-on-github">
+              Run the Next.js example in GitHub Actions
+            </a>
+            . It switches between two sample workspaces and checks that a
+            revoked session loses access.
+          </p>
+          <p>
             Have a separate test app and a read-only database?{" "}
             <a href={repo + "/issues/3"}>
               Volunteer for the independent onboarding study

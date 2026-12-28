@@ -92,6 +92,16 @@ test("Workshop tasks expose code and verification without changing the preview",
     await expect(lab.locator(".lab-hint")).toHaveCount(0);
     await lab.locator("summary").last().press("Enter");
     await expect(lab.locator(".lab-grid")).toContainText(task);
+    const hosted = lab.getByRole("link", { name: "Run in GitHub Actions" });
+    if (route === "templates/ai-usage") {
+      await expect(hosted).toBeVisible();
+      await expect(hosted).toHaveAttribute(
+        "href",
+        "https://github.com/NexusFox88/nextjs-ai-usage-dashboard#try-the-dashboard-on-github",
+      );
+    } else {
+      await expect(hosted).toHaveCount(0);
+    }
     await expect(lab.getByText("Working code ↗")).toHaveAttribute(
       "href",
       /^https:\/\/github.com\/NexusFox88\//,

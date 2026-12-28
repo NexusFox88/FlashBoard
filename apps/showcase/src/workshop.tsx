@@ -118,7 +118,20 @@ export function Workshop({
         <div className="lab-grid">
           <div>
             <h3>Run the test</h3>
-            <p>Use Node 24 and Docker in an empty directory. {item.task}</p>
+            {id === "ai-usage" && (
+              <p>
+                <a href={app + "#try-the-dashboard-on-github"}>
+                  Run in GitHub Actions
+                </a>{" "}
+                to check both workspaces and download desktop and phone
+                screenshots. The example uses sample data and needs no model
+                key.
+              </p>
+            )}
+            <p>
+              To run locally, use Node 24 and Docker in an empty directory.{" "}
+              {item.task}
+            </p>
             <pre tabIndex={0}>
               <code>{item.command}</code>
             </pre>
