@@ -5,9 +5,9 @@ import { sources } from "./src/catalog";
 import { templates } from "./src/recipes";
 import { destinations } from "./src/directory";
 import { version } from "./package.json";
-import mcp from "../../server.json";
 import { JSDOM } from "jsdom";
 export async function writeAgentIndex(out: string) {
+  const mcp = JSON.parse(await readFile("server.json", "utf8"));
   const dir = resolve(out, "agent");
   await mkdir(dir, { recursive: true });
   const modules = await Promise.all(
@@ -148,9 +148,10 @@ export async function writeAgentIndex(out: string) {
     files.push(file);
   }
   const index = resolve(out, "llms.txt");
+  const marker = "\n## Agent resources\n\n";
   const summary =
-    (await readFile(index, "utf8")) +
-    "\n## Agent resources\n\n" +
+    (await readFile(index, "utf8")).split(marker)[0] +
+    marker +
     files
       .map((name) => "- [" + name + "](" + site + "agent/" + name + ")")
       .join("\n") +
