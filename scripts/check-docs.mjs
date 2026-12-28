@@ -44,6 +44,7 @@ for (const path of [
 const failures = [];
 // The Mintlify landing page is hand-written, outside the generated page set.
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const repository = "https://github.com/NexusFox88/FlashBoard";
 for (const file of [
   "README.md",
   "docs/site/index.mdx",
@@ -56,7 +57,9 @@ for (const file of [
     ),
   ];
   if (
-    !pins.length ||
+    !pins.some(([, cli]) => cli === version) ||
+    (file !== "skills/flashboard/SKILL.md" &&
+      !content.includes(`](${repository}/releases/tag/v${version})`)) ||
     pins.some(([, cli, release]) => (cli ?? release) !== version)
   )
     failures.push(
@@ -68,7 +71,6 @@ for (const file of [
 const installation = (await readFile("docs/REGISTRY_INSTALL.md", "utf8"))
   .split("### Public installation checks")[1]
   ?.split("\n### ")[0];
-const repository = "https://github.com/NexusFox88/FlashBoard";
 for (const href of [
   repository + "/tree/v" + version,
   repository + "/releases/download/v" + version + "/release-evidence.json",
