@@ -148,6 +148,7 @@ test("Langfuse UTC cutoff and Clerk access checks are reachable from the guides"
   await expect(diff).toHaveText("$0.000000");
   const extra = costs.getByRole("checkbox", { name: /unmatched/ });
   const midnight = costs.getByRole("checkbox", { name: /midnight/ });
+  await expect(extra).toBeEnabled();
   await extra.press("Space");
   await expect(diff).toHaveText("$0.000001");
   await midnight.check();
@@ -184,4 +185,37 @@ test("Langfuse UTC cutoff and Clerk access checks are reachable from the guides"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("Langfuse controls wait for the calculation while the test link stays usable", async ({
+  page,
+}) => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/starters-*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await page.goto("./templates/ai-usage/#langfuse", {
+      waitUntil: "domcontentloaded",
+    });
+    const costs = page.locator("#langfuse");
+    const extra = costs.getByRole("checkbox", { name: /unmatched/ });
+    await expect(
+      costs.getByRole("link", { name: /Run the Langfuse/ }),
+    ).toBeVisible();
+    await expect(extra).toBeDisabled();
+    await expect(
+      costs.getByRole("checkbox", { name: /midnight/ }),
+    ).toBeDisabled();
+    release();
+    await expect(extra).toBeEnabled();
+    await extra.check();
+    await expect(costs.locator("dd").last()).toHaveText("$0.000001");
+  } finally {
+    release();
+  }
 });

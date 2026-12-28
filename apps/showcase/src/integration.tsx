@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { usageApp } from "./workshop";
 
 function usd(micros: number) {
@@ -6,6 +6,8 @@ function usd(micros: number) {
 }
 
 export function LangfuseCheck() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [extra, addToken] = useState(false);
   const [midnight, includeNextDay] = useState(false);
   // Same synthetic observations as test/langfuse-live.mjs. Work in millionths
@@ -24,6 +26,7 @@ export function LangfuseCheck() {
         <label>
           <input
             type="checkbox"
+            disabled={!ready}
             checked={extra}
             onChange={(e) => addToken(e.target.checked)}
           />
@@ -32,6 +35,7 @@ export function LangfuseCheck() {
         <label>
           <input
             type="checkbox"
+            disabled={!ready}
             checked={midnight}
             onChange={(e) => includeNextDay(e.target.checked)}
           />
