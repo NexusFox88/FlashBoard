@@ -371,6 +371,17 @@ docker run --rm --network none \\
           </p>
           {!ops && (
             <>
+              <p>
+                <a href="https://github.com/NexusFox88/flashboard-action/pull/1">
+                  Compare two commits on GitHub
+                </a>
+                . The first deducts a pending refund. The second restores $10.
+                The{" "}
+                <a href="https://github.com/NexusFox88/flashboard-action">
+                  reusable Action
+                </a>{" "}
+                checks the twelve viewer results plus downstream chart impact.
+              </p>
               <h2 id="ci">Run one candidate in CI</h2>
               <p>
                 From the extracted directory, test the proposed field against

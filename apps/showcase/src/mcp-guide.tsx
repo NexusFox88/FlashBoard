@@ -129,6 +129,22 @@ export function McpGuide() {
           Illustrative tool calls and local sample orders. No live connection.{" "}
           <a href="../multi-tenant-analytics/">Run the two-account example →</a>
         </p>
+        <section id="plugin">
+          <h2>Install the agent plugin</h2>
+          <p>
+            In Claude Code, load five skills and the MCP launcher together.{" "}
+            <a href="https://github.com/NexusFox88/FlashBoard/tree/main/plugins/flashboard">
+              Set up the private profile first
+            </a>
+            . Skip the manual connection below if you use the plugin.
+          </p>
+          <Snippet
+            text={
+              "/plugin marketplace add NexusFox88/FlashBoard\n/plugin install flashboard@flashboard-tools\n/reload-plugins"
+            }
+            label="Claude Code plugin"
+          />
+        </section>
         <section id="connect">
           <h2>Connect a local MCP client</h2>
           <p>

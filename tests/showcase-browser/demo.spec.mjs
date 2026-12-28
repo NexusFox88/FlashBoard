@@ -528,6 +528,9 @@ test("MCP guide filters illustrative orders and offers four installation paths",
     await market.getByRole("button", { name, exact: true }).click();
     await expect(page.locator(".mcp-pair strong")).toHaveText(total);
   }
+  await expect(page.locator("#plugin code")).toContainText(
+    "/plugin install flashboard@flashboard-tools",
+  );
   await page.locator("#connect details summary").last().click();
   const config = JSON.parse(
     await page.locator("#connect details code").last().innerText(),

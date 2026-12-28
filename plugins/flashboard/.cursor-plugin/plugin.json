@@ -1,0 +1,13 @@
+{
+  "name": "flashboard",
+  "version": "0.8.1",
+  "description": "Build embedded dashboards, review shared metrics and check tenant isolation with FlashBoard.",
+  "author": { "name": "NexusFox88" },
+  "homepage": "https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/",
+  "repository": "https://github.com/NexusFox88/FlashBoard",
+  "license": "MIT",
+  "keywords": ["analytics", "dashboard", "react", "multi-tenant", "mcp"],
+  "displayName": "FlashBoard",
+  "logo": "https://nexusfox88.github.io/FlashBoard/favicon.svg",
+  "mcpServers": "./.mcp.json"
+}

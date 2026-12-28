@@ -1,0 +1,14 @@
+{
+  "name": "flashboard-tools",
+  "metadata": {
+    "description": "Build embedded dashboards, review shared metrics and check tenant isolation with FlashBoard."
+  },
+  "owner": { "name": "NexusFox88" },
+  "plugins": [
+    {
+      "name": "flashboard",
+      "source": "./plugins/flashboard",
+      "description": "Build embedded dashboards, review shared metrics and check tenant isolation with FlashBoard."
+    }
+  ]
+}

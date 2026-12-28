@@ -10,6 +10,19 @@ Use FlashBoard 0.8.1 for the CLI, renderer and service. Run `flashboard help` an
 
 [Try the two-tenant refund check in CI](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#ci) to see how subtracting a pending refund breaks six checks. The Docker example produces a JUnit report without connecting to your database. For your own data, start with one known value.
 
+## Check pull requests in GitHub Actions
+
+After checkout, add this step to an Ubuntu job with Docker. It reads the project offline. A passing dependency check tells you the assets resolve. You still need viewer checks to establish that the amounts are correct.
+
+```yaml
+- uses: NexusFox88/flashboard-action@v1
+  with:
+    mode: validate
+    project: analytics
+```
+
+[Compare the failed and corrected ledger runs](https://github.com/NexusFox88/flashboard-action/pull/1). For your own acceptance suite, follow the [trusted staging setup](https://github.com/NexusFox88/flashboard-action#add-staging-checks). Keep viewer tokens out of the checkout. Never give a fork workflow access to a private context. Publish the JUnit file from the step's `junit` output only if your case identifiers are safe to share.
+
 ## Build a fixture that can catch the wrong answer
 
 A total alone can pass with swapped market labels. For the [sample orders](https://flashboard.mintlify.app/agent-embedding), test Acme's 4,000 total, GB 1,400 and US 2,600 separately. Include Beta's 9,000 in the source and exclude it from the Acme result. Derive the expected values from the seed rows independently of the metric under test.

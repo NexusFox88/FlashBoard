@@ -121,6 +121,10 @@ npx shadcn@4.24.1 add https://nexusfox88.github.io/FlashBoard/r/result-switch.js
 
 **Already have the data in React?** [Add a task dashboard](examples/task-analytics/) to render weekly completions, backlog and workload from authorized rows. It works locally without a database connection. [Browse the full API and guide index on GitHub](docs/README.md).
 
+## Review dashboard changes on a pull request
+
+[FlashBoard Analytics Checks](https://github.com/NexusFox88/flashboard-action) validates references offline. A trusted staging job can check two tenants with the same order ID. [See a real pull request](https://github.com/NexusFox88/flashboard-action/pull/1) where a pending refund changes a synthetic revenue total by $10 and breaks six checks.
+
 ## Install the Skill
 
 From your application directory with Node.js 22.20+, select Claude Code or Codex and choose **Project** in the installer.
@@ -134,6 +138,8 @@ Review the [security report](https://www.skills.sh/nexusfox88/flashboard/flashbo
 The [Skill](skills/flashboard/SKILL.md) guides your agent. A [FlashBoard service](https://flashboard.mintlify.app/installation) runs queries. Before asking for a dashboard, [configure a read-only connection](https://flashboard.mintlify.app/quickstart) in a private `.flashboard.env` file. Keep the connection string out of chat and Git.
 
 > Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.
+
+Want the five skills and MCP together? [Install the agent plugin](plugins/flashboard/README.md) with a private author profile. Choose one MCP launcher per workspace.
 
 ### Choose a focused workflow
 

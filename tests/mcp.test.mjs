@@ -2,7 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, readFile, stat, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  symlink,
+  mkdtemp,
+  readFile,
+  stat,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -38,10 +46,40 @@ test(
     const baseUrl = `http://127.0.0.1:${server.address().port}`;
     const children = [];
     const transcript = [];
-    async function peer(token = secret, extra = {}) {
+    async function peer(token = secret, extra = {}, plugin = false) {
+      const root = resolve(
+        process.env.TEST_PLUGIN_ROOT || "plugins/flashboard",
+      );
+      let args = [resolve("packages/cli/dist/index.js"), "mcp"];
+      if (plugin) {
+        const prefix = join(dir, ".config/flashboard");
+        const modules = join(prefix, "node_modules/@flash_board");
+        await mkdir(modules, { recursive: true });
+        await symlink(
+          resolve(process.env.TEST_INSTALLED_CLI || "packages/cli"),
+          join(modules, "cli"),
+          "dir",
+        );
+        await writeFile(
+          join(prefix, "plugin.env"),
+          [
+            "FLASHBOARD_URL=" + baseUrl,
+            "FLASHBOARD_TOKEN=" + token,
+            "FLASHBOARD_CONNECTION_STRING=sqlite://" + source,
+            "FLASHBOARD_MCP_OUTPUT_DIR=" + dir,
+          ].join("\n"),
+          { mode: 0o600 },
+        );
+        const { mcpServers } = JSON.parse(
+          await readFile(join(root, ".mcp.json"), "utf8"),
+        );
+        args = mcpServers.flashboard.args.map((a) =>
+          a.replace("${CLAUDE_PLUGIN_ROOT}", root),
+        );
+      }
       const transport = new StdioClientTransport({
         command: process.execPath,
-        args: [resolve("packages/cli/dist/index.js"), "mcp"],
+        args,
         env: {
           PATH: process.env.PATH,
           FLASHBOARD_URL: baseUrl,
@@ -49,6 +87,13 @@ test(
           FLASHBOARD_CONNECTION_STRING: `sqlite://${source}`,
           FLASHBOARD_MCP_OUTPUT_DIR: dir,
           ...extra,
+          ...(plugin
+            ? {
+                HOME: dir,
+                FLASHBOARD_TOKEN: "ignore-ambient-token",
+                FLASHBOARD_URL: "http://127.0.0.1:1",
+              }
+            : {}),
         },
         stderr: "pipe",
         cwd: dir,
@@ -84,7 +129,7 @@ test(
       return { client, call, ok };
     }
     try {
-      const author = await peer();
+      const author = await peer(secret, {}, true);
       const listed = await author.client.listTools();
       assert.ok(listed.tools.some((t) => t.name === "flashboard_embed_create"));
       assert.ok(listed.tools.length >= 35);

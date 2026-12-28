@@ -6,6 +6,8 @@ description: "Configure the FlashBoard MCP server and check which authoring tool
 
 [Connect a client](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/#connect) · [Choose a Skill](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/#skills) · [Official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.NexusFox88%2Fflashboard/versions/latest)
 
+Using Claude Code? [Install the repository plugin](https://github.com/NexusFox88/FlashBoard/tree/main/plugins/flashboard) to load the five skills and a pinned CLI launcher together. It uses a separate private profile under your home directory. Check that the client lists `flashboard_health`, then ask for the dataset schema. Skip the manual launcher below if the plugin is active.
+
 Find `io.github.NexusFox88/flashboard` in the MCP Registry. The launcher uses the npm package `@flash_board/cli` with the positional argument `mcp`. Registering a server does not deploy a database service. For a local project, choose either the registry launch or the explicit configuration below to avoid duplicate tools.
 
 Available in **0.8.1**. Keep the service, CLI and renderer on matching versions; see the [upgrade guide](https://flashboard.mintlify.app/upgrade).
