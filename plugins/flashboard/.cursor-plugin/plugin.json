@@ -8,6 +8,6 @@
   "license": "MIT",
   "keywords": ["analytics", "dashboard", "react", "multi-tenant", "mcp"],
   "displayName": "FlashBoard",
-  "logo": "https://nexusfox88.github.io/FlashBoard/favicon.svg",
+  "logo": "assets/logo.svg",
   "mcpServers": "./.mcp.json"
 }

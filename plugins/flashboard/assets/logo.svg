@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>FlashBoard</title>
+  <rect width="256" height="256" rx="52" fill="#09244a"/>
+  <g transform="translate(40 40)">
+    <path fill="#fff" d="M12 103 34 17Q37 6 48 6H164L148 37H80L49 69 52 73 16 103Z"/>
+    <path fill="#4ce1d6" d="M12 103 49 69H123L23 170 48 103Z"/>
+  </g>
+</svg>

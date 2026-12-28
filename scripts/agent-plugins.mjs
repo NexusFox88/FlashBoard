@@ -33,6 +33,8 @@ function files(dir) {
     return [path];
   });
 }
+const cursorLogo = "assets/logo.svg";
+assert(readFileSync(join(root, cursorLogo)).length > 0);
 const portable = files("skills");
 assert.equal(portable.filter((x) => x.endsWith("/SKILL.md")).length, 5);
 for (const path of portable) emit(join(root, path), readFileSync(path));
@@ -67,7 +69,7 @@ for (const client of ["claude", "cursor"]) {
     ...(cursor
       ? {
           displayName: "FlashBoard",
-          logo: "https://nexusfox88.github.io/FlashBoard/favicon.svg",
+          logo: cursorLogo,
           mcpServers: "./.mcp.json",
         }
       : {}),
