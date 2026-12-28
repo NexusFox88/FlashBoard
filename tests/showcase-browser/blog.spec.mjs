@@ -66,6 +66,14 @@ test("Readers without JavaScript can follow all six articles and examples", asyn
     for (const url of urls) {
       await page.goto(url);
       await expect(page.locator("article h1")).toBeVisible();
+      if (page.url().includes("react-echarts-table")) {
+        await expect(
+          page.locator(".aggregate-replay button").first(),
+        ).toBeDisabled();
+        await expect(page.locator(".aggregate-replay .reading")).toContainText(
+          "1 total · +0",
+        );
+      }
       const snippet = page.locator("article .note-code pre");
       await expect(snippet).toBeVisible();
       if (
@@ -103,6 +111,7 @@ test("The query trace separates a renderer change from a new selection", async (
     ["Switch", "3 total · +1"],
   ]) {
     const control = replay.getByRole("button", { name, exact: true });
+    await expect(control).toBeEnabled();
     await control.focus();
     await control.press("Enter");
     await expect(control).toHaveAttribute("aria-pressed", "true");

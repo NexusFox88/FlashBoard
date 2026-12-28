@@ -156,6 +156,8 @@ const explanations = [
 ];
 export function AggregateTrace() {
   const [step, setStep] = useState(1);
+  const [ready, setReady] = useState(false);
+  React.useEffect(() => setReady(true), []);
   return (
     <>
       <h2>Count what reaches PostgreSQL</h2>
@@ -171,6 +173,7 @@ export function AggregateTrace() {
             {steps.map((label, i) => (
               <button
                 type="button"
+                disabled={!ready}
                 key={label}
                 aria-pressed={i === step}
                 onClick={() => setStep(i)}
