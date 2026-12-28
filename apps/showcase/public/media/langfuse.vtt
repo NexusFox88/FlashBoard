@@ -1,0 +1,17 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Studio North’s accepted steps add up to $11.50. Its
+dedicated Langfuse project reports $11.25.
+
+00:00:05.500 --> 00:00:11.000
+Read one UTC day from the project. Drop the next
+midnight bucket if the API includes it.
+
+00:00:11.000 --> 00:00:16.500
+Inspect missing traces and the rates in effect on
+that day. A total alone cannot explain the gap.
+
+00:00:16.500 --> 00:00:22.000
+Paper Supply has its own project. A shared project
+total could expose another workspace’s spend.

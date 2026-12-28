@@ -1,0 +1,281 @@
+.directory {
+  width: min(88%, 890px);
+  margin: 60px auto 100px;
+  line-height: 1.5;
+}
+.directory .breadcrumb,
+.bill-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.directory h1 {
+  font-size: clamp(39px, 5.1vw, 66px);
+  max-width: 20ch;
+  letter-spacing: -0.052em;
+  line-height: 1.04;
+  margin: 24px 0 16px;
+  font-weight: 550;
+}
+.directory h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.037em;
+  line-height: 1.15;
+  font-weight: 550;
+}
+.directory section {
+  margin: 54px 0;
+}
+.directory li,
+.directory p {
+  color: #45576a;
+  max-width: 70ch;
+  margin: 14px 0 20px;
+  line-height: 1.62;
+  font-size: 17px;
+}
+.directory .standfirst {
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.45;
+  max-width: 61ch;
+  margin-bottom: 36px;
+}
+.directory .shelf {
+  margin: 22px 0;
+  border-top: 1px solid var(--line);
+}
+.shelf a {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 20px;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  padding: 24px 0;
+}
+.shelf a strong {
+  font-weight: 550;
+  font-size: 19px;
+  line-height: 1.33;
+  letter-spacing: -0.02em;
+}
+.shelf a span {
+  color: var(--muted);
+}
+.shelf a i {
+  font-style: normal;
+  color: var(--blue);
+}
+.directory a:not(.button, .shelf a) {
+  color: var(--blue);
+}
+.directory a:hover:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.directory .trails,
+.home-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  margin: 32px 0;
+  font-size: 15px;
+}
+.home-resources {
+  margin: 0 auto 36px;
+  width: min(88%, var(--page));
+  justify-content: center;
+}
+.directory pre {
+  overflow: auto;
+  background: #f5f8fc;
+  color: #153b66;
+  border-radius: 8px;
+  padding: 18px;
+  font-size: 14px;
+}
+.directory .pathway {
+  width: 100%;
+  height: auto;
+}
+.directory details {
+  border-top: 1px solid var(--line);
+}
+.directory summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-weight: 500;
+}
+.directory .two-paths,
+.directory .reels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+}
+.two-paths section {
+  margin-bottom: 0;
+}
+.reels figure {
+  margin: 20px 0 0;
+}
+.reels figcaption {
+  padding-top: 12px;
+}
+.reels video,
+.reels img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.ledger {
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+  margin: 0;
+}
+.ledger input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ledger label {
+  display: inline-flex;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--muted);
+  border-radius: 7px;
+  margin-right: 4px;
+}
+.ledger input:checked + label {
+  color: #024eaf;
+  background: #eaf3ff;
+  font-weight: 550;
+}
+.ledger input:focus-visible + label {
+  outline: 2px solid var(--blue);
+}
+.bill {
+  display: none;
+  border: 1px solid #d6dfeb;
+  border-radius: 14px;
+  margin-top: 16px;
+  padding: 22px 30px 0;
+  box-shadow: 0 6px 22px #14314d09;
+  font-variant-numeric: tabular-nums;
+}
+#account0:checked ~ .bill:first-of-type,
+#account1:checked ~ .bill:last-of-type {
+  display: block;
+}
+.bill-top,
+.bill-values {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bill-top small,
+.bill-values span,
+.bill thead,
+.bill summary {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 14px;
+}
+.bill-values {
+  margin: 22px 0 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.bill-values strong {
+  display: block;
+  letter-spacing: -0.035em;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 520;
+}
+.bill-values [data-emphasis="true"] {
+  color: var(--blue);
+}
+.bill table {
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+}
+.bill th,
+.bill td {
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+  font-weight: 450;
+}
+.bill th:first-child {
+  text-align: left;
+}
+.directory p.bill-note {
+  font-size: 14px;
+  max-width: none;
+}
+@media (max-width: 700px) {
+  .directory {
+    margin-top: 32px;
+    width: 90%;
+  }
+  .directory .two-paths,
+  .directory .reels,
+  .shelf a {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .shelf a {
+    position: relative;
+    padding-right: 22px;
+  }
+  .shelf a i {
+    position: absolute;
+    right: 0;
+    top: 24px;
+  }
+  .two-paths section {
+    margin-top: 24px;
+  }
+  .bill {
+    padding: 16px 12px 0;
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+  .bill-values {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bill summary,
+  .bill thead,
+  .bill-top small {
+    font-size: 12px;
+  }
+  .ledger label {
+    font-size: 14px;
+    padding: 9px;
+  }
+}
+.ledger legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  .directory > .pathway {
+    display: none;
+  }
+  .directory details .pathway {
+    min-width: 660px;
+  }
+  .directory details:has(.pathway) {
+    overflow: auto;
+  }
+}
+
+.directory .breadcrumb a,
+.directory p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

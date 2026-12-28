@@ -8,6 +8,10 @@ Build embedded dashboards from the terminal or with Codex and Claude Code. Run a
 
 Try sample data before adding a query service. [Explore four React templates](https://nexusfox88.github.io/FlashBoard/components/#templates) · [Browse source](https://github.com/NexusFox88/FlashBoard/tree/main/examples/starters)
 
+## Choose a business dashboard
+
+Use the [integration CLI archive](https://flashboard.mintlify.app/cli-workflow#start-with-a-business-dashboard) to preview `add ai-usage`, `add customer-analytics`, `add revenue` or `add tenant-dashboard`. Each preset includes a signed dashboard, a synthetic two-workspace sample and a data contract for your own service. The published 0.8.1 npm package supports `chart`, `dashboard` and `analytics-api`.
+
 ## Add a chart to an existing app
 
 From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.

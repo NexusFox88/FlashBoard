@@ -1,3 +1,16 @@
+import { writeAgentIndex } from "./build-agent-index";
+import { Studio } from "./src/studio";
+import { UsageGuide } from "./src/usage-guide";
+import {
+  Directory,
+  Compare,
+  destinations,
+  toolPages,
+  integrationPages,
+  comparisonPages,
+  directories,
+} from "./src/directory";
+import { choices } from "./src/catalog";
 import { Starter } from "./src/starters";
 import { templates, recipes, pagePaths, pageSummaries } from "./src/recipes";
 import { buildStarters } from "./build-starters";
@@ -277,6 +290,11 @@ async function page(
   const templatePage =
     slug === "blog/" || pagePaths.includes(slug) || slug === "components/";
   const sample = slug === "sample.html";
+  const tool = toolPages.find((p) => p.path === slug);
+  const cover =
+    tool || integrationPages.some((p) => p.path === slug) || slug === "compare/"
+      ? "media/" + slug.split("/").at(-2) + "-share"
+      : undefined;
   const prefix =
     slug && !sample
       ? "../".repeat(slug.split("/").filter(Boolean).length)
@@ -289,14 +307,23 @@ async function page(
   const metric = film === "metric-review";
   const data = slug
     ? {
-        "@type":
-          slug === "blog/"
+        "@type": tool
+          ? "WebApplication"
+          : directories.some((p) => p.path === slug) || slug === "blog/"
             ? "CollectionPage"
             : slug.startsWith("learn/")
               ? "BlogPosting"
               : "TechArticle",
         ...(slug.startsWith("learn/") || updatedExamples.has(slug)
           ? { dateModified: updatedAt(slug) }
+          : {}),
+        ...(tool
+          ? {
+              name,
+              applicationCategory: "DeveloperApplication",
+              operatingSystem: "Web",
+              offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+            }
           : {}),
         headline: name,
         mainEntityOfPage: url,
@@ -440,7 +467,8 @@ async function page(
             property="og:image"
             content={
               site +
-              (templatePage ? "studio/cover" : (film ?? "sales-overview")) +
+              (cover ??
+                (templatePage ? "studio/cover" : (film ?? "sales-overview"))) +
               ".jpg"
             }
           />
@@ -449,7 +477,7 @@ async function page(
           <meta
             property="og:image:alt"
             content={
-              film || templatePage
+              film || templatePage || cover
                 ? name
                 : "FlashBoard sample dashboard with revenue by country"
             }
@@ -567,6 +595,42 @@ await page(
   renderToString(<Starter slug="blog/" />),
   true,
 );
+for (const item of toolPages)
+  await page(
+    item.path,
+    item.name + " | FlashBoard",
+    item.intro,
+    renderToString(<Studio mode={item.id} />),
+    true,
+  );
+for (const item of directories)
+  await page(
+    item.path,
+    item.name + " | FlashBoard",
+    item.intro,
+    renderToStaticMarkup(<Directory {...item} />),
+  );
+const example = "../../examples/customer-usage/sample.mjs";
+const { sample, workspaces } = await import(example);
+const results = await Promise.all(
+  workspaces.map((_: string, i: number) => sample(i)),
+);
+for (const [index, item] of integrationPages.entries())
+  await page(
+    item.path,
+    item.name + " | FlashBoard",
+    item.intro,
+    renderToStaticMarkup(
+      <UsageGuide index={index} accounts={workspaces} results={results} />,
+    ),
+  );
+for (const [index, item] of comparisonPages.entries())
+  await page(
+    item.path,
+    item.name,
+    item.intro,
+    renderToStaticMarkup(<Compare choice={choices[index]} />),
+  );
 await buildStarters(out);
 execFileSync(
   "tar",
@@ -628,6 +692,9 @@ await writeFile(
       ") is maintained in [NexusFox88/FlashBoard](" +
       repo +
       "). The npm packages use the @flash_board scope.",
+    "",
+    "## Tools, integrations and engineering decisions",
+    ...destinations.map((p) => "- [" + p.name + "](" + site + p.path + ")"),
     "",
     "## Dashboard templates and implementation guides",
     "- [Engineering blog](" + site + "blog/)",
@@ -727,3 +794,4 @@ await writeFile(
     ),
   ].join("\n"),
 );
+await writeAgentIndex(out);

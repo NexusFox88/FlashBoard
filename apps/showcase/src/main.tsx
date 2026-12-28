@@ -8,6 +8,9 @@ import React from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "@flash_board/react/styles.css";
 import "./style.css";
+import "./directory.css";
+import "./studio.css";
+import type { Mode } from "./catalog";
 import "../../../examples/starters/report.css";
 import { Showcase } from "./showcase";
 const root = document.getElementById("root")!;
@@ -20,7 +23,13 @@ const library =
   root.querySelector<HTMLElement>("[data-library]")?.dataset.library;
 const starter =
   root.querySelector<HTMLElement>("[data-starter]")?.dataset.starter;
-if (starter)
+const bench = root.querySelector<HTMLElement>("[data-workbench]")?.dataset
+  .workbench as Mode | undefined;
+if (bench)
+  void import("./studio").then(({ Studio }) =>
+    hydrateRoot(root, <Studio mode={bench} />),
+  );
+else if (starter)
   void import("./starters").then(({ Starter }) =>
     hydrateRoot(root, <Starter slug={starter} />),
   );

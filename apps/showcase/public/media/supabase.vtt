@@ -1,0 +1,17 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Verify the signed-in viewer on the server. Paper
+Supply is the requested workspace.
+
+00:00:05.500 --> 00:00:11.000
+Filter the membership query by both the verified
+user and the requested tenant.
+
+00:00:11.000 --> 00:00:16.500
+One Atlas step belongs to Paper Supply. No Swift
+usage should appear for this customer.
+
+00:00:16.500 --> 00:00:22.000
+If membership changes during the read, discard the
+result. Only a verified member sees this chart.

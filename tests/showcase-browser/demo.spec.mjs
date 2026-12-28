@@ -7,7 +7,10 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "for your product.",
   );
-  await page.locator(".hero").getByRole("link", { name: "Live demo" }).click();
+  await page
+    .locator(".home-resources")
+    .getByRole("link", { name: "Live demo" })
+    .click();
   const frame = page.frameLocator("iframe");
   const revenue = frame.locator("article").filter({
     has: frame.getByRole("heading", { name: "Revenue · USD", exact: true }),

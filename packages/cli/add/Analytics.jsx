@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { mode } from "./mode.mjs";
+import { mode, title } from "./mode.mjs";
 
 async function post(action, country = false, signal) {
   const response = await fetch(
@@ -10,7 +10,7 @@ async function post(action, country = false, signal) {
   if (!response.ok)
     throw new Error(
       response.status === 401
-        ? "Sign in to see your orders."
+        ? "Sign in to view analytics."
         : response.status === 403
           ? "Access denied."
           : "Analytics unavailable.",
@@ -167,7 +167,7 @@ export default function Analytics() {
         }}
       >
         <h1 style={{ fontSize: 28, letterSpacing: "-.04em", margin: 0 }}>
-          Order revenue
+          {title}
         </h1>
         {preview && (
           <div
@@ -191,7 +191,7 @@ export default function Analytics() {
           <iframe
             key={data.expiresAt}
             src={data.url}
-            title="Orders"
+            title={title === "Order revenue" ? "Orders" : title}
             referrerPolicy="no-referrer"
             style={{ width: "100%", height: "76vh", border: 0 }}
           />

@@ -12,7 +12,7 @@ Run `add` at the app root that contains the target `package.json`. In a monorepo
 
 ## Add analytics to an existing app
 
-Use the same npm CLI version for preview, application and removal. The commands below use 0.8.1.
+Use the same CLI build for preview, installation and removal. The chart example uses the published 0.8.1 npm package. The four [business dashboards](#start-with-a-business-dashboard) use a separate CLI archive.
 
 ### Preview a chart
 
@@ -62,6 +62,47 @@ A root Next.js app gets these additions. With `src/app`, the two routes move und
 
 Open `/analytics` on Next.js or `/analytics.html` on Vite at the printed loopback address. Vite gets a separate local backend. The sample uses five SQLite orders and a connection-scoped issuer valid for one day. The local account buttons simulate login. Before login expect HTTP 401. Choose Ada for $4,000, filter to the United States for $2,600, then switch to Ben for $9,000. Sign out. An old cookie must fail with 401.
 
+### Start with a business dashboard
+
+The [integration CLI archive](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) adds four dashboard presets. The published 0.8.1 npm CLI only accepts the three targets above. Download the archive once to keep the same build throughout this example. Run the commands from your app root in the same terminal.
+
+```sh
+KIT=$(mktemp -d)
+BASE=https://nexusfox88.github.io/FlashBoard
+curl -fsSL "$BASE/flashboard-add.tgz" -o "$KIT/flashboard-add.tgz"
+curl -fsSL "$BASE/flashboard-add.tgz.sha256" -o "$KIT/flashboard-add.tgz.sha256"
+(cd "$KIT" && shasum -a 256 -c flashboard-add.tgz.sha256)
+```
+
+Continue only if the checksum matches. Install the tool outside your project. Start Docker and keep port 3000 free for the local demo.
+
+```sh
+npm install --prefix "$KIT" --ignore-scripts --no-audit --no-fund "$KIT/flashboard-add.tgz"
+CLI="$KIT/node_modules/.bin/flashboard"
+"$CLI" add ai-usage --demo --diff
+```
+
+Review the diff. Use the exact `approval` digest and keep the same target and demo flags.
+
+```sh
+"$CLI" add ai-usage --demo --apply PASTE_REVIEWED_DIGEST
+node --test flashboard/access.test.mjs
+npm run build
+# Vite only: node flashboard/build.mjs
+"$CLI" run-app
+```
+
+Open the printed route and choose Ada, then Ben. Each preset provides an isolated sample dataset, one signed dashboard, daily totals, a breakdown, and a detail table. Pick **one** target per app. Stop your host and preview `"$CLI" undo` before installing another. After reviewing the removal list, run `"$CLI" undo --apply PASTE_REMOVAL_DIGEST`.
+
+| Target               | Measure and grouping              |    Ada | Ada with filter |    Ben |
+| -------------------- | --------------------------------- | -----: | --------------- | -----: |
+| `ai-usage`           | Output tokens by model            | 42,000 | Atlas · 28,000  | 90,000 |
+| `customer-analytics` | Events by feature                 |     54 | Reports · 42    |    100 |
+| `revenue`            | Net USD by plan including refunds |  3,500 | Pro · 500       |  7,000 |
+| `tenant-dashboard`   | Requests by project               |  2,500 | Editor · 1,250  |  4,000 |
+
+Omit `--demo` on both commands for an existing service. The preset adds a host page with a signed iframe. Register the fields listed in the generated `flashboard/README.md` and bind each `activity` dataset reference in `flashboard/definition.json` to the returned ID before creating the dashboard. Supply the dashboard ID and membership checks below. The AI preset measures output tokens only. It does not calculate a customer invoice.
+
 ### Connect the application login
 
 For a real integration, omit `--demo` from both the preview and apply commands in a clean project. Leave `FLASHBOARD_SAMPLE` unset. The handler denies issuance until you implement `flashboard/identity.mjs`. Replace the lookup functions below with your server's verified session and database calls.
@@ -80,7 +121,7 @@ export async function identity(request) {
 
 Use an opaque per-login revocation key. Revoke issued sessions with that key on logout or permission changes. Recheck membership for each request. Never accept tenant IDs, dashboard IDs or row filters from browser input. A verified login without membership gets 403. See [issuing and revoking sessions](https://flashboard.mintlify.app/embedding).
 
-Set `APP_ORIGIN`, `FLASHBOARD_URL`, `FLASHBOARD_DASHBOARD_ID` and `FLASHBOARD_ISSUER` only on your server. Give the issuer `embeds:write` on the required connection. Use a registered dashboard matching the template's `tenant_id` policy and `country` filter. Adapt the sample definition and chart IDs to your model before deploying. No remote assets are created in this mode. Next.js mounts the handler automatically. With Vite, mount the exported Web Request handler at `POST /api/flashboard` on your own backend. Never deploy the local account switcher. Install the nested dependency on build hosts with `npm install --prefix flashboard --workspaces=false --ignore-scripts --no-package-lock`.
+Set `APP_ORIGIN`, `FLASHBOARD_URL`, `FLASHBOARD_DASHBOARD_ID` and `FLASHBOARD_ISSUER` only on your server. Give the issuer `embeds:write` on the required connection. Use a registered dashboard matching the template's `tenant_id` policy and configured filter (`country` for the orders example). Adapt the sample definition and chart IDs to your model before deploying. No remote assets are created in this mode. Next.js mounts the handler automatically. With Vite, mount the exported Web Request handler at `POST /api/flashboard` on your own backend. Never deploy the local account switcher. Install the nested dependency on build hosts with `npm install --prefix flashboard --workspaces=false --ignore-scripts --no-package-lock`.
 
 ### Cancel or undo
 

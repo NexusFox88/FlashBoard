@@ -6,7 +6,9 @@
   "dependencies": {
     "@flash_board/react": "0.8.1",
     "@flash_board/schema": "0.8.1",
+    "@types/papaparse": "^5.5.3",
     "echarts": "6.0.0",
+    "papaparse": "^5.7.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

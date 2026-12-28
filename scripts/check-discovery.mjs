@@ -125,6 +125,24 @@ await check("product", async () => {
     ...names.map((id) => components + id + "/"),
     ...studio.map((s) => site + s),
     site + "blog/",
+    ...[
+      "playground",
+      "tools/json-to-chart",
+      "tools/csv-to-dashboard",
+      "tools/ai-usage-dashboard",
+      "tools/react-chart-generator",
+      "tools",
+      "integrations",
+      "compare",
+      "solutions",
+      "media",
+      ..."vercel-ai-sdk langfuse litellm supabase clerk stripe"
+        .split(" ")
+        .map((x) => "integrations/" + x),
+      ..."metabase embeddable cube lightdash superset in-house"
+        .split(" ")
+        .map((x) => "compare/" + x),
+    ].map((s) => site + s + "/"),
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), all);
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), all);

@@ -235,7 +235,7 @@ async function start(r: Receipt, store: string) {
   const env = parseEnv(await readFile(file, "utf8"));
   const next = r.framework === "next";
   const route = next ? "/analytics" : "/analytics.html";
-  process.stderr.write("Sample orders at " + env.HOST_ORIGIN + route + "\n");
+  process.stderr.write("Sample analytics at " + env.HOST_ORIGIN + route + "\n");
   await run(
     process.execPath,
     next
@@ -264,10 +264,10 @@ async function choose() {
   const rl = createInterface({ input: process.stdin, output: process.stderr });
   try {
     const answer = await rl.question(
-      "1 Dashboard   2 Single chart   3 Analytics API   Enter to cancel\n> ",
+      "1 Dashboard   2 Single chart   3 Analytics API\n4 AI usage   5 Customer activity   6 Revenue   7 Workspace activity   Enter to cancel\n> ",
     );
     if (!answer) return;
-    if (!/^[123]$/.test(answer)) stop("USAGE_ERROR", "Choose 1, 2 or 3.");
+    if (!/^[1-7]$/.test(answer)) stop("USAGE_ERROR", "Choose 1 through 7.");
     return targets[Number(answer) - 1];
   } finally {
     rl.close();
@@ -508,6 +508,7 @@ export async function integrate(args: string[]) {
       await save();
       await createDemo(join(store, "demo"), false, {
         project: r.project,
+        target,
         port: opts.port,
       });
       r.compose =
@@ -549,13 +550,17 @@ export async function integrate(args: string[]) {
       next: [plan.test, plan.build, plan.start],
       url: opts.demo ? "http://127.0.0.1:" + opts.port + route : undefined,
     };
-  } catch {
+  } catch (error) {
     const result = await cleanup(r, store);
     stop(
       "ADD_FAILED",
-      "Failed during " +
-        stage +
-        ". Review dependencies, Docker and file permissions.",
+      error instanceof Error &&
+        "code" in error &&
+        error.code === "DOCKER_UNAVAILABLE"
+        ? "Check that docker info responds within 15 seconds and Docker Compose is available, then retry."
+        : "Failed during " +
+            stage +
+            ". Review dependencies, Docker and file permissions.",
       result,
     );
   }

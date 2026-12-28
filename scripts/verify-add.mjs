@@ -64,6 +64,20 @@ async function exercise(browser, root, mode, vite) {
   const cmd = (...args) =>
     JSON.parse(run(root, process.execPath, cli, ...args));
   const add = ["add", mode, "--demo", "--port", port];
+  const cases = {
+    "ai-usage": [42000, "Model", "Atlas", 28000, 90000],
+    "customer-analytics": [54, "Feature", "Reports", 42, 100],
+    revenue: [3500, "Plan", "Pro", 500, 7000],
+    "tenant-dashboard": [2500, "Project", "Editor", 1250, 4000],
+  };
+  const frame = mode === "dashboard" || Object.hasOwn(cases, mode);
+  const [first, label, value, filtered, second] = cases[mode] ?? [
+    4000,
+    "Country",
+    "US",
+    2600,
+    9000,
+  ];
   const before = await snapshot(root);
   const p = cmd(...add, "--dry-run");
   assert.deepEqual(cmd(...add, "--json"), p);
@@ -112,7 +126,7 @@ async function exercise(browser, root, mode, vite) {
     const click = (name) => page.getByRole("button", { name }).click();
     const amount = async (n) => {
       const text = n.toLocaleString("en-US");
-      if (mode === "dashboard")
+      if (frame)
         await expect(
           page
             .frameLocator("iframe")
@@ -127,17 +141,17 @@ async function exercise(browser, root, mode, vite) {
     await expect(page.getByRole("status")).toContainText("Sign in");
     assert.equal(await call(), 401);
     await click(/Ada/);
-    await amount(4000);
+    await amount(first);
     const old = await page.context().cookies();
-    if (mode === "dashboard")
+    if (frame)
       await page
         .frameLocator("iframe")
-        .getByLabel("Country", { exact: true })
-        .fill("US");
+        .getByLabel(label, { exact: true })
+        .fill(value);
     else await click(/United States/);
-    await amount(2600);
+    await amount(filtered);
     await click(/Ben/);
-    await amount(9000);
+    await amount(second);
     await click(/Sign out/);
     await expect(page.getByRole("status")).toContainText("Sign in");
     assert.equal(await call(), 401);
@@ -228,7 +242,14 @@ try {
         await rename(join(root, "app"), join(root, "src/app"));
       }
       for (const mode of vite
-        ? ["chart", "dashboard"]
+        ? [
+            "chart",
+            "dashboard",
+            "ai-usage",
+            "customer-analytics",
+            "revenue",
+            "tenant-dashboard",
+          ]
         : ["chart", "dashboard", "analytics-api"]) {
         await rm(join(root, ".next"), { recursive: true, force: true });
         await exercise(browser, root, mode, vite);

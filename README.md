@@ -8,7 +8,7 @@
 
 Add dashboards with React, an iframe or your own UI. Keep your login. Build in code or with Claude Code and Codex.
 
-[**Start building →**](#start-building) · [**Live demo**](https://nexusfox88.github.io/FlashBoard/#try) · [**Use an agent**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
+[**Try the playground →**](https://nexusfox88.github.io/FlashBoard/playground/) · [**Start building**](#start-building) · [**Live demo**](https://nexusfox88.github.io/FlashBoard/#try) · [**Use an agent**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
 
 <a href="https://nexusfox88.github.io/FlashBoard/#refunds"><img src="docs/brand/revenue-guard.gif" width="896" alt="FlashBoard blocks a $1,120 draft. Codex fixes the refund rule and the verified revenue is $1,130."></a>
 
@@ -21,6 +21,8 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 
 ## Start building
 
+[Turn a CSV into a dashboard](https://nexusfox88.github.io/FlashBoard/tools/csv-to-dashboard/) or [generate a React chart](https://nexusfox88.github.io/FlashBoard/tools/react-chart-generator/) locally in your browser. For a customer-facing app, [compare usage with invoices](https://nexusfox88.github.io/FlashBoard/integrations/) and [test who can see each row](https://nexusfox88.github.io/FlashBoard/compare/).
+
 - **Use shadcn.** Install an [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) or a [multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) directly from this [GitHub registry](registry.json). Try duplicate requests and late tenant responses in the browser.
 - **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
 - **I have data.** [Browse 19 React components](https://nexusfox88.github.io/FlashBoard/components/) with your own rows, [query a saved metric](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
@@ -29,6 +31,8 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 [React components](https://www.npmjs.com/package/@flash_board/react) · [Viewer client](https://www.npmjs.com/package/@flash_board/client) · [iframe controls](https://flashboard.mintlify.app/iframe-events) · [HTTP in curl, Python and Node](https://flashboard.mintlify.app/viewer-http)
 
 ## Add a chart to an existing app
+
+For a complete business dashboard, use the [integration CLI and four presets](https://flashboard.mintlify.app/cli-workflow#start-with-a-business-dashboard). Download the archive and verify its checksum before previewing. The npm example below adds one chart.
 
 From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.
 

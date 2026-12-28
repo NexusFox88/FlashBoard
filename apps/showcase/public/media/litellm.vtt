@@ -1,0 +1,17 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Use the team ID from Studio North’s verified account
+to read its gateway spend logs.
+
+00:00:05.500 --> 00:00:11.000
+The gateway counted three attempts. The app accepted
+one Atlas step and one Swift step.
+
+00:00:11.000 --> 00:00:16.500
+The local estimate is $11.50. Check retries and
+model prices before attributing the extra $0.25.
+
+00:00:16.500 --> 00:00:22.000
+Run the same day query for Paper Supply. Only its
+own attempt contributes to the result.

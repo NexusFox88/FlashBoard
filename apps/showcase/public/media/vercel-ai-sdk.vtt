@@ -1,0 +1,17 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Studio North received the same Atlas event twice.
+How much should the usage page show?
+
+00:00:05.500 --> 00:00:11.000
+Atlas used 1M input tokens and 400K output tokens.
+The sample rates give $10 for this step.
+
+00:00:11.000 --> 00:00:16.500
+The same workspace and step ID match the stored
+counts. The duplicate adds nothing.
+
+00:00:16.500 --> 00:00:22.000
+Paper Supply also has a step_1. Its smaller Atlas
+call belongs to a separate ledger.

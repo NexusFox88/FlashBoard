@@ -5,7 +5,19 @@ import { parseArgs } from "node:util";
 import { ApiError } from "@flash_board/client";
 import { sampleDashboard } from "./demo.js";
 
-export const targets = ["dashboard", "chart", "analytics-api"];
+import {
+  scenarioFor,
+  scenarioNames,
+  scenarioDashboard,
+  columnsFor,
+  demoSummary,
+} from "./add-scenarios.js";
+export const targets = [
+  "dashboard",
+  "chart",
+  "analytics-api",
+  ...scenarioNames,
+];
 export const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 export function stop(
@@ -64,7 +76,7 @@ export function parseAdd(argv: string[]) {
   } catch {
     return stop(
       "USAGE_ERROR",
-      "Use add [dashboard|chart|analytics-api] [--dir path] [--demo [--port 3000]] [--interactive | --json] [--diff] [--dry-run | --apply digest], or undo [--dir path] [--apply digest].",
+      "Use add [dashboard|chart|analytics-api|ai-usage|customer-analytics|revenue|tenant-dashboard] [--dir path] [--demo [--port 3000]] [--interactive | --json] [--diff] [--dry-run | --apply digest], or undo [--dir path] [--apply digest].",
     );
   }
 }
@@ -284,9 +296,27 @@ export async function templates(layout: Layout, target: string) {
   files[prefix + "authenticated-session.mjs"] = await read(
     "../templates/authenticated-session.mjs",
   );
+  const scenario = scenarioFor(target);
+  const definition = scenario
+    ? scenarioDashboard(scenario, "activity")
+    : sampleDashboard("orders");
   files[prefix + "definition.json"] =
-    JSON.stringify(sampleDashboard("orders"), null, 2) + "\n";
-  files[prefix + "mode.mjs"] = 'export const mode = "' + target + '";\n';
+    JSON.stringify(definition, null, 2) + "\n";
+  files[prefix + "mode.mjs"] =
+    `export const mode = ${JSON.stringify(scenario ? "dashboard" : target)};\nexport const title = ${JSON.stringify(scenario?.title ?? "Order revenue")};\n`;
+  files[prefix + "README.md"] = files[prefix + "README.md"]
+    .replace(
+      "{{demo}}",
+      scenario
+        ? demoSummary(scenario)
+        : "Sign in as Ada for $4,000, filter US for $2,600, then switch to Ben for $9,000.",
+    )
+    .replace(
+      "{{dataset}}",
+      scenario
+        ? `The signed session requires tenant_id. Register these columns: ${columnsFor(scenario).join(", ")}. Use YYYY-MM-DD for day. Replace every activity datasetId with your registered dataset ID in definition.json and create the dashboard on your server. Configure its returned ID in FLASHBOARD_DASHBOARD_ID.`
+        : "The orders example expects a tenant_id policy and a total chart returning revenue. Adapt the sample definition to your own registered dataset.",
+    );
   files[prefix + "package.json"] =
     JSON.stringify(
       {

@@ -5,6 +5,10 @@ on:
     paths:
       [
         "apps/showcase/**",
+        "examples/customer-usage/**",
+        "tests/customer-usage.test.mjs",
+        "server.json",
+        "scripts/check-site-resources.mjs",
         "registry.json",
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
@@ -61,6 +65,12 @@ jobs:
           done
       - run: node scripts/pack-add.mjs
       - run: npm run discovery:check
+      - run: node scripts/check-site-resources.mjs
+      - name: Verify workspace adapters against isolated fixtures
+        run: |
+          npm ci --ignore-scripts --prefix examples/customer-usage/verify
+          npm test --prefix examples/customer-usage/verify
+          node --test tests/customer-usage.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:showcase
       - name: Install, test and remove customer analytics in existing apps

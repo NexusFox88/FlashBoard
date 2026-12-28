@@ -174,7 +174,7 @@ function syntax(command: Command): string {
 }
 export const commandSyntax = [
   ...commands.map(syntax),
-  "add [dashboard|chart|analytics-api] [--dir path] [--demo [--port port]] [--interactive | --json] [--diff] [--dry-run | --apply digest]",
+  "add [dashboard|chart|analytics-api|ai-usage|customer-analytics|revenue|tenant-dashboard] [--dir path] [--demo [--port port]] [--interactive | --json] [--diff] [--dry-run | --apply digest]",
   "undo [--dir path] [--json] [--dry-run | --apply digest]",
   "run-app [--dir path]",
 ];

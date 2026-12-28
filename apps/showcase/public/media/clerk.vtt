@@ -1,0 +1,18 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Resolve the organization from the authenticated
+session. Studio North is active in this example.
+
+00:00:05.500 --> 00:00:11.000
+Check that the session is active and the viewer
+still belongs to this organization.
+
+00:00:11.000 --> 00:00:16.500
+The server selects only Studio North’s bindings.
+Atlas and Swift belong to its ledger.
+
+00:00:16.500 --> 00:00:22.000
+Before returning the report, reject a changed
+organization or removed member. Clear stale data on
+switch.

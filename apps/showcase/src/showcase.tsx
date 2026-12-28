@@ -33,14 +33,14 @@ export function Header({ base = "./" }: { base?: string }) {
         <img src={base + "logo.svg"} width="134" height="22" alt="FlashBoard" />
       </a>
       <div className="nav-center">
-        <a href={base + "#try"}>Live demo</a>
+        <a href={base + "playground/"}>Playground</a>
         <a href={base + "#codex"}>
           <Icon name="play" size={16} /> Watch Codex
         </a>
         <a href={base + "components/"}>Components</a>
         <a href={base + "#guides"}>Guides</a>
         <a href={base + "blog/"}>Blog</a>
-        <a href={docs + "data-sources"}>Connectors</a>
+        <a href={base + "integrations/"}>Integrations</a>
         <a href={docs}>
           Docs <Icon name="external" size={13} />
         </a>
@@ -69,6 +69,9 @@ export function Header({ base = "./" }: { base?: string }) {
             }}
           >
             <a href={base + "#try"}>Live demo</a>
+            <a href={base + "playground/"}>Playground</a>
+            <a href={base + "integrations/"}>Integrations</a>
+            <a href={base + "compare/"}>Compare</a>
             <a href={base + "#codex"}>
               <Icon name="play" size={16} /> Watch Codex
             </a>
@@ -333,15 +336,15 @@ export function Showcase() {
                 <a href="#agent">with your agent</a>.
               </p>
               <div className="actions">
-                <a href="#start" className="button primary">
-                  Start building <Icon name="arrow" size={17} />
+                <a href="./playground/" className="button primary">
+                  Try playground <Icon name="arrow" size={17} />
                 </a>
                 <a
                   className="button secondary"
-                  href="#try"
-                  onClick={() => switchMode(true)}
+                  href="#agent"
+                  onClick={() => skillOption.current?.click()}
                 >
-                  Live demo <Icon name="down" size={17} />
+                  Build with your agent <Icon name="down" size={17} />
                 </a>
               </div>
             </div>
@@ -410,6 +413,17 @@ export function Showcase() {
               Browse all connectors <Icon name="arrow" />
             </a>
           </section>
+          <div className="home-resources">
+            <a href="#start">Start building</a>
+            <a href="./tools/">Free tools</a>
+            <a href="./solutions/">Examples</a>
+            <a href="./integrations/">Integrations</a>
+            <a href="./compare/">Compare</a>
+            <a href="./media/">Product films</a>
+            <a href="#try" onClick={() => switchMode(true)}>
+              Live demo
+            </a>
+          </div>
           <div id="start">
             <section
               className="split start routes"

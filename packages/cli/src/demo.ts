@@ -6,13 +6,22 @@ import { parseEnv } from "node:util";
 import { randomBytes } from "node:crypto";
 import { createClient, ApiError } from "@flash_board/client";
 import { initDeployment } from "./deploy.js";
+import {
+  scenarioFor,
+  createScenarioSource,
+  scenarioDashboard,
+  columnsFor,
+  demoSummary,
+} from "./add-scenarios.js";
 import { controlsDashboard } from "./controls-demo.js";
 import { initHost } from "./init.js";
 
-function run(command: string, args: string[], cwd: string) {
+function run(command: string, args: string[], cwd: string, timeout?: number) {
   return new Promise<void>((accept, reject) => {
     const child = spawn(command, args, {
       cwd,
+      timeout,
+      killSignal: "SIGKILL",
       stdio: ["ignore", "ignore", "pipe"],
     });
     // Docker errors can contain environment interpolation; return a safe diagnostic.
@@ -36,7 +45,7 @@ async function freePort(): Promise<number> {
 export async function createDemo(
   target: string,
   controls = false,
-  embedded?: { port: number; project: string },
+  embedded?: { port: number; project: string; target: string },
 ) {
   if (
     Number(process.versions.node.split(".")[0]) < 22 ||
@@ -49,12 +58,12 @@ export async function createDemo(
       "The demo needs Node 22.20 or newer.",
     );
   try {
-    await run("docker", ["info"], process.cwd());
+    await run("docker", ["info"], process.cwd(), 15_000);
   } catch {
     throw new ApiError(
       0,
       "DOCKER_UNAVAILABLE",
-      "Start Docker with Compose support, then retry. No files were created.",
+      "Check that docker info responds within 15 seconds and Docker Compose is available, then retry. No files were created.",
     );
   }
   const directory = resolve(target);
@@ -149,23 +158,32 @@ export async function createDemo(
         .replace("pull_policy: always", "pull_policy: missing");
     }
     await writeFile(resolve(service, "compose.yaml"), yaml);
-    await cp(
-      new URL(
-        controls
-          ? "../demo/controls/create-source.mjs"
-          : "../demo/create-source.mjs",
-        import.meta.url,
-      ),
-      resolve(directory, "create-source.mjs"),
-    );
-    await run(
-      process.execPath,
-      [
-        resolve(directory, "create-source.mjs"),
+    const scenario = embedded && scenarioFor(embedded.target);
+    if (scenario && embedded) {
+      await mkdir(resolve(service, "reporting"));
+      await createScenarioSource(
+        embedded.target,
         resolve(service, "reporting/orders.db"),
-      ],
-      directory,
-    );
+      );
+    } else {
+      await cp(
+        new URL(
+          controls
+            ? "../demo/controls/create-source.mjs"
+            : "../demo/create-source.mjs",
+          import.meta.url,
+        ),
+        resolve(directory, "create-source.mjs"),
+      );
+      await run(
+        process.execPath,
+        [
+          resolve(directory, "create-source.mjs"),
+          resolve(service, "reporting/orders.db"),
+        ],
+        directory,
+      );
+    }
     process.stderr.write(
       "Starting the sample database and FlashBoard service…\n",
     );
@@ -195,22 +213,28 @@ export async function createDemo(
     if (!healthy) throw new Error("health");
     stage = "source connection";
     const connection = await client.createConnection({
-      name: "Sample orders",
+      name: scenario?.title ?? "Sample orders",
       connectionString: "sqlite:///sources/orders.db",
     });
     stage = "dataset registration";
     const dataset = await client.createDataset({
-      name: "Orders",
+      name: scenario?.title ?? "Orders",
       connectionId: connection.id,
       schema: "main",
-      table: "orders",
-      columns: controls
-        ? ["id", "tenant_id", "day", "market", "amount"]
-        : ["id", "tenant_id", "ordered_at", "country", "revenue"],
+      table: scenario ? "activity" : "orders",
+      columns: scenario
+        ? columnsFor(scenario)
+        : controls
+          ? ["id", "tenant_id", "day", "market", "amount"]
+          : ["id", "tenant_id", "ordered_at", "country", "revenue"],
     });
     stage = "dashboard creation";
     const dashboard = await client.createDashboard(
-      controls ? controlsDashboard(dataset.id) : sampleDashboard(dataset.id),
+      scenario
+        ? scenarioDashboard(scenario, dataset.id)
+        : controls
+          ? controlsDashboard(dataset.id)
+          : sampleDashboard(dataset.id),
     );
     if (controls) {
       // Check the running image before returning a URL that requires the control protocol.
@@ -231,7 +255,7 @@ export async function createDemo(
     stage = "host configuration";
     const issuer = embedded
       ? await client.createServiceCredential({
-          name: "Local orders host",
+          name: "Local analytics host",
           connectionIds: [connection.id],
           scopes: ["embeds:write"],
           expiresIn: 86400,
@@ -266,8 +290,10 @@ export async function createDemo(
     await writeFile(resolve(directory, ".gitignore"), ".flashboard.env\n");
     await writeFile(
       resolve(directory, "README.md"),
-      controls
-        ? `# Compare revenue in your app
+      scenario
+        ? `# ${scenario.title}\n\nRun flashboard run-app from your app root. ${demoSummary(scenario)}\n`
+        : controls
+          ? `# Compare revenue in your app
 
 From this directory run \`cd host && npm start\` and open ${hostOrigin}.
 Select US and March 10 for $120 against $100. Extend both windows by a day for $200 against $100. The fixed US figure stays at $350. Switch to Visitor to check that the prior session is retired and order details are denied.
@@ -276,7 +302,7 @@ This loopback exercise uses synthetic data and a role simulator. Never deploy it
 
 From service/ use docker compose down to stop and docker compose up -d to restart.
 `
-        : `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.app/embedding.\n`,
+          : `# Your first embedded dashboard\n\nSynthetic SQLite data, scoped to Acme. This local preview has no login.\n\nStart the host: \`cd host && npm start\`. Open ${hostOrigin}.\nExpected revenue: 4000; filter Country to US: 2600. Beta's 9000 must never appear.\n\nStop the service: \`cd service && docker compose down\`. Data is retained. Restart: \`docker compose up -d\`.\n\nAgent credentials are private in .flashboard.env. Never paste them into chat.\nConnect your own read-only database using the Skill's connect workflow.\nFor verified user login, see https://flashboard.mintlify.app/embedding.\n`,
     );
     return {
       directory,
@@ -287,14 +313,16 @@ From service/ use docker compose down to stop and docker compose up -d to restar
       authentication: controls
         ? "local synthetic role simulation"
         : "local fixed-policy preview; not a public deployment",
-      expected: controls
-        ? {
-            usOneDay: [120, 100],
-            usTwoDays: [200, 100],
-            euTwoDays: [50, 100],
-            fixed: 350,
-          }
-        : { revenue: 4000, countryUS: 2600 },
+      expected: scenario
+        ? demoSummary(scenario)
+        : controls
+          ? {
+              usOneDay: [120, 100],
+              usTwoDays: [200, 100],
+              euTwoDays: [50, 100],
+              fixed: 350,
+            }
+          : { revenue: 4000, countryUS: 2600 },
     };
   } catch (error) {
     if (started)
