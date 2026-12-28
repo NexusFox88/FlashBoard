@@ -147,6 +147,32 @@ await check("product", async () => {
       path === "templates/ai-usage/" ||
       path === "templates/customer-portal/"
     ) {
+      const [id, article, section] =
+        path === "templates/ai-usage/"
+          ? [
+              "langfuse",
+              "react-token-cost",
+              "reconcile-a-workspace-with-langfuse",
+            ]
+          : [
+              "clerk",
+              "tenant-safe-react-dashboard",
+              "test-a-clerk-organization-switch",
+            ];
+      const target = url + "#" + id;
+      const example =
+        "https://github.com/NexusFox88/nextjs-ai-usage-dashboard#" + section;
+      const guide = site + "learn/" + article + "/";
+      const story = html(await product("learn/" + article + "/"), guide);
+      assert(
+        index.includes(target) &&
+          [...story.links].some((a) => a.href === target),
+        "Missing integration link from the guide or llms.txt for " + target,
+      );
+      assert(
+        d.querySelector("#" + id + ' a[href="' + example + '"]'),
+        "Missing Next.js test link in prerendered " + target,
+      );
       const video = path === "templates/ai-usage/" ? "usage.mp4" : "revoke.mp4";
       assert(
         d.querySelector('#workshop a[href="' + site + video + '"]'),

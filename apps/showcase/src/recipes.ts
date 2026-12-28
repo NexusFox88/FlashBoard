@@ -29,6 +29,13 @@ export const templates = {
     "drilldown-drawer",
   ],
 } as const;
+// The shadcn registry ships the UI alone. The website also links to the server examples.
+export const pageSummaries: Partial<Record<keyof typeof templates, string>> = {
+  "ai-usage":
+    "Compare requests, tokens and spend by model with synthetic data. Then reconcile a day of AI usage against Langfuse in the Next.js example.",
+  "customer-portal":
+    "Switch customers in a React dashboard. Test late responses here, then verify tenant isolation with Clerk Organizations, Next.js and PostgreSQL.",
+};
 export const recipes = [
   {
     slug: "react-token-cost",

@@ -1,10 +1,11 @@
+import { ClerkCheck, LangfuseCheck } from "./integration";
 import { Workshop } from "./workshop";
 import { Blog, Article } from "./journal";
 import React from "react";
 import { Header, Footer } from "./showcase";
 import { site } from "./content";
 import { Report, type ReportId } from "../../../examples/starters/report";
-import { templates, recipes } from "./recipes";
+import { templates, recipes, pageSummaries } from "./recipes";
 
 export function Starter({ slug }: { slug: string }) {
   const guide = recipes.find((r) => slug === "learn/" + r.slug + "/");
@@ -35,7 +36,7 @@ export function Starter({ slug }: { slug: string }) {
       <main className="library studio">
         <a href="../../components/#templates">← All dashboard templates</a>
         <h1>{title}</h1>
-        <p className="lib-intro">{summary}</p>
+        <p className="lib-intro">{pageSummaries[id] ?? summary}</p>
         <div className="studio-nav">
           <a href="project.tar.gz" download>
             Download React project ↓
@@ -45,6 +46,8 @@ export function Starter({ slug }: { slug: string }) {
           ) : (
             <a href="#run">Run locally</a>
           )}
+          {id === "ai-usage" && <a href="#langfuse">Check Langfuse costs</a>}
+          {id === "customer-portal" && <a href="#clerk">Test Clerk access</a>}
         </div>
         {block && <a href="#install">Install with shadcn ↓</a>}
         {id === "ai-usage" || id === "customer-portal" ? (
@@ -136,6 +139,8 @@ export function Orders() {
               )}
             </>
           )}
+          {id === "ai-usage" && <LangfuseCheck />}
+          {id === "customer-portal" && <ClerkCheck />}
           <h2 id="run">Run locally</h2>
           <p>
             Use Node 22.20+ and npm. The download includes the React components,

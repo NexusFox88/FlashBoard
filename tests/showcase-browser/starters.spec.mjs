@@ -134,3 +134,54 @@ test("The merchant example reconciles each store and removes finance downloads f
   await expect(panel.getByRole("link")).toHaveCount(0);
   await expect(panel.locator("dd")).toHaveCount(1);
 });
+
+test("Langfuse UTC cutoff and Clerk access checks are reachable from the guides", async ({
+  page,
+}) => {
+  const app = "https://github.com/NexusFox88/nextjs-ai-usage-dashboard";
+  await page.goto("./learn/react-token-cost/");
+  await page.getByRole("link", { name: /one-token mismatch/ }).click();
+  await expect(page).toHaveURL(/templates\/ai-usage\/#langfuse$/);
+  const costs = page.locator("#langfuse");
+  await expect(costs.getByRole("heading")).toBeInViewport();
+  const diff = costs.locator("dd").last();
+  await expect(diff).toHaveText("$0.000000");
+  const extra = costs.getByRole("checkbox", { name: /unmatched/ });
+  const midnight = costs.getByRole("checkbox", { name: /midnight/ });
+  await extra.press("Space");
+  await expect(diff).toHaveText("$0.000001");
+  await midnight.check();
+  await expect(diff).toHaveText("−$0.399999");
+  await extra.uncheck();
+  await expect(diff).toHaveText("−$0.400000");
+  await midnight.uncheck();
+  await expect(diff).toHaveText("$0.000000");
+  await expect(
+    costs.getByRole("link", { name: /Run the Langfuse/ }),
+  ).toHaveAttribute("href", app + "#reconcile-a-workspace-with-langfuse");
+  await page.goto("./learn/tenant-safe-react-dashboard/");
+  await page.getByRole("link", { name: /Test a Clerk/ }).click();
+  await expect(page).toHaveURL(/templates\/customer-portal\/#clerk$/);
+  const access = page.locator("#clerk");
+  await expect(access.getByRole("heading")).toBeInViewport();
+  await expect(access.getByRole("row", { name: /Studio North/ })).toContainText(
+    "200",
+  );
+  await expect(access.getByRole("row", { name: /Paper Supply/ })).toContainText(
+    "403",
+  );
+  await expect(
+    access.getByRole("link", { name: /Run the Clerk/ }),
+  ).toHaveAttribute("href", app + "#test-a-clerk-organization-switch");
+  await expect(
+    access.getByRole("link", { name: /Verify webhook/ }),
+  ).toHaveAttribute(
+    "href",
+    app + "#remove-access-from-an-open-clerk-dashboard",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

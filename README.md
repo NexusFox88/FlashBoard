@@ -58,6 +58,9 @@ Pass a dollar amount from your app. Zero displays as $0 and null as a dash. [Exp
 
 [AI usage dashboard for React](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) pairs Next.js and PostgreSQL with Better Auth, an AI SDK callback and a tenant-scoped iframe. [Run the checks in your own GitHub repository](https://github.com/NexusFox88/nextjs-ai-usage-dashboard#try-the-dashboard-on-github) to verify the two workspace totals and download desktop and phone screenshots. GitHub Actions uses synthetic requests. No local Docker setup or model key is required.
 
+- [Check a one-token discrepancy with Langfuse](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#langfuse). Try the UTC cutoff in your browser, then run PostgreSQL against a disposable Langfuse project.
+- [Test a Clerk organization switch](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#clerk). Use two organizations in a development instance and verify the first chart returns 403 after the switch.
+
 [Watch the walkthrough](https://nexusfox88.github.io/FlashBoard/usage.mp4) or run `npm run verify` in the example after installing dependencies and Playwright Chromium.
 
 [Check a retry](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#workshop) · [Switch customers](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#workshop) · [Block a refund regression](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#workshop) · [Hand off to a client or request an integration review](docs/DELIVERY.md)

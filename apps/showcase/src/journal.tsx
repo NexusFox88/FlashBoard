@@ -385,8 +385,16 @@ export function Article({ story }: { story: Story }) {
               <a href={href}>Explore the full dashboard →</a>
             )}
           </p>
+          {story.slug === "react-token-cost" && (
+            <p>
+              <a href={href + "#langfuse"}>
+                Find a one-token mismatch with Langfuse →
+              </a>
+            </p>
+          )}
           {story.slug === "tenant-safe-react-dashboard" && (
             <p>
+              <a href={href + "#clerk"}>Test a Clerk organization switch →</a>{" "}
               <a href={href}>
                 Try the delayed response in the customer portal →
               </a>{" "}

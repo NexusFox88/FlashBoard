@@ -1,6 +1,7 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import { repo, site } from "./content";
-const app = "https://github.com/NexusFox88/nextjs-ai-usage-dashboard";
+export const usageApp =
+  "https://github.com/NexusFox88/nextjs-ai-usage-dashboard";
 const action = "https://github.com/NexusFox88/flashboard-action";
 const lessons = {
   "ai-usage": {
@@ -12,12 +13,12 @@ const lessons = {
     task: "Start with the Next.js example. Change the duplicate handler in lib/ledger.ts to accept a conflicting retry. Watch the assertion fail, restore the comparison and run it again.",
     command:
       "git clone " +
-      app +
+      usageApp +
       ".git\ncd nextjs-ai-usage-dashboard\nnpm ci --ignore-scripts\nnpx playwright install chromium\nnpm run verify",
     pass: "Both screen sizes show $255.22 and $127.61 in separate workspaces. The Next.js example uses a larger fixture than this component preview.",
-    source: app + "/blob/main/lib/ledger.ts",
-    project: app,
-    download: app + "/archive/refs/heads/main.zip",
+    source: usageApp + "/blob/main/lib/ledger.ts",
+    project: usageApp,
+    download: usageApp + "/archive/refs/heads/main.zip",
     film: site + "usage.mp4",
     language: "Next.js, PostgreSQL and AI SDK",
   },
@@ -120,7 +121,7 @@ export function Workshop({
             <h3>Run the test</h3>
             {id === "ai-usage" && (
               <p>
-                <a href={app + "#try-the-dashboard-on-github"}>
+                <a href={usageApp + "#try-the-dashboard-on-github"}>
                   Run in GitHub Actions
                 </a>{" "}
                 to check both workspaces and download desktop and phone

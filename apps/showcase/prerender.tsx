@@ -1,5 +1,5 @@
 import { Starter } from "./src/starters";
-import { templates, recipes, pagePaths } from "./src/recipes";
+import { templates, recipes, pagePaths, pageSummaries } from "./src/recipes";
 import { buildStarters } from "./build-starters";
 import { Library } from "./src/library";
 import { buildRegistry } from "./build-registry";
@@ -241,7 +241,15 @@ const xml = (s: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const guideDate = "2026-12-28T01:25:00Z";
+const guideDate = "2026-12-28T08:23:00Z";
+const updatedExamples = new Set([
+  "learn/react-token-cost/",
+  "learn/tenant-safe-react-dashboard/",
+  "templates/ai-usage/",
+  "templates/customer-portal/",
+]);
+const updatedAt = (slug: string) =>
+  updatedExamples.has(slug) ? guideDate : "2026-12-28T01:25:00Z";
 function articleEntry(url: string, body: string, updated = caseUpdated) {
   const d = new JSDOM(body, { url }).window.document;
   const article = d.querySelector("main")!;
@@ -287,7 +295,9 @@ async function page(
             : slug.startsWith("learn/")
               ? "BlogPosting"
               : "TechArticle",
-        ...(slug.startsWith("learn/") ? { dateModified: guideDate } : {}),
+        ...(slug.startsWith("learn/") || updatedExamples.has(slug)
+          ? { dateModified: updatedAt(slug) }
+          : {}),
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
@@ -530,17 +540,15 @@ for (const item of registry) {
 const guides: string[] = [];
 for (const slug of pagePaths) {
   const guide = recipes.find((r) => "learn/" + r.slug + "/" === slug);
-  const [title, description] =
-    templates[
-      guide?.template ?? (slug.split("/")[1] as keyof typeof templates)
-    ];
+  const id = guide?.template ?? (slug.split("/")[1] as keyof typeof templates);
+  const [title, description] = templates[id];
   const body = renderToString(<Starter slug={slug} />);
   await page(
     slug,
     (guide?.title ??
       title + (title.endsWith("for React") ? "" : " · React template")) +
       " | FlashBoard",
-    guide?.intro ?? description,
+    guide?.intro ?? pageSummaries[id] ?? description,
     body,
     true,
   );
@@ -550,7 +558,7 @@ for (const slug of pagePaths) {
   ) {
     await writeFile(resolve(out, slug, "check.ts"), guide.code + "\n");
   }
-  if (guide) guides.push(articleEntry(site + slug, body, guideDate));
+  if (guide) guides.push(articleEntry(site + slug, body, updatedAt(slug)));
 }
 await page(
   "blog/",
@@ -584,7 +592,11 @@ await writeFile(
           "<url><loc>" +
           xml(url) +
           "</loc>" +
-          (caseUrls.has(url) ? "<lastmod>" + caseUpdated + "</lastmod>" : "") +
+          (updatedExamples.has(url.slice(site.length))
+            ? "<lastmod>" + guideDate + "</lastmod>"
+            : caseUrls.has(url)
+              ? "<lastmod>" + caseUpdated + "</lastmod>"
+              : "") +
           "</url>",
       )
       .join("\n") +
@@ -646,6 +658,12 @@ await writeFile(
     ),
     "",
     "## Runnable examples",
+    "- [Reconcile PostgreSQL with Langfuse](" +
+      site +
+      "templates/ai-usage/#langfuse) — Test an exclusive UTC cutoff and a one-token discrepancy in Next.js.",
+    "- [Switch Clerk organizations](" +
+      site +
+      "templates/customer-portal/#clerk) — Run the two-workspace Playwright check, then test membership removal separately.",
     "- [Embedded dashboard checks and request tracing](" +
       feed +
       ") — Atom feed with readable SQL, Docker commands and source links.",
