@@ -224,6 +224,15 @@ function Compare() {
       <section id="comparison">
         <h2>What belongs inside your product?</h2>
         <p>
+          <a href="../agent-friendly-embedded-bi/">
+            Compare real MCP writes and tenant queries
+          </a>{" "}
+          in FlashBoard, Superset and Metabase.{" "}
+          <a href="../zh/agent-friendly-embedded-bi/" lang="zh-Hans">
+            中文实测
+          </a>
+        </p>
+        <p>
           Imagine a billing page with one chart and a download button. Your team
           owns the login. A customer who loses access should fail the next read.
           Which pieces do you want to operate?

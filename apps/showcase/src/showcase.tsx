@@ -325,15 +325,15 @@ export function Showcase() {
           <section className="hero">
             <Connections />
             <h1>
-              Embedded analytics <br />
+              Embedded BI <br />
               for your product.
             </h1>
             <div>
               <p>
-                Add dashboards with React, an iframe or your own UI.
+                Build dashboards <a href="#agent">with Codex or Claude Code</a>{" "}
+                via MCP.
                 <br />
-                Keep your login. Build in code or{" "}
-                <a href="#agent">with your agent</a>.
+                Open source. Embed with React or an iframe.
               </p>
               <div className="actions">
                 <a href="./playground/" className="button primary">
@@ -512,7 +512,14 @@ export function Showcase() {
                   a guided workflow or let your agent call the CLI directly.
                 </p>
                 <p>
-                  Already using tools?{" "}
+                  <a href="./agent-friendly-embedded-bi/">
+                    Compare MCP support
+                  </a>
+                  {" · "}
+                  <a href="./zh/agent-friendly-embedded-bi/" lang="zh-Hans">
+                    中文选型指南
+                  </a>
+                  <br />
                   <a href="./embedded-analytics-mcp/#connect">
                     Connect over MCP
                   </a>

@@ -123,6 +123,8 @@ await check("product", async () => {
     ...expected,
     components,
     ...names.map((id) => components + id + "/"),
+    site + "agent-friendly-embedded-bi/",
+    site + "zh/agent-friendly-embedded-bi/",
     ...studio.map((s) => site + s),
     site + "blog/",
     ...[
@@ -153,6 +155,37 @@ await check("product", async () => {
   const blog = html(await product("blog/"), site + "blog/");
   canonical(blog, site + "blog/");
   assert(index.includes(site + "blog/"));
+  const versions = {
+    en: site + "agent-friendly-embedded-bi/",
+    "zh-Hans": site + "zh/agent-friendly-embedded-bi/",
+  };
+  for (const [lang, url] of Object.entries(versions)) {
+    const d = html(await product(url.slice(site.length)), url);
+    canonical(d, url);
+    assert.equal(d.documentElement.lang, lang);
+    assert.equal(
+      JSON.parse(
+        d.querySelector('script[type="application/ld+json"]').textContent,
+      ).inLanguage,
+      lang,
+    );
+    for (const [locale, href] of Object.entries({
+      ...versions,
+      "x-default": versions.en,
+    })) {
+      assert.equal(
+        d.querySelector('link[rel="alternate"][hreflang="' + locale + '"]')
+          ?.href,
+        href,
+      );
+    }
+    assert(
+      atom.includes(url) &&
+        index.includes(url) &&
+        [...blog.links].some((a) => a.href === url),
+      url,
+    );
+  }
   for (const path of studio) {
     const url = site + path;
     const d = html(await product(path), url);

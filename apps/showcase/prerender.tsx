@@ -18,6 +18,13 @@ import { buildStarters } from "./build-starters";
 import { Library } from "./src/library";
 import { buildRegistry } from "./build-registry";
 import { RevenueGuide, testing, operations, sampleSource } from "./src/revenue";
+import {
+  BiGuide,
+  guidePaths,
+  guideSummaries,
+  guideTitles,
+  lab,
+} from "./src/bi-guide";
 import { StudioGuide } from "./src/studio-guide";
 import { PortalGuide } from "./src/portal-guide";
 import { McpGuide } from "./src/mcp-guide";
@@ -268,7 +275,7 @@ function articleEntry(url: string, body: string, updated = caseUpdated) {
   const d = new JSDOM(body, { url }).window.document;
   const article = d.querySelector("main")!;
   // Keep the visible instructions, SQL and exact commands, without player UI.
-  const content = Array.from(article.querySelectorAll("h2,p,ol,pre"))
+  const content = Array.from(article.querySelectorAll("h2,h3,p,ol,pre,table"))
     .map((el) => {
       for (const a of el.querySelectorAll("a")) a.setAttribute("href", a.href);
       return el.outerHTML;
@@ -301,6 +308,8 @@ async function page(
       ? "../".repeat(slug.split("/").filter(Boolean).length)
       : "./";
   const url = site + slug;
+  const translated = guidePaths.includes(slug);
+  const language = slug === guidePaths[1] ? "zh-Hans" : "en";
   if (caseUrls.has(url)) entries.push(articleEntry(url, body));
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
   const guard = film === "revenue-guard";
@@ -324,6 +333,18 @@ async function page(
               applicationCategory: "DeveloperApplication",
               operatingSystem: "Web",
               offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+            }
+          : {}),
+        ...(translated
+          ? {
+              inLanguage: language,
+              datePublished: "2026-12-29",
+              relatedLink: lab,
+              citation: [
+                docs + "mcp-integration",
+                "https://superset.apache.org/admin-docs/configuration/mcp-server/",
+                "https://www.metabase.com/docs/latest/ai/mcp",
+              ],
             }
           : {}),
         headline: name,
@@ -441,6 +462,15 @@ async function page(
       ) : (
         <>
           <link rel="canonical" href={url} />
+          {translated &&
+            ["en", "zh-Hans", "x-default"].map((lang) => (
+              <link
+                key={lang}
+                rel="alternate"
+                hrefLang={lang}
+                href={site + guidePaths[lang === "zh-Hans" ? 1 : 0]}
+              />
+            ))}
           <link
             rel="alternate"
             type="application/atom+xml"
@@ -506,7 +536,9 @@ async function page(
   await mkdir(dir, { recursive: true });
   await writeFile(
     resolve(dir, sample ? slug : "index.html"),
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<!doctype html><html lang="' +
+      language +
+      '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
       head +
       files +
       '</head><body><div id="root">' +
@@ -567,6 +599,12 @@ for (const item of registry) {
   );
 }
 const guides: string[] = [];
+const studyDate = "2026-12-29T01:57:00Z";
+for (const [i, path] of guidePaths.entries()) {
+  const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
+  await page(path, guideTitles[i] + " | FlashBoard", guideSummaries[i], body);
+  guides.push(articleEntry(site + path, body, studyDate));
+}
 for (const slug of pagePaths) {
   const guide = recipes.find((r) => "learn/" + r.slug + "/" === slug);
   const id = guide?.template ?? (slug.split("/")[1] as keyof typeof templates);
@@ -667,9 +705,9 @@ await writeFile(
   resolve(out, "guides.atom"),
   `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-<id>${site}guides.atom</id><title>FlashBoard React guides</title>
+<id>${site}guides.atom</id><title>FlashBoard embedded BI guides</title>
 <link rel="self" href="${site}guides.atom"/><link href="${site}blog/"/>
-<author><name>FlashBoard</name></author><updated>${guideDate}</updated>
+<author><name>FlashBoard</name></author><updated>${studyDate}</updated>
 ${guides.join("\n")}
 </feed>`,
 );
@@ -682,11 +720,18 @@ await writeFile(
           "<url><loc>" +
           xml(url) +
           "</loc>" +
-          (updatedExamples.has(url.slice(site.length))
-            ? "<lastmod>" + guideDate + "</lastmod>"
-            : caseUrls.has(url)
-              ? "<lastmod>" + caseUpdated + "</lastmod>"
-              : "") +
+          ([
+            "",
+            "blog/",
+            "open-source-embedded-analytics/",
+            ...guidePaths,
+          ].includes(url.slice(site.length))
+            ? "<lastmod>" + studyDate + "</lastmod>"
+            : updatedExamples.has(url.slice(site.length))
+              ? "<lastmod>" + guideDate + "</lastmod>"
+              : caseUrls.has(url)
+                ? "<lastmod>" + caseUpdated + "</lastmod>"
+                : "") +
           "</url>",
       )
       .join("\n") +
@@ -719,6 +764,9 @@ await writeFile(
       repo +
       "). The npm packages use the @flash_board scope.",
     "",
+    ...guidePaths.map(
+      (path, i) => "- [" + guideTitles[i] + "](" + site + path + ")",
+    ),
     "## Tools, integrations and engineering decisions",
     ...destinations.map((p) => "- [" + p.name + "](" + site + p.path + ")"),
     "",

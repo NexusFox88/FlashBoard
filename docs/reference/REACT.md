@@ -4,6 +4,8 @@ Use `@flash_board/react` to embed a single chart or a dashboard in React 19 with
 
 [Run the Next.js example](https://github.com/NexusFox88/nextjs-ai-usage-dashboard#embed-one-react-chart-without-an-iframe) to switch between a React chart and a full iframe dashboard under the same login. For a smaller project, [download the single-chart example](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/) with SQLite and a browser test.
 
+For a signed-in SaaS, decide which server applies the tenant rule before choosing a renderer. [Compare the same PostgreSQL query in FlashBoard, Metabase and Superset](https://nexusfox88.github.io/FlashBoard/agent-friendly-embedded-bi/).
+
 ## Choose where the query runs
 
 | What you need                                       | React entry point                             | What the browser receives                             |

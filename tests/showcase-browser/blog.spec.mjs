@@ -52,7 +52,7 @@ test("Engineering examples preserve the numbers behind each conclusion", async (
   }
   expect(errors).toEqual([]);
 });
-test("Readers without JavaScript can follow all six articles and examples", async ({
+test("Readers without JavaScript can follow all six React recipes and examples", async ({
   browser,
   baseURL,
 }) => {
@@ -60,7 +60,7 @@ test("Readers without JavaScript can follow all six articles and examples", asyn
   try {
     await page.goto("./blog/");
     const urls = await page
-      .locator("main h2 a,main a.note-link")
+      .locator("main .note-lead h2 a,main a.note-link")
       .evaluateAll((links) => links.map((a) => a.href));
     expect(new Set(urls).size).toBe(6);
     for (const url of urls) {
@@ -118,5 +118,45 @@ test("The query trace separates a renderer change from a new selection", async (
     await expect(page.locator(".aggregate-replay .reading")).toContainText(
       value,
     );
+  }
+});
+
+test("Bilingual embedded BI comparison works without client scripts", async ({
+  browser,
+  baseURL,
+}, testInfo) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    baseURL,
+    viewport: testInfo.project.use.viewport,
+  });
+  try {
+    await page.goto("./blog/");
+    await page
+      .getByRole("link", { name: "Can a coding agent create a dashboard?" })
+      .click();
+    for (const language of ["en", "zh-Hans"]) {
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("tbody tr")).toHaveCount(3);
+      for (const row of await page.locator("tbody tr").all()) {
+        await expect(row.locator("td")).toHaveText([
+          "$4,000US $2,600",
+          "$9,000US $8,000",
+        ]);
+      }
+      await expect(page.locator("details pre")).toContainText(
+        "GROUP BY tenant",
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      await page.locator(".bi-byline a").click();
+    }
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  } finally {
+    await page.close();
   }
 });

@@ -232,13 +232,13 @@ assert(
 );
 const repository = "https://github.com/NexusFox88/FlashBoard";
 const sources = {
-  index: ["docs/site/index.mdx", "FlashBoard for embedded analytics"],
+  index: ["docs/site/index.mdx", "Open-source embedded BI for coding agents"],
   ...pages,
 };
 const introduction = [
   "# FlashBoard embedded analytics",
   "",
-  "> Open-source dashboards for SaaS products. Your backend manages access. Codex or Claude Code can build the dashboards.",
+  "> Self-hosted embedded BI for coding agents. Build dashboards via MCP and enforce tenant row filters with your existing login.",
   "",
   "[NexusFox88/FlashBoard](" +
     repository +

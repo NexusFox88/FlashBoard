@@ -2,11 +2,11 @@
 
 <img src="docs/brand/logo-transparent.svg" alt="FlashBoard" width="340" />
 
-# FlashBoard · Open-source embedded analytics
+# FlashBoard · Open-source embedded BI for coding agents
 
-**Embedded analytics for your product.**
+Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-host embedded analytics with React or an iframe. Your app signs each viewer in. FlashBoard enforces tenant row filters on the server.
 
-Add dashboards with React, an iframe or your own UI. Keep your login. Build in code or with Claude Code and Codex.
+[**Compare three MCP servers**](https://nexusfox88.github.io/FlashBoard/agent-friendly-embedded-bi/) · [**中文选型实测**](https://nexusfox88.github.io/FlashBoard/zh/agent-friendly-embedded-bi/) · [Reproduce the PostgreSQL queries](examples/tenant-query/)
 
 [**Try the playground →**](https://nexusfox88.github.io/FlashBoard/playground/) · [**Start building**](#start-building) · [**Live demo**](https://nexusfox88.github.io/FlashBoard/#try) · [**Use an agent**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
 

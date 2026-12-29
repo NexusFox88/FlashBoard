@@ -282,6 +282,23 @@ export function Blog() {
           <h1>Engineering blog</h1>
           <a href="../guides.atom">Atom feed ↗</a>
         </div>
+        <div className="note-link">
+          <span>Embedded BI</span>
+          <div>
+            <h2>
+              <a href="../agent-friendly-embedded-bi/">
+                Can a coding agent create a dashboard?
+              </a>
+            </h2>
+            <p>
+              Four orders, two tenants and three MCP servers. Compare
+              FlashBoard, Superset and Metabase.
+            </p>
+          </div>
+          <a href="../zh/agent-friendly-embedded-bi/" lang="zh-Hans">
+            中文 ↗
+          </a>
+        </div>
         <section className="note-lead">
           <div>
             <span>{lead.topic}</span>

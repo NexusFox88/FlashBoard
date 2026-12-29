@@ -1,12 +1,12 @@
 # FlashBoard embedded analytics
 
-> Open-source dashboards for SaaS products. Your backend manages access. Codex or Claude Code can build the dashboards.
+> Self-hosted embedded BI for coding agents. Build dashboards via MCP and enforce tenant row filters with your existing login.
 
 [NexusFox88/FlashBoard](https://github.com/NexusFox88/FlashBoard) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/)
 
 ## Start here
 
-- [FlashBoard for embedded analytics](site/index.mdx) · [Hosted guide](https://flashboard.mintlify.app/)
+- [Open-source embedded BI for coding agents](site/index.mdx) · [Hosted guide](https://flashboard.mintlify.app/)
 - [Your first dashboard](FIRST_DASHBOARD.md) · [Hosted guide](https://flashboard.mintlify.app/first-dashboard)
 - [Quickstart](QUICKSTART.md) · [Hosted guide](https://flashboard.mintlify.app/quickstart)
 - [Connect your agent](agents/connect.md) · [Hosted guide](https://flashboard.mintlify.app/agents)

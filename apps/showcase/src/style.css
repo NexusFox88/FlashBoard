@@ -2735,3 +2735,150 @@ img {
   text-align: right;
   margin: 0;
 }
+
+.bi-study {
+  width: min(760px, 90%);
+  margin: clamp(46px, 7vw, 96px) auto 100px;
+  font-size: clamp(16px, 1.45vw, 19px);
+  line-height: 1.7;
+  color: #31445a;
+  overflow-wrap: anywhere;
+}
+.bi-study h1,
+.bi-study h2,
+.bi-study h3,
+.bi-study summary,
+.bi-study th {
+  color: var(--ink);
+  line-height: 1.16;
+  font-weight: 600;
+}
+.bi-study h1 {
+  font-size: clamp(36px, 5vw, 64px);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin: 28px 0;
+}
+.bi-study:lang(zh) h1 {
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-size: clamp(30px, 4.3vw, 54px);
+}
+.bi-study h2 {
+  margin: 2em 0 0.65em;
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -0.025em;
+}
+.bi-study p {
+  margin: 1em 0;
+}
+.bi-study a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-color: #afc9ec;
+  text-underline-offset: 4px;
+}
+.bi-study a:hover {
+  text-decoration-color: currentColor;
+}
+.bi-byline,
+.bi-meta,
+.bi-study figcaption,
+.bi-study figure p,
+.bi-study small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.bi-byline,
+.bi-study h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bi-study h3 a {
+  font-size: 14px;
+  font-weight: 500;
+}
+.bi-lede {
+  font-size: 1.17em;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.bi-study figure {
+  margin: 36px 0;
+  font-variant-numeric: tabular-nums;
+}
+.bi-study table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.bi-study th,
+.bi-study td {
+  padding: 18px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(13px, 1.4vw, 17px);
+}
+.bi-study th:first-child {
+  width: 29%;
+  padding-left: 0;
+}
+.bi-study td span,
+.bi-study small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85em;
+  margin-top: 4px;
+}
+.bi-rail {
+  height: 7px;
+  margin-top: 10px;
+  background: #f1f5fa;
+}
+.bi-rail i,
+.bi-rail b {
+  background: #a3cdf7;
+  display: block;
+  height: 100%;
+}
+.bi-rail b {
+  background: var(--blue);
+}
+.bi-study section {
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+  margin: 32px 0;
+}
+.bi-study summary {
+  cursor: pointer;
+}
+.bi-study pre {
+  padding: 20px;
+  background: #f5f8fb;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, 1.1vw, 15px);
+  line-height: 1.7;
+  color: #16395e;
+}
+
+.bi-study:lang(zh) h1,
+.bi-study:lang(zh) h2 {
+  text-wrap: balance;
+  line-break: strict;
+}
+.bi-study:lang(zh) p {
+  line-height: 1.85;
+}
+.journal div.note-link h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.journal div.note-link h2 a:hover {
+  color: var(--blue);
+}
