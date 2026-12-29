@@ -161,6 +161,24 @@ export function Built({ zh }: { zh: boolean }) {
               →
             </a>
           </p>
+          <h2>
+            {t("Track usage in a Next.js route", "在 Next.js 里记录真实用量")}
+          </h2>
+          <p>
+            {t(
+              "The Next.js example checks Better Auth membership before starting inference. It reserves a request ID in PostgreSQL and reads totalUsage once the AI SDK stream finishes. A retry cannot start another model call with that ID.",
+              "Next.js 示例在请求模型前检查 Better Auth 成员资格，先在 PostgreSQL 预留请求 ID，再从 AI SDK 的流式结束事件中读取 totalUsage。用同一 ID 重试不会重复调用模型。",
+            )}
+          </p>
+          <p>
+            <a href="https://github.com/NexusFox88/nextjs-ai-usage-dashboard#local-inference">
+              {t(
+                "Run the Next.js example with Ollama",
+                "用 Ollama 运行 Next.js 示例",
+              )}{" "}
+              →
+            </a>
+          </p>
           <h2>{t("Have usage data already?", "已经有用量数据？")}</h2>
           <p>
             {t(

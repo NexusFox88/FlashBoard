@@ -1,3 +1,4 @@
+import { OpenMetrics } from "./src/open-metrics";
 import { Built, builtTitles, builtDescriptions, builtPaths } from "./src/built";
 import { buildRelay } from "./build-relay";
 import { writeAgentIndex } from "./build-agent-index";
@@ -345,10 +346,24 @@ async function page(
           ? {
               inLanguage: language,
               datePublished: "2026-12-29",
-              relatedLink: repo + "/tree/main/examples/relay",
+              dateModified: studyDate,
+              relatedLink:
+                "https://github.com/NexusFox88/nextjs-ai-usage-dashboard",
+              about: {
+                "@type": "SoftwareApplication",
+                name: "Relay",
+                operatingSystem: "Node.js",
+                applicationCategory: "DeveloperApplication",
+                url: site + "relay/",
+                softwareVersion: "0.1.0",
+                downloadUrl:
+                  "https://github.com/NexusFox88/relay-ai-usage-dashboard/releases/tag/v0.1.0",
+                offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+              },
               hasPart: {
                 "@type": "SoftwareSourceCode",
-                codeRepository: repo + "/tree/main/examples/relay",
+                codeRepository:
+                  "https://github.com/NexusFox88/relay-ai-usage-dashboard",
                 programmingLanguage: "JavaScript",
                 url: site + "relay/relay.tar.gz",
               },
@@ -617,8 +632,25 @@ for (const item of registry) {
   );
 }
 const guides: string[] = [];
-const studyDate = "2026-12-29T01:57:00Z";
+const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);
+map.push(site + "relay/");
+const snapshot = JSON.parse(
+  execFileSync(process.execPath, ["examples/open-metrics/collect.mjs"], {
+    encoding: "utf8",
+  }),
+);
+await page(
+  "open-metrics/",
+  "Open metrics · FlashBoard and Relay",
+  "Inspect npm downloads, GitHub stars, forks and release downloads. Compare daily package activity and download the public data.",
+  renderToString(<OpenMetrics data={snapshot} />),
+  true,
+);
+await writeFile(
+  resolve(out, "open-metrics/snapshot.json"),
+  JSON.stringify(snapshot) + "\n",
+);
 for (const [i, path] of builtPaths.entries()) {
   const body = renderToStaticMarkup(<Built zh={i === 1} />);
   await page(
@@ -749,19 +781,21 @@ await writeFile(
           "<url><loc>" +
           xml(url) +
           "</loc>" +
-          ([
-            "",
-            "blog/",
-            "open-source-embedded-analytics/",
-            ...guidePaths,
-            ...builtPaths,
-          ].includes(url.slice(site.length))
-            ? "<lastmod>" + studyDate + "</lastmod>"
-            : updatedExamples.has(url.slice(site.length))
-              ? "<lastmod>" + guideDate + "</lastmod>"
-              : caseUrls.has(url)
-                ? "<lastmod>" + caseUpdated + "</lastmod>"
-                : "") +
+          (url === site + "open-metrics/"
+            ? "<lastmod>" + snapshot.capturedAt + "</lastmod>"
+            : [
+                  "",
+                  "blog/",
+                  "open-source-embedded-analytics/",
+                  ...guidePaths,
+                  ...builtPaths,
+                ].includes(url.slice(site.length))
+              ? "<lastmod>" + studyDate + "</lastmod>"
+              : updatedExamples.has(url.slice(site.length))
+                ? "<lastmod>" + guideDate + "</lastmod>"
+                : caseUrls.has(url)
+                  ? "<lastmod>" + caseUpdated + "</lastmod>"
+                  : "") +
           "</url>",
       )
       .join("\n") +
@@ -794,6 +828,15 @@ await writeFile(
       repo +
       "). The npm packages use the @flash_board scope.",
     "",
+    "- [Open metrics](" +
+      site +
+      "open-metrics/) — Public npm and GitHub activity. Download " +
+      site +
+      "open-metrics/snapshot.json",
+    "- [Relay interactive AI usage dashboard](" +
+      site +
+      "relay/) — Replay one synthetic request. Install with npm create @flash_board/relay@latest my-relay.",
+    "- [Next.js AI SDK usage tracking with PostgreSQL](https://github.com/NexusFox88/nextjs-ai-usage-dashboard) — Record final token counts under a verified workspace.",
     ...builtPaths.map(
       (path, i) =>
         "- [" +

@@ -123,6 +123,8 @@ await check("product", async () => {
     ...expected,
     components,
     ...names.map((id) => components + id + "/"),
+    site + "relay/",
+    site + "open-metrics/",
     site + "built-with-flashboard/",
     site + "zh/built-with-flashboard/",
     site + "agent-friendly-embedded-bi/",
@@ -150,6 +152,8 @@ await check("product", async () => {
   ];
   assert.deepEqual(locs(await product("sitemap.xml")), all);
   assert.deepEqual((await product("sitemap.txt")).trim().split("\n"), all);
+  for (const path of ["relay/", "open-metrics/"])
+    canonical(html(await product(path), site + path), site + path);
   const index = await product("llms.txt");
   const catalog = html(await product("components/"), components);
   canonical(catalog, components);

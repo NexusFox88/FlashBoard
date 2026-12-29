@@ -1,3 +1,4 @@
+import "./open-metrics.css";
 import "./library.css";
 import { RevenueGuide } from "./revenue";
 import { StudioGuide } from "./studio-guide";
@@ -25,7 +26,13 @@ const starter =
   root.querySelector<HTMLElement>("[data-starter]")?.dataset.starter;
 const bench = root.querySelector<HTMLElement>("[data-workbench]")?.dataset
   .workbench as Mode | undefined;
-if (bench)
+const metrics = root.querySelector<HTMLElement>("[data-open-metrics]")?.dataset
+  .openMetrics;
+if (metrics)
+  void import("./open-metrics").then(({ OpenMetrics }) =>
+    hydrateRoot(root, <OpenMetrics data={JSON.parse(metrics)} />),
+  );
+else if (bench)
   void import("./studio").then(({ Studio }) =>
     hydrateRoot(root, <Studio mode={bench} />),
   );

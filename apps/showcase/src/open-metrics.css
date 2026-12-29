@@ -1,0 +1,276 @@
+.om {
+  max-width: var(--page);
+  width: 88%;
+  margin: 80px auto 104px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.om h1,
+.om h2,
+.om p,
+.om dl,
+.om dd {
+  margin: 0;
+}
+.om h1 {
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  font-weight: 550;
+}
+.om h2 {
+  font-size: 18px;
+  font-weight: 590;
+  letter-spacing: -0.02em;
+}
+.om p {
+  color: var(--muted);
+  margin-top: 12px;
+}
+.om-top,
+.om-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.om-top {
+  margin-bottom: 44px;
+  align-items: end;
+}
+.om-top p {
+  font-size: 18px;
+}
+.om-stamp,
+.om-axis,
+.om-caption,
+.om-links,
+.om aside,
+.om summary,
+.om dt,
+.om article a {
+  font-size: 14px;
+  color: var(--muted);
+}
+.om-stamp {
+  text-align: right;
+}
+.om-stamp a {
+  display: block;
+  margin-top: 7px;
+}
+.om a {
+  color: var(--blue);
+  text-decoration: none;
+}
+.om a:hover {
+  text-decoration: underline;
+}
+.om-board,
+.om-repos {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.om-main,
+.om aside,
+.om article {
+  padding: 30px 32px;
+}
+.om aside,
+.om article + article {
+  border-left: 1px solid var(--line);
+}
+.om button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  border: 0;
+}
+.om .om-period {
+  display: flex;
+  background: #f3f6f9;
+  border-radius: 9px;
+  padding: 3px;
+  font-size: 14px;
+}
+.om-period button {
+  padding: 5px 12px;
+  border-radius: 7px;
+}
+.om-period button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #142e5020;
+  color: var(--blue);
+}
+.om-value {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.om-value strong {
+  font-size: 48px;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-weight: 530;
+}
+.om-caption b {
+  font-weight: 500;
+}
+.om-caption output {
+  color: var(--blue);
+}
+.om-bars {
+  display: flex;
+  align-items: stretch;
+  height: 190px;
+  border-bottom: 1px solid var(--line);
+  margin: 24px 0 9px;
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 0/100% 25%;
+}
+.om-bars button {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  padding: 0 min(0.18vw, 3px);
+}
+.om-bars span {
+  width: 100%;
+  background: #3375da;
+  border-radius: 3px 3px 0 0;
+  min-height: 1px;
+}
+.om-bars button[aria-pressed="true"] span {
+  background: #008777;
+}
+.om details {
+  margin-top: 18px;
+}
+.om summary {
+  cursor: pointer;
+}
+.om table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.om td,
+.om th {
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.om :is(td, th):last-child {
+  text-align: right;
+}
+.om-links {
+  margin-top: 18px;
+}
+.om aside h2 {
+  color: var(--ink);
+}
+.om aside .om-line {
+  margin: 4px 0 21px;
+}
+.om aside button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  font-size: 16px;
+  color: var(--ink);
+  padding: 16px 12px;
+  border-radius: 9px;
+}
+.om aside strong {
+  font-weight: 550;
+}
+.om aside button:hover {
+  background: #f6f8fa;
+}
+.om aside button[aria-pressed="true"] {
+  background: #edf4ff;
+  color: #0049b5;
+}
+.om-repos {
+  grid-template-columns: 1fr 1fr;
+  margin: 20px 0 48px;
+}
+.om article h2 a {
+  font-size: 18px;
+  color: var(--ink);
+}
+.om dl {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.om dd {
+  font-weight: 540;
+  font-size: 30px;
+}
+.om-notes {
+  max-width: 725px;
+}
+.om-notes p {
+  margin-bottom: 12px;
+}
+.om-missing {
+  padding: 48px 0;
+}
+@media (max-width: 820px) {
+  .om {
+    margin: 44px auto;
+    width: 91%;
+  }
+  .om-top {
+    margin-bottom: 24px;
+  }
+  .om-stamp {
+    text-align: left;
+    margin-top: 8px;
+  }
+  .om-board,
+  .om-repos {
+    grid-template-columns: 100%;
+  }
+  .om aside,
+  .om article + article {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .om-main,
+  .om aside,
+  .om article {
+    padding: 22px 18px;
+  }
+  .om aside button {
+    padding: 11px 8px;
+  }
+  .om-value strong {
+    font-size: 38px;
+  }
+  .om-caption {
+    font-size: 13px;
+  }
+  .om-period button {
+    padding: 5px 9px;
+  }
+  .om-bars {
+    height: 146px;
+  }
+  .om dt {
+    font-size: 13px;
+  }
+  .om dd {
+    font-size: 24px;
+  }
+}

@@ -42,6 +42,8 @@ on:
         "package-lock.json",
         ".github/workflows/showcase.yml",
       ]
+  schedule:
+    - cron: "47 6 * * *"
   workflow_dispatch:
 permissions:
   contents: read

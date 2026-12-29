@@ -105,6 +105,12 @@ export async function writeAgentIndex(out: string) {
         version: npmUsageVersion,
         archiveVersion: usageVersion,
         reference: site + "built-with-flashboard/",
+        starter: "npm create @flash_board/relay@latest my-relay",
+        tracker: "@flash_board/usage",
+        demo: site + "relay/",
+        source: "https://github.com/NexusFox88/relay-ai-usage-dashboard",
+        nextjs:
+          "https://github.com/NexusFox88/nextjs-ai-usage-dashboard#local-inference",
         react: "^18.2.0 || ^19.0.0",
         archive: site + usageArchive,
         checksum: site + usageArchive + ".sha256",

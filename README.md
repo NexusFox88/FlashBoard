@@ -21,7 +21,7 @@ Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-
 
 ## Built with FlashBoard
 
-[**Relay · AI usage dashboard for React**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/) · [Try the sample](https://nexusfox88.github.io/FlashBoard/relay/) · [Standalone project](https://github.com/NexusFox88/relay-ai-usage-dashboard) · [Track usage](examples/relay/usage/)
+[**Relay · AI usage dashboard for React**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/) · [Try the sample](https://nexusfox88.github.io/FlashBoard/relay/) · [Standalone project](https://github.com/NexusFox88/relay-ai-usage-dashboard) · [Track usage](examples/relay/usage/) · [Next.js + PostgreSQL](https://github.com/NexusFox88/nextjs-ai-usage-dashboard#local-inference) · [Open metrics](https://nexusfox88.github.io/FlashBoard/open-metrics/)
 
 ```sh
 npm create @flash_board/relay@latest my-relay

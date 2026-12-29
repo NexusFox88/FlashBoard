@@ -105,6 +105,7 @@ export function Footer({ base = "./" }: { base?: string }) {
       </span>
       <a href={base + "blog/"}>Blog</a>
       <a href={base + "built-with-flashboard/"}>Built with FlashBoard</a>
+      <a href={base + "open-metrics/"}>Open metrics</a>
       <a href={docs + "readiness"}>Deployment</a>
       <a href={base + "embedded-analytics-mcp/"}>MCP</a>
       <a href={docs + "downloads"}>Downloads</a>
