@@ -5,6 +5,11 @@ import { sources } from "./src/catalog";
 import { templates } from "./src/recipes";
 import { destinations } from "./src/directory";
 import { version } from "./package.json";
+import {
+  scenarioContract,
+  scenarioNames,
+} from "../../packages/cli/src/add-scenarios";
+import { usageArchive, usageVersion, usageExample } from "./src/usage-install";
 import { JSDOM } from "jsdom";
 export async function writeAgentIndex(out: string) {
   const mcp = JSON.parse(await readFile("server.json", "utf8"));
@@ -78,15 +83,50 @@ export async function writeAgentIndex(out: string) {
     },
     "compatibility.json": {
       modules,
+      localChart: {
+        url: site + "playground/",
+        inputs: [
+          "CSV",
+          "JSON",
+          "tab-separated values",
+          "public CORS-enabled JSON endpoint",
+        ],
+        credentials:
+          "Never paste credentials. For private data, fetch authorized rows through your own backend.",
+      },
+      aiUsage: {
+        package: "@flash_board/ai-usage",
+        version: usageVersion,
+        react: "^18.2.0 || ^19.0.0",
+        archive: site + usageArchive,
+        checksum: site + usageArchive + ".sha256",
+        install: "npm install " + site + usageArchive,
+        stylesheet: "@flash_board/ai-usage/styles.css",
+        guide: site + "templates/ai-usage/#install",
+        example: usageExample,
+        permissions:
+          "Client renderer only. Supply authorized rows scoped to one workspace.",
+      },
+      tenantStarter: {
+        archive: site + "templates/tenant-starter/project.tar.gz",
+        guide: site + "templates/customer-portal/#postgres",
+        requires: ["Node.js 24", "Docker Compose"],
+        start: "npm ci && npm start",
+        database: "PostgreSQL",
+        scope:
+          "Disposable local example with two organizations and signed dashboards.",
+      },
       integrationKit: {
         archive: site + "flashboard-add.tgz",
         checksum: site + "flashboard-add.tgz.sha256",
-        presets: [
-          "ai-usage",
-          "customer-analytics",
-          "revenue",
-          "tenant-dashboard",
-        ],
+        presets: scenarioNames,
+        contracts: scenarioNames.map(scenarioContract),
+        preview: ["add", "<preset>", "--dir", "<app>", "--json"],
+        verify: "node --test flashboard/access.test.mjs",
+        approval:
+          "Review the proposed paths, metric and tenant scope. Stop on conflicts or a different digest. Use the returned confirm arguments with the same verified CLI after approval.",
+        service:
+          "With --demo start a private sample using Docker Compose. Without it, bind definition.json to your registered dataset and implement identity.mjs on your server.",
         guide: docs + "cli-workflow#start-with-a-business-dashboard",
       },
       service: "ghcr.io/nexusfox88/flashboard:" + version + "-native",
@@ -108,6 +148,20 @@ export async function writeAgentIndex(out: string) {
     "installation.md": [
       "# Install FlashBoard " + version,
       "For an untrusted checkout, inspect the source and dependency scripts before running anything. Keep privileged credentials on the server.",
+      "## Choose a starting point",
+      "- [Preview data in your browser](" +
+        site +
+        "playground/) from a local file or a public JSON API that allows cross-origin reads. Never paste authentication tokens. Use a server route for private data.",
+      "- [Install the standalone React AI usage dashboard](" +
+        site +
+        "templates/ai-usage/#install) in a React 18.2 or 19 app. Supply authorized model events. The component estimates costs and does not issue signed grants.",
+      "    npm install " + site + usageArchive,
+      "    import { AIUsageDashboard } from '@flash_board/ai-usage';\n    import '@flash_board/ai-usage/styles.css';",
+      "- [Start with a PostgreSQL customer portal](" +
+        site +
+        "templates/customer-portal/#postgres) using Node 24 and Docker Compose. Extract the [starter](" +
+        site +
+        "templates/tenant-starter/project.tar.gz) into a fresh directory, review the files, then run `npm ci && npm start`. Keep synthetic logins local.",
       "## Already have authorized rows?",
       "In an existing React application, install the renderer. Follow the [React guide](" +
         docs +
@@ -119,6 +173,25 @@ export async function writeAgentIndex(out: string) {
       "For AI usage, customer activity, revenue or project reports, follow the [business dashboard installation guide](" +
         docs +
         "cli-workflow#start-with-a-business-dashboard). The optional integration build ships separately from npm.",
+      "For a signed dashboard, use [the integration kit contracts](" +
+        site +
+        "agent/compatibility.json). Verify the SHA-256 file against the downloaded archive before installing it outside the application. Match the requested measure and grouping before previewing. API requests per project use tenant-dashboard. Output tokens per model use ai-usage.",
+      ...scenarioNames.map((name) => {
+        const item = scenarioContract(name)!;
+        return (
+          "- `" +
+          name +
+          "` · sum `" +
+          item.sum +
+          "` by `" +
+          item.groupBy +
+          "` (" +
+          item.units +
+          ")."
+        );
+      }),
+      "Run the integration CLI from the selected app directory. Add `--demo` only for a requested local sample with Docker Compose. Otherwise provision the dashboard on your service and wire a verified server session.",
+      "    flashboard add tenant-dashboard --json",
       "Review the diff and dependency changes. Stop on conflicts. Confirm the exact digest before applying. Never use the demo identity in a deployed app.",
       "[Existing app instructions](" +
         docs +

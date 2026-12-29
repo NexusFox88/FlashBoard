@@ -193,6 +193,16 @@ test("Business presets bind the reviewed scenario to preview, installation and u
   for (const [target, dimension, field] of scenarios) {
     const p = await run(["add", target, "--diff"]);
     assert.equal(p.target, target);
+    assert.equal(p.contract.sum, field);
+    assert.equal(p.contract.groupBy, dimension);
+    assert.deepEqual(p.contract.columns, [
+      "id",
+      "tenant_id",
+      "day",
+      dimension,
+      field,
+    ]);
+    assert.equal(p.contract.sessionFilter, "tenant_id");
     assert.equal(p.route, "/analytics");
     assert.deepEqual(p.conflicts, []);
     const def = JSON.parse(p.contents["flashboard/definition.json"]);
@@ -216,8 +226,13 @@ test("Business presets bind the reviewed scenario to preview, installation and u
 });
 
 test("Dashboard presets execute against SQLite with signed tenant and dimension filters", async (t) => {
-  const { scenarioFor, scenarioDashboard, columnsFor, createScenarioSource } =
-    await import("../packages/cli/dist/add-scenarios.js");
+  const {
+    scenarioFor,
+    scenarioDashboard,
+    columnsFor,
+    createScenarioSource,
+    scenarioContract,
+  } = await import("../packages/cli/dist/add-scenarios.js");
   const { createServer: start } = await import("../apps/server/dist/index.js");
   const { createClient } = await import("@flash_board/client");
   const { randomBytes } = await import("node:crypto");
@@ -247,6 +262,11 @@ test("Dashboard presets execute against SQLite with signed tenant and dimension 
     ["tenant-dashboard", 2500, 1250, 4000],
   ]) {
     const scenario = scenarioFor(target);
+    const { first, filter, second } = scenarioContract(target).example;
+    assert.deepEqual(
+      [first.total, filter.total, second.total],
+      [acme, filtered, beta],
+    );
     const path = join(dataDir, target + ".db");
     await createScenarioSource(target, path);
     await assert.rejects(createScenarioSource(target, path), {

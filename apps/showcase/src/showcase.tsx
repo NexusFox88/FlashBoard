@@ -470,13 +470,17 @@ export function Showcase() {
                   </a>
                   <a href="./react-embedded-analytics/#example">React chart</a>
                   <a href="./multi-tenant-analytics/#run">iframe</a>
+                  <a href="./templates/customer-portal/#postgres">
+                    SaaS starter
+                  </a>
                   <a href="./nextjs-postgres-embedded-analytics/#run">
                     Next.js template
                   </a>
                 </div>
                 <div>
                   <h3>I have data</h3>
-                  <p>Render existing rows or query a saved metric.</p>
+                  <p>Turn CSV, JSON or an API response into a React chart.</p>
+                  <a href="./playground/#workbench">Use my data</a>
                   <a href="./templates/ai-usage/#workshop">
                     AI usage dashboard
                   </a>

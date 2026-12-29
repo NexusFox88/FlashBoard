@@ -13,6 +13,7 @@ import {
 import { choices } from "./src/catalog";
 import { Starter } from "./src/starters";
 import { templates, recipes, pagePaths, pageSummaries } from "./src/recipes";
+import { buildUsage } from "./build-usage";
 import { buildStarters } from "./build-starters";
 import { Library } from "./src/library";
 import { buildRegistry } from "./build-registry";
@@ -632,6 +633,31 @@ for (const [index, item] of comparisonPages.entries())
     renderToStaticMarkup(<Compare choice={choices[index]} />),
   );
 await buildStarters(out);
+await buildUsage(out);
+const tenantDir = resolve(out, "templates/tenant-starter");
+await mkdir(tenantDir, { recursive: true });
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(tenantDir, "project.tar.gz"),
+    "-C",
+    "examples/tenant-starter",
+    "package.json",
+    "package-lock.json",
+    "README.md",
+    "LICENSE",
+    "compose.yaml",
+    "run.mjs",
+    "host.mjs",
+    "setup.mjs",
+    "verify.mjs",
+    "index.html",
+    "app.js",
+    "styles.css",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 execFileSync(
   "tar",
   ["-czf", resolve(out, "dashboard-media.tar.gz"), "-C", out, "studio"],

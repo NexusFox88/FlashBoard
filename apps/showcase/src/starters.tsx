@@ -1,3 +1,5 @@
+import { InstallSnippet } from "./install-snippet";
+import { usageArchive, usageExample } from "./usage-install";
 import { ClerkCheck, LangfuseCheck } from "./integration";
 import { Workshop } from "./workshop";
 import { Blog, Article } from "./journal";
@@ -38,18 +40,21 @@ export function Starter({ slug }: { slug: string }) {
         <h1>{title}</h1>
         <p className="lib-intro">{pageSummaries[id] ?? summary}</p>
         <div className="studio-nav">
+          {id === "ai-usage" && <a href="#install">Install for React ↓</a>}
+          {id === "customer-portal" && (
+            <a href="#postgres">Run the SaaS starter ↓</a>
+          )}
           <a href="project.tar.gz" download>
             Download React project ↓
           </a>
-          {id === "customer-portal" ? (
-            <a href="../../embedded-orders.tar.gz">Download signed-in app ↓</a>
+          {block ? (
+            <a href="#shadcn">Copy with shadcn</a>
           ) : (
             <a href="#run">Run locally</a>
           )}
           {id === "ai-usage" && <a href="#langfuse">Check Langfuse costs</a>}
           {id === "customer-portal" && <a href="#clerk">Test Clerk access</a>}
         </div>
-        {block && <a href="#install">Install with shadcn ↓</a>}
         {id === "ai-usage" || id === "customer-portal" ? (
           <Workshop id={id}>
             <Report id={id} />
@@ -73,9 +78,73 @@ export function Starter({ slug }: { slug: string }) {
               .
             </p>
           )}
-          {block && (
+          {id === "customer-portal" && (
+            <section id="postgres">
+              <h2>Run a signed-in SaaS with PostgreSQL</h2>
+              <p>
+                Start in an empty directory with Node 24 and Docker Compose. The{" "}
+                <a href="../tenant-starter/project.tar.gz" download>
+                  starter archive
+                </a>{" "}
+                includes the host application, local accounts and database
+                setup. It runs the published FlashBoard service.
+              </p>
+              <InstallSnippet
+                label="Terminal"
+                text={`curl -fsSLO ${site}templates/tenant-starter/project.tar.gz
+tar xzf project.tar.gz
+npm ci && npm start`}
+              />
+              <p>
+                Set temporary passwords for Alex and Sam. Sign in as Alex and
+                switch between Studio North ($4,000) and Paper Supply ($9,000).
+                In a private window, sign in as Sam. Only Studio North is
+                available. Return to that workspace as Alex and choose{" "}
+                <strong>Revoke access</strong>. Sam’s open dashboard should
+                disappear and its previous session should stop working.
+              </p>
+              <p>
+                For the automated check, stop the app, run{" "}
+                <code>npx playwright install chromium</code> and then{" "}
+                <code>npm test</code>. See the{" "}
+                <a href="https://github.com/NexusFox88/FlashBoard/tree/main/examples/tenant-starter">
+                  source and setup guide
+                </a>{" "}
+                before connecting your own identity provider.
+              </p>
+            </section>
+          )}
+          {id === "ai-usage" && (
             <>
               <h2 id="install">Add to a React app</h2>
+              <p>
+                Install the standalone component in React 18.2 or 19. It uses
+                your data and makes no network requests. You only need React and
+                a bundler that imports CSS.
+              </p>
+              <InstallSnippet
+                label="Terminal"
+                text={"npm install " + site + usageArchive}
+              />
+              <InstallSnippet label="Usage.tsx" text={usageExample} />
+              <p>
+                Render <code>&lt;Usage /&gt;</code>. The repeated event counts
+                once. You should see 350,000 tokens and $1 in estimated cost.
+                Replace the sample with rows authorized by your backend.{" "}
+                <a href={"../../" + usageArchive + ".sha256"}>
+                  Verify the package checksum
+                </a>
+                .
+              </p>
+            </>
+          )}
+          {block && (
+            <>
+              <h2 id="shadcn">
+                <span id={id === "customer-portal" ? "install" : undefined}>
+                  Copy the source with shadcn
+                </span>
+              </h2>
               <p>
                 Run this in an app configured for shadcn. The CLI copies the
                 source into your project. No FlashBoard server required.

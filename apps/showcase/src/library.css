@@ -913,3 +913,37 @@
     font-size: 14px;
   }
 }
+
+.studio .install-snippet {
+  background: #112137;
+  color: #f8fafd;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.install-snippet > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  padding: 8px 16px 8px 20px;
+  color: #bdd0e8;
+  border-bottom: 1px solid #ffffff21;
+}
+.install-snippet button {
+  cursor: pointer;
+  font: inherit;
+  border: none;
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: white;
+  background: #ffffff12;
+}
+.install-snippet button:hover {
+  background: #ffffff26;
+}
+.studio .install-snippet pre {
+  margin: 0;
+  padding: 16px 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

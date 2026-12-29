@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -122,4 +123,134 @@ test("Explore four local tools and export charts without transmitting rows", asy
   await expect(wb.locator("pre")).toHaveCount(0);
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("A CORS API page can be remapped and refreshed without exposing credentials or stale data", async ({
+  page,
+  context,
+}) => {
+  const requests = [];
+  let result = 0;
+  const server = createServer((req, res) => {
+    requests.push({
+      url: req.url,
+      auth: req.headers.authorization,
+      cookie: req.headers.cookie,
+      ref: req.headers.referer,
+    });
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/redirect") {
+      res.writeHead(302, { location: "/next" });
+      return res.end();
+    }
+    if (req.url === "/large") {
+      res.write("[");
+      return res.end(" ".repeat(1024 * 1024) + "]");
+    }
+    if (req.url === "/error") {
+      res.writeHead(403);
+      return res.end("Private error body");
+    }
+    if (req.url === "/slow") return;
+    result++;
+    const records = [
+      {
+        city: "PrivateMarket",
+        sales: { usd: result * 8521 },
+        segment: "Partner",
+        secret: "PrivateToken",
+      },
+      { city: "PrivateMarket", sales: { usd: 12 }, segment: "Retail" },
+    ];
+    res.end(
+      JSON.stringify({
+        data: { items: result === 3 ? records.slice(1) : records },
+      }),
+    );
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const endpoint = "http://127.0.0.1:" + server.address().port;
+    await context.addCookies([
+      { url: endpoint, name: "session", value: "not-for-preview" },
+    ]);
+    await page.goto("./playground/#workbench");
+    await expect(page.locator("#workbench")).toBeInViewport();
+    const wb = page.locator("[data-workbench]");
+    const button = (name) => wb.getByRole("button", { name, exact: true });
+    await expect(wb.locator(".fb-plot")).toBeVisible();
+    await button("JSON API").click();
+    const url = wb.getByLabel("API URL");
+    const outbound = [];
+    page.on("request", (r) => {
+      if (r.url().includes("api.npmjs.org")) outbound.push(r.url());
+    });
+    await button("Use React downloads from npm").click();
+    await expect(url).toHaveValue(
+      "https://api.npmjs.org/downloads/range/last-week/react",
+    );
+    await expect(wb.getByLabel("Rows path")).toHaveValue("downloads");
+    expect(outbound).toEqual([]);
+    await button("Clear").click();
+    await expect(url).toHaveValue("");
+    await url.fill(endpoint + "/events?page=2&limit=10");
+    await wb.getByLabel("Rows path").fill("data.items");
+    await wb
+      .getByLabel("Field mapping")
+      .fill("market=city, amount=sales.usd, channel=segment");
+    await button("Load API data").click();
+    await expect(wb).toContainText("API page · 2 of 2 rows");
+    await wb.getByLabel("Filter by").selectOption("channel");
+    await wb
+      .getByRole("combobox", { name: "Value", exact: true })
+      .selectOption({ label: "Partner" });
+    await wb.getByLabel("Chart title").fill("PrivateTitle");
+    await expect(wb.locator("pre")).toContainText("reportFactory");
+    await expect(wb.locator("pre")).not.toContainText(
+      /Private|Partner|8521|127\.0\.0\.1/,
+    );
+    await expect(button("Copy sample link")).toHaveCount(0);
+    await button("Show table").click();
+    await expect(wb.locator("table")).toContainText("8,521");
+    await button("Refresh").click();
+    await expect(wb).toContainText("API page · 1 of 2 rows");
+    await button("Show table").click();
+    await expect(wb.locator("table")).toContainText("17,042");
+    await button("Refresh").click();
+    await expect(wb.getByRole("alert")).toContainText("no longer matches");
+    await expect(wb.locator("pre")).toHaveCount(0);
+    await expect(wb).not.toContainText("PrivateMarket");
+    expect(requests).toHaveLength(3);
+    expect(requests[0]).toEqual({
+      url: "/events?page=2&limit=10",
+      auth: undefined,
+      cookie: undefined,
+      ref: undefined,
+    });
+    await url.fill(endpoint + "/events?token=abc");
+    await button("Load API data").click();
+    await expect(wb.getByRole("alert")).toContainText("numeric");
+    expect(requests).toHaveLength(3);
+    for (const [path, error] of [
+      ["/large", "1 MiB"],
+      ["/redirect", "CORS"],
+      ["/error", "HTTP 403"],
+    ]) {
+      await url.fill(endpoint + path);
+      await button("Load API data").click();
+      await expect(wb.getByRole("alert")).toContainText(error);
+      await expect(wb).not.toContainText("Private error body");
+    }
+    expect(requests.some((r) => r.url === "/next")).toBe(false);
+    await url.fill(endpoint + "/slow");
+    await button("Load API data").click();
+    await button("Cancel").click();
+    await expect(button("Load API data")).toBeEnabled();
+    await button("Back to files").click();
+    await expect(wb.getByLabel("Source data")).toBeVisible();
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
 });

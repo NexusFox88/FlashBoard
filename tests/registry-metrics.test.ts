@@ -99,9 +99,21 @@ test("Repeated deliveries are free, new operations are charged, conflicting cost
 test("Usage rejects ambiguous dimensions and invalid totals", () => {
   for (const changes of [
     { day: "" },
+    { day: "Mon " },
+    { model: " All" },
+    { id: " request" },
     { model: "All" },
     { input: Number.MAX_SAFE_INTEGER, output: 1 },
   ]) {
     assert.throws(() => meter([{ ...requests[0], ...changes }], prices));
   }
+});
+
+test("Metering rejects unsafe totals after deduplication", () => {
+  const a = { ...requests[0], input: Number.MAX_SAFE_INTEGER, output: 0 };
+  assert.equal(meter([a, a], prices).length, 1);
+  assert.throws(
+    () => meter([a, { ...a, input: 1, id: "next" }], prices),
+    /safe integer/,
+  );
 });

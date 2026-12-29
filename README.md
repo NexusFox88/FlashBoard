@@ -21,9 +21,17 @@ Add dashboards with React, an iframe or your own UI. Keep your login. Build in c
 
 ## Start building
 
-[Turn a CSV into a dashboard](https://nexusfox88.github.io/FlashBoard/tools/csv-to-dashboard/) or [generate a React chart](https://nexusfox88.github.io/FlashBoard/tools/react-chart-generator/) locally in your browser. For a customer-facing app, [compare usage with invoices](https://nexusfox88.github.io/FlashBoard/integrations/) and [test who can see each row](https://nexusfox88.github.io/FlashBoard/compare/).
+[Try your CSV, JSON or a public API](https://nexusfox88.github.io/FlashBoard/playground/#workbench) in the browser. Map fields and export a React chart that reloads from your own authorized route.
 
-- **Use shadcn.** Install an [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) or a [multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) directly from this [GitHub registry](registry.json). Try duplicate requests and late tenant responses in the browser.
+**Already have model usage events?** [Install the standalone React dashboard](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) to count retries once and compare estimated costs by model. The package comes directly from this project’s website and needs only React.
+
+```sh
+npm install https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz
+```
+
+**Need a signed-in customer portal?** [Run the PostgreSQL SaaS starter](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#postgres). Sign in from two windows, switch organizations and revoke access to a dashboard that is already open.
+
+- **Use shadcn.** Install an [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#shadcn) or a [multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) directly from this [GitHub registry](registry.json). Try duplicate requests and late tenant responses in the browser.
 - **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
 - **I have data.** [Browse 19 React components](https://nexusfox88.github.io/FlashBoard/components/) with your own rows, [query a saved metric](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
 - **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.

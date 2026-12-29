@@ -56,7 +56,7 @@ export const pages: Record<
     title: tools["playground"][0],
     sample: "Sales",
     intro:
-      "Paste a query result, explore the numbers and take the chart back to your app.",
+      "Open a file, paste a query result or connect a JSON API. Take the live chart back to your app.",
     tip: "Copy a table with a header row from your SQL client or spreadsheet. Choose a grouping and a measure, then check the table behind each point.",
   },
   "json-to-chart": {
@@ -88,98 +88,18 @@ export const pages: Record<
   },
 };
 
-type Cell = string | number | boolean | null;
-type Row = Record<string, Cell>;
-export type Source = {
-  rows: Row[];
-  fields: string[];
-  measures: string[];
-  format: string;
-};
-export const maxBytes = 1024 * 1024;
-const invalid = (message: string): never => {
-  throw new Error(message);
-};
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
-
-function checkHeader(key: string) {
-  if (
-    !key.trim() ||
-    key.trim() !== key ||
-    key.length > 128 ||
-    /[\x00-\x1f]/.test(key) ||
-    Object.hasOwn(Object.prototype, key) ||
-    key === "prototype"
-  )
-    invalid(
-      "Use short, unique field names without outer spaces or reserved object keys.",
-    );
-}
-function scalar(value: unknown): Cell {
-  if (value == null || value === "") return null;
-  if (typeof value === "boolean") return value;
-  if (
-    typeof value === "string" &&
-    value.length <= 4096 &&
-    !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value)
-  )
-    return value;
-  if (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    Math.abs(value) <= Number.MAX_SAFE_INTEGER
-  )
-    return value;
-  return invalid(
-    "Use flat records with text up to 4,096 characters, safe numbers, booleans or nulls. Quote long IDs.",
-  );
-}
-function jsonRow(record: unknown): Row {
-  if (!isObject(record)) return invalid("Each JSON row must be an object.");
-  const row: Row = {};
-  const set = (key: string, value: unknown) => {
-    checkHeader(key);
-    if (Object.hasOwn(row, key))
-      invalid("A nested usage field conflicts with a top-level field.");
-    row[key] = scalar(value);
-  };
-  const usage = isObject(record.usage) || isObject(record.totalUsage);
-  if (isObject(record.usage) && isObject(record.totalUsage))
-    invalid("Choose either usage or totalUsage per event.");
-  for (const [key, value] of Object.entries(record)) {
-    if (
-      usage &&
-      /^(prompt|response|completion|text|messages|steps|request|content|output|providerMetadata|raw)$/i.test(
-        key,
-      )
-    )
-      continue;
-    if ((key === "usage" || key === "totalUsage") && isObject(value)) {
-      for (const name of [
-        "inputTokens",
-        "outputTokens",
-        "totalTokens",
-        "cachedInputTokens",
-        "reasoningTokens",
-      ]) {
-        if (Object.hasOwn(value, name)) {
-          const cell = value[name];
-          if (cell != null && (!Number.isSafeInteger(cell) || Number(cell) < 0))
-            invalid("Token counts must be non-negative whole numbers.");
-          set(name, cell);
-        }
-      }
-    } else set(key, value);
-  }
-  return row;
-}
-const numberCell = (v: Cell) =>
-  typeof v === "number" ||
-  (typeof v === "string" &&
-    /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?$/.test(v.trim()) &&
-    Math.abs(Number(v)) <= Number.MAX_SAFE_INTEGER);
-
+import {
+  describe,
+  parseJSON,
+  scalar,
+  checkHeader,
+  invalid,
+  maxBytes,
+  summarize,
+  type Row,
+  type Source,
+} from "./studio-live";
+export { maxBytes, matchesFilter, type Source } from "./studio-live";
 export function parseRows(input: string): Source {
   if (new TextEncoder().encode(input).length > maxBytes)
     invalid("Choose up to 1 MiB of data.");
@@ -187,18 +107,7 @@ export function parseRows(input: string): Source {
   if (!raw.trim()) invalid("Paste a JSON array or a table with headers.");
   let rows: Row[], format: string;
   if (/^[\s]*[\[{]/.test(raw)) {
-    let value: unknown;
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      return invalid("Check your JSON syntax. Start with an array of objects.");
-    }
-    if (isObject(value)) value = value.rows;
-    if (!Array.isArray(value))
-      return invalid("Use a JSON array or a query result with a rows array.");
-    if (value.length > 1000) invalid("Choose up to 1,000 rows.");
-    rows = value.map(jsonRow);
-    format = "JSON";
+    return parseJSON(raw);
   } else {
     const csv = Papa.parse<string[]>(raw, {
       skipEmptyLines: true,
@@ -224,24 +133,7 @@ export function parseRows(input: string): Source {
     });
     format = csv.meta.delimiter === "\t" ? "TSV" : "CSV";
   }
-  if (!rows.length || rows.length > 1000)
-    invalid("Choose between 1 and 1,000 rows.");
-  const fields = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));
-  if (!fields.length || fields.length > 30) invalid("Use 1 to 30 columns.");
-  const measures = fields.filter((f) => {
-    const cells = rows.map((row) => row[f]).filter((v) => v != null);
-    return cells.length > 0 && cells.every(numberCell);
-  });
-  for (const f of fields) {
-    const types = new Set(
-      rows.filter((row) => row[f] != null).map((row) => typeof row[f]),
-    );
-    if (types.size > 1)
-      invalid(
-        "Keep values in each column the same type. Check numeric strings and IDs.",
-      );
-  }
-  return { rows, fields, measures, format };
+  return describe(rows, format);
 }
 
 export const colors = {
@@ -308,9 +200,6 @@ const ops = {
   min: "Minimum",
   max: "Maximum",
 };
-export function matchesFilter(row: Row, s: Settings) {
-  return !s.filter || !s.match || JSON.stringify(row[s.filter]) === s.match;
-}
 export function analyze(source: Source, s: Settings, datasetId: string) {
   const { op, type, dimension: x, measure, filter, match } = s;
   const aggregate = op === "count" ? "Rows" : ops[op] + " " + measure;
@@ -319,52 +208,7 @@ export function analyze(source: Source, s: Settings, datasetId: string) {
   const grouped = type !== "metric";
   const graph = type === "line" || type === "bar";
   const y = x === "value" ? "result" : "value";
-  const buckets = new Map<Cell, number[]>();
-  let matches = 0;
-  for (const row of source.rows) {
-    if (!matchesFilter(row, s)) continue;
-    matches++;
-    const key = grouped ? (row[x] ?? null) : null;
-    if (!buckets.has(key)) buckets.set(key, []);
-    if (op === "count") buckets.get(key)!.push(1);
-    else if (row[measure] != null) buckets.get(key)!.push(Number(row[measure]));
-  }
-  const result = [...buckets].sort(([a], [b]) =>
-    a === b
-      ? 0
-      : a == null
-        ? 1
-        : b == null
-          ? -1
-          : a < b
-            ? -1
-            : a > b
-              ? 1
-              : String(a).localeCompare(String(b), "en"),
-  );
-  const rows = result.map(([key, values]) => {
-    const sum = values.reduce((a, b) => a + b, 0);
-    const value =
-      op === "count"
-        ? values.length
-        : !values.length
-          ? null
-          : op === "min"
-            ? Math.min(...values)
-            : op === "max"
-              ? Math.max(...values)
-              : op === "avg"
-                ? sum / values.length
-                : sum;
-    if (
-      value !== null &&
-      (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)
-    )
-      invalid(
-        "An aggregate exceeds the supported range. Use smaller units or a different measure.",
-      );
-    return { ...(grouped ? { [x]: key } : {}), [y]: value };
-  });
+  const { rows, matches } = summarize(source, s, grouped, y);
   const data: QueryResult = {
     columns: grouped ? [x, y] : [y],
     rows,

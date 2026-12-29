@@ -32,9 +32,9 @@ export const templates = {
 // The shadcn registry ships the UI alone. The website also links to the server examples.
 export const pageSummaries: Partial<Record<keyof typeof templates, string>> = {
   "ai-usage":
-    "Compare requests, tokens and spend by model with synthetic data. Then reconcile a day of AI usage against Langfuse in the Next.js example.",
+    "Compare tokens and estimated cost by model. Install one React component and pass in your own requests and rates.",
   "customer-portal":
-    "Switch customers in a React dashboard. Test late responses here, then verify tenant isolation with Clerk Organizations, Next.js and PostgreSQL.",
+    "Switch customers in the React preview, then run a signed-in app with PostgreSQL and revoke access to an open dashboard.",
 };
 export const recipes = [
   {

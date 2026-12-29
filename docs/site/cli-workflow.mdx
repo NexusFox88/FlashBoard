@@ -82,7 +82,9 @@ CLI="$KIT/node_modules/.bin/flashboard"
 "$CLI" add ai-usage --demo --diff
 ```
 
-Review the diff. Use the exact `approval` digest and keep the same target and demo flags.
+Review the diff. Check that `conflicts` is empty. Use the exact `approval` digest and keep the same target and demo flags. When automating, pass the returned `confirm` array as separate arguments to the same executable after approval. Never evaluate a generated shell command.
+
+**Choose by measure.** A workspace API report counts requests by project with `tenant-dashboard`. An AI report sums output tokens by model with `ai-usage`. Review the [preset contracts](https://nexusfox88.github.io/FlashBoard/agent/compatibility.json) before installing. In the integration CLI preview, inspect `contract.sum`, `contract.groupBy`, `contract.units` and `contract.sessionFilter`. If the measure does not match your existing data, stop and choose a different preset or define your own chart.
 
 ```sh
 "$CLI" add ai-usage --demo --apply PASTE_REVIEWED_DIGEST

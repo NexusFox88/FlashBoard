@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workspaces · Northline</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" aria-label="Northline home"
+        ><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+          <path d="M2 25V3h6l12 13V3h6v22h-6L8 12v13Z" fill="currentColor" />
+        </svg>
+        Northline</a
+      >
+      <div>
+        <span id="identity"></span><button id="logout" hidden>Sign out</button>
+      </div>
+    </header>
+    <main>
+      <section id="welcome" hidden>
+        <small>Customer portal</small>
+        <h1>Sign in</h1>
+        <p>Use the temporary password you set in the terminal.</p>
+        <form>
+          <label
+            >Account<select name="person" autocomplete="username">
+              <option value="alex">Alex · Owner</option>
+              <option value="sam">Sam · Viewer</option>
+            </select></label
+          >
+          <label
+            >Password<input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              maxlength="128"
+              required
+          /></label>
+          <button class="primary">Sign in</button>
+        </form>
+      </section>
+      <section id="workspace" hidden>
+        <div class="toolbar">
+          <h1>Sales overview</h1>
+          <label
+            ><span>Workspace</span
+            ><select id="tenant"></select
+          ></label>
+        </div>
+        <div id="mount"></div>
+        <aside hidden id="team">
+          <div>
+            <strong>Sam · Viewer</strong>
+            <p id="membership"></p>
+          </div>
+          <button id="change"></button>
+        </aside>
+      </section>
+      <section id="notice" hidden>
+        <h1>Access revoked</h1>
+        <p>
+          The owner removed your access to Studio North. Your reports are
+          closed.
+        </p>
+      </section>
+      <p role="alert"></p>
+      <button id="retry" hidden>Check access</button>
+    </main>
+    <footer>Sample orders · Embedded with FlashBoard</footer>
+  </body>
+</html>

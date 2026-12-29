@@ -2,6 +2,70 @@
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+## Use a public API or your own backend
+
+Open the [playground](https://nexusfox88.github.io/FlashBoard/playground/#workbench) and select **JSON API**. To try a real feed, paste `https://api.npmjs.org/downloads/range/last-week/@flash_board/react`. Under **Map nested JSON**, set **Rows path** to `downloads`. Load the data, group by `day` and sum `downloads`. The chart should match the daily counts in that response. Package downloads include automated installs.
+
+Preview one public page at a time. Your browser makes a credential-free GET. The endpoint must allow cross-origin requests and return JSON. Keep tokens and private URLs out of the input. For nested values, map fields such as `day=date, amount=stats.total`. For files or copied rows, choose CSV or JSON instead.
+
+Choose **Live React** to export the mapping and chart. Install the renderer with `npm install @flash_board/react@0.8.1`, save the component as `Report.tsx` and render it in your application.
+
+```tsx
+import Report from "./Report";
+
+export function Downloads({ scope }: { scope: string }) {
+  return <Report endpoint="/api/downloads" scopeKey={scope} />;
+}
+```
+
+Serve the mapped JSON shape from the same origin. Check authorization in the route before returning data. Change the scope key when the viewer, organization or permissions change. Only render the component while signed in. A scope key controls display state and grants no access. If you exported an active filter, pass the corresponding typed `filterValue`.
+
+## Install just the AI usage dashboard
+
+Use React 18.2 or 19 with CSS imports. Install the [versioned tarball](https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz) directly from FlashBoard Pages and commit your lockfile. The component does not require shadcn, a model API key or a FlashBoard server.
+
+```sh
+npm install https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz
+```
+
+```tsx
+import { AIUsageDashboard } from "@flash_board/ai-usage";
+import "@flash_board/ai-usage/styles.css";
+
+const event = {
+  id: "r1",
+  day: "Mon",
+  model: "Swift",
+  input: 300000,
+  output: 50000,
+};
+
+export function Usage() {
+  return (
+    <AIUsageDashboard
+      requests={[event, event]}
+      prices={{ Swift: { input: 2, output: 8 } }}
+    />
+  );
+}
+```
+
+The two deliveries produce one request, 350,000 tokens and $1 in estimated spend. Rates are USD per million tokens. Provide rows in day order, using one model label per rate. Reserve `All` for the filter. The estimate excludes cache discounts and tool calls. Duplicate IDs with conflicting values trigger an error. Filter rows on your backend and use `key={scopeKey}` to reset the selected model when switching accounts.
+
+## Run a signed-in PostgreSQL portal
+
+The [SaaS starter](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#postgres) starts a disposable PostgreSQL database and the released FlashBoard service. Use Node 24 and Docker Compose in an empty directory.
+
+```sh
+curl -fsSLO https://nexusfox88.github.io/FlashBoard/templates/tenant-starter/project.tar.gz
+tar xzf project.tar.gz
+npm ci && npm start
+```
+
+Set temporary passwords at the terminal. Sign in as Alex and compare Studio North ($4,000) with Paper Supply ($9,000). Open a private window as Sam. Sam can see only Studio North. Switch Alex back to Studio North and revoke Sam’s access. Verify the open report closes. Stop the app and run `npm test` to check the previous signed session against the service.
+
+Read the [starter source and deployment boundaries](https://github.com/NexusFox88/FlashBoard/tree/main/examples/tenant-starter) before replacing the sample identities with your own application login.
+
 ## Put a revenue card in a page
 
 From a React 19 TypeScript project configured for shadcn, run this command. Inspect the diff before accepting changes to shared files.

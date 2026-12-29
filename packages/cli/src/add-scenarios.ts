@@ -4,6 +4,8 @@ import { open } from "node:fs/promises";
 const scenarios = {
   "ai-usage": {
     title: "AI usage",
+    purpose:
+      "AI model usage measured in output tokens. For API request counts by project, choose tenant-dashboard.",
     dimension: "model",
     label: "Model",
     categories: ["Atlas", "Forge"],
@@ -14,6 +16,7 @@ const scenarios = {
   },
   "customer-analytics": {
     title: "Customer activity",
+    purpose: "Customer adoption measured in product events grouped by feature.",
     dimension: "feature",
     label: "Feature",
     categories: ["Reports", "Exports"],
@@ -24,6 +27,8 @@ const scenarios = {
   },
   revenue: {
     title: "Net revenue",
+    purpose:
+      "Subscription revenue in USD by plan, with refunds entered as negative amounts.",
     dimension: "plan",
     label: "Plan",
     categories: ["Pro", "Team"],
@@ -34,6 +39,8 @@ const scenarios = {
   },
   "tenant-dashboard": {
     title: "Workspace activity",
+    purpose:
+      "Tenant or workspace API usage measured in requests by project, independent of AI token spend.",
     dimension: "project",
     label: "Project",
     categories: ["Editor", "Console"],
@@ -57,6 +64,31 @@ export const columnsFor = ({ dimension, field }: Scenario) => [
   dimension,
   field,
 ];
+// Both the CLI preview and the public agent index use these field bindings.
+// Expected numbers describe the synthetic account switcher only.
+export function scenarioContract(target: string) {
+  const s = scenarioFor(target);
+  if (!s) return undefined;
+  const [a, b, c, d, e] = s.amounts;
+  return {
+    target,
+    title: s.title,
+    purpose: s.purpose,
+    groupBy: s.dimension,
+    sum: s.field,
+    units: s.unit,
+    columns: columnsFor(s),
+    date: { field: "day", format: "YYYY-MM-DD" },
+    sessionFilter: "tenant_id",
+    datasetPlaceholder: "activity",
+    example: {
+      first: { account: "Ada", total: a + b + c + d },
+      filter: { field: s.dimension, value: s.categories[0], total: a + c },
+      second: { account: "Ben", total: e },
+    },
+  };
+}
+
 export function scenarioDashboard(
   s: Scenario,
   datasetId: string,

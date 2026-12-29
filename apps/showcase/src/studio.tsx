@@ -20,6 +20,8 @@ import {
 import { agentPrompt, component, save, snapshot } from "./studio-export";
 import { docs } from "./content";
 import { version } from "../package.json";
+import { previewURL, liveComponent } from "./studio-api";
+import { fetchTable, type Mapping, InputError, invalid } from "./studio-live";
 
 const types = ["bar", "line", "metric", "table"] as const;
 const sums = ["sum", "avg", "min", "max", "count"] as const;
@@ -188,9 +190,246 @@ function Inspector({
   return null;
 }
 
+function ApiWorkspace({
+  mode,
+  close,
+}: {
+  mode: StudioMode;
+  close: () => void;
+}) {
+  const [url, setURL] = useState("");
+  const [mapping, setMapping] = useState<Mapping>({ rows: "", columns: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [source, setSource] = useState<Source>();
+  const request = useRef<AbortController | null>(null);
+  const fields = useRef<HTMLDetailsElement>(null);
+  const config = useRef<Settings | undefined>(undefined);
+  useEffect(
+    () => () => {
+      request.current?.abort();
+      request.current = null;
+    },
+    [],
+  );
+
+  function reset() {
+    request.current?.abort();
+    request.current = null;
+    config.current = undefined;
+    setBusy(false);
+    setSource(undefined);
+    setError("");
+  }
+  async function load() {
+    request.current?.abort();
+    setSource(undefined);
+    setError("");
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const result = await fetchTable(
+        previewURL(url),
+        mapping,
+        controller.signal,
+        "preview",
+      );
+      if (request.current !== controller) return;
+      const saved = config.current;
+      if (saved) {
+        analyze(result, saved, "");
+        if (
+          saved.match &&
+          !filterValues(result, saved.filter).includes(saved.match)
+        )
+          invalid("The selected filter no longer matches any rows.");
+      }
+      config.current = saved ?? defaults(result);
+      if (fields.current) fields.current.open = false;
+      setSource({ ...result, format: "API page" });
+    } catch (e) {
+      if (request.current !== controller) return;
+      setError(
+        controller.signal.aborted
+          ? "Request timed out after 10 seconds."
+          : e instanceof InputError
+            ? e.message
+            : "Cannot read the response. Check the endpoint, CORS, redirects and local network access.",
+      );
+    } finally {
+      clearTimeout(timer);
+      if (request.current === controller) {
+        request.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  return (
+    <section id="workbench" className="wb-shell" aria-label="Build a chart">
+      <div className="wb-input wb-api">
+        <div className="wb-row">
+          <strong>JSON API</strong>
+          <button onClick={close}>Back to files</button>
+        </div>
+        <label>
+          API URL
+          <input
+            type="url"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={2048}
+            value={url}
+            onChange={(e) => {
+              reset();
+              setURL(e.target.value);
+            }}
+            placeholder="https://example.com/report"
+          />
+        </label>
+        <p>
+          Use a public, read-only URL. Never paste keys, signed links or private
+          tokens.
+        </p>
+        <details ref={fields}>
+          <summary>Map nested JSON</summary>
+          <label>
+            Rows path
+            <input
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={256}
+              placeholder="data.items"
+              value={mapping.rows}
+              onChange={(e) => {
+                reset();
+                setMapping({ ...mapping, rows: e.target.value });
+              }}
+            />
+          </label>
+          <label>
+            Field mapping
+            <input
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={1024}
+              placeholder="day=date, orders=stats.total"
+              value={mapping.columns}
+              onChange={(e) => {
+                reset();
+                setMapping({ ...mapping, columns: e.target.value });
+              }}
+            />
+          </label>
+          <p>
+            Leave blank for an array of flat records or a response with a rows
+            array. Map only the columns you want to chart.
+          </p>
+        </details>
+        <div className="wb-row">
+          {busy ? (
+            <button onClick={reset}>Cancel</button>
+          ) : (
+            <button
+              className="wb-button"
+              disabled={!url.trim()}
+              onClick={() => void load()}
+            >
+              {source ? "Refresh" : "Load API data"}
+            </button>
+          )}
+          {url && (
+            <button
+              onClick={() => {
+                reset();
+                setURL("");
+                setMapping({ rows: "", columns: "" });
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        <p>One page per request. Totals use just this page.</p>
+      </div>
+      {source ? (
+        <Workspace
+          source={source}
+          ready
+          mode={mode}
+          view={{ text: "", settings: config.current }}
+          live={mapping}
+          remember={(next) => {
+            config.current = next;
+          }}
+        />
+      ) : (
+        <div className="wb-empty">
+          <h2>
+            {error
+              ? "Could not load this page"
+              : busy
+                ? "Loading this page…"
+                : "Connect a JSON endpoint"}
+          </h2>
+          {error ? (
+            <>
+              <p role="alert">{error}</p>
+              {config.current && (
+                <button className="wb-button" onClick={reset}>
+                  Reset chart settings
+                </button>
+              )}
+            </>
+          ) : (
+            <p role="status">
+              {busy
+                ? "Waiting for your API…"
+                : "Your browser sends one GET without cookies or credentials. The API must allow this site through CORS."}
+            </p>
+          )}
+          {!busy && !error && (
+            <div className="wb-public">
+              <button
+                className="wb-button"
+                onClick={() => {
+                  reset();
+                  setURL(
+                    "https://api.npmjs.org/downloads/range/last-week/react",
+                  );
+                  setMapping({ rows: "downloads", columns: "" });
+                  if (fields.current) fields.current.open = true;
+                }}
+              >
+                Use React downloads from npm
+              </button>
+              <p>
+                Fills in the URL and mapping. Choose Load API data to contact
+                npm. Counts include automated installs.
+              </p>
+            </div>
+          )}
+          <a
+            href="#api-help"
+            onClick={() => {
+              const guide = document.getElementById("api-help");
+              if (guide instanceof HTMLDetailsElement) guide.open = true;
+            }}
+          >
+            Read the API setup guide <Icon name="down" />
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
 type View = { example?: Example; text: string; settings?: Settings };
 function Dataset({ mode }: { mode: StudioMode }) {
   const file = useRef<HTMLInputElement>(null);
+  const [api, setAPI] = useState(false);
   const seq = useRef(0);
   const sample = pages[mode].sample;
   const [view, setView] = useState<View>({
@@ -235,8 +474,9 @@ function Dataset({ mode }: { mode: StudioMode }) {
       return { error: (e as Error).message };
     }
   }, [view.text]);
+  if (api) return <ApiWorkspace mode={mode} close={() => setAPI(false)} />;
   return (
-    <section className="wb-shell" aria-label="Build a chart">
+    <section id="workbench" className="wb-shell" aria-label="Build a chart">
       <div className="wb-input">
         <div className="wb-row">
           <label htmlFor="wb-input">Source data</label>
@@ -281,6 +521,15 @@ function Dataset({ mode }: { mode: StudioMode }) {
             Open file
           </button>
           <button
+            className="wb-api-toggle"
+            onClick={() => {
+              update({ example: sample, text: samples[sample] });
+              setAPI(true);
+            }}
+          >
+            JSON API
+          </button>
+          <button
             onClick={() => {
               update({ text: "" });
               document.getElementById("wb-input")?.focus();
@@ -322,7 +571,11 @@ function Workspace({
   view,
   mode,
   ready,
+  live,
+  remember,
 }: {
+  live?: Mapping;
+  remember?: (s: Settings) => void;
   source: Source;
   view: View;
   mode: StudioMode;
@@ -330,14 +583,28 @@ function Workspace({
 }) {
   const [s, set] = useState(view.settings ?? defaults(source));
   function change(patch: Partial<Settings>) {
-    set({ ...s, ...patch });
+    const next = { ...s, ...patch };
+    set(next);
+    remember?.(next);
     setStatus("");
   }
   const [id, setId] = useState("");
   const [badge, setBadge] = useState(false);
   const [tab, setTab] = useState(
-    mode === "csv-to-dashboard" ? "Dashboard JSON" : "React",
+    live
+      ? "Live React"
+      : mode === "csv-to-dashboard"
+        ? "Dashboard JSON"
+        : "React",
   );
+  const [runtime, setRuntime] = useState<string | null>("");
+  useEffect(() => {
+    if (tab === "Live React" && !runtime)
+      void import("./studio-live.tsx?raw").then(
+        (file) => setRuntime(file.default),
+        () => setRuntime(null),
+      );
+  }, [tab]);
   const [status, setStatus] = useState("");
   const preview = useRef<HTMLDivElement>(null);
   const model = useMemo(() => {
@@ -349,11 +616,20 @@ function Workspace({
   }, [source, s, id]);
   const output = model.ok;
   const code = output
-    ? tab === "React"
-      ? component(output.props)
-      : tab === "Dashboard JSON"
-        ? JSON.stringify(output.dashboard, null, 2)
-        : agentPrompt
+    ? tab === "Live React"
+      ? runtime
+        ? liveComponent(
+            runtime,
+            output.props,
+            s,
+            live ?? { rows: "", columns: "" },
+          )
+        : ""
+      : tab === "React"
+        ? component(output.props)
+        : tab === "Dashboard JSON"
+          ? JSON.stringify(output.dashboard, null, 2)
+          : agentPrompt
     : "";
   async function copy(value: string, message: string) {
     try {
@@ -524,7 +800,7 @@ function Workspace({
               Copy sample link <Icon name="copy" size={14} />
             </button>
           ) : (
-            <span>Local data · sharing off</span>
+            <span>{live ? "API page" : "Local data"} · sharing off</span>
           )}
         </div>
         {output ? (
@@ -605,7 +881,7 @@ function Workspace({
         <div className="wb-code">
           <div className="wb-row">
             <div className="wb-tabs" role="group" aria-label="Export type">
-              {["React", "Dashboard JSON", "Agent"].map((t) => (
+              {["React", "Live React", "Dashboard JSON", "Agent"].map((t) => (
                 <button
                   key={t}
                   aria-pressed={tab === t}
@@ -620,6 +896,7 @@ function Workspace({
             </div>
             <div>
               <button
+                disabled={!code}
                 onClick={() =>
                   save(
                     new Blob([code], {
@@ -628,7 +905,7 @@ function Workspace({
                           ? "application/json"
                           : "text/plain",
                     }),
-                    tab === "React"
+                    tab.endsWith("React")
                       ? "Report.tsx"
                       : tab === "Agent"
                         ? "prompt.txt"
@@ -641,19 +918,32 @@ function Workspace({
               </button>
               <button
                 className="wb-button"
+                disabled={!code}
                 onClick={() => void copy(code, "Copied " + tab + ".")}
               >
                 <Icon name="copy" />
                 Copy{" "}
-                {tab === "React"
-                  ? "React"
+                {tab.endsWith("React")
+                  ? tab
                   : tab === "Agent"
                     ? "prompt"
                     : "JSON"}
               </button>
             </div>
           </div>
-          {tab === "Dashboard JSON" ? (
+          {tab === "Live React" ? (
+            <p>
+              Use an authorized JSON route on your app’s origin. Set{" "}
+              <code>scopeKey</code> to a non-secret viewer and tenant
+              identifier.{" "}
+              {s.match && (
+                <>
+                  Pass the selected <code>filterValue</code> from your app.{" "}
+                </>
+              )}
+              Includes field names and mapping only. Review before sharing.
+            </p>
+          ) : tab === "Dashboard JSON" ? (
             <>
               <label>
                 Registered dataset ID
@@ -688,7 +978,12 @@ function Workspace({
             <OnlineSample name={view.example} />
           )}
           <pre tabIndex={0}>
-            <code>{code}</code>
+            <code>
+              {code ||
+                (runtime === null
+                  ? "Could not load the template. Reload this page."
+                  : "Preparing component…")}
+            </code>
           </pre>
         </div>
       )}
@@ -713,10 +1008,42 @@ export function Studio({ mode }: { mode: StudioMode }) {
             <h2>Working with your data</h2>
             <p>{entry.tip}</p>
             <p>
-              Up to 1 MiB, 1,000 rows and 30 fields. Rows stay in this browser
-              tab. Closing it clears your work. Only use data you can safely
-              view and export.
+              Up to 1 MiB, 1,000 rows and 30 fields. Use only data you can
+              safely view and export. Pasted files and API responses stay in
+              this tab unless you export them.
             </p>
+            <details id="api-help" className="wb-help">
+              <summary>API setup and live React</summary>
+              <p>
+                Choose JSON API for a public HTTPS endpoint, or HTTP on
+                localhost during development. Allow this site’s origin in your
+                CORS policy. Some browsers also ask for local network
+                permission. If you cannot enable CORS, use an export file.
+              </p>
+              <p>
+                Return a JSON array or a <code>rows</code> array with a JSON
+                content type. For{" "}
+                <code>
+                  {'{"data":{"items":[{"date":"Mon","stats":{"total":9}}]}}'}
+                </code>
+                , choose <code>data.items</code> and map{" "}
+                <code>day=date, orders=stats.total</code>.
+              </p>
+              <p>
+                Numeric page, offset, skip and limit are supported. Choose a
+                limit up to 1,000. Refresh replaces the page. The preview omits
+                cookies and refuses redirects. No URL or raw records are sent to
+                a FlashBoard server.
+              </p>
+              <p>
+                React includes a fixed snapshot. Live React uses a same-origin
+                JSON route you provide. For CSV, return JSON with matching
+                column names. On every request, authenticate the viewer and
+                restrict the rows on your backend. Unmount on logout and change
+                the scope key when access changes. Filters only change the
+                display.
+              </p>
+            </details>
             <a href={docs + "react-embedding"}>
               Embed in React <Icon name="arrow" />
             </a>

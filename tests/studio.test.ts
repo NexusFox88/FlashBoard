@@ -1,7 +1,9 @@
+import { previewURL, liveComponent } from "../apps/showcase/src/studio-api.js";
+import { parseJSON, jsonSource } from "../apps/showcase/src/studio-live.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { join } from "node:path";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { AddressInfo } from "node:net";
 import { randomBytes } from "node:crypto";
@@ -118,5 +120,79 @@ test("Downloaded dashboard definitions load on a real server and agree with the 
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("API preview allows only a read-only public URL with numeric pagination", () => {
+  for (const bad of [
+    "ftp://example.com/data",
+    "file:///tmp/demo",
+    "http://example.com/data",
+    "https://demo:token@example.com/",
+    "https://example.com/report?api_key=abc",
+    "https://example.com/report?page=1&page=2",
+    "https://example.com/report?limit=1001",
+    "https://example.com/report?limit=10#token",
+    "http://localhost.example.com/report",
+    "https://example.com/report?%61ccessToken=123",
+    "data:application/json,[]",
+  ])
+    assert.throws(() => previewURL(bad));
+  for (const ok of [
+    "http://localhost:8765/events?page=1&limit=1000",
+    "http://[::1]/r?skip=4",
+    "https://example.com/data?offset=50&page_size=100",
+  ])
+    assert.equal(previewURL(ok).href, ok);
+});
+test("Nested JSON projects only named fields and validates every mapped row", () => {
+  const input = {
+    payload: {
+      events: [
+        { geo: { region: "X" }, metrics: { net: 99 }, secret: "Private" },
+      ],
+    },
+  };
+  const mapping = {
+    rows: "payload.events",
+    columns: "market=geo.region, sales=metrics.net",
+  };
+  const got = jsonSource(input, mapping);
+  assert.deepEqual(got.rows, [{ market: "X", sales: 99 }]);
+  for (const columns of [
+    "x=__proto__.secret",
+    "__proto__=geo.region",
+    "toString=metrics.net",
+    "x=geo.region,x=metrics.net",
+    "x=metrics.notfound",
+    "x=metrics",
+  ])
+    assert.throws(() => jsonSource(input, { ...mapping, columns }));
+  assert.throws(() => parseJSON("broken"));
+});
+test("Live React compiles for CSV, JSON, usage and API data without a private row, title or filter value", async () => {
+  const runtime = await readFile(
+    new URL("../apps/showcase/src/studio-live.tsx", import.meta.url),
+    "utf8",
+  );
+  for (const input of [
+    "region,price\nPrivateX,87951",
+    '[{"region":"PrivateX","price":87951}]',
+    '[{"region":"PrivateX","usage":{"inputTokens":87951}}]',
+  ]) {
+    const source = parseRows(input);
+    const config = {
+      ...defaults(source),
+      title: "PrivateTitle",
+      filter: "region",
+      match: JSON.stringify("PrivateX"),
+    };
+    const { props } = analyze(source, config, "PrivateId");
+    const code = liveComponent(runtime, props, config, {
+      rows: "",
+      columns: "",
+    });
+    assert.doesNotMatch(code, /PrivateX|87951|PrivateTitle|PrivateId/);
+    transformSync(code, { loader: "tsx" });
   }
 });

@@ -81,6 +81,15 @@ async function exercise(browser, root, mode, vite) {
   const before = await snapshot(root);
   const p = cmd(...add, "--dry-run");
   assert.deepEqual(cmd(...add, "--json"), p);
+  if (Object.hasOwn(cases, mode)) {
+    const { first: left, filter, second: right } = p.contract.example;
+    assert.deepEqual(
+      [left.total, filter.value, filter.total, right.total],
+      [first, value, filtered, second],
+    );
+    assert.equal(p.contract.target, mode);
+    assert.equal(p.contract.sessionFilter, "tenant_id");
+  }
   assert.deepEqual(await snapshot(root), before);
   assert.equal(cmd(...p.confirm).action, "installed");
   let child, page;

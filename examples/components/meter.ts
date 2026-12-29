@@ -4,13 +4,17 @@ export function meter(
   prices: Record<string, Rate>,
 ) {
   const unique = new Map<string, (typeof rows)[number]>();
+  let units = 0;
   for (const r of rows) {
     const prev = unique.get(r.id);
     const price = prices[r.model];
     if (
-      !r.id ||
-      !r.day ||
-      !r.model ||
+      ![r.id, r.day, r.model].every(
+        (value) =>
+          typeof value === "string" &&
+          value.length > 0 &&
+          value === value.trim(),
+      ) ||
       r.model === "All" ||
       !Object.hasOwn(prices, r.model) ||
       !Number.isSafeInteger(r.input + r.output) ||
@@ -27,6 +31,11 @@ export function meter(
         prev.output !== r.output)
     )
       throw Error("Conflicting request. Resolve revisions before billing.");
+    if (!prev) {
+      units += r.input + r.output;
+      if (!Number.isSafeInteger(units))
+        throw Error("Token total exceeds safe integer range.");
+    }
     unique.set(r.id, r);
   }
   return Array.from(unique.values(), (r) => ({

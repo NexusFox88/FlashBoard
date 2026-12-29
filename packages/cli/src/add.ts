@@ -17,6 +17,7 @@ import {
   unlink,
   writeFile,
 } from "node:fs/promises";
+import { scenarioContract } from "./add-scenarios.js";
 import { createDemo } from "./demo.js";
 import {
   checkPath,
@@ -387,11 +388,13 @@ export async function integrate(args: string[]) {
   const names = Object.keys(files);
   const collisions = await conflicts(root, names, layout);
   const route = framework === "next" ? "/analytics" : "/analytics.html";
+  const contract = scenarioContract(target);
   const plan = {
     ...info,
     action: "preview",
     target,
     route,
+    ...(contract ? { contract } : {}),
     files: hashes,
     conflicts: collisions,
     dependencies: { "@flash_board/client": "0.8.1" },

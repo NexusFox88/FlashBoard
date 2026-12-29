@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import {
+  scenarioNames,
+  scenarioContract,
+} from "../packages/cli/dist/add-scenarios.js";
 import { JSDOM } from "jsdom";
 const site = "https://nexusfox88.github.io/FlashBoard/";
 const root = "apps/showcase/dist/";
@@ -29,6 +33,35 @@ for (const file of [
   assert(guide.includes(site + rel), rel);
   if (rel.endsWith(".json")) assert.equal((await json(rel)).version, version);
   else assert(guide.includes((await text(rel)).trim()), rel);
+}
+const { integrationKit, aiUsage, tenantStarter } = await json(
+  "agent/compatibility.json",
+);
+assert.deepEqual(integrationKit.contracts, scenarioNames.map(scenarioContract));
+for (const item of [aiUsage, tenantStarter]) {
+  assert(item.archive.startsWith(site) && item.guide.startsWith(site));
+  assert((await stat(root + item.archive.slice(site.length))).size > 0);
+  const [path, anchor] = item.guide.slice(site.length).split("#");
+  const dom = new JSDOM(await text(path + "index.html"), { url: item.guide });
+  const doc = dom.window.document;
+  assert(doc.getElementById(anchor), item.guide);
+  if (item === aiUsage) {
+    assert(doc.body.textContent.includes(item.install));
+    assert(doc.body.textContent.includes(item.example));
+    const hash = createHash("sha256")
+      .update(await readFile(root + item.archive.slice(site.length)))
+      .digest("hex");
+    assert.equal(
+      (await text(item.checksum.slice(site.length))).split(" ")[0],
+      hash,
+    );
+  } else {
+    assert(
+      [...doc.links].some((a) => a.href === item.archive),
+      item.archive,
+    );
+  }
+  dom.window.close();
 }
 const skill = await readFile("skills/flashboard/SKILL.md", "utf8");
 assert(skill.includes("@flash_board/cli@" + version));

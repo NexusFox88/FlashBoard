@@ -4,7 +4,7 @@ import { Picker, Trend } from "./dashboard-parts";
 import { amount, Panel } from "./fb-panel";
 import { Breakdown } from "./breakdown";
 import { UsageAnalytics } from "./usage-analytics";
-import { meter } from "./meter";
+import { meter } from "./meter.js";
 
 export function AIUsageDashboard({
   requests,

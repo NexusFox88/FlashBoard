@@ -37,7 +37,7 @@ export function Trend({
   values: number[];
 }) {
   const [index, point] = useState(values.length - 1);
-  const max = Math.max(1, ...values);
+  const max = values.reduce((peak, n) => Math.max(peak, n), 0) || 1;
   return (
     <Panel title={title} empty={!values.length}>
       <output className="fs-amount">
@@ -54,7 +54,12 @@ export function Trend({
             onFocus={() => point(i)}
             onMouseEnter={() => point(i)}
           >
-            <span style={{ height: (Math.max(0, n) * 76) / max + "%" }} />
+            <span
+              style={{
+                height: (Math.max(0, n) / max) * 76 + "%",
+                minHeight: n > 0 ? 2 : 0,
+              }}
+            />
             {labels[i]}
           </button>
         ))}

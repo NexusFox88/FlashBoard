@@ -28,6 +28,7 @@ export const grid: CSSProperties = {
 };
 export function amount(value: number | null, unit = "") {
   if (value == null || !Number.isFinite(value)) return "—";
+  if (unit === "$" && value > 0 && value < 0.01) return "<$0.01";
   const n = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(
     value,
   );

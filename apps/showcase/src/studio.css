@@ -436,7 +436,70 @@
   .wb-preview .fb-axis {
     font-size: 14px;
   }
+  .wb-preview .fb-plot:has(> text:nth-of-type(5)) > text:nth-of-type(even) {
+    display: none;
+  }
   .wb .wb-badge {
     font-size: 12px;
   }
+}
+.wb .wb-api-toggle,
+.wb-api summary,
+.wb-help summary,
+.wb-empty a {
+  color: var(--blue);
+  cursor: pointer;
+}
+.wb-api {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.wb-api details label {
+  margin-top: 10px;
+}
+.wb-api details p {
+  margin-top: 6px;
+}
+.wb-api p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.wb-api strong {
+  font-size: 15px;
+  font-weight: 560;
+}
+.wb-empty p {
+  max-width: 420px;
+}
+.wb-empty a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wb-help {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.wb-help summary {
+  font-weight: 500;
+}
+.wb-help code {
+  font-size: 0.88em;
+}
+.wb-help:target summary {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wb-public p {
+  margin: 10px auto;
+  font-size: 13px;
+  max-width: 355px;
+}
+.wb-api .wb-button:disabled {
+  cursor: default;
+  color: #233d64;
+  background: #e1e9f5;
+  opacity: 1;
 }
