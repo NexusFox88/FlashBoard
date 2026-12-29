@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-const repo = "https://api.github.com/repos/NexusFox88/FlashBoard";
+
 const packages = [
   "cli",
   "schema",
@@ -25,11 +25,10 @@ function count(value) {
   if (!Number.isSafeInteger(value) || value < 0) throw Error("Invalid counter");
   return value;
 }
-export async function collect(read = get) {
-  const capturedAt = new Date().toISOString();
+async function repository(read, name) {
+  const repo = "https://api.github.com/repos/" + name;
   const info = await read(repo);
-  if (info.full_name !== "NexusFox88/FlashBoard")
-    throw Error("Unexpected repository");
+  if (info.full_name !== name) throw Error("Unexpected repository");
   const releases = [];
   for (let page = 1; ; page++) {
     const list = await read(repo + "/releases?per_page=100&page=" + page);
@@ -48,6 +47,17 @@ export async function collect(read = get) {
     }
     if (list.length < 100) break;
   }
+  return {
+    repo,
+    stars: count(info.stargazers_count),
+    forks: count(info.forks_count),
+    releases,
+  };
+}
+export async function collect(read = get) {
+  const capturedAt = new Date().toISOString();
+  const main = await repository(read, "NexusFox88/FlashBoard");
+  const relay = await repository(read, "NexusFox88/relay-ai-usage-dashboard");
   const npm = await Promise.all(
     packages.map(async (name) => {
       const id = "@flash_board/" + name;
@@ -80,10 +90,8 @@ export async function collect(read = get) {
   );
   return {
     capturedAt,
-    repo,
-    stars: count(info.stargazers_count),
-    forks: count(info.forks_count),
-    releases,
+    ...main,
+    relay,
     npm,
   };
 }

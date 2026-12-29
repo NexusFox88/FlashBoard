@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, mkdirSync, renameSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -31,7 +31,12 @@ function main() {
     throw e;
   }
   const template = fileURLToPath(new URL("template", import.meta.url));
-  cpSync(template, cwd, { recursive: true, force: false, errorOnExist: true });
+  for (const entry of readdirSync(template))
+    cpSync(resolve(template, entry), resolve(cwd, entry), {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+    });
   renameSync(resolve(cwd, "lock.json"), resolve(cwd, "package-lock.json"));
   renameSync(resolve(cwd, "ignore.txt"), resolve(cwd, ".gitignore"));
   const npm = (...args) => {

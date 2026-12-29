@@ -79,6 +79,10 @@ jobs:
           npm test --prefix examples/customer-usage/verify
           node --test tests/customer-usage.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Verify both Relay npm archives and the new project installer
+        run: |
+          node scripts/relay/package.mjs "$RUNNER_TEMP/relay"
+          node scripts/relay/verify.mjs "$RUNNER_TEMP/relay"
       - name: Test the downloadable Relay app with PostgreSQL and AI SDK
         run: |
           work=$(mktemp -d)

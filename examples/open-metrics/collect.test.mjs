@@ -11,7 +11,7 @@ const stub = async (url) => {
     ];
   if (url.includes("github.com"))
     return {
-      full_name: "NexusFox88/FlashBoard",
+      full_name: url.split("/repos/")[1],
       stargazers_count: 2,
       forks_count: 1,
     };
@@ -26,6 +26,8 @@ const stub = async (url) => {
 test("Separate unknown package statistics from measured zeros", async () => {
   const snapshot = await collect(stub);
   assert.equal(snapshot.releases[0].assetDownloads, 9);
+  assert.match(snapshot.relay.repo, /relay-ai-usage-dashboard$/);
+  assert.equal(snapshot.relay.releases[0].assetDownloads, 9);
   assert.equal(snapshot.npm[0].days[0].downloads, 0);
   assert.equal(snapshot.npm.find((p) => p.id.endsWith("/usage")).days, null);
   await assert.rejects(
