@@ -1,0 +1,49 @@
+name: Publish React usage dashboard
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact component version to publish
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'NexusFox88/FlashBoard'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Package the standalone component
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node_modules/.bin/tsx scripts/pack-ai-usage.ts "$RUNNER_TEMP/dashboard"
+          cd "$RUNNER_TEMP/dashboard"
+          test -f "flash_board-ai-usage-$VERSION.tgz"
+          tar xzf *.tgz
+          node --input-type=module <<'JS'
+          import pkg from './package/package.json' with {type: 'json'};
+          if (pkg.version !== process.env.VERSION || pkg.name !== '@flash_board/ai-usage' || pkg.private || pkg.scripts || pkg.dependencies) throw Error('Unexpected package');
+          JS
+          npm install --ignore-scripts --no-audit --no-fund ./*.tgz react@19 react-dom@19
+          node --input-type=module <<'JS'
+          import {createElement} from "react";
+          import {renderToStaticMarkup} from "react-dom/server";
+          import {AIUsageDashboard} from "@flash_board/ai-usage";
+          const row = {id:"x",model:"A",day:"Mon",input:300000,output:50000};
+          const html=renderToStaticMarkup(createElement(AIUsageDashboard,{requests:[row,row],prices:{A:{input:2,output:8}}}));
+          if (!html.includes("$1<") || !html.includes("1 distinct")) throw Error("Unexpected usage");
+          JS
+      - name: Publish the verified tarball
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/dashboard"
+          npm publish ./*.tgz --access public --provenance --ignore-scripts

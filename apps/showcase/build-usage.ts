@@ -15,7 +15,7 @@ import { usageArchive, usageVersion, usageExample } from "./src/usage-install";
 import { site, repo } from "./src/content";
 
 // Reuse the same component and types as the source registry and interactive demo.
-export async function buildUsage(out: string) {
+export async function buildUsage(out: string, registry = false) {
   const dir = await mkdtemp(join(tmpdir(), "ai-usage-"));
   try {
     const entry = "examples/components/ai-usage-dashboard.tsx";
@@ -59,13 +59,27 @@ export async function buildUsage(out: string) {
       JSON.stringify(
         {
           name: "@flash_board/ai-usage",
-          version: usageVersion,
-          private: true,
+          version: registry ? "0.1.1" : usageVersion,
+          ...(registry
+            ? {
+                keywords: [
+                  "react",
+                  "dashboard",
+                  "llm",
+                  "ai-sdk",
+                  "token-usage",
+                  "cost-tracking",
+                  "embedded-analytics",
+                ],
+              }
+            : { private: true }),
           license: "MIT",
           type: "module",
           description:
             "React dashboard for AI requests, tokens and estimated model costs.",
-          repository: repo,
+          repository: registry
+            ? { type: "git", url: "git+" + repo + ".git" }
+            : repo,
           homepage: site + "templates/ai-usage/",
           files: [
             "index.js",
@@ -94,7 +108,8 @@ export async function buildUsage(out: string) {
         "Install in an existing React app with npm and import the stylesheet once.",
         "",
         "```sh",
-        "npm install " + site + usageArchive,
+        "npm install " +
+          (registry ? "@flash_board/ai-usage" : site + usageArchive),
         "```",
         "",
         "```tsx",
@@ -103,6 +118,16 @@ export async function buildUsage(out: string) {
         "",
         "Expect one billable request, 350,000 tokens and $1 at the sample rates. Send only authorized, finalized events in day order. Each ID identifies one billable operation across the result. Identical retries count once. Resolve conflicting revisions before rendering. Use a distinct model label per rate and reserve All for the filter. Rates are USD per million tokens. Estimates exclude cache and tool charges.",
         "",
+        ...(registry
+          ? [
+              "React 18.2+ or 19. ESM with TypeScript declarations. In Next.js put the report in a client component. No server, API key or telemetry. Scope rows on your backend before sending them to React.",
+              "",
+              "[Relay · AI SDK and PostgreSQL reference app](https://github.com/NexusFox88/FlashBoard/tree/main/examples/relay)",
+              "",
+              "中文 · 在服务端检查工作区权限后，传入按日期排序的请求。相同 ID 的重复投递只计一次。价格单位为美元 / 百万 token，估算不含缓存和工具调用。",
+              "",
+            ]
+          : []),
         "[Example and source](" + site + "templates/ai-usage/)",
         "",
       ].join("\n"),
@@ -115,6 +140,16 @@ export async function buildUsage(out: string) {
     );
     const data = await readFile(join(dir, pack.filename));
     const hash = createHash("sha256").update(data).digest("hex");
+    if (registry) {
+      await mkdir(out, { recursive: true });
+      await writeFile(resolve(out, pack.filename), data);
+      console.log(
+        pack.filename,
+        hash,
+        pack.files.map((f: { path: string }) => f.path),
+      );
+      return;
+    }
     const dest = resolve(out, usageArchive);
     await mkdir(resolve(out, "r"), { recursive: true });
     await writeFile(dest, data);
