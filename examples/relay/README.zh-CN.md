@@ -4,6 +4,16 @@
 
 Relay 是 FlashBoard 团队维护的参考应用。一次模型调用，两次用量投递，费用应该怎么算？在线演示使用合成数据。下载版可连接真实模型和 PostgreSQL。
 
+## 一行命令试用
+
+```sh
+npm create @flash_board/relay@latest my-relay
+```
+
+需要 Node.js 22+ 和 npm。选择不存在的目录，打开 [本机看板](http://127.0.0.1:4296/)，模拟 Swift 请求再重放，费用应维持在 17.31 美元。默认使用合成数据。在命令后追加 `-- --no-start` 只安装，或在准备好 Docker 和 Ollama 后追加 `-- --local` 进入真实登录模式。
+
+[独立仓库](https://github.com/NexusFox88/relay-ai-usage-dashboard) · [发行版](https://github.com/NexusFox88/relay-ai-usage-dashboard/releases) · [服务端用量适配](usage/README.md)
+
 ## 启动
 
 准备 Node.js 24、Docker Compose v2，启动 Ollama。在解压目录运行下列命令。如果模型已经安装，可跳过第一行。
@@ -17,6 +27,19 @@ npm run local
 打开 [本机应用](http://127.0.0.1:4296/)。启动器在本机 55438 端口启动 PostgreSQL 17，在 11434 端口访问 Ollama。首次生成的两个密码在本地文件 `.relay-local.json` 中，请勿上传。再次启动时沿用原目录。按 Ctrl+C 停止应用，执行 `docker stop relay-local-postgres-1` 停止数据库。数据卷会保留。
 
 本地模型的费率默认为零。用 `RELAY_INPUT_RATE=2 RELAY_OUTPUT_RATE=8 npm run local` 指定示例单价，单位为美元 / 百万 token。每次调用保留当时的费率。估算未处理缓存折扣、工具费用和其他账单调整。
+
+## 将应用和数据库一起放进容器
+
+确保端口 55438 未占用。只在首次启动时生成密码，安全保存，重启时沿用。数据库密码使用十六进制字符。
+
+```sh
+export RELAY_DATABASE_PASSWORD="$(openssl rand -hex 18)"
+export RELAY_OWNER_PASSWORD="$(openssl rand -hex 18)"
+export RELAY_VIEWER_PASSWORD="$(openssl rand -hex 18)"
+docker compose -f compose.yaml -f compose.app.yaml up -d --build --wait
+```
+
+打开 [本机应用](http://127.0.0.1:4296/)。容器从 host.docker.internal:11434 访问 Ollama，若主机仅允许回环访问，可改用上面的 Node 启动方式。停止容器使用 `docker compose -f compose.yaml -f compose.app.yaml down`，数据卷保留。流式调用只在收到最终用量时记账，断流需向供应商核对。
 
 ## 使用已有数据库
 

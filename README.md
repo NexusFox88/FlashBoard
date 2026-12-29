@@ -21,7 +21,13 @@ Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-
 
 ## Built with FlashBoard
 
-[**Relay · AI usage dashboard for React**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/) · [Try the sample](https://nexusfox88.github.io/FlashBoard/relay/) · [Source](examples/relay/)
+[**Relay · AI usage dashboard for React**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/) · [Try the sample](https://nexusfox88.github.io/FlashBoard/relay/) · [Standalone project](https://github.com/NexusFox88/relay-ai-usage-dashboard) · [Track usage](examples/relay/usage/)
+
+```sh
+npm create @flash_board/relay@latest my-relay
+```
+
+Use a new directory. This starts the offline sample. With Docker Compose and Ollama available, run `npm run local` in the generated project for the signed-in app.
 
 One inference, two deliveries. Inspect why the second adds $0.00. The browser demo uses synthetic data. Run the reference app with Vercel AI SDK and PostgreSQL to send your own prompt, switch tenants and revoke a signed-in viewer’s access.
 

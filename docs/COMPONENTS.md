@@ -22,6 +22,14 @@ Serve the mapped JSON shape from the same origin. Check authorization in the rou
 
 ## Install just the AI usage dashboard
 
+Create a sample in a new directory with Node.js 22+ and npm.
+
+```sh
+npm create @flash_board/relay@latest my-relay
+```
+
+Open [the local sample](http://127.0.0.1:4296/). Use [the standalone project](https://github.com/NexusFox88/relay-ai-usage-dashboard) for Docker setup. For existing apps use the [server-side tracker](https://www.npmjs.com/package/@flash_board/usage) to normalize finalized AI SDK, OpenAI, Anthropic or LiteLLM usage. Only record one final event per billable ID. Count retries against the same workspace and request ID, and never pass raw provider payloads to a browser.
+
 [Run Relay](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) with AI SDK and PostgreSQL or [replay a synthetic delivery](https://nexusfox88.github.io/FlashBoard/relay/) without credentials. The server checks membership before returning any usage. Each successful model call gets a new ID. A repeated delivery keeps its original ID and rates. Revoke Sam’s access as Alex to test an open viewer session.
 
 Use React 18.2 or 19 with CSS imports. Install the [npm package](https://www.npmjs.com/package/@flash_board/ai-usage) and commit your lockfile. The component does not require shadcn, a model API key or a FlashBoard server.

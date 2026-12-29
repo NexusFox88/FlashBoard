@@ -20,6 +20,8 @@ on:
         "docs/site/llms.txt",
         "examples/supabase/**",
         "examples/relay/**",
+        "scripts/relay/**",
+        "examples/open-metrics/**",
         "examples/reviewed-metrics/**",
         "examples/metric-review/**",
         "examples/build-vs-embed/**",
@@ -59,6 +61,7 @@ jobs:
       - run: npm run build:packages
       - run: npm ci --prefix examples/supabase --no-audit --no-fund
       - run: npm ci --prefix examples/relay --no-audit --no-fund
+      - run: node --test examples/open-metrics/collect.test.mjs
       - run: npm run build:showcase
       - name: Build every downloadable dashboard in isolation
         run: |

@@ -1,0 +1,33 @@
+name: Publish Relay and usage tracker
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version for both packages
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: publish-relay
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'NexusFox88/FlashBoard'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: node scripts/relay/package.mjs "$RUNNER_TEMP/relay"
+      - run: npm ci --prefix examples/relay --no-fund --no-audit
+      - run: cd examples/relay && npx playwright install --with-deps chromium
+      - run: node scripts/relay/verify.mjs "$RUNNER_TEMP/relay"
+      - name: Publish new versions and verify existing ones
+        env:
+          VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: node scripts/relay/publish.mjs "$RUNNER_TEMP/relay"

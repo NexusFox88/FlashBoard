@@ -1,0 +1,25 @@
+{
+  "name": "@flash_board/create-relay",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Create a React AI usage dashboard with Vercel AI SDK, PostgreSQL and tenant-aware access.",
+  "engines": { "node": ">=22" },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "scripts/relay"
+  },
+  "homepage": "https://nexusfox88.github.io/FlashBoard/built-with-flashboard/",
+  "bin": { "create-relay": "create.mjs" },
+  "files": ["create.mjs", "template"],
+  "keywords": [
+    "ai-usage-dashboard",
+    "react",
+    "postgresql",
+    "ai-sdk",
+    "llm",
+    "analytics",
+    "multi-tenant"
+  ]
+}

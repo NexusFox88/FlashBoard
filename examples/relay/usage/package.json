@@ -1,0 +1,36 @@
+{
+  "name": "@flash_board/usage",
+  "version": "0.1.0",
+  "description": "Normalize AI SDK, OpenAI, Anthropic and LiteLLM token usage and deduplicate completed calls in PostgreSQL.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "keywords": [
+    "ai-sdk",
+    "llm",
+    "openai",
+    "anthropic",
+    "litellm",
+    "postgresql",
+    "token-usage",
+    "metering"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "examples/relay/usage"
+  },
+  "homepage": "https://nexusfox88.github.io/FlashBoard/built-with-flashboard/"
+}

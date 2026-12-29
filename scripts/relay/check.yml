@@ -1,0 +1,38 @@
+name: Check Relay
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npx playwright install --with-deps chromium
+      - run: npm test && npm run test:browser
+      - name: Run PostgreSQL and the application in containers
+        run: |
+          export RELAY_DATABASE_PASSWORD=$(openssl rand -hex 18)
+          export RELAY_OWNER_PASSWORD=$(openssl rand -hex 18)
+          export RELAY_VIEWER_PASSWORD=$(openssl rand -hex 18)
+          compose() { docker compose -f compose.yaml -f compose.app.yaml "$@"; }
+          trap 'compose down -v' EXIT
+          compose up -d --build --wait --wait-timeout 100
+          curl -fsS http://127.0.0.1:4296/ -o /tmp/app.html
+          grep -q 'data-live="true"' /tmp/app.html
+          node --input-type=module <<'JS'
+          const base='http://127.0.0.1:4296';
+          const headers={origin:base,'content-type':'application/json'};
+          const r=await fetch(base+'/login',{method:'POST',headers,body:JSON.stringify({account:'sam',password:process.env.RELAY_VIEWER_PASSWORD})});
+          if(!r.ok)throw Error("login failed");
+          headers.cookie=r.headers.get('set-cookie').split(';')[0];
+          for(const [workspace,status] of [['Northstar',200],['Juniper',403]]){
+            const v=await fetch(base+'/usage',{method:'POST',headers,body:JSON.stringify({workspace})});
+            if(v.status!==status)throw Error('Unexpected workspace status');
+          }
+          JS
+          DATABASE_URL="postgresql://relay:$RELAY_DATABASE_PASSWORD@127.0.0.1:55438/relay" npm run test:live

@@ -1,6 +1,6 @@
 import React from "react";
 import { Header, Footer } from "./showcase";
-import { repo } from "./content";
+
 export const builtPaths = [
   "built-with-flashboard/",
   "zh/built-with-flashboard/",
@@ -16,7 +16,7 @@ export const builtDescriptions = [
 export function Built({ zh }: { zh: boolean }) {
   const base = zh ? "../../" : "../";
   const t = (a: string, b: string) => (zh ? b : a);
-  const source = repo + "/tree/main/examples/relay";
+  const source = "https://github.com/NexusFox88/relay-ai-usage-dashboard";
   return (
     <>
       <Header base={base} />
@@ -117,6 +117,16 @@ export function Built({ zh }: { zh: boolean }) {
               "日志最上面的两行具有相同 ID。即使提示词完全一样，第二次推理也必须分配新 ID。按提示词去重会漏算。",
             )}
           </p>
+          <h2>{t("Start with a local sample", "在本地试用")}</h2>
+          <p>
+            {t(
+              "Use Node 22+ and a new directory. Open 127.0.0.1:4296. The sample needs no keys or database.",
+              "使用 Node 22+ 和一个新目录，打开 127.0.0.1:4296。模拟模式无需密钥和数据库。",
+            )}
+          </p>
+          <pre>
+            <code>npm create @flash_board/relay@latest my-relay</code>
+          </pre>
           <h2>{t("Run it with your model", "用自己的模型跑通")}</h2>
           <p>
             {t(
@@ -125,11 +135,7 @@ export function Built({ zh }: { zh: boolean }) {
             )}
           </p>
           <pre>
-            <code>
-              {
-                "curl -fLO https://nexusfox88.github.io/FlashBoard/relay/relay.tar.gz\nmkdir relay && tar -xzf relay.tar.gz -C relay\ncd relay && npm ci && npm run local"
-              }
-            </code>
+            <code>{"cd my-relay && npm run local"}</code>
           </pre>
           <p>
             {t(
@@ -138,10 +144,19 @@ export function Built({ zh }: { zh: boolean }) {
             )}
           </p>
           <p>
-            <a href={source + (zh ? "/README.zh-CN.md" : "#readme")}>
+            <a href={source + (zh ? "/blob/main/README.zh-CN.md" : "#readme")}>
               {t(
                 "External PostgreSQL, pricing and verification",
                 "外部 PostgreSQL、费率配置与验收",
+              )}{" "}
+              →
+            </a>
+          </p>
+          <p>
+            <a href="https://www.npmjs.com/package/@flash_board/usage">
+              {t(
+                "Track final usage from AI SDK, OpenAI, Anthropic or LiteLLM",
+                "接入 AI SDK、OpenAI、Anthropic 或 LiteLLM 的最终用量",
               )}{" "}
               →
             </a>

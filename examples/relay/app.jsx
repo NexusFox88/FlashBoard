@@ -335,12 +335,30 @@ function liveCost(row) {
   const usd = (row.input * row.inRate + row.output * row.outRate) / 1e6;
   return row.duplicate || !usd ? "$0.00" : usd < 0.01 ? "<$0.01" : money(usd);
 }
-async function api(path, body = {}) {
+async function api(path, body = {}, onText) {
   const r = await fetch("/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (r.ok && path === "generate") {
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "",
+      pending = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) throw Error("Stream interrupted. Check usage before retrying.");
+      const lines = (pending + value).split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.error) throw Error(event.error);
+        if (event.done) return { text };
+        text += event.delta;
+        onText(text);
+      }
+    }
+  }
   const value = await r.json();
   if (!r.ok) throw Object.assign(new Error(value.error), { status: r.status });
   return value;
@@ -480,7 +498,7 @@ function Workspace({ data, logout, refresh, change }) {
     wait(path);
     result("");
     try {
-      const response = await api(path, { workspace, ...body });
+      const response = await api(path, { workspace, ...body }, result);
       await refresh();
       if (path === "generate") {
         dialog.current.close();
@@ -493,6 +511,7 @@ function Workspace({ data, logout, refresh, change }) {
           body.enabled ? "Sam has read access." : "Sam’s access was revoked.",
         );
     } catch (e) {
+      result("");
       fail(e.message);
       if ([401, 403].includes(e.status)) await refresh();
     } finally {
@@ -573,7 +592,7 @@ function Workspace({ data, logout, refresh, change }) {
           )}
         </section>
         {error && <p role="alert">{error}</p>}
-        {reply && (
+        {reply && !busy && (
           <div className="response" role="status">
             <strong>{reply}</strong>
             {latest && (
@@ -677,6 +696,11 @@ function Workspace({ data, logout, refresh, change }) {
             Sent to {model} for {workspace}. Relay stores usage only. Your
             provider may retain text and charge for this call.
           </p>
+          {reply && busy === "generate" && (
+            <p aria-live="polite" className="response">
+              {reply}
+            </p>
+          )}
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={!!busy || !prompt.trim()}>
             <Icon name="send" />

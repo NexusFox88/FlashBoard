@@ -1,3 +1,4 @@
+import { createUsageTracker } from "./usage/index.mjs";
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
@@ -14,26 +15,38 @@ const url = new URL(process.env.DATABASE_URL);
 if (!["127.0.0.1", "localhost"].includes(url.hostname))
   throw Error("Use a disposable local PostgreSQL instance.");
 let calls = 0;
-const fixture = createServer((req, res) => {
+const fixture = createServer(async (req, res) => {
   calls++;
+  let data = "";
+  for await (const chunk of req) data += chunk;
+  const request = JSON.parse(data);
+  assert.equal(request.stream, true);
+  assert.equal(request.stream_options.include_usage, true);
   assert.equal(req.url, "/v1/chat/completions");
-  res.writeHead(200, { "content-type": "application/json" });
-  res.end(
-    JSON.stringify({
-      id: "fixture",
-      created: 1,
-      model: "test",
-      object: "chat.completion",
-      choices: [
-        {
-          index: 0,
-          message: { role: "assistant", content: "Test answer" },
-          finish_reason: "stop",
-        },
-      ],
+  res.writeHead(200, { "content-type": "text/event-stream" });
+  const chunk = (fields) =>
+    res.write(
+      "data: " +
+        JSON.stringify({
+          id: "fixture",
+          created: 1,
+          model: "test",
+          object: "chat.completion.chunk",
+          ...fields,
+        }) +
+        "\n\n",
+    );
+  for (const word of ["Test ", "answer"])
+    chunk({
+      choices: [{ index: 0, delta: { content: word }, finish_reason: null }],
+    });
+  chunk({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+  if (calls === 1)
+    chunk({
+      choices: [],
       usage: { prompt_tokens: 30, completion_tokens: 10, total_tokens: 40 },
-    }),
-  );
+    });
+  res.end("data: [DONE]\n\n");
 });
 const admin = new pg.Client({ connectionString: url.href });
 const name = "relay_test_" + randomBytes(8).toString("hex");
@@ -63,6 +76,31 @@ try {
   )
     throw Error("Use a local model.");
   app = await listen(env);
+  const tracker = createUsageTracker({ storage: app.db });
+  await tracker.init();
+  const event = {
+    workspaceId: "a",
+    requestId: "request-1",
+    model: "sample",
+    usage: { inputTokens: 30, outputTokens: 10 },
+  };
+  const writes = await Promise.all(
+    Array.from({ length: 6 }, () => tracker.record(event)),
+  );
+  assert.equal(writes.filter((x) => x.inserted).length, 1);
+  await assert.rejects(
+    tracker.record({ ...event, model: "changed" }),
+    /Conflicting/,
+  );
+  assert.equal((await tracker.rows("b")).length, 0);
+  await tracker.record({
+    ...event,
+    workspaceId: "b",
+    source: "litellm",
+    usage: { prompt_tokens: 1, completion_tokens: 9 },
+  });
+  assert.equal((await tracker.rows("b"))[0].input, 1);
+  assert.equal((await tracker.rows("a"))[0].input, 30);
   browser = await chromium.launch();
   const errors = [];
   const click = (page, name) =>
@@ -117,7 +155,7 @@ try {
   );
   await click(owner, "New request");
   await click(owner, "Send request");
-  await owner.locator(".response").waitFor({ timeout: 96000 });
+  await owner.locator("main .response").waitFor({ timeout: 96000 });
   const [call] = (await app.db.query("SELECT * FROM relay.calls")).rows;
   assert.equal(call.state, "complete");
   assert.ok(call.input > 0 && call.output > 0);
@@ -169,6 +207,18 @@ try {
   await owner.getByText("Revoke access").waitFor();
   const cookie = (await owner.context().cookies())[0];
   assert.ok(cookie.httpOnly);
+  if (!real) {
+    assert.equal(calls, 1);
+    const missing = await post(owner, "generate", {
+      prompt: "missing counts",
+      id: crypto.randomUUID(),
+    });
+    assert.match(await missing.text(), /No confirmed usage/);
+    const unconfirmed = await app.db.query(
+      "SELECT * FROM relay.calls WHERE state='unconfirmed'",
+    );
+    assert.equal(unconfirmed.rowCount, 1);
+  }
   await click(owner, "Sign out");
   await owner.getByText("Sign in to Relay").waitFor();
   assert.equal(
@@ -184,7 +234,7 @@ try {
     (await app.db.query("SELECT * FROM relay.deliveries")).rowCount,
     2,
   );
-  if (!real) assert.equal(calls, 1);
+  if (!real) assert.equal(calls, 2);
   assert.deepEqual(errors, []);
   await app.close();
   app = await listen(env);

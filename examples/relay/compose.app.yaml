@@ -1,0 +1,30 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:4296:4296"
+    environment:
+      DATABASE_URL: postgresql://relay:${RELAY_DATABASE_PASSWORD:?Set database password}@postgres:5432/relay
+      RELAY_OWNER_PASSWORD: ${RELAY_OWNER_PASSWORD:?Set owner password}
+      RELAY_VIEWER_PASSWORD: ${RELAY_VIEWER_PASSWORD:?Set viewer password}
+      RELAY_MODEL: ${RELAY_MODEL:-qwen3:4b-instruct}
+      RELAY_INPUT_RATE: ${RELAY_INPUT_RATE:-0}
+      RELAY_OUTPUT_RATE: ${RELAY_OUTPUT_RATE:-0}
+      RELAY_CONTAINER: "1"
+      RELAY_BASE_URL: http://host.docker.internal:11434/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4296').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 20

@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { generateText } from "ai";
+import { streamText } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { openStore, reject } from "./store.mjs";
 import { workspaces } from "./gateway.mjs";
@@ -29,8 +29,10 @@ export async function listen(env = process.env) {
   if (!model?.trim() || model !== model.trim() || model.length > 64 || !baseURL)
     throw Error("Set RELAY_MODEL and RELAY_BASE_URL.");
   const endpoint = new URL(baseURL);
+  const container = env.RELAY_CONTAINER === "1";
   if (
     endpoint.protocol !== "https:" &&
+    !(container && baseURL === "http://host.docker.internal:11434/v1") &&
     !(
       endpoint.protocol === "http:" &&
       ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
@@ -44,6 +46,7 @@ export async function listen(env = process.env) {
     throw Error("Invalid USD rates.");
   const provider = createOpenAICompatible({
     name: "relay",
+    includeUsage: true,
     baseURL,
     apiKey: env.RELAY_API_KEY,
   });
@@ -138,22 +141,56 @@ export async function listen(env = process.env) {
       if (busy) reject(429, "A request is already running.");
       busy = true;
       try {
-        const text = await store.record(workspace, data.id, model, rates, () =>
-          generateText({
+        const abort = new AbortController();
+        res.once("close", () => {
+          if (!res.writableEnded) abort.abort();
+        });
+        const line = (event) => JSON.stringify(event) + "\n";
+        await store.record(workspace, data.id, model, rates, async () => {
+          const stream = streamText({
             model: provider.chatModel(model),
             prompt: data.prompt,
             maxOutputTokens: 96,
             maxRetries: 0,
-            abortSignal: AbortSignal.timeout(90000),
-          }),
-        );
+            abortSignal: AbortSignal.any([
+              abort.signal,
+              AbortSignal.timeout(90000),
+            ]),
+          });
+          let usage;
+          for await (const part of stream.fullStream) {
+            if (part.type === "error" || part.type === "abort")
+              throw Error("Incomplete generation");
+            if (part.type === "text-delta") {
+              store.identity(token);
+              if (!res.headersSent)
+                res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+              res.write(line({ delta: part.text }));
+            }
+            if (
+              part.type === "finish" &&
+              !["error", "unknown"].includes(part.finishReason)
+            )
+              usage = part.totalUsage;
+          }
+          if (!usage) throw Error("Missing final usage");
+          return { usage };
+        });
         store.identity(token);
         await store.authorize(account, workspace, true);
-        return send(200, { text });
+        if (!res.headersSent)
+          res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+        return res.end(line({ done: true }));
       } finally {
         busy = false;
       }
     } catch (error) {
+      if (res.headersSent)
+        return res.end(
+          JSON.stringify({
+            error: "No confirmed usage. Check the ledger before retrying.",
+          }) + "\n",
+        );
       send(error.http || 500, {
         error: error.http
           ? error.message
@@ -164,7 +201,11 @@ export async function listen(env = process.env) {
   await new Promise((resolve, reject) =>
     server
       .once("error", reject)
-      .listen(Number(env.PORT ?? 4296), "127.0.0.1", resolve),
+      .listen(
+        Number(env.PORT ?? 4296),
+        container ? "0.0.0.0" : "127.0.0.1",
+        resolve,
+      ),
   );
   return {
     url: "http://127.0.0.1:" + server.address().port,

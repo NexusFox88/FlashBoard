@@ -1,3 +1,4 @@
+import { normalizeUsage } from "./usage/index.mjs";
 import pg from "pg";
 import {
   createHash,
@@ -124,16 +125,14 @@ export async function openStore(env) {
       reject(409, "Request ID already used. Refresh to inspect the ledger.");
     const start = Date.now();
     try {
-      const { usage, text } = await generate();
-      const counts = [usage.inputTokens, usage.outputTokens];
-      if (!counts.every((n) => Number.isSafeInteger(n) && n >= 0))
-        throw Error("Missing token counts");
+      const { usage } = await generate();
+      const { input, output } = normalizeUsage("ai-sdk", usage);
+      const counts = [input, output];
       await db.query(
         `WITH completed AS (UPDATE relay.calls SET state='complete', input=$3, output=$4, latency=$5 WHERE workspace=$1 AND id=$2 RETURNING workspace,id)
         INSERT INTO relay.deliveries(workspace,id) SELECT workspace,id FROM completed`,
         [workspace, id, ...counts, Date.now() - start],
       );
-      return text;
     } catch {
       await db.query(
         "UPDATE relay.calls SET state='unconfirmed' WHERE workspace=$1 AND id=$2 AND state='pending'",
