@@ -1,3 +1,5 @@
+import { Built, builtTitles, builtDescriptions, builtPaths } from "./src/built";
+import { buildRelay } from "./build-relay";
 import { writeAgentIndex } from "./build-agent-index";
 import { Studio } from "./src/studio";
 import { UsageGuide } from "./src/usage-guide";
@@ -299,8 +301,11 @@ async function page(
     slug === "blog/" || pagePaths.includes(slug) || slug === "components/";
   const sample = slug === "sample.html";
   const tool = toolPages.find((p) => p.path === slug);
-  const cover =
-    tool || integrationPages.some((p) => p.path === slug) || slug === "compare/"
+  const cover = builtPaths.includes(slug)
+    ? "relay/share"
+    : tool ||
+        integrationPages.some((p) => p.path === slug) ||
+        slug === "compare/"
       ? "media/" + slug.split("/").at(-2) + "-share"
       : undefined;
   const prefix =
@@ -308,8 +313,9 @@ async function page(
       ? "../".repeat(slug.split("/").filter(Boolean).length)
       : "./";
   const url = site + slug;
-  const translated = guidePaths.includes(slug);
-  const language = slug === guidePaths[1] ? "zh-Hans" : "en";
+  const translations = builtPaths.includes(slug) ? builtPaths : guidePaths;
+  const translated = translations.includes(slug);
+  const language = slug === translations[1] ? "zh-Hans" : "en";
   if (caseUrls.has(url)) entries.push(articleEntry(url, body));
   const film = pages.find((p) => p.slug + "/" === slug)?.film;
   const guard = film === "revenue-guard";
@@ -335,18 +341,30 @@ async function page(
               offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
             }
           : {}),
-        ...(translated
+        ...(builtPaths.includes(slug)
           ? {
               inLanguage: language,
               datePublished: "2026-12-29",
-              relatedLink: lab,
-              citation: [
-                docs + "mcp-integration",
-                "https://superset.apache.org/admin-docs/configuration/mcp-server/",
-                "https://www.metabase.com/docs/latest/ai/mcp",
-              ],
+              relatedLink: repo + "/tree/main/examples/relay",
+              hasPart: {
+                "@type": "SoftwareSourceCode",
+                codeRepository: repo + "/tree/main/examples/relay",
+                programmingLanguage: "JavaScript",
+                url: site + "relay/relay.tar.gz",
+              },
             }
-          : {}),
+          : translated
+            ? {
+                inLanguage: language,
+                datePublished: "2026-12-29",
+                relatedLink: lab,
+                citation: [
+                  docs + "mcp-integration",
+                  "https://superset.apache.org/admin-docs/configuration/mcp-server/",
+                  "https://www.metabase.com/docs/latest/ai/mcp",
+                ],
+              }
+            : {}),
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
@@ -468,7 +486,7 @@ async function page(
                 key={lang}
                 rel="alternate"
                 hrefLang={lang}
-                href={site + guidePaths[lang === "zh-Hans" ? 1 : 0]}
+                href={site + translations[lang === "zh-Hans" ? 1 : 0]}
               />
             ))}
           <link
@@ -600,6 +618,17 @@ for (const item of registry) {
 }
 const guides: string[] = [];
 const studyDate = "2026-12-29T01:57:00Z";
+await buildRelay(out);
+for (const [i, path] of builtPaths.entries()) {
+  const body = renderToStaticMarkup(<Built zh={i === 1} />);
+  await page(
+    path,
+    builtTitles[i] + " | Built with FlashBoard",
+    builtDescriptions[i],
+    body,
+  );
+  guides.push(articleEntry(site + path, body, studyDate));
+}
 for (const [i, path] of guidePaths.entries()) {
   const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
   await page(path, guideTitles[i] + " | FlashBoard", guideSummaries[i], body);
@@ -725,6 +754,7 @@ await writeFile(
             "blog/",
             "open-source-embedded-analytics/",
             ...guidePaths,
+            ...builtPaths,
           ].includes(url.slice(site.length))
             ? "<lastmod>" + studyDate + "</lastmod>"
             : updatedExamples.has(url.slice(site.length))
@@ -764,6 +794,16 @@ await writeFile(
       repo +
       "). The npm packages use the @flash_board scope.",
     "",
+    ...builtPaths.map(
+      (path, i) =>
+        "- [" +
+        builtTitles[i] +
+        "](" +
+        site +
+        path +
+        ") — " +
+        builtDescriptions[i],
+    ),
     ...guidePaths.map(
       (path, i) => "- [" + guideTitles[i] + "](" + site + path + ")",
     ),

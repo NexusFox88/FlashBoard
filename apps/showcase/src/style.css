@@ -2882,3 +2882,147 @@ img {
 .journal div.note-link h2 a:hover {
   color: var(--blue);
 }
+
+.built {
+  width: min(1024px, 91%);
+  margin: 70px auto 120px;
+  color: #15202e;
+}
+.built-label,
+.built-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.built-label {
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 550;
+  color: #007866;
+}
+.built h1 {
+  margin: 32px 0 20px;
+  font-size: clamp(56px, 7.7vw, 94px);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.built h1 span {
+  display: block;
+  font-size: clamp(25px, 4vw, 44px);
+  line-height: 1.22;
+  margin-top: 12px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+.built:lang(zh-Hans) h1 span,
+.built:lang(zh-Hans) article {
+  letter-spacing: 0;
+}
+.built p {
+  line-height: 1.68;
+  font-size: 18px;
+  color: #435160;
+}
+.built .built-intro {
+  max-width: 670px;
+  font-size: 20px;
+}
+.built-actions {
+  margin: 30px 0 44px;
+  font-size: 16px;
+  font-weight: 550;
+}
+.built-actions a:first-child {
+  padding: 13px 19px;
+  background: #102236;
+  border-radius: 8px;
+  color: white;
+}
+.built a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.built video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  background: #102236;
+}
+.built .built-caption {
+  text-align: center;
+  font-size: 14px;
+  margin: 14px auto 64px;
+}
+.built article {
+  width: min(100%, 720px);
+  margin: auto;
+}
+.built article h2 {
+  margin: 60px 0 14px;
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.built article a {
+  color: #045ccc;
+}
+.built article p {
+  margin: 16px 0;
+}
+.built table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin: 28px 0;
+  font-size: clamp(13px, 2vw, 17px);
+}
+.built td,
+.built th {
+  padding: 13px 3px;
+  text-align: right;
+  border-bottom: 1px solid #dfe6ec;
+}
+.built th {
+  color: #536575;
+  font-weight: 500;
+}
+.built tr > *:first-child {
+  text-align: left;
+}
+.built tr:last-child td:last-child {
+  color: #007866;
+  font-weight: 650;
+}
+.built pre {
+  background: #f1f5f8;
+  line-height: 1.7;
+  padding: 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 660px) {
+  .built {
+    margin-top: 38px;
+  }
+  .built-actions {
+    font-size: 14px;
+    gap: 14px;
+  }
+  .built-actions a:first-child {
+    padding: 11px;
+  }
+  .built .built-intro,
+  .built p {
+    font-size: 17px;
+  }
+  .built video {
+    border-radius: 8px;
+  }
+}

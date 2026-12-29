@@ -71,6 +71,7 @@ export function Header({ base = "./" }: { base?: string }) {
             <a href={base + "#try"}>Live demo</a>
             <a href={base + "playground/"}>Playground</a>
             <a href={base + "integrations/"}>Integrations</a>
+            <a href={base + "built-with-flashboard/"}>Built with FlashBoard</a>
             <a href={base + "compare/"}>Compare</a>
             <a href={base + "#codex"}>
               <Icon name="play" size={16} /> Watch Codex
@@ -103,6 +104,7 @@ export function Footer({ base = "./" }: { base?: string }) {
         <a href={repo + "/blob/main/LICENSE"}>MIT</a>
       </span>
       <a href={base + "blog/"}>Blog</a>
+      <a href={base + "built-with-flashboard/"}>Built with FlashBoard</a>
       <a href={docs + "readiness"}>Deployment</a>
       <a href={base + "embedded-analytics-mcp/"}>MCP</a>
       <a href={docs + "downloads"}>Downloads</a>
@@ -495,6 +497,9 @@ export function Showcase() {
                 <div>
                   <h3>I want to try it first</h3>
                   <p>Filter five sample orders in your browser. No setup.</p>
+                  <a href="./built-with-flashboard/#relay">
+                    Built with FlashBoard · Relay
+                  </a>
                   <a href="./multi-tenant-analytics/#example">Switch tenants</a>
                   <a href="./testing-embedded-analytics/#run">Test a metric</a>
                   <a href="#agent" onClick={() => skillOption.current?.click()}>

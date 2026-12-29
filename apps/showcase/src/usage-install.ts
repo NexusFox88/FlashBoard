@@ -1,3 +1,6 @@
+export const npmUsageVersion = "0.1.1";
+export const npmUsageCommand =
+  "npm install @flash_board/ai-usage@" + npmUsageVersion;
 export const usageVersion = "0.1.0";
 export const usageArchive = "r/ai-usage-" + usageVersion + ".tgz";
 export const usageExample = `import { AIUsageDashboard } from "@flash_board/ai-usage";

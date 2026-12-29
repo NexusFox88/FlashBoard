@@ -1,0 +1,170 @@
+import React from "react";
+import { Header, Footer } from "./showcase";
+import { repo } from "./content";
+export const builtPaths = [
+  "built-with-flashboard/",
+  "zh/built-with-flashboard/",
+];
+export const builtTitles = [
+  "Relay · AI usage dashboard for React and PostgreSQL",
+  "Relay · 用 React 和 PostgreSQL 做多租户 AI 用量看板",
+];
+export const builtDescriptions = [
+  "Build a multi-tenant AI usage dashboard with Vercel AI SDK, React and PostgreSQL. Replay an event, inspect costs and revoke a signed-in viewer’s access.",
+  "用 Vercel AI SDK 记录模型调用，在 PostgreSQL 核对重复投递，用 React 展示用量。下载完整示例，在两个浏览器中验证跨租户隔离与撤权。",
+];
+export function Built({ zh }: { zh: boolean }) {
+  const base = zh ? "../../" : "../";
+  const t = (a: string, b: string) => (zh ? b : a);
+  const source = repo + "/tree/main/examples/relay";
+  return (
+    <>
+      <Header base={base} />
+      <main className="built" id="relay">
+        <div className="built-label">
+          <span>Built with FlashBoard</span>
+          <a
+            href={base + builtPaths[zh ? 0 : 1]}
+            hrefLang={zh ? "en" : "zh-Hans"}
+          >
+            {t("简体中文", "English")} ↗
+          </a>
+        </div>
+        <h1>
+          Relay
+          <span>{t("AI usage dashboard for React", "多租户 AI 用量看板")}</span>
+        </h1>
+        <p className="built-intro">
+          {t(
+            "Your model ran once. The usage event arrived twice. See which number changes, then trace it back to one request in PostgreSQL.",
+            "模型只调用了一次，用量记录却送达了两次。打开看板重放事件，再回到 PostgreSQL 核对，看看哪一个数字应该变。",
+          )}
+        </p>
+        <div className="built-actions">
+          <a href={base + "relay/"}>
+            {t("Try the dashboard", "打开交互演示")} ↗
+          </a>
+          <a download href={base + "relay/relay.tar.gz"}>
+            {t("Download app", "下载完整应用")} ↓
+          </a>
+          <a href={source}>GitHub ↗</a>
+        </div>
+        <video
+          controls
+          playsInline
+          preload="none"
+          width="1600"
+          height="1000"
+          poster={base + "relay/poster.jpg"}
+          src={base + "relay/demo.mp4"}
+          aria-label={t("Replay a simulated event", "重放模拟用量事件")}
+        >
+          {["en", "zh"].map((lang) => (
+            <track
+              key={lang}
+              kind="captions"
+              label={lang === "en" ? "English" : "中文"}
+              srcLang={lang}
+              src={base + "relay/" + lang + ".vtt"}
+              default={zh && lang === "zh"}
+            />
+          ))}
+        </video>
+        <p className="built-caption">
+          {t(
+            "A reference app by FlashBoard. The browser demo uses synthetic events and sample rates. The download runs a real model through AI SDK.",
+            "FlashBoard 团队制作的参考应用。在线演示使用模拟数据和示例单价，下载版通过 AI SDK 调用真实模型。",
+          )}
+        </p>
+        <article>
+          <h2>{t("One call, two deliveries", "一次调用，两次投递")}</h2>
+          <p>
+            {t(
+              "In Northstar, choose Swift and click Simulate request. At $2 per million input tokens and $8 per million output tokens, 24,000 in and 4,000 out add exactly $0.08. Now click Replay event.",
+              "在 Northstar 选择 Swift，点击 Simulate request。每百万输入、输出 token 的示例单价分别为 2 和 8 美元。输入 24,000、输出 4,000，合计 0.08 美元。再点 Replay event。",
+            )}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                {[
+                  t("Northstar", "操作"),
+                  t("Deliveries", "投递"),
+                  t("Calls", "调用"),
+                  t("Estimate", "估算"),
+                ].map((x) => (
+                  <th key={x}>{x}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                [t("Start", "初始"), 116, 116, "$17.23"],
+                [t("New request", "发起请求"), 117, 117, "$17.31"],
+                [t("Replay", "重复投递"), 118, 117, "$17.31"],
+              ].map((row) => (
+                <tr key={row[0]}>
+                  {row.map((x, i) => (
+                    <td key={i}>{x}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            {t(
+              "Open the event log. The top two rows share an ID. A second inference would need a fresh ID, even for identical text. Never deduplicate prompts.",
+              "日志最上面的两行具有相同 ID。即使提示词完全一样，第二次推理也必须分配新 ID。按提示词去重会漏算。",
+            )}
+          </p>
+          <h2>{t("Run it with your model", "用自己的模型跑通")}</h2>
+          <p>
+            {t(
+              "Use Node.js 24, Docker Compose and a running Ollama server with qwen3:4b-instruct installed. The local launcher creates a dedicated PostgreSQL 17 volume and two random passwords.",
+              "准备 Node.js 24、Docker Compose 和已装好 qwen3:4b-instruct 的 Ollama。启动脚本会创建独立的 PostgreSQL 17 数据卷，并生成两个随机密码。",
+            )}
+          </p>
+          <pre>
+            <code>
+              {
+                "curl -fLO https://nexusfox88.github.io/FlashBoard/relay/relay.tar.gz\nmkdir relay && tar -xzf relay.tar.gz -C relay\ncd relay && npm ci && npm run local"
+              }
+            </code>
+          </pre>
+          <p>
+            {t(
+              "Sign in as alex. Send a prompt, replay the delivery and inspect its cost. Open another browser profile as sam. Revoke access in the first window. The next server read is denied and the open report clears on refresh.",
+              "以 alex 登录并发起请求，重放投递，查看费用计算过程。在另一个浏览器配置中以 sam 登录。由 alex 撤销权限，下一次读取即被服务器拒绝，已打开的看板会在刷新时清空。",
+            )}
+          </p>
+          <p>
+            <a href={source + (zh ? "/README.zh-CN.md" : "#readme")}>
+              {t(
+                "External PostgreSQL, pricing and verification",
+                "外部 PostgreSQL、费率配置与验收",
+              )}{" "}
+              →
+            </a>
+          </p>
+          <h2>{t("Have usage data already?", "已经有用量数据？")}</h2>
+          <p>
+            {t(
+              "Use the standalone report. Your server checks membership and sends only one workspace’s rows. The component receives no database credentials.",
+              "直接安装独立组件。由后端校验成员身份，只返回当前工作区的数据。组件无需数据库凭证。",
+            )}
+          </p>
+          <pre>
+            <code>{"npm install @flash_board/ai-usage@0.1.1"}</code>
+          </pre>
+          <p>
+            <a href={base + "templates/ai-usage/#install"}>
+              {t("Copy the React example", "复制 React 接入代码")} →
+            </a>{" "}
+            · <a href={base + "relay/relay.tar.gz.sha256"}>SHA-256</a>
+          </p>
+        </article>
+      </main>
+      <Footer base={base} />
+    </>
+  );
+}

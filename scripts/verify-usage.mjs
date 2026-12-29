@@ -20,10 +20,11 @@ async function artifact(name) {
 try {
   const doc = new JSDOM(await artifact("templates/ai-usage/index.html")).window
     .document;
-  const [cmd, example] = Array.from(
+  const [registry, example, cmd] = Array.from(
     doc.querySelectorAll(".install-snippet code"),
     (el) => el.textContent,
   );
+  assert.equal(registry, "npm install @flash_board/ai-usage@0.1.1");
   const url = new URL(cmd.replace(/^npm install /, ""));
   assert.equal(url.origin, "https://nexusfox88.github.io");
   assert.match(url.pathname, /^\/FlashBoard\/r\/ai-usage-\d+\.\d+\.\d+\.tgz$/);

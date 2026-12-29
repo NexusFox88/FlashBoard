@@ -1,5 +1,5 @@
 import { InstallSnippet } from "./install-snippet";
-import { usageArchive, usageExample } from "./usage-install";
+import { npmUsageCommand, usageArchive, usageExample } from "./usage-install";
 import { ClerkCheck, LangfuseCheck } from "./integration";
 import { Workshop } from "./workshop";
 import { Blog, Article } from "./journal";
@@ -118,21 +118,30 @@ npm ci && npm start`}
             <>
               <h2 id="install">Add to a React app</h2>
               <p>
+                <a href="../../built-with-flashboard/">
+                  Run Relay with AI SDK, PostgreSQL and two signed-in users →
+                </a>
+              </p>
+              <p>
                 Install the standalone component in React 18.2 or 19. It uses
                 your data and makes no network requests. You only need React and
                 a bundler that imports CSS.
               </p>
-              <InstallSnippet
-                label="Terminal"
-                text={"npm install " + site + usageArchive}
-              />
+              <InstallSnippet label="Terminal" text={npmUsageCommand} />
               <InstallSnippet label="Usage.tsx" text={usageExample} />
+              <details>
+                <summary>Reproduce the original 0.1.0 sample</summary>
+                <InstallSnippet
+                  label="Legacy archive"
+                  text={"npm install " + site + usageArchive}
+                />
+              </details>
               <p>
                 Render <code>&lt;Usage /&gt;</code>. The repeated event counts
                 once. You should see 350,000 tokens and $1 in estimated cost.
                 Replace the sample with rows authorized by your backend.{" "}
                 <a href={"../../" + usageArchive + ".sha256"}>
-                  Verify the package checksum
+                  Legacy 0.1.0 archive checksum
                 </a>
                 .
               </p>

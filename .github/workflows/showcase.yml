@@ -19,6 +19,7 @@ on:
         "scripts/verify-usage.mjs",
         "docs/site/llms.txt",
         "examples/supabase/**",
+        "examples/relay/**",
         "examples/reviewed-metrics/**",
         "examples/metric-review/**",
         "examples/build-vs-embed/**",
@@ -57,6 +58,7 @@ jobs:
       - run: npm ci
       - run: npm run build:packages
       - run: npm ci --prefix examples/supabase --no-audit --no-fund
+      - run: npm ci --prefix examples/relay --no-audit --no-fund
       - run: npm run build:showcase
       - name: Build every downloadable dashboard in isolation
         run: |
@@ -74,6 +76,22 @@ jobs:
           npm test --prefix examples/customer-usage/verify
           node --test tests/customer-usage.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Test the downloadable Relay app with PostgreSQL and AI SDK
+        run: |
+          work=$(mktemp -d)
+          (cd apps/showcase/dist/relay && sha256sum -c relay.tar.gz.sha256)
+          tar xzf apps/showcase/dist/relay/relay.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+          npm run test:browser
+          node local.mjs &
+          pid=$!
+          trap 'kill "$pid" || true; RELAY_DATABASE_PASSWORD=cleanup docker compose -p relay-local down -v' EXIT
+          curl -fsS --retry 45 --retry-connrefused --retry-delay 2 http://127.0.0.1:4296/ -o "$work/home.html"
+          grep -q 'data-live="true"' "$work/home.html"
+          password=$(node -p 'require("./.relay-local.json").database')
+          DATABASE_URL="postgresql://relay:$password@127.0.0.1:55438/relay" npm run test:live
       - name: Install the standalone dashboard in a clean React project
         run: node scripts/verify-usage.mjs
       - run: npm run test:showcase

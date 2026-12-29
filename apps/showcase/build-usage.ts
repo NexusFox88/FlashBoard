@@ -11,7 +11,12 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
-import { usageArchive, usageVersion, usageExample } from "./src/usage-install";
+import {
+  npmUsageVersion,
+  usageArchive,
+  usageVersion,
+  usageExample,
+} from "./src/usage-install";
 import { site, repo } from "./src/content";
 
 // Reuse the same component and types as the source registry and interactive demo.
@@ -59,7 +64,7 @@ export async function buildUsage(out: string, registry = false) {
       JSON.stringify(
         {
           name: "@flash_board/ai-usage",
-          version: registry ? "0.1.1" : usageVersion,
+          version: registry ? npmUsageVersion : usageVersion,
           ...(registry
             ? {
                 keywords: [

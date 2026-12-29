@@ -19,14 +19,20 @@ Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-
 
 </div>
 
+## Built with FlashBoard
+
+[**Relay · AI usage dashboard for React**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/) · [Try the sample](https://nexusfox88.github.io/FlashBoard/relay/) · [Source](examples/relay/)
+
+One inference, two deliveries. Inspect why the second adds $0.00. The browser demo uses synthetic data. Run the reference app with Vercel AI SDK and PostgreSQL to send your own prompt, switch tenants and revoke a signed-in viewer’s access.
+
 ## Start building
 
 [Try your CSV, JSON or a public API](https://nexusfox88.github.io/FlashBoard/playground/#workbench) in the browser. Map fields and export a React chart that reloads from your own authorized route.
 
-**Already have model usage events?** [Install the standalone React dashboard](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) to count retries once and compare estimated costs by model. The package comes directly from this project’s website and needs only React.
+**Already have model usage events?** [Install the standalone React dashboard](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) to count retries once and compare estimated costs by model. The [npm component](https://www.npmjs.com/package/@flash_board/ai-usage) needs only React.
 
 ```sh
-npm install https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz
+npm install @flash_board/ai-usage@0.1.1
 ```
 
 **Need a signed-in customer portal?** [Run the PostgreSQL SaaS starter](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#postgres). Sign in from two windows, switch organizations and revoke access to a dashboard that is already open.

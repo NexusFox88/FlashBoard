@@ -123,6 +123,8 @@ await check("product", async () => {
     ...expected,
     components,
     ...names.map((id) => components + id + "/"),
+    site + "built-with-flashboard/",
+    site + "zh/built-with-flashboard/",
     site + "agent-friendly-embedded-bi/",
     site + "zh/agent-friendly-embedded-bi/",
     ...studio.map((s) => site + s),
@@ -155,6 +157,29 @@ await check("product", async () => {
   const blog = html(await product("blog/"), site + "blog/");
   canonical(blog, site + "blog/");
   assert(index.includes(site + "blog/"));
+  for (const [lang, prefix] of [
+    ["en", ""],
+    ["zh-Hans", "zh/"],
+  ]) {
+    const slug = prefix + "built-with-flashboard/";
+    const d = html(await product(slug), site + slug);
+    canonical(d, site + slug);
+    assert.equal(d.documentElement.lang, lang);
+    assert.equal(
+      d.querySelector('link[hreflang="en"]').href,
+      site + "built-with-flashboard/",
+    );
+    assert.equal(
+      d.querySelector('link[hreflang="zh-Hans"]').href,
+      site + "zh/built-with-flashboard/",
+    );
+    assert(
+      atom.includes(site + slug) &&
+        index.includes(site + slug) &&
+        [...blog.links].some((a) => a.href === site + slug),
+    );
+    assert([...d.links].some((a) => a.href === site + "relay/relay.tar.gz"));
+  }
   const versions = {
     en: site + "agent-friendly-embedded-bi/",
     "zh-Hans": site + "zh/agent-friendly-embedded-bi/",

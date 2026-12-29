@@ -22,10 +22,12 @@ Serve the mapped JSON shape from the same origin. Check authorization in the rou
 
 ## Install just the AI usage dashboard
 
-Use React 18.2 or 19 with CSS imports. Install the [versioned tarball](https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz) directly from FlashBoard Pages and commit your lockfile. The component does not require shadcn, a model API key or a FlashBoard server.
+[Run Relay](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/) with AI SDK and PostgreSQL or [replay a synthetic delivery](https://nexusfox88.github.io/FlashBoard/relay/) without credentials. The server checks membership before returning any usage. Each successful model call gets a new ID. A repeated delivery keeps its original ID and rates. Revoke Sam’s access as Alex to test an open viewer session.
+
+Use React 18.2 or 19 with CSS imports. Install the [npm package](https://www.npmjs.com/package/@flash_board/ai-usage) and commit your lockfile. The component does not require shadcn, a model API key or a FlashBoard server.
 
 ```sh
-npm install https://nexusfox88.github.io/FlashBoard/r/ai-usage-0.1.0.tgz
+npm install @flash_board/ai-usage@0.1.1
 ```
 
 ```tsx

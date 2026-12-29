@@ -283,6 +283,23 @@ export function Blog() {
           <a href="../guides.atom">Atom feed ↗</a>
         </div>
         <div className="note-link">
+          <span>Built with FlashBoard</span>
+          <div>
+            <h2>
+              <a href="../built-with-flashboard/">
+                Why two deliveries should cost the same as one
+              </a>
+            </h2>
+            <p>
+              Run Relay with AI SDK and PostgreSQL. Follow a request ID from
+              inference to a multi-tenant React dashboard.
+            </p>
+          </div>
+          <a href="../zh/built-with-flashboard/" lang="zh-Hans">
+            中文 ↗
+          </a>
+        </div>
+        <div className="note-link">
           <span>Embedded BI</span>
           <div>
             <h2>

@@ -9,7 +9,13 @@ import {
   scenarioContract,
   scenarioNames,
 } from "../../packages/cli/src/add-scenarios";
-import { usageArchive, usageVersion, usageExample } from "./src/usage-install";
+import {
+  npmUsageCommand,
+  npmUsageVersion,
+  usageArchive,
+  usageVersion,
+  usageExample,
+} from "./src/usage-install";
 import { JSDOM } from "jsdom";
 export async function writeAgentIndex(out: string) {
   const mcp = JSON.parse(await readFile("server.json", "utf8"));
@@ -96,11 +102,13 @@ export async function writeAgentIndex(out: string) {
       },
       aiUsage: {
         package: "@flash_board/ai-usage",
-        version: usageVersion,
+        version: npmUsageVersion,
+        archiveVersion: usageVersion,
+        reference: site + "built-with-flashboard/",
         react: "^18.2.0 || ^19.0.0",
         archive: site + usageArchive,
         checksum: site + usageArchive + ".sha256",
-        install: "npm install " + site + usageArchive,
+        install: npmUsageCommand,
         stylesheet: "@flash_board/ai-usage/styles.css",
         guide: site + "templates/ai-usage/#install",
         example: usageExample,
@@ -155,7 +163,7 @@ export async function writeAgentIndex(out: string) {
       "- [Install the standalone React AI usage dashboard](" +
         site +
         "templates/ai-usage/#install) in a React 18.2 or 19 app. Supply authorized model events. The component estimates costs and does not issue signed grants.",
-      "    npm install " + site + usageArchive,
+      "    " + npmUsageCommand,
       "    import { AIUsageDashboard } from '@flash_board/ai-usage';\n    import '@flash_board/ai-usage/styles.css';",
       "- [Start with a PostgreSQL customer portal](" +
         site +

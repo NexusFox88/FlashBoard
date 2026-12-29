@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.999
+Does a second delivery double the cost?
+
+00:00:02.000 --> 00:00:04.749
+Simulate a request. The estimate rises by eight cents.
+
+00:00:04.750 --> 00:00:07.582
+Replay it. Still 117 requests and $17.31.
+
+00:00:07.583 --> 00:00:12.249
+Two deliveries share one ID. The duplicate adds zero.
+
+00:00:12.250 --> 00:00:14.999
+Switch to Juniper to see its own sample data.
+
+00:00:15.000 --> 00:00:16.999
+Open the code to copy the React component and agent prompt.
