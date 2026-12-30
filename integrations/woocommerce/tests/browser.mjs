@@ -71,6 +71,13 @@ async function report(page, action, expected) {
   await frame.getByText("completed", { exact: true }).first().waitFor();
   const v = viewer(data.url);
   const net = await v.rows("net");
+  if (Number(net[0].total_retained) !== expected) {
+    console.error(
+      "Fixture amount mismatch",
+      Number(net[0].total_retained),
+      expected,
+    );
+  }
   assert.equal(Number(net[0].total_retained), expected);
   return v;
 }

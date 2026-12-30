@@ -6,19 +6,26 @@ if ( ! defined( 'FB_WC_FIXTURE' ) || ! FB_WC_FIXTURE ) {
 function fixture_order( $amount, $currency, $days, $status, $refund = null ) {
     $order = new WC_Order();
     $order->set_currency( $currency );
-    $order->set_status( $status );
+    $order->set_status( 'refunded' === $status ? 'completed' : $status );
     $order->set_total( $amount );
     $order->set_date_created( time() - DAY_IN_SECONDS * $days );
     $order->save();
     if ( null !== $refund ) {
-        $item = new WC_Order_Refund();
-        $item->set_parent_id( $order->get_id() );
-        $item->set_currency( $currency );
-        $item->set_amount( $refund );
-        $item->set_total( '-' . $refund );
-        $item->save();
+        $item = wc_create_refund( array(
+            'order_id' => $order->get_id(),
+            'amount' => $refund,
+            'refund_payment' => false,
+            'restock_items' => false,
+        ) );
+        $saved = wc_get_order( $order->get_id() );
+        if ( is_wp_error( $item ) || count( $saved->get_refunds() ) !== 1 ||
+            $saved->get_status() !== $status ||
+            wc_format_decimal( $saved->get_total_refunded(), 2 ) !== $refund ) {
+            throw new RuntimeException( 'WooCommerce refund fixture did not reconcile.' );
+        }
     }
 }
+update_option( 'woocommerce_currency', 'USD' );
 if ( is_main_site() ) {
     fixture_order( '120.25', 'USD', 1, 'completed', '20.10' );
     fixture_order( '30.10', 'USD', 3, 'processing' );
