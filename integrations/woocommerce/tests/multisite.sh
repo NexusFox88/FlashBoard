@@ -36,14 +36,23 @@ PHP
 ./wp core multisite-install --url="$url" --title=North --admin_user=networkadmin --admin_password="$(openssl rand -hex 20)" --admin_email=fixture@example.invalid --skip-email
 ./wp site create --slug=south --title=South
 ./wp plugin install "$suite/wc.zip"
-./wp plugin install "$RUNNER_TEMP/flashboard-woocommerce.zip"
+if [[ "${CHECK_PUBLIC_ZIP:-false}" == true ]]; then
+  curl -fsSL --retry 3 --max-time 60 https://github.com/NexusFox88/FlashBoard/releases/download/woocommerce-v0.1.0/flashboard-woocommerce.zip -o public.zip
+  cmp "$RUNNER_TEMP/flashboard-woocommerce.zip" public.zip
+  ./wp plugin install "$suite/public.zip"
+else
+  ./wp plugin install "$RUNNER_TEMP/flashboard-woocommerce.zip"
+fi
 export SHOP_PASSWORD=$(openssl rand -hex 20)
 echo "::add-mask::$SHOP_PASSWORD"
 for site in north south; do
   base="$url"
   if [[ $site == south ]]; then base="$url/south"; fi
   ./wp plugin activate woocommerce flashboard-woocommerce --url="$base"
-  ./wp plugin list --url="$base" --fields=name,status --skip-update-check
+  # Also exercise installing into an existing, initialized WooCommerce site.
+  ./wp plugin deactivate flashboard-woocommerce --url="$base"
+  ./wp plugin activate flashboard-woocommerce --url="$base"
+
   ./wp plugin is-active flashboard-woocommerce --url="$base"
   ./wp eval 'if (!function_exists("FlashBoard\\Commerce\\snapshot")) { WP_CLI::error("Missing report commands"); }' --url="$base"
   ./wp user create "$site" "$site@example.invalid" --user_pass="$SHOP_PASSWORD" --role=shop_manager --url="$base"

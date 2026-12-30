@@ -3,6 +3,11 @@
 if ( ! defined( 'FB_WC_FIXTURE' ) || ! FB_WC_FIXTURE ) {
     throw new RuntimeException( 'Fixture network required.' );
 }
+global $wpdb;
+$taxonomies = $wpdb->prefix . 'woocommerce_attribute_taxonomies';
+if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $taxonomies ) ) ) !== $taxonomies ) {
+    throw new RuntimeException( 'Missing WooCommerce tables after activation.' );
+}
 function fixture_order( $amount, $currency, $days, $status, $refund = null ) {
     $order = new WC_Order();
     $order->set_currency( $currency );

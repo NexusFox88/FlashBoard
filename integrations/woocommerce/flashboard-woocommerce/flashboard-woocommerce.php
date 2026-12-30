@@ -7,7 +7,8 @@
  * Requires at least: 6.5
  * Requires Plugins: woocommerce
  * WC requires at least: 9.0
- * License: GPL-2.0-or-later
+ * Plugin URI: https://github.com/NexusFox88/FlashBoard/tree/main/integrations/woocommerce
+ * License: MIT
  * Text Domain: flashboard-woocommerce
  */
 namespace FlashBoard\Commerce;
@@ -110,7 +111,7 @@ function can_report() {
 }
 
 add_action( 'admin_menu', static function () {
-    if ( can_report() ) {
+    if ( function_exists( 'get_woocommerce_currency' ) && can_report() ) {
         add_submenu_page( 'woocommerce', 'Store reports', 'Store reports', 'view_woocommerce_reports',
             'flashboard-store', __NAMESPACE__ . '\render' );
     }
@@ -177,7 +178,7 @@ function render() {
 
 add_action( 'wp_ajax_flashboard_view', static function () {
     nocache_headers();
-    if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! can_report() ||
+    if ( 'POST' !== $_SERVER['REQUEST_METHOD'] || ! function_exists( 'wc_get_orders' ) || ! can_report() ||
         ! check_ajax_referer( 'flashboard-view', 'fb_nonce', false ) ) {
         wp_send_json_error( null, 403 );
     }
