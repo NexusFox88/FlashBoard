@@ -1,0 +1,35 @@
+name: Verify JSM portal integration
+on:
+  push:
+    paths: ["integrations/jsm/**", ".github/workflows/jsm.yml"]
+  pull_request:
+    paths: ["integrations/jsm/**", ".github/workflows/jsm.yml"]
+  workflow_dispatch:
+    inputs:
+      public_zip:
+        type: boolean
+        default: false
+        description: Verify and install the anonymous release download
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check manifest and test portal with simulated Jira, real FlashBoard and Chromium
+        working-directory: integrations/jsm
+        env:
+          CHECK_PUBLIC_ZIP: ${{ inputs.public_zip || false }}
+        run: bash tests/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flashboard-jsm
+          path: ${{ runner.temp }}/flashboard-jsm.zip
+          if-no-files-found: error

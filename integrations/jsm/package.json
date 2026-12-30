@@ -1,0 +1,22 @@
+{
+  "name": "flashboard-jsm-portal",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "sync": "node operator.mjs sync",
+    "setup": "node operator.mjs setup",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "8.6.1",
+    "@forge/bridge": "7.5.1",
+    "@forge/resolver": "2.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

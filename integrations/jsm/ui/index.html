@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My service report</title>
+    <link rel="stylesheet" href="./report.css" />
+    <script defer src="./index.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>My service report</h1>
+        <button id="refresh">Refresh</button>
+      </header>
+      <p id="note" role="status">Checking access…</p>
+      <section id="report" hidden>
+        <div class="toolbar">
+          <label
+            >Created
+            <select id="days">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </label>
+          <button id="export">Export CSV</button>
+        </div>
+        <p id="scope"></p>
+        <div class="summary">
+          <div><span>Met target</span><strong id="rate"></strong></div>
+          <div><span>Missed</span><strong id="missed"></strong></div>
+          <div><span>In progress</span><strong id="active"></strong></div>
+        </div>
+        <p id="detail"></p>
+        <figure>
+          <figcaption>Requests by creation date <span>UTC</span></figcaption>
+          <div id="trend"></div>
+          <div class="legend">
+            <span>Met</span><span>Missed</span><span>In progress</span
+            ><span>No result</span>
+          </div>
+        </figure>
+        <div class="toolbar">
+          <label
+            >Outcome
+            <select id="filter">
+              <option value="all">All results</option>
+            </select></label
+          >
+          <span id="count" aria-live="polite"></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Created UTC</th>
+              <th>SLA</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p id="empty" hidden>No requests match this selection.</p>
+      </section>
+    </main>
+  </body>
+</html>

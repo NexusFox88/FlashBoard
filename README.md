@@ -43,6 +43,10 @@ npx --yes @flash_board/chatwoot@0.1.0 demo
 
 Give each store manager a report inside WordPress. Reconcile refunds against order dates and keep currencies separate across a multisite network. This independently maintained plugin needs WP-CLI, a read-only MySQL connection and a FlashBoard service.
 
+[**Jira Service Management · customer SLA reports**](integrations/jsm/README.md) · [中文安装指南](integrations/jsm/README.zh-CN.md) · [Forge project ZIP](https://github.com/NexusFox88/FlashBoard/releases/download/jsm-v0.1.0/flashboard-jsm.zip)
+
+Review completed targets, overdue clocks and missing data across a customer’s visible requests. Open the original ticket or export a filtered CSV after a fresh access check. This self-managed integration requires Forge, a service desk agent and FlashBoard.
+
 [**Pulsix Grid · meter readings**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/#pulsix-grid) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/#pulsix-grid) · [Merged PR #33](https://github.com/Zebrix-Group/pulsix-grid/pull/33)
 
 When the clocks go back, two readings start at 1 a.m. Pulsix Grid [adapted the ResultView table](https://github.com/Zebrix-Group/pulsix-grid/blob/08299640c183c966d42414605ab1ad46a9d9e89b/web/MeterPanel.tsx#L81-L135) to keep both readings and their quality flags. The table shares the chart’s data and runs without a FlashBoard package or server.

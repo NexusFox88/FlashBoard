@@ -1,0 +1,8 @@
+portal.json
+manifest.yml
+dist/
+node_modules/
+*.sqlite*
+.env*
+*.secret
+.forge/
