@@ -1,7 +1,7 @@
 {
   "name": "@flash_board/ai-sdk",
-  "version": "0.1.0",
-  "description": "Vercel AI SDK 7 usage tracking for PostgreSQL. Count tokens per tenant and model step, deduplicate deliveries and reconcile incomplete streams.",
+  "version": "0.2.0",
+  "description": "AI SDK 7 usage tracking in PostgreSQL. Attribute reported costs and estimates by tenant, payer and model with cache reads, writes and reasoning tokens.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,7 +16,9 @@
   "types": "./index.d.mts",
   "files": [
     "index.mjs",
-    "index.d.mts"
+    "index.d.mts",
+    "cost.mjs",
+    "ledger.mjs"
   ],
   "sideEffects": false,
   "repository": {
