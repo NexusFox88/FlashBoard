@@ -64,7 +64,13 @@ jobs:
       - run: npm ci --prefix examples/supabase --no-audit --no-fund
       - run: npm ci --prefix examples/relay --no-audit --no-fund
       - run: node --test examples/open-metrics/collect.test.mjs
+      - name: Collect public counters with read-only GitHub access
+        env:
+          METRICS_GITHUB_TOKEN: ${{ github.token }}
+        run: node examples/open-metrics/collect.mjs > "$RUNNER_TEMP/public-metrics.json"
       - run: npm run build:showcase
+        env:
+          PUBLIC_METRICS_FILE: ${{ runner.temp }}/public-metrics.json
       - name: Build every downloadable dashboard in isolation
         run: |
           for name in saas-revenue product-analytics ai-usage customer-portal; do

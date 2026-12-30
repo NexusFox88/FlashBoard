@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collect } from "./collect.mjs";
+import { collect, requestOptions } from "./collect.mjs";
 const stub = async (url) => {
   if (url.includes("/releases?"))
     return [
@@ -35,5 +35,28 @@ test("Separate unknown package statistics from measured zeros", async () => {
       url.includes("npmjs") ? Promise.reject(Error("offline")) : stub(url),
     ),
     /offline/,
+  );
+});
+
+test("GitHub metrics credentials stay on the API origin and cannot follow redirects", () => {
+  const options = requestOptions(
+    "https://api.github.com/repos/NexusFox88/FlashBoard",
+    "test-only",
+  );
+  assert.equal(options.headers.authorization, "Bearer test-only");
+  assert.equal(options.redirect, "error");
+  for (const url of [
+    "https://api.npmjs.org/downloads/range/last-month/@flash_board/chatwoot",
+    "https://api.github.com.example.org/",
+    "http://api.github.com/",
+  ]) {
+    assert.equal(
+      requestOptions(url, "test-only").headers.authorization,
+      undefined,
+    );
+  }
+  assert.equal(
+    requestOptions("https://api.github.com/").headers.authorization,
+    undefined,
   );
 });

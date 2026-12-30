@@ -633,14 +633,16 @@ for (const item of registry) {
   );
 }
 const guides: string[] = [];
-const builtDate = "2026-12-30T11:12:00Z";
+const builtDate = "2026-12-30T12:44:00Z";
 const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);
 map.push(site + "relay/");
 const snapshot = JSON.parse(
-  execFileSync(process.execPath, ["examples/open-metrics/collect.mjs"], {
-    encoding: "utf8",
-  }),
+  process.env.PUBLIC_METRICS_FILE
+    ? await readFile(process.env.PUBLIC_METRICS_FILE, "utf8")
+    : execFileSync(process.execPath, ["examples/open-metrics/collect.mjs"], {
+        encoding: "utf8",
+      }),
 );
 await page(
   "open-metrics/",

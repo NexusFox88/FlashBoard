@@ -9,11 +9,20 @@ const packages = [
   "ai-usage",
   "usage",
   "create-relay",
+  "chatwoot",
 ];
+export function requestOptions(url, githubToken) {
+  const headers = { "user-agent": "FlashBoard-public-metrics" };
+  if (githubToken && new URL(url).origin === "https://api.github.com") {
+    headers.authorization = "Bearer " + githubToken;
+    return { headers, redirect: "error" };
+  }
+  return { headers };
+}
 async function get(url) {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(25000),
-    headers: { "user-agent": "FlashBoard-public-metrics" },
+    ...requestOptions(url, process.env.METRICS_GITHUB_TOKEN),
   });
   if (!response.ok)
     throw Object.assign(Error("HTTP " + response.status), {
