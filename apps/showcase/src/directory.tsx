@@ -218,6 +218,28 @@ export function Directory({
               />
             )}
             <List items={items.map((s) => [s.name, s.path, s.intro])} />
+            {path === "integrations/" && (
+              <section>
+                <h2>Customer support</h2>
+                <p>
+                  <a href="../built-with-flashboard/#chatwoot">
+                    Chatwoot order history ↗
+                  </a>
+                  {" · "}
+                  <a
+                    href="../zh/built-with-flashboard/#chatwoot"
+                    lang="zh-Hans"
+                  >
+                    中文
+                  </a>
+                </p>
+                <p>
+                  See a customer’s PostgreSQL orders beside their conversation.
+                  Try a local inbox with three customers and a cross-account
+                  isolation check.
+                </p>
+              </section>
+            )}
             {path === "compare/" && (
               <p>
                 Each guide separates documented features from tests you can run.

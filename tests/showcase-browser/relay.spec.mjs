@@ -80,3 +80,28 @@ test("Pulsix Grid keeps both repeated hours and links upstream in both languages
     if (!zh) await sample.locator("a[hreflang]").click();
   }
 });
+
+test("Chatwoot connects both guides to an installable order dashboard", async ({
+  page,
+}) => {
+  await page.goto("./integrations/");
+  await page.locator('a[href="../built-with-flashboard/#chatwoot"]').click();
+  for (const zh of [false, true]) {
+    const app = page.locator("#chatwoot");
+    await expect(app.getByRole("heading")).toBeVisible();
+    await expect(app.locator("pre")).toHaveText(
+      "npx --yes @flash_board/chatwoot@0.1.0 demo",
+    );
+    await expect(app.locator("tbody tr")).toHaveCount(3);
+    await expect(app).toContainText("9,900");
+    await expect(
+      app.locator('a[href*="/integrations/chatwoot/"]'),
+    ).toHaveAttribute("href", zh ? /README.zh-CN.md$/ : /README.md$/);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (!zh) await app.locator('a[hreflang="zh-Hans"]').click();
+  }
+});

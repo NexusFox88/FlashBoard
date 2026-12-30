@@ -23,6 +23,7 @@ export function Built({ zh }: { zh: boolean }) {
       <main className="built" id="relay">
         <div className="built-label">
           <span>Built with FlashBoard</span>
+          <a href="#chatwoot">Chatwoot ↓</a>
           <a href="#pulsix-grid">Pulsix Grid ↓</a>
           <a
             href={base + builtPaths[zh ? 0 : 1]}
@@ -195,6 +196,86 @@ export function Built({ zh }: { zh: boolean }) {
               {t("Copy the React example", "复制 React 接入代码")} →
             </a>{" "}
             · <a href={base + "relay/relay.tar.gz.sha256"}>SHA-256</a>
+          </p>
+        </article>
+        <article id="chatwoot" aria-labelledby="chatwoot-title">
+          <div className="built-label">
+            <span>
+              Chatwoot · {t("App by FlashBoard", "FlashBoard 维护的集成")}
+            </span>
+            <a
+              href={base + builtPaths[zh ? 0 : 1] + "#chatwoot"}
+              hrefLang={zh ? "en" : "zh-Hans"}
+            >
+              {t("Read in Chinese", "Read in English")} ↗
+            </a>
+          </div>
+          <h2 id="chatwoot-title">
+            {t(
+              "Which orders belong to this conversation?",
+              "这位客户有哪些订单？",
+            )}
+          </h2>
+          <p>
+            {t(
+              "Alex wants to check a payment. Open Order history in Chatwoot to see two orders worth $160. Filter to paid and the total drops to $120. The remaining $40 is pending.",
+              "Alex 来问付款进度。在 Chatwoot 会话里打开 Order history，可以看到两笔订单共 160 美元。筛选 paid 后，已付金额为 120 美元，另有 40 美元待付。",
+            )}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>{t("Conversation", "当前会话")}</th>
+                <th>{t("Orders", "订单数")}</th>
+                <th>{t("Order value", "订单总额")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Alex Stone</td>
+                <td>2</td>
+                <td>$160</td>
+              </tr>
+              <tr>
+                <td>Mina Chen</td>
+                <td>1</td>
+                <td>$315</td>
+              </tr>
+              <tr>
+                <td>Sam Hill</td>
+                <td>0</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            {t(
+              "The sample includes a $9,900 order for the same contact ID in another account. The app checks the agent’s access with Chatwoot and scopes PostgreSQL queries to both IDs before displaying the report.",
+              "演示库还放了一笔 9,900 美元的订单。它和 Alex 的联系人编号相同，却属于另一个账号。应用先通过 Chatwoot 核验坐席权限，再用账号和联系人两个编号限制 PostgreSQL 查询范围。",
+            )}
+          </p>
+          <pre>
+            <code>npx --yes @flash_board/chatwoot@0.1.0 demo</code>
+          </pre>
+          <p>
+            {t(
+              "Use Node 22.20+ and Docker Compose. The command starts a local inbox with synthetic orders. Sign in and use the pairing code printed in your terminal.",
+              "需要 Node 22.20+ 和 Docker Compose。运行命令会在本机启动带合成订单的客服收件箱，登录后使用终端显示的一次性配对码。",
+            )}
+          </p>
+          <p>
+            <a
+              href={
+                "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/chatwoot/" +
+                (zh ? "README.zh-CN.md" : "README.md")
+              }
+            >
+              {t("Connect your order database", "接入自己的订单库")} ↗
+            </a>
+            {" · "}
+            <a href="https://www.npmjs.com/package/@flash_board/chatwoot">
+              npm ↗
+            </a>
           </p>
         </article>
         <article id="pulsix-grid" aria-labelledby="meter-title">

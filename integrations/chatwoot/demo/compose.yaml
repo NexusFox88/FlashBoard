@@ -5,7 +5,17 @@ services:
       POSTGRES_PASSWORD: ${CW_DB_PASSWORD:?}
       POSTGRES_DB: chatwoot
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "chatwoot"]
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+          "-d",
+          "chatwoot",
+        ]
       interval: 2s
       timeout: 4s
       retries: 60
