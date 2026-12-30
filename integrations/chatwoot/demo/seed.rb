@@ -2,10 +2,14 @@
 ActionMailer::Base.perform_deliveries = false
 ActiveJob::Base.queue_adapter = :test
 account = Account.create!(name: 'Juniper Supply')
+owner = User.new(name: 'Store Owner', email: 'owner@example.com', password: SecureRandom.hex(16) + 'Q8a!')
+owner.skip_confirmation!
+owner.save!
+AccountUser.create!(account: account, user: owner, role: :administrator)
 agent = User.new(name: 'Robin Lee', email: 'robin@example.com', password: ENV.fetch('DEMO_PASSWORD'))
 agent.skip_confirmation!
 agent.save!
-AccountUser.create!(account: account, user: agent, role: :administrator)
+AccountUser.create!(account: account, user: agent, role: :agent)
 channel = Channel::Api.create!(account: account)
 inbox = Inbox.create!(account: account, channel: channel, name: 'Orders')
 InboxMember.find_or_create_by!(inbox: inbox, user: agent)
@@ -17,4 +21,4 @@ customers = ['Alex Stone', 'Mina Chen', 'Sam Hill'].map do |name|
   { id: chat.reload.display_id, contact: contact.id }
 end
 ::Redis::Alfred.delete(::Redis::Alfred::CHATWOOT_INSTALLATION_ONBOARDING)
-puts "CW_RESULT=" + { account: account.id, agent: agent.id, email: agent.email, token: agent.reload.access_token.token, customers: customers }.to_json
+puts "CW_RESULT=" + { account: account.id, agent: agent.id, email: agent.email, admin: owner.reload.access_token.token, token: agent.reload.access_token.token, customers: customers }.to_json

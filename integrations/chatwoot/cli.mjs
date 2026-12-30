@@ -28,11 +28,15 @@ async function run(action) {
         console.log(
           "Press Enter for a fresh one-time pairing code. Ctrl+C removes this demo.",
         );
-        const print = () =>
-          newCode()
-            .then((code) => console.log("Pairing code (5 minutes):", code))
-            .catch(() => console.error("Could not issue code"));
-        await print();
+        const print = () => {
+          try {
+            console.log("Pairing code (5 minutes):", newCode());
+          } catch {
+            console.error("Could not issue code");
+          }
+        };
+        print();
+        process.stdin.once("end", () => stop.abort());
         process.stdin.on("data", print);
         if (!stop.signal.aborted) await once(stop.signal, "abort");
         process.stdin.off("data", print);

@@ -5,7 +5,7 @@ import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 const secret = () => randomBytes(32).toString("hex");
 const used = new Set();
@@ -193,15 +193,17 @@ export async function demo(check, signal) {
     cli("install");
     delete env.ADMIN_TOKEN;
     delete env.DATABASE_URL;
-    env.CHATWOOT_ADMIN_TOKEN = token;
+    env.CHATWOOT_ADMIN_TOKEN = result.admin;
     stage = "Register Dashboard App";
     cli("register");
     const c = JSON.parse(readFileSync(join(dir, "config.json")));
-    process.env.CHATWOOT_REPORT_DIR = dir;
-    const { service } = await import("../service.mjs");
-    server = await service(c);
-    server.listen(cfg.APP_PORT, "127.0.0.1");
-    await once(server, "listening");
+    stage = "Serve the Dashboard App";
+    server = spawn(process.execPath, [file("../cli.mjs"), "serve"], {
+      cwd: dir,
+      env: { CHATWOOT_REPORT_DIR: dir, PORT: String(cfg.APP_PORT) },
+      stdio: "ignore",
+    });
+    await ready(app + "/", signal);
     stage = "Open conversations";
     const links = customers.map(
       (record) =>
@@ -226,9 +228,10 @@ export async function demo(check, signal) {
     if (!e.publicMessage) e.publicMessage = stage + " failed";
     throw e;
   } finally {
-    if (server) {
-      server.close();
-      server.closeAllConnections();
+    if (server && server.exitCode === null && !server.signalCode) {
+      const done = once(server, "exit");
+      server.kill();
+      await done;
     }
     try {
       if (started) {

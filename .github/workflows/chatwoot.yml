@@ -31,13 +31,14 @@ jobs:
       - name: Run installed app with public images and Chromium
         run: |
           mkdir "$RUNNER_TEMP/consumer"
-          cp integrations/chatwoot/verify.mjs "$RUNNER_TEMP/consumer/"
+          cp integrations/chatwoot/verify*.mjs "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
           npm init -y
           npm install --ignore-scripts ../flash_board-chatwoot-*.tgz playwright@1.65.2
           ./node_modules/.bin/playwright install chromium
           ./node_modules/.bin/flashboard-chatwoot --help
           node verify.mjs
+          node verify-command.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: chatwoot
@@ -89,7 +90,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           mkdir "$RUNNER_TEMP/clean"
-          cp integrations/chatwoot/verify.mjs "$RUNNER_TEMP/clean/"
+          cp integrations/chatwoot/verify*.mjs "$RUNNER_TEMP/clean/"
           cd "$RUNNER_TEMP/clean"
           npm init -y
           for delay in 3 6 12 24 48 96; do
@@ -99,3 +100,4 @@ jobs:
           ./node_modules/.bin/playwright install chromium
           ./node_modules/.bin/flashboard-chatwoot --help
           node verify.mjs
+          node verify-command.mjs "$VERSION"
