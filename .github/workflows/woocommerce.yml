@@ -1,0 +1,64 @@
+name: Verify WooCommerce plugin
+on:
+  push:
+    paths: ["integrations/woocommerce/**", ".github/workflows/woocommerce.yml"]
+  pull_request:
+    paths: ["integrations/woocommerce/**", ".github/workflows/woocommerce.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  multisite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: store_test
+          MYSQL_USER: store_app
+          MYSQL_PASSWORD: fixture-app
+        ports:
+          - 3360:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pfixture-root"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 25
+    defaults:
+      run:
+        working-directory: integrations/woocommerce
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mysqli, curl, zip, intl, mbstring, dom, gd
+          coverage: none
+      - name: Build installable plugin
+        run: |
+          for f in flashboard-woocommerce/*.php tests/*.php; do php -l "$f"; done
+          node --check flashboard-woocommerce/report.js
+          bash package.sh "$RUNNER_TEMP/flashboard-woocommerce.zip"
+      - name: Install browser and public viewer client outside the project
+        run: |
+          mkdir "$RUNNER_TEMP/suite"
+          cp tests/* "$RUNNER_TEMP/suite/"
+          cd "$RUNNER_TEMP/suite"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund @flash_board/client@0.8.1 playwright@1.65.2
+          ./node_modules/.bin/playwright install chromium
+      - name: Install ZIP into a fresh multisite network and check store access
+        run: cd "$RUNNER_TEMP/suite" && bash multisite.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flashboard-woocommerce
+          path: ${{ runner.temp }}/flashboard-woocommerce.zip
+          if-no-files-found: error
