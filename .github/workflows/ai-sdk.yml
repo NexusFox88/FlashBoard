@@ -1,0 +1,88 @@
+name: Verify and publish AI SDK telemetry
+on:
+  push:
+    paths: ["integrations/ai-sdk/**", ".github/workflows/ai-sdk.yml"]
+  pull_request:
+    paths: ["integrations/ai-sdk/**", ".github/workflows/ai-sdk.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package version to publish
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: integrations/ai-sdk
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: sdk-fixture-only
+          POSTGRES_DB: telemetry
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d telemetry"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_PG: postgresql://postgres:sdk-fixture-only@127.0.0.1:5432/telemetry
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Test the tarball as an independent consumer
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer"
+          cp test.mts "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --ignore-scripts ../flash_board-ai-sdk-*.tgz ai@7.1.23 pg@8.23.1
+          node --experimental-strip-types --test test.mts
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: sdk
+          path: ${{ runner.temp }}/flash_board-ai-sdk-*.tgz
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'NexusFox88/FlashBoard'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: publish-ai-sdk
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check package identity and requested version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          tar -xOf ./*.tgz package/package.json | node -e '
+            const pkg = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (pkg.name !== "@flash_board/ai-sdk" || pkg.version !== process.env.VERSION || pkg.private)
+              throw Error("Unexpected package or version");
+          '
+      - name: Publish the tested tarball
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish ./*.tgz --access public --ignore-scripts --provenance

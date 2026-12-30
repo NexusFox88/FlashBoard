@@ -1,0 +1,62 @@
+{
+  "name": "@flash_board/ai-sdk",
+  "version": "0.1.0",
+  "description": "Vercel AI SDK 7 usage tracking for PostgreSQL. Count tokens per tenant and model step, deduplicate deliveries and reconcile incomplete streams.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    }
+  },
+  "types": "./index.d.mts",
+  "files": [
+    "index.mjs",
+    "index.d.mts"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "integrations/ai-sdk"
+  },
+  "homepage": "https://github.com/NexusFox88/FlashBoard/tree/main/integrations/ai-sdk",
+  "bugs": {
+    "url": "https://github.com/NexusFox88/FlashBoard/issues"
+  },
+  "keywords": [
+    "ai-sdk",
+    "vercel-ai-sdk",
+    "token-usage",
+    "usage-tracking",
+    "telemetry",
+    "postgresql",
+    "multi-tenant",
+    "streamtext",
+    "flashboard"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@flash_board/usage": "0.1.0"
+  },
+  "peerDependencies": {
+    "ai": "^7.1.23"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8",
+    "ai": "7.1.23",
+    "pg": "8.23.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "test": "tsc --noEmit --strict --skipLibCheck --module nodenext --target es2022 test.mts && node --experimental-strip-types --test test.mts"
+  }
+}
