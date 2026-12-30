@@ -1,0 +1,101 @@
+name: Verify and publish Chatwoot integration
+on:
+  push:
+    paths: ["integrations/chatwoot/**", ".github/workflows/chatwoot.yml"]
+  pull_request:
+    paths: ["integrations/chatwoot/**", ".github/workflows/chatwoot.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version to publish, or leave empty to verify only
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test and pack
+        working-directory: integrations/chatwoot
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Run installed app with public images and Chromium
+        run: |
+          mkdir "$RUNNER_TEMP/consumer"
+          cp integrations/chatwoot/verify.mjs "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y
+          npm install --ignore-scripts ../flash_board-chatwoot-*.tgz playwright@1.65.2
+          ./node_modules/.bin/playwright install chromium
+          ./node_modules/.bin/flashboard-chatwoot --help
+          node verify.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatwoot
+          path: ${{ runner.temp }}/flash_board-chatwoot-*.tgz
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: inputs.version != '' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'NexusFox88/FlashBoard'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: publish-chatwoot
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: chatwoot
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check package identity and requested version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          tar -xOf ./*.tgz package/package.json | node -e '
+            const pkg = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (pkg.name !== "@flash_board/chatwoot" || pkg.version !== process.env.VERSION || pkg.private)
+              throw Error("Unexpected package or version");
+          '
+      - name: Publish the tested tarball
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish ./*.tgz --access public --ignore-scripts --provenance
+  public-install:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Repeat from the public registry without a checkout dependency
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir "$RUNNER_TEMP/clean"
+          cp integrations/chatwoot/verify.mjs "$RUNNER_TEMP/clean/"
+          cd "$RUNNER_TEMP/clean"
+          npm init -y
+          for delay in 3 6 12 24 48 96; do
+            npm install --ignore-scripts --prefer-online --registry=https://registry.npmjs.org "@flash_board/chatwoot@$VERSION" playwright@1.65.2 && break
+            sleep "$delay"
+          done
+          ./node_modules/.bin/playwright install chromium
+          ./node_modules/.bin/flashboard-chatwoot --help
+          node verify.mjs

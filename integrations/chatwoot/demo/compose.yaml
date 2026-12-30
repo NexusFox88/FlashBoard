@@ -1,0 +1,48 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${CW_DB_PASSWORD:?}
+      POSTGRES_DB: chatwoot
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "chatwoot"]
+      interval: 2s
+      timeout: 4s
+      retries: 60
+  redis:
+    image: redis:7-alpine
+  rails:
+    # Chatwoot v4.21.0
+    image: chatwoot/chatwoot@sha256:07a3aa251e5dcf605d63abcc4bded935247a8a811102867f41d93b8e765c72c5
+    command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:${CW_PORT:?}:3000"
+    environment:
+      NODE_ENV: production
+      RAILS_ENV: production
+      RAILS_SERVE_STATIC_FILES: "true"
+      INSTALLATION_ENV: docker
+      FRONTEND_URL: http://127.0.0.1:${CW_PORT:?}
+      SECRET_KEY_BASE: ${CW_SECRET:?}
+      REDIS_URL: redis://redis:6379
+      POSTGRES_HOST: db
+      POSTGRES_USERNAME: postgres
+      POSTGRES_DATABASE: chatwoot
+      POSTGRES_PASSWORD: ${CW_DB_PASSWORD:?}
+      SMTP_ADDRESS: 127.0.0.1
+      DISABLE_TELEMETRY: "true"
+      ENABLE_ACCOUNT_SIGNUP: "false"
+  reports:
+    # FlashBoard v0.8.1
+    image: ghcr.io/nexusfox88/flashboard@sha256:0a4ec43117342c22da6e8b7813b5934fc13e7cec07058247c0878f226734b29d
+    ports:
+      - "127.0.0.1:${BI_PORT:?}:4170"
+    environment:
+      ADMIN_TOKEN: ${BOOTSTRAP:?}
+      TOKEN_SECRET: ${SIGNING:?}
+      CONNECTION_KEY: ${ENCRYPTION:?}
+      DATA_DIR: /data
+      PORT: 4170
+      STATIC_DIR: /app/apps/playground/dist
+      PUBLIC_APP_URL: http://127.0.0.1:${BI_PORT:?}
+      EMBED_PARENT_ORIGINS: '["http://127.0.0.1:${APP_PORT:?}","http://127.0.0.1:${CW_PORT:?}"]'

@@ -1,0 +1,46 @@
+{
+  "name": "@flash_board/chatwoot",
+  "version": "0.1.0",
+  "description": "Embed account-scoped PostgreSQL order analytics in Chatwoot conversations with FlashBoard.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "flashboard-chatwoot": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=22.20"
+  },
+  "files": [
+    "cli.mjs",
+    "service.mjs",
+    "setup.mjs",
+    "index.html",
+    "panel.js",
+    "panel.css",
+    "demo",
+    "README.zh-CN.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "integrations/chatwoot"
+  },
+  "homepage": "https://github.com/NexusFox88/FlashBoard/tree/main/integrations/chatwoot",
+  "keywords": [
+    "chatwoot",
+    "dashboard-app",
+    "customer-analytics",
+    "embedded-analytics",
+    "postgresql",
+    "flashboard"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "@flash_board/client": "0.8.1"
+  }
+}

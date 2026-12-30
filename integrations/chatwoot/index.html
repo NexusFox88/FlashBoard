@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-chat="%CHAT%" data-account="%ACCOUNT%">
+  <head>
+    <meta charset="utf-8" />
+    <title>Order history</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/panel.css" />
+    <script defer src="/panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Customer orders</strong
+      ><span id="status" role="status">Waiting for Chatwoot</span>
+      <button id="refresh" hidden>Refresh</button
+      ><button id="lock" hidden>Disconnect</button>
+    </header>
+    <main>
+      <form hidden>
+        <svg
+          aria-hidden="true"
+          width="40"
+          height="40"
+          viewBox="0 0 40 40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="34" height="34" rx="10" />
+          <path d="M12 28V18m8 10V11m8 17v-6" />
+        </svg>
+        <h1>View this customer’s orders</h1>
+        <p>
+          Pair your Chatwoot identity on this device. Use the one-time code from
+          your reporting server.
+        </p>
+        <label for="code">Pairing code</label>
+        <input
+          id="code"
+          required
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button>Connect</button>
+      </form>
+    </main>
+  </body>
+</html>
