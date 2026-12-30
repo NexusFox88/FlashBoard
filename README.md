@@ -31,6 +31,10 @@ Use a new directory. This starts the offline sample. With Docker Compose and Oll
 
 One inference, two deliveries. Inspect why the second adds $0.00. The browser demo uses synthetic data. Run the reference app with Vercel AI SDK and PostgreSQL to send your own prompt, switch tenants and revoke a signed-in viewer’s access.
 
+[**Pulsix Grid · meter readings**](https://nexusfox88.github.io/FlashBoard/built-with-flashboard/#pulsix-grid) · [中文案例](https://nexusfox88.github.io/FlashBoard/zh/built-with-flashboard/#pulsix-grid) · [Merged PR #33](https://github.com/Zebrix-Group/pulsix-grid/pull/33)
+
+When the clocks go back, two readings start at 1 a.m. Pulsix Grid [adapted the ResultView table](https://github.com/Zebrix-Group/pulsix-grid/blob/08299640c183c966d42414605ab1ad46a9d9e89b/web/MeterPanel.tsx#L81-L135) to keep both readings and their quality flags. The table shares the chart’s data and runs without a FlashBoard package or server.
+
 ## Start building
 
 [Try your CSV, JSON or a public API](https://nexusfox88.github.io/FlashBoard/playground/#workbench) in the browser. Map fields and export a React chart that reloads from your own authorized route.

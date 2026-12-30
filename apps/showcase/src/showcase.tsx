@@ -501,6 +501,9 @@ export function Showcase() {
                   <a href="./built-with-flashboard/#relay">
                     Built with FlashBoard · Relay
                   </a>
+                  <a href="./built-with-flashboard/#pulsix-grid">
+                    Pulsix Grid · meter readings
+                  </a>
                   <a href="./multi-tenant-analytics/#example">Switch tenants</a>
                   <a href="./testing-embedded-analytics/#run">Test a metric</a>
                   <a href="#agent" onClick={() => skillOption.current?.click()}>

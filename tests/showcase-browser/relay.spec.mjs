@@ -36,3 +36,47 @@ test("Built with FlashBoard connects both languages to the same working sample",
     "npm install @flash_board/ai-usage@0.1.1",
   );
 });
+
+test("Pulsix Grid keeps both repeated hours and links upstream in both languages", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator('#start a[href$="#pulsix-grid"]').click();
+  const sample = page.locator("#pulsix-grid");
+  for (const zh of [false, true]) {
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      zh ? "zh-Hans" : "en",
+    );
+    await expect(sample.locator("summary")).toBeInViewport();
+    const rows = sample.locator("tbody tr");
+    await expect(rows.nth(0).locator("th,td")).toHaveText([
+      "01:00 CDT",
+      "0",
+      "0",
+      zh ? "实测" : "Actual",
+    ]);
+    await expect(rows.nth(1).locator("th,td")).toHaveText([
+      "01:00 CST",
+      "4.8",
+      "1.2",
+      zh ? "估算" : "Estimated",
+    ]);
+    await expect(
+      sample.locator(
+        'a[href="https://github.com/Zebrix-Group/pulsix-grid/pull/33"]',
+      ),
+    ).toHaveCount(1);
+    await expect(sample.locator('a[href*="/web/MeterPanel.tsx#"]')).toHaveCount(
+      2,
+    );
+    expect(
+      await sample.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await sample.locator("summary").press("Enter");
+    await expect(sample.locator("table")).toBeHidden();
+    await sample.locator("summary").press("Space");
+    await expect(sample.locator("table")).toBeVisible();
+    if (!zh) await sample.locator("a[hreflang]").click();
+  }
+});

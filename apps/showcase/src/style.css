@@ -2993,6 +2993,36 @@ img {
 .built tr > *:first-child {
   text-align: left;
 }
+.built #pulsix-grid {
+  scroll-margin-top: 100px;
+  margin-top: 80px;
+  padding-top: 38px;
+  border-top: 1px solid #dfe6ec;
+}
+#pulsix-grid h2 {
+  margin-top: 22px;
+}
+#pulsix-grid details {
+  background: #f5f8fa;
+  padding: 18px clamp(10px, 2vw, 24px);
+  border-radius: 12px;
+  margin: 26px 0;
+}
+#pulsix-grid summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+#pulsix-grid table {
+  margin: 16px 0 4px;
+}
+#pulsix-grid caption {
+  text-align: left;
+  font-size: 14px;
+  color: #536575;
+}
+#pulsix-grid tr:last-child td:last-child {
+  color: #88520c;
+}
 .built tr:last-child td:last-child {
   color: #007866;
   font-weight: 650;

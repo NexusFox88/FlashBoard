@@ -10,8 +10,8 @@ export const builtTitles = [
   "Relay · 用 React 和 PostgreSQL 做多租户 AI 用量看板",
 ];
 export const builtDescriptions = [
-  "Build a multi-tenant AI usage dashboard with Vercel AI SDK, React and PostgreSQL. Replay an event, inspect costs and revoke a signed-in viewer’s access.",
-  "用 Vercel AI SDK 记录模型调用，在 PostgreSQL 核对重复投递，用 React 展示用量。下载完整示例，在两个浏览器中验证跨租户隔离与撤权。",
+  "Build a multi-tenant AI usage dashboard with Vercel AI SDK, React and PostgreSQL. See how Pulsix Grid handles repeated meter readings.",
+  "用 Vercel AI SDK 记录模型调用，在 PostgreSQL 核对重复投递，用 React 展示用量。另看 Pulsix Grid 如何区分夏令时结束时重复出现的读数。",
 ];
 export function Built({ zh }: { zh: boolean }) {
   const base = zh ? "../../" : "../";
@@ -23,6 +23,7 @@ export function Built({ zh }: { zh: boolean }) {
       <main className="built" id="relay">
         <div className="built-label">
           <span>Built with FlashBoard</span>
+          <a href="#pulsix-grid">Pulsix Grid ↓</a>
           <a
             href={base + builtPaths[zh ? 0 : 1]}
             hrefLang={zh ? "en" : "zh-Hans"}
@@ -194,6 +195,93 @@ export function Built({ zh }: { zh: boolean }) {
               {t("Copy the React example", "复制 React 接入代码")} →
             </a>{" "}
             · <a href={base + "relay/relay.tar.gz.sha256"}>SHA-256</a>
+          </p>
+        </article>
+        <article id="pulsix-grid" aria-labelledby="meter-title">
+          <div className="built-label">
+            <span>Pulsix Grid · {t("Component reuse", "组件源码复用")}</span>
+            <a
+              href={base + builtPaths[zh ? 0 : 1] + "#pulsix-grid"}
+              hrefLang={zh ? "en" : "zh-Hans"}
+            >
+              {t("中文案例", "Case in English")} ↗
+            </a>
+          </div>
+          <h2 id="meter-title">
+            {t(
+              "Which 1 a.m. did the meter record?",
+              "电表记录的是哪一个凌晨一点？",
+            )}
+          </h2>
+          <p>
+            {t(
+              "When Chicago turns its clocks back, the day has 100 quarter-hour readings. Two start at 1 a.m. A table keyed by local clock time alone would lose one of them.",
+              "芝加哥夏令时结束那天，电表每 15 分钟记录一次，全天有 100 条读数。凌晨一点出现两次，只用当地钟点做唯一键，就会丢掉其中一条。",
+            )}
+          </p>
+          <details open>
+            <summary>
+              {t(
+                "Interval data · 2 of 100 readings",
+                "分时数据 · 节选 100 条中的 2 条",
+              )}
+            </summary>
+            <table>
+              <caption>
+                {t(
+                  "Illustrative data · Chicago · Nov 1, 2026",
+                  "模拟读数 · 芝加哥 · 2026 年 11 月 1 日",
+                )}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("Start", "开始时间")}</th>
+                  <th scope="col">{t("Avg kW", "平均 kW")}</th>
+                  <th scope="col">{t("Import kWh", "用电量 kWh")}</th>
+                  <th scope="col">{t("Quality", "来源")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ["01:00 CDT", 0, t("Actual", "实测")],
+                    ["01:00 CST", 4.8, t("Estimated", "估算")],
+                  ] as const
+                ).map(([time, kw, quality]) => (
+                  <tr key={time}>
+                    <th scope="row">{time}</th>
+                    <td>{kw}</td>
+                    <td>{kw / 4}</td>
+                    <td>{quality}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          <p>
+            {t(
+              "The first interval has a measured zero. An hour later, the estimated average of 4.8 kW over 15 minutes gives 1.2 kWh. Pulsix Grid uses the chart’s existing readings and quality flags for the table, so opening it needs no second query.",
+              "第一段实测用电量为零。一小时后，第二段的估算平均功率为 4.8 kW，乘以四分之一小时，得到 1.2 kWh。Pulsix Grid 的表格直接读取图表已有的数值和估算标记，展开时无需再次查询。",
+            )}
+          </p>
+          <p>
+            {t(
+              "Pulsix Grid merged a table adapted from FlashBoard’s MIT-licensed ResultView into its meter panel. The panel runs without a FlashBoard package or server.",
+              "Pulsix Grid 已将改自 FlashBoard ResultView 的表格合入电表面板。该实现复用 MIT 许可的组件源码，无需安装 FlashBoard 包或部署服务。",
+            )}
+          </p>
+          <p>
+            <a href="https://github.com/Zebrix-Group/pulsix-grid/pull/33">
+              {t("Merged PR #33", "合并记录 #33")} ↗
+            </a>
+            {" · "}
+            <a href="https://github.com/Zebrix-Group/pulsix-grid/blob/08299640c183c966d42414605ab1ad46a9d9e89b/web/MeterPanel.tsx#L81-L135">
+              {t("Table source", "表格源码")} ↗
+            </a>
+            {" · "}
+            <a href="https://github.com/Zebrix-Group/pulsix-grid/blob/08299640c183c966d42414605ab1ad46a9d9e89b/web/MeterPanel.tsx#L253-L265">
+              {t("Shared data", "数据复用")} ↗
+            </a>
           </p>
         </article>
       </main>

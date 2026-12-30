@@ -346,7 +346,8 @@ async function page(
           ? {
               inLanguage: language,
               datePublished: "2026-12-29",
-              dateModified: studyDate,
+              dateModified: builtDate,
+              citation: "https://github.com/Zebrix-Group/pulsix-grid/pull/33",
               relatedLink:
                 "https://github.com/NexusFox88/nextjs-ai-usage-dashboard",
               about: {
@@ -632,6 +633,7 @@ for (const item of registry) {
   );
 }
 const guides: string[] = [];
+const builtDate = "2026-12-30T11:12:00Z";
 const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);
 map.push(site + "relay/");
@@ -659,7 +661,7 @@ for (const [i, path] of builtPaths.entries()) {
     builtDescriptions[i],
     body,
   );
-  guides.push(articleEntry(site + path, body, studyDate));
+  guides.push(articleEntry(site + path, body, builtDate));
 }
 for (const [i, path] of guidePaths.entries()) {
   const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
@@ -768,7 +770,7 @@ await writeFile(
 <feed xmlns="http://www.w3.org/2005/Atom">
 <id>${site}guides.atom</id><title>FlashBoard embedded BI guides</title>
 <link rel="self" href="${site}guides.atom"/><link href="${site}blog/"/>
-<author><name>FlashBoard</name></author><updated>${studyDate}</updated>
+<author><name>FlashBoard</name></author><updated>${builtDate}</updated>
 ${guides.join("\n")}
 </feed>`,
 );
@@ -783,19 +785,20 @@ await writeFile(
           "</loc>" +
           (url === site + "open-metrics/"
             ? "<lastmod>" + snapshot.capturedAt + "</lastmod>"
-            : [
-                  "",
-                  "blog/",
-                  "open-source-embedded-analytics/",
-                  ...guidePaths,
-                  ...builtPaths,
-                ].includes(url.slice(site.length))
-              ? "<lastmod>" + studyDate + "</lastmod>"
-              : updatedExamples.has(url.slice(site.length))
-                ? "<lastmod>" + guideDate + "</lastmod>"
-                : caseUrls.has(url)
-                  ? "<lastmod>" + caseUpdated + "</lastmod>"
-                  : "") +
+            : builtPaths.includes(url.slice(site.length))
+              ? "<lastmod>" + builtDate + "</lastmod>"
+              : [
+                    "",
+                    "blog/",
+                    "open-source-embedded-analytics/",
+                    ...guidePaths,
+                  ].includes(url.slice(site.length))
+                ? "<lastmod>" + studyDate + "</lastmod>"
+                : updatedExamples.has(url.slice(site.length))
+                  ? "<lastmod>" + guideDate + "</lastmod>"
+                  : caseUrls.has(url)
+                    ? "<lastmod>" + caseUpdated + "</lastmod>"
+                    : "") +
           "</url>",
       )
       .join("\n") +
