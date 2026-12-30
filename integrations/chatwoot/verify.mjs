@@ -1,7 +1,7 @@
 // Run outside the checkout, from an empty npm consumer directory.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { createViewerClient } from "@flash_board/client";
+import { createViewerClient } from "@flash_board/client/viewer";
 import { demo } from "./node_modules/@flash_board/chatwoot/demo/run.mjs";
 let checkpoint = "startup";
 try {
