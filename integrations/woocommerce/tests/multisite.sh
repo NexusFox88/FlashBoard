@@ -19,6 +19,7 @@ mkdir -p "$root/wp-content/mu-plugins"
 cat > "$root/wp-content/mu-plugins/fixture.php" <<'PHP'
 <?php
 add_filter( 'pre_wp_mail', '__return_false', PHP_INT_MAX );
+add_filter( 'woocommerce_prevent_automatic_wizard_redirect', '__return_true' );
 add_filter( 'woocommerce_allow_tracking', '__return_false' );
 PHP
 cat > wp <<'BASH'
@@ -41,8 +42,10 @@ echo "::add-mask::$SHOP_PASSWORD"
 for site in north south; do
   base="$url"
   if [[ $site == south ]]; then base="$url/south"; fi
-  ./wp plugin activate woocommerce --url="$base"
-  ./wp plugin activate flashboard-woocommerce --url="$base"
+  ./wp plugin activate woocommerce flashboard-woocommerce --url="$base"
+  ./wp plugin list --url="$base" --fields=name,status --skip-update-check
+  ./wp plugin is-active flashboard-woocommerce --url="$base"
+  ./wp eval 'if (!function_exists("FlashBoard\\Commerce\\snapshot")) { WP_CLI::error("Missing report commands"); }' --url="$base"
   ./wp user create "$site" "$site@example.invalid" --user_pass="$SHOP_PASSWORD" --role=shop_manager --url="$base"
   ./wp eval-file "$suite/seed.php" --url="$base"
   ./wp flashboard sync --url="$base"
