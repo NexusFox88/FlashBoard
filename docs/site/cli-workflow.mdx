@@ -12,7 +12,7 @@ Run `add` at the app root that contains the target `package.json`. In a monorepo
 
 ## Add analytics to an existing app
 
-Use the same CLI build for preview, installation and removal. The chart example uses the published 0.8.1 npm package. The four [business dashboards](#start-with-a-business-dashboard) use a separate CLI archive.
+Use the same CLI build for preview, installation and removal. The npm CLI 0.8.2 supports the chart example and all four [business dashboards](#start-with-a-business-dashboard).
 
 ### Preview a chart
 
@@ -20,7 +20,7 @@ Start inside a trusted Next.js App Router or Vite React project. Use Node.js 22.
 
 ```sh
 flashboard_app() {
-  npx --yes @flash_board/cli@0.8.1 "$@"
+  npx --yes @flash_board/cli@0.8.2 "$@"
 }
 flashboard_app add chart --demo --json
 ```
@@ -64,7 +64,7 @@ Open `/analytics` on Next.js or `/analytics.html` on Vite at the printed loopbac
 
 ### Start with a business dashboard
 
-The [integration CLI archive](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) adds four dashboard presets. The published 0.8.1 npm CLI only accepts the three targets above. Download the archive once to keep the same build throughout this example. Run the commands from your app root in the same terminal.
+Preview the AI usage dashboard with `npx --yes @flash_board/cli@0.8.2 add ai-usage --demo --diff`. If you prefer a download with a checksum, use the [integration CLI archive](https://nexusfox88.github.io/FlashBoard/flashboard-add.tgz) for every step below. Run the commands from your app root in the same terminal.
 
 ```sh
 KIT=$(mktemp -d)
@@ -143,7 +143,7 @@ Undo compares the original file hashes. It removes only unchanged generated file
 With Node.js 22.20+ in your application directory, install the CLI and confirm the version.
 
 ```sh
-npm install @flash_board/cli@0.8.1
+npm install @flash_board/cli@0.8.2
 npx --no-install flashboard version
 ```
 

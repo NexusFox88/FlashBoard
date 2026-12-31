@@ -9,12 +9,14 @@ Use Node 22.20+ and a [FlashBoard service](https://flashboard.mintlify.app/insta
 ```sh
 umask 077
 mkdir -p "$HOME/.config/flashboard"
-npm install --prefix "$HOME/.config/flashboard" --save-exact --ignore-scripts @flash_board/cli@0.8.1
+npm install --prefix "$HOME/.config/flashboard" --save-exact --ignore-scripts @flash_board/cli@0.8.2
 touch "$HOME/.config/flashboard/plugin.env"
 chmod 600 "$HOME/.config/flashboard/plugin.env"
 ```
 
 Open that file in a local editor. Set `FLASHBOARD_URL` to your HTTPS service origin or local loopback URL and `FLASHBOARD_TOKEN` to a [scoped author credential](https://flashboard.mintlify.app/service-credentials). For file exports set `FLASHBOARD_MCP_OUTPUT_DIR` to an existing private directory. Prefer a registered source. Only set `FLASHBOARD_CONNECTION_STRING` when registering a new read-only source. Never put these values in chat, Git, or a plugin manifest.
+
+MCP never prompts or turns on reporting. If you previously enabled it in the CLI or SDK installer, set `FLASHBOARD_TELEMETRY=0` in the launcher environment or in `plugin.env` to pause it. [See what is shared](https://flashboard.mintlify.app/cli#optional-usage-reporting).
 
 This profile is shared by all enabled workspaces for this OS user. Use only with trusted projects. The MCP launcher ignores inherited admin tokens and project configuration. Use [individual skills](https://github.com/NexusFox88/FlashBoard#install-the-skill) for a project-specific setup or to skip MCP. Disable any other FlashBoard MCP entry to avoid duplicate tools.
 

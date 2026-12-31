@@ -15,7 +15,12 @@ const version = JSON.parse(
 ).version;
 let config;
 try {
-  if (JSON.parse(readFileSync(join(cli, "package.json"))).version !== version)
+  // Keep the service bundle's CLI working when the plugin updates first.
+  if (
+    ![version, "0.8.1"].includes(
+      JSON.parse(readFileSync(join(cli, "package.json"))).version,
+    )
+  )
     throw Error();
   config = parseEnv(readFileSync(join(home, "plugin.env"), "utf8"));
 } catch {
@@ -49,7 +54,7 @@ if (
   );
 for (const key of Object.keys(process.env))
   if (
-    key.startsWith("FLASHBOARD_") ||
+    (key.startsWith("FLASHBOARD_") && key !== "FLASHBOARD_TELEMETRY") ||
     key === "ADMIN_TOKEN" ||
     key === "BASE_URL"
   )
@@ -63,6 +68,12 @@ for (const key of [
   "FLASHBOARD_ORIGIN",
 ])
   if (config[key]) process.env[key] = config[key];
+if (
+  /^(?:0|off|false|no|disabled)$/i.test(
+    config.FLASHBOARD_TELEMETRY?.trim() ?? "",
+  )
+)
+  process.env.FLASHBOARD_TELEMETRY = "0";
 const main = join(cli, "dist", "index.js");
 process.argv = [process.execPath, main, "mcp"];
 await import(pathToFileURL(main).href);

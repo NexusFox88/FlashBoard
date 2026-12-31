@@ -40,7 +40,9 @@ assert.equal(portable.filter((x) => x.endsWith("/SKILL.md")).length, 5);
 for (const path of portable) emit(join(root, path), readFileSync(path));
 for (const file of files(join(root, "skills")))
   assert(target.has(file), "Remove stale skill " + relative(root, file));
-const version = JSON.parse(readFileSync("server.json")).version;
+const version = JSON.parse(
+  readFileSync("packages/cli/package.json"),
+).registryVersion;
 const description =
   "Build embedded dashboards, review shared metrics and check tenant isolation with FlashBoard.";
 const name = "flashboard",

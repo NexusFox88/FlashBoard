@@ -28,7 +28,7 @@ export const sdkDescriptions = [
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.6.0";
+export const sdkVersion = "0.7.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({
   zh,
@@ -139,7 +139,10 @@ function Install({ zh }: { zh: boolean }) {
               "Supported App Router projects · Node 22.13+ · npm",
               "适用于支持的 App Router 项目 · Node 22.13+ · npm",
             )}{" "}
-            · <a href="#setup">{t("Check compatibility", "检查兼容性")} ↓</a>
+            · <a href="#setup">{t("Check compatibility", "检查兼容性")} ↓</a> ·{" "}
+            <a href="#installer-privacy">
+              {t("Installer privacy", "安装隐私")}
+            </a>
           </small>
           <div className="sb-links">
             <a href={base + sdkPaths[2 + Number(zh)]}>
@@ -372,6 +375,21 @@ function Install({ zh }: { zh: boolean }) {
               "The SDK runs parameterized queries inside your server. Keep a database timeout. Run add again to restore dependencies on a fresh checkout. Use undo to remove untouched files. Saved dashboards and iframes use the separate service.",
               "SDK 在你的后端执行参数化查询。请设置数据库超时。新环境构建前再执行 add 恢复依赖。undo 可撤销未修改的安装。托管看板和 iframe 仍需单独的服务。",
             )}
+          </p>
+          <p id="installer-privacy">
+            {t(
+              "At first use in a terminal, Enter shares tool usage, n declines and s skips once. Set DO_NOT_TRACK=1 to suppress the prompt and reporting. No viewer activity or query data is sent.",
+              "首次在终端使用时，回车默认共享工具使用情况，输入 n 持续拒绝，s 跳过本次。设置 DO_NOT_TRACK=1 可关闭提示和上报。看板浏览行为和查询数据不会发送。",
+            )}{" "}
+            <a
+              href={
+                zh
+                  ? "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md#安装工具的隐私设置"
+                  : "https://flashboard.mintlify.app/cli#optional-usage-reporting"
+              }
+            >
+              {t("Fields and controls", "字段和开关")}
+            </a>
           </p>
           <h2>
             {t(

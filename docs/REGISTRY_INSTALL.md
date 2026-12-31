@@ -29,7 +29,7 @@ The published containers support AMD64 and ARM64. Use a [read-only database acco
 Run inside your application's project directory:
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.1
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.2
 npx --no-install flashboard deploy analytics-service
 ```
 
@@ -91,7 +91,7 @@ Back up metadata and instance keys before upgrading. See [deployment](DEPLOYMENT
 
 [Run team analytics with a real Next.js login](https://github.com/NexusFox88/saas-starter/tree/flashboard-activity). This FlashBoard-maintained fork of the Next.js SaaS Starter uses its existing PostgreSQL activity log and team roles. Compare two owners, then demote one and verify the next request returns 403.
 
-This guide targets **0.8.1**. The CLI installs its matching schema and client dependencies. For direct React embedding, install `@flash_board/react@0.8.1` and React in your application.
+The npm CLI **0.8.2** installs schema and client **0.8.1** for the 0.8.1 service. Review [usage reporting](reference/CLI.md#optional-usage-reporting) before your first command. For direct React embedding, install `@flash_board/react@0.8.1` and React in your application.
 
 If upgrading from the old `@flashboard` archive packages, replace those dependencies and imports with matching `@flash_board` packages together. Preserve your authentication integration and row policies; generate replacement host files into a new directory.
 

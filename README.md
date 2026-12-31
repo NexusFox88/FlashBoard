@@ -7,8 +7,10 @@
 **Turn existing queries into interactive dashboards.** Keep your login, tenant permissions and React charts. No separate BI server.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 add
+npx --yes @flash_board/sdk@0.7.0 add
 ```
+
+[Installer privacy](docs/reference/CLI.md#optional-usage-reporting) · Enter shares tool usage, **n** declines, **s** skips. Set `DO_NOT_TRACK=1` to run silently. No viewer tracking.
 
 [**Check a 14% margin →**](https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/#orders) · [**Run the SDK sandbox →**](https://nexusfox88.github.io/FlashBoard/sdk-sandbox/) · [FlashBoard vs Drizzle Cube](https://nexusfox88.github.io/FlashBoard/flashboard-vs-drizzle-cube/) · [Drizzle & Prisma setup](integrations/sdk/README.md) · [中文演示](https://nexusfox88.github.io/FlashBoard/zh/nextjs-embedded-analytics/) · [npm](https://www.npmjs.com/package/@flash_board/sdk)
 
@@ -35,9 +37,9 @@ npx --yes @flash_board/sdk@0.6.0 add
 **Connect an existing query.** If your Next.js app already lists scoped orders, members or events, keep that read. Review the generated route and counts before installing.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 inspect --json
-npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
-npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST"
+npx --yes @flash_board/sdk@0.7.0 inspect --json
+npx --yes @flash_board/sdk@0.7.0 plan --query auto --diff --json
+npx --yes @flash_board/sdk@0.7.0 add --query auto --expect "$DIGEST"
 ```
 
 Set `DIGEST` to the reviewed plan’s `digest`. For several matches, replace `auto` in both commands with a reference from `bindings`, such as `lib/reports.ts#listMembers`. [Check the supported query shapes and login rules](integrations/sdk/README.md#connect-one-reviewed-query). Use a manual binding for joins and custom metrics.
@@ -48,12 +50,12 @@ Set `DIGEST` to the reviewed plan’s `digest`. For several matches, replace `au
 
 [Run both engines on one Next.js app](examples/nextjs-drizzle-comparison/). Verify the 25 permitted events, then remove membership and check that both reports clear. [中文实测](https://nexusfox88.github.io/FlashBoard/zh/flashboard-vs-drizzle-cube/)
 
-On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.6.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
+On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.7.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
 
 Use your existing database connection, check membership on every request and render interactive reports in React. No separate BI server required. Try the included in-memory example with Node 24 in a new directory.
 
 ```sh
-npm install @flash_board/sdk@0.6.0
+npm install @flash_board/sdk@0.7.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -119,7 +121,7 @@ For a complete business dashboard, use the [integration CLI and four presets](ht
 From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.
 
 ```sh
-npx --yes @flash_board/cli@0.8.1 add chart --demo
+npx --yes @flash_board/cli@0.8.2 add chart --demo
 ```
 
 Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
@@ -171,7 +173,7 @@ Run a template in the browser or download the React project. Each one uses synth
 No agent, model key or existing database is required. Use Node.js 22.20+ and Docker with Compose running. This separate SQLite example has five orders.
 
 ```sh
-npx --yes @flash_board/cli@0.8.1 demo analytics-demo
+npx --yes @flash_board/cli@0.8.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```
@@ -306,7 +308,7 @@ Connect your agent through the Skill, JSON CLI, typed API or [stdio MCP](docs/MC
 ## Drive the dashboard from your app
 
 ```sh
-npx --yes @flash_board/cli@0.8.1 demo-controls comparison-demo
+npx --yes @flash_board/cli@0.8.2 demo-controls comparison-demo
 cd comparison-demo/host
 npm start
 ```

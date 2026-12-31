@@ -30,7 +30,7 @@ Frontend development can still use `npm run dev` on 4173 with its API proxy to 4
 Install the published packages from npm inside your application's Node project:
 
 ```sh
-npm install @flash_board/schema@0.8.1 @flash_board/client@0.8.1 @flash_board/cli@0.8.1
+npm install @flash_board/schema@0.8.1 @flash_board/client@0.8.1 @flash_board/cli@0.8.2
 npx --no-install flashboard help
 npx --no-install flashboard init analytics-host
 ```

@@ -5,7 +5,7 @@ In 0.8.1 the generated `embed-events.mjs` supports [order actions and private vi
 Use the CLI to inspect data, save dashboards and test embedding from a terminal or coding agent. Commands return JSON, so an agent can use resource IDs and error codes directly.
 
 ```sh
-npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.1
+npm install --registry=https://registry.npmjs.org @flash_board/cli@0.8.2
 npx --no-install flashboard help
 ```
 
@@ -13,7 +13,7 @@ The commands below use `flashboard` as shorthand for `npx --no-install flashboar
 
 ## Choose the operation
 
-Run `flashboard` from an installed CLI or use `npx --yes @flash_board/cli@0.8.1` in its place. The examples below use positional IDs. Replace each placeholder with the value from the previous response.
+Run `flashboard` from an installed CLI or use `npx --yes @flash_board/cli@0.8.2` in its place. The examples below use positional IDs. Replace each placeholder with the value from the previous response.
 
 | I need to             | Read or validate first                                                                  | Write only after review                                                                     |
 | --------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -175,7 +175,7 @@ Use `history list KIND ID`, `history get KIND ID VERSION` and `history diff KIND
 
 ## Review analytics in Git
 
-Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. Use the 0.8.1 CLI and service.
+Use this when you want to see which embedded dashboards would change before editing a live metric. Check `flashboard help` for `pull`, `validate` and `plan`. Use npm CLI 0.8.2 with service 0.8.1.
 
 Start in your application repository. Set the service URL and a backend credential with read access to the intended connections, definitions and version history in your shell. Choose a restricted development environment. The pull includes **all visible definitions**, including SQL and fixed filter literals. Review them for confidential data before committing anything. Keep credentials, customer values and runtime policies outside Git.
 

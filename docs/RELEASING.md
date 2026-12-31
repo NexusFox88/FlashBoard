@@ -7,7 +7,7 @@ Use [the installation guide](REGISTRY_INSTALL.md) for a new service. For an exis
 With Node.js 22.20+ and Docker Compose running, open a terminal in a directory where you can create a new project.
 
 ```sh
-npx --yes @flash_board/cli@0.8.1 demo analytics-demo
+npx --yes @flash_board/cli@0.8.2 demo analytics-demo
 cd analytics-demo/host
 npm start
 ```

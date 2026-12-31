@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { version } from "../package.json";
+import { registryVersion as cliVersion } from "../../../packages/cli/package.json";
 import { docs, pages, repo } from "./content";
 import { Header, Footer, Copy } from "./showcase";
 
@@ -149,11 +149,16 @@ export function McpGuide() {
           <h2>Connect a local MCP client</h2>
           <p>
             Start a <a href={docs + "installation"}>FlashBoard service</a> and
-            register a read-only source. Install the matching CLI in the app
-            with Node 22.20 or newer. It speaks MCP over stdio.
+            register a read-only source. Install the compatible CLI in the app
+            with Node 22.20 or newer. It speaks MCP over stdio. MCP never
+            enrolls you. It respects the{" "}
+            <a href={docs + "cli#optional-usage-reporting"}>
+              CLI usage preference
+            </a>{" "}
+            and DO_NOT_TRACK.
           </p>
           <Snippet
-            text={"npm install @flash_board/cli@" + version}
+            text={"npm install @flash_board/cli@" + cliVersion}
             label="CLI install"
           />
           <p>

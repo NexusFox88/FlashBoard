@@ -1,5 +1,7 @@
 # Upgrade to FlashBoard 0.8.1
 
+**Authoring tools.** The npm CLI 0.8.2 works with the 0.8.1 service, client and renderer. The in-process SDK 0.7.0 needs no service. Neither update requires a data migration. Both installers share [usage reporting preferences](reference/CLI.md#optional-usage-reporting). Set `DO_NOT_TRACK=1` before launch to suppress the prompt and reporting.
+
 **From 0.8.0** · Upgrade the service and npm packages together. Keep the previous image and data backup. Run `add chart --demo --diff` in a trusted app before installing. Existing routes are left intact. To roll back, review `undo` with the installing CLI before restoring the previous version. Check that switching accounts clears results and that an old session cannot query after logout.
 
 **From 0.7.0** · Keep the previous image digest, packages, keys and an offline copy of the data directory. Test the 0.8.1 service on a copy, then update the CLI, client, React renderer and any cached iframe assets together. Existing dashboards keep their explanation settings.
@@ -88,7 +90,7 @@ Copy upgrade writes the validated current envelope in JSON form; SQLite operator
 Install only the packages your project uses, at matching versions:
 
 ```sh
-npm install @flash_board/cli@0.8.1 @flash_board/client@0.8.1
+npm install @flash_board/cli@0.8.2 @flash_board/client@0.8.1
 # For direct React rendering:
 npm install @flash_board/react@0.8.1
 ```

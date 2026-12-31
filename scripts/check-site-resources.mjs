@@ -11,6 +11,9 @@ const root = "apps/showcase/dist/";
 const text = (file) => readFile(root + file, "utf8");
 const json = async (file) => JSON.parse(await text(file));
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const { registryVersion: cliVersion } = JSON.parse(
+  await readFile("packages/cli/package.json", "utf8"),
+);
 const hash = createHash("sha256")
   .update(await readFile(root + "flashboard-add.tgz"))
   .digest("hex");
@@ -64,7 +67,7 @@ for (const item of [aiUsage, tenantStarter]) {
   dom.window.close();
 }
 const skill = await readFile("skills/flashboard/SKILL.md", "utf8");
-assert(skill.includes("@flash_board/cli@" + version));
+assert(skill.includes("@flash_board/cli@" + cliVersion));
 const urls = new Set((await text("sitemap.txt")).trim().split("\n"));
 const { resources } = await json("agent/examples.json");
 assert.equal(new Set(resources.map((e) => e.url)).size, 22);

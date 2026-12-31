@@ -833,7 +833,7 @@ test("an existing app can preview a chart from the homepage and play the walkthr
   );
   const entry = page.locator("#existing-app");
   await expect(entry.locator("pre")).toContainText(
-    "@flash_board/cli@0.8.1 add chart --demo",
+    "@flash_board/cli@0.8.2 add chart --demo",
   );
   await expect(
     entry.getByRole("link", { name: /Drizzle or Prisma/ }),

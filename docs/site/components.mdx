@@ -6,6 +6,8 @@ description: "Render authorized rows or run tenant-scoped queries in your Node.j
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+**Installer privacy.** The first interactive command explains [usage reporting](https://flashboard.mintlify.app/cli#optional-usage-reporting). Press Enter to share, n to decline or s to skip. Set `DO_NOT_TRACK=1` to suppress it. The server SDK and React components do not report viewer activity.
+
 ## Reuse an existing business query
 
 Start with [a working order report](https://github.com/NexusFox88/FlashBoard/tree/main/examples/business-queries). It uses Node 24 and in-memory SQLite. Run `npm install --ignore-scripts --workspaces=false` and `npm test` in that example directory. A repeated order counts once. The order with an unknown cost contributes to revenue but stays out of both sides of the margin calculation. Eligible profit is 1,400 cents on 10,000 cents of eligible revenue.
@@ -57,7 +59,7 @@ Remove `chartId` to show all panels from one read. Select a bar, choose **View r
 
 ## Find queries in an existing app
 
-Run `npx --yes @flash_board/sdk@0.6.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+Run `npx --yes @flash_board/sdk@0.7.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
 
 Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
 
@@ -81,11 +83,11 @@ export function listMembers(workspaceId: string, limit: number) {
 Look for `lib/reports.ts#listMembers` in `bindings`. In a recognized Next.js workspace starter, the generated route looks up the signed-in user's owner or admin membership for the requested slug. It passes only that workspace ID and a row limit to the query. Check the generated guard, category and identity before writing anything.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+npx --yes @flash_board/sdk@0.7.0 plan --query auto --diff --json
 # DIGEST = the reviewed plan's digest
-npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.6.0 status --json
-npx --yes @flash_board/sdk@0.6.0 undo
+npx --yes @flash_board/sdk@0.7.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.7.0 status --json
+npx --yes @flash_board/sdk@0.7.0 undo
 ```
 
 Use `--query lib/reports.ts#listMembers` on both commands for an explicit choice. Automatic selection stops on a partial scan or several matches. A changed source invalidates the reviewed digest. Re-run the plan. The selected reference is saved in `flashboard/query.json`. Plain `add` keeps its original starter behavior.
@@ -154,17 +156,17 @@ The React dashboard searches the current page locally. For a custom viewer send 
 For a Next.js App Router project with PostgreSQL, run this from the application package with Node 24 and npm.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 add
+npx --yes @flash_board/sdk@0.7.0 add
 ```
 
 Sign in and open the printed URL. On the Drizzle SaaS Starter, `/dashboard/analytics` shows only your own team activity. On the Prisma starter, `/dashboard/[slug]/analytics` counts members by role after an owner or admin check. A URL never proves membership.
 
-Run `npx --yes @flash_board/sdk@0.6.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+Run `npx --yes @flash_board/sdk@0.7.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
 
 When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
 
 ```sh
-npm install @flash_board/sdk@0.6.0
+npm install @flash_board/sdk@0.7.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

@@ -9,13 +9,14 @@ import { identifiers } from "./sample";
 import { Figure } from "./figures";
 import { Github, Icon } from "./graphics";
 import { version } from "../package.json";
+import { registryVersion as cliVersion } from "../../../packages/cli/package.json";
 
 const install = "npx skills add NexusFox88/FlashBoard --skill flashboard";
 const prompt =
   "Use the FlashBoard skill. Inspect the schema of my configured read-only orders source. Embed monthly revenue in this app with a country filter and CSV export. Use the tenant from our backend session. Check one month against the orders before showing the diff. Keep credentials on the server.";
 const cliPrompt =
   "Use the installed FlashBoard CLI without a Skill. Check the service with doctor. Inspect the read-only orders source, validate the query and reconcile one month of revenue. Embed the dashboard with a country filter and CSV export. Derive tenant access from our backend session. Keep credentials on the server.";
-const sampleCommand = `npx --yes @flash_board/cli@${version} demo analytics-demo
+const sampleCommand = `npx --yes @flash_board/cli@${cliVersion} demo analytics-demo
 cd analytics-demo/host
 npm start`;
 const sources = [
@@ -255,7 +256,7 @@ function Interactive({
   );
 }
 function SetupSteps({ cli = false }: { cli?: boolean }) {
-  const command = cli ? `npm install @flash_board/cli@${version}` : install;
+  const command = cli ? `npm install @flash_board/cli@${cliVersion}` : install;
   const task = cli ? cliPrompt : prompt;
   return (
     <div className="instructions" data-method={cli ? "cli" : "skill"}>
@@ -269,7 +270,10 @@ function SetupSteps({ cli = false }: { cli?: boolean }) {
           {cli ? (
             <>
               Check the version with{" "}
-              <samp>npx --no-install flashboard version</samp>.
+              <samp>npx --no-install flashboard version</samp>.{" "}
+              <a href="https://flashboard.mintlify.app/cli#optional-usage-reporting">
+                Usage reporting controls
+              </a>
             </>
           ) : (
             <>
@@ -348,10 +352,10 @@ export function Showcase() {
               </p>
               <div className="sdk-try">
                 <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
-                <code>npx --yes @flash_board/sdk@0.6.0 add</code>
+                <code>npx --yes @flash_board/sdk@0.7.0 add</code>
                 <Copy
                   label="Copy SDK install command"
-                  value="npx --yes @flash_board/sdk@0.6.0 add"
+                  value="npx --yes @flash_board/sdk@0.7.0 add"
                 />
               </div>
               <div className="actions">

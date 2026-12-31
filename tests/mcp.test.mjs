@@ -82,6 +82,8 @@ test(
         args,
         env: {
           PATH: process.env.PATH,
+          HOME: dir,
+          USERPROFILE: dir,
           FLASHBOARD_URL: baseUrl,
           FLASHBOARD_TOKEN: token,
           FLASHBOARD_CONNECTION_STRING: `sqlite://${source}`,
@@ -208,6 +210,8 @@ test(
                   cwd: dir,
                   env: {
                     PATH: process.env.PATH,
+                    HOME: dir,
+                    USERPROFILE: dir,
                     FLASHBOARD_URL: baseUrl,
                     FLASHBOARD_TOKEN: secret,
                   },

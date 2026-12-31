@@ -15,6 +15,9 @@ const site = "https://nexusfox88.github.io/FlashBoard/";
 const docs = "https://flashboard.mintlify.app/";
 const skill = "https://www.skills.sh/nexusfox88/flashboard/flashboard";
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const { registryVersion: cliVersion } = JSON.parse(
+  await readFile("packages/cli/package.json", "utf8"),
+);
 const releaseUrl =
   "https://github.com/NexusFox88/FlashBoard/releases/tag/v" + version;
 const report = {
@@ -222,7 +225,7 @@ await check("product", async () => {
     assert(
       sdk
         .querySelector("[data-sdk] code")
-        .textContent.includes("@flash_board/sdk@0.6.0 add"),
+        .textContent.includes("@flash_board/sdk@0.7.0 add"),
     );
     const slug = prefix + "built-with-flashboard/";
     const d = html(await product(slug), site + slug);
@@ -513,7 +516,7 @@ await check("product", async () => {
     } else if (url === site + "embedded-analytics-mcp/") {
       assert.equal(
         d.querySelector("#connect code")?.textContent,
-        "npm install @flash_board/cli@" + version,
+        "npm install @flash_board/cli@" + cliVersion,
       );
       assert(
         d.querySelector("#connect")?.textContent.includes("flashboard_health"),
@@ -773,7 +776,7 @@ if (!live) {
     const cliSteps = start.querySelector('[data-method="cli"]');
     const cliInstall = cliSteps.querySelector("code").textContent;
     const cliGuide = await readFile("docs/CLI_WORKFLOW.md", "utf8");
-    assert.equal(cliInstall, `npm install @flash_board/cli@${version}`);
+    assert.equal(cliInstall, `npm install @flash_board/cli@${cliVersion}`);
     assert(cliGuide.includes(cliInstall));
     assert(cliGuide.includes("> " + cliSteps.querySelector("p").textContent));
     assert.equal(
@@ -788,7 +791,7 @@ if (!live) {
     );
     assert.equal(
       sample,
-      `npx --yes @flash_board/cli@${version} demo analytics-demo\ncd analytics-demo/host\nnpm start`,
+      `npx --yes @flash_board/cli@${cliVersion} demo analytics-demo\ncd analytics-demo/host\nnpm start`,
     );
     assert(brief.startsWith("Use the FlashBoard skill."));
     for (const file of [

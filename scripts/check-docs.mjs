@@ -44,6 +44,9 @@ for (const path of [
 const failures = [];
 // The Mintlify landing page is hand-written, outside the generated page set.
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const { registryVersion: cliVersion } = JSON.parse(
+  await readFile("packages/cli/package.json", "utf8"),
+);
 const repository = "https://github.com/NexusFox88/FlashBoard";
 for (const file of [
   "README.md",
@@ -57,13 +60,15 @@ for (const file of [
     ),
   ];
   if (
-    !pins.some(([, cli]) => cli === version) ||
+    !pins.some(([, cli]) => cli === cliVersion) ||
     (file !== "skills/flashboard/SKILL.md" &&
       !content.includes(`](${repository}/releases/tag/v${version})`)) ||
-    pins.some(([, cli, release]) => (cli ?? release) !== version)
+    pins.some(([, cli, release]) =>
+      cli ? cli !== cliVersion : release !== version,
+    )
   )
     failures.push(
-      `${file}: expected current CLI and release links for ${version}`,
+      `${file}: expected CLI ${cliVersion} and release links for ${version}`,
     );
 }
 // Source and installation receipts must track the same release, even before
