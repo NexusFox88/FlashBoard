@@ -1,0 +1,11 @@
+{
+  "name": "orders-report-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node compare.mjs"
+  },
+  "dependencies": {
+    "@flash_board/sdk": "0.4.0"
+  }
+}

@@ -178,3 +178,24 @@ model Member { workspaceId String userId String role Role }`,
     /workspaceId: member.workspaceId/,
   );
 });
+test("existing business load binding takes precedence and cannot mix executors", async (t) => {
+  const { put, run } = await project(t);
+  const binding =
+    "export const model={}; export const authorize=()=>null; export const load=async()=>[];";
+  await put("lib/flashboard.ts", binding);
+  const plan = run("plan", "--diff");
+  assert.equal(plan.profile.db.driver, "business");
+  assert.match(
+    plan.generated["flashboard/server.ts"],
+    /createQueryDashboard\(model, \{ authorize, load \}\)/,
+  );
+  assert.doesNotMatch(
+    plan.generated["flashboard/server.ts"],
+    /execute|drizzle|prisma/,
+  );
+  await put(
+    "lib/flashboard.ts",
+    binding + " export const execute=async()=>[];",
+  );
+  assert.equal(run("plan").error.code, "BINDING_REQUIRED");
+});

@@ -16,7 +16,8 @@
   font-weight: 600;
   letter-spacing: -0.028em;
 }
-.fb-inline-tools button {
+.fb-inline-tools button,
+.fb-inline-drill {
   padding: 7px 12px;
   border: 1px solid var(--fb-border, #dce3e7);
   border-radius: 6px;
@@ -27,7 +28,8 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.fb-inline-tools button:hover {
+.fb-inline-tools button:hover,
+.fb-inline-drill:hover {
   background: var(--fb-hover, #eaf4fb);
   color: var(--fb-accent, #125dae);
 }
@@ -198,4 +200,14 @@ button.fb-inline-row:is(:focus-visible, :hover),
 }
 .fb-inline-track i {
   background: var(--fb-accent, #125dae);
+}
+
+.fb-inline-drill {
+  margin: 6px 0 0;
+  border-color: transparent;
+  color: var(--fb-accent, #125dae);
+  font-weight: 550;
+}
+.fb-inline-drill span {
+  margin-left: 4px;
 }

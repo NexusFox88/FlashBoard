@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { build } from "esbuild";
 import { DatabaseSync } from "node:sqlite";
-import { createDashboard } from "@flash_board/sdk";
+import { createDashboard, createQueryDashboard } from "@flash_board/sdk";
 import assert from "node:assert/strict";
 import { model } from "@flash_board/sdk/example";
 
@@ -15,6 +15,7 @@ const { outputFiles } = await build({
     import "@flash_board/sdk/styles.css";
     const root=createRoot(document.getElementById("report"));
     window.selectViewer=viewerKey=>root.render(<Dashboard endpoint="/data" viewerKey={viewerKey} />);
+    window.showOrders=(chartId,viewerKey="staff")=>root.render(<Dashboard title="Orders" chartId={chartId} endpoint="/orders" viewerKey={viewerKey} />);
     window.selectViewer("one");
   `,
   },
@@ -43,6 +44,41 @@ const report = createDashboard(
     execute: async ({ text, values }) => db.prepare(text).all(...values),
   },
 );
+let mayRead = true,
+  loads = 0;
+const source = Array.from({ length: 52 }, (_, i) => ({
+  id: i,
+  team: "a",
+  region: i === 0 ? "East" : "West",
+  amount: 10,
+  note: "not visible",
+}));
+const dashboard = createQueryDashboard(
+  {
+    scope: ["team"],
+    key: ["id"],
+    dimensions: [{ field: "region", type: "string", filterable: true }],
+    metrics: { sales: (rows) => rows.reduce((s, r) => s + r.amount, 0) },
+    charts: [
+      {
+        id: "byRegion",
+        title: "By region",
+        type: "bar",
+        dimension: "region",
+        metric: "sales",
+        details: ["id", "region", "amount"],
+      },
+      { id: "total", title: "All sales", type: "metric", metric: "sales" },
+    ],
+  },
+  {
+    authorize: () => (mayRead ? { team: "a" } : null),
+    load: async () => {
+      loads++;
+      return source;
+    },
+  },
+);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ locale: "en-US" });
@@ -54,9 +90,11 @@ try {
         contentType: "text/html",
         body: '<!doctype html><main id="report"></main>',
       });
-    if (req.url() !== "http://localhost/data") return route.abort();
+    const business = req.url() === "http://localhost/orders";
+    if (!business && req.url() !== "http://localhost/data")
+      return route.abort();
     requests++;
-    const response = await report.handle(
+    const response = await (business ? dashboard : report).handle(
       new Request(req.url(), {
         method: req.method(),
         headers: req.headers(),
@@ -160,6 +198,44 @@ try {
   await page.getByRole("button", { name: "Refresh" }).click();
   await page.getByRole("alert").waitFor();
   assert.equal(await page.locator(".fb-metric").count(), 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.showOrders("byRegion"));
+  await page.getByRole("heading", { name: "By region" }).waitFor();
+  assert.equal(
+    await page.getByRole("heading", { name: "All sales" }).count(),
+    0,
+  );
+  await page.evaluate(() => window.showOrders());
+  await page.getByRole("heading", { name: "All sales" }).waitFor();
+  await page.getByRole("button", { name: /West/ }).press("Enter");
+  await page.getByText("510", { exact: true }).first().waitFor();
+  const view = page.getByRole("button", { name: "View records for By region" });
+  await view.click();
+  await page.getByText("Rows 1–50").waitFor();
+  assert.equal(await page.locator("tbody tr").count(), 50);
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /not visible|East/,
+  );
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  await next.press("Enter");
+  await page.getByText("Rows 51–51").waitFor();
+  await page.getByRole("button", { name: "Back to report" }).click();
+  await page.getByText("510", { exact: true }).first().waitFor();
+  const last = loads;
+  mayRead = false;
+  await view.click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(loads, last);
+  assert.equal(await page.locator("tbody tr,.fb-metric").count(), 0);
+  console.log(
+    "Scoped single chart, full report, filtered records, pagination and revoked drill verified.",
+  );
   console.log(
     "React dashboard verified with keyboard, mobile width, viewer switch and revocation.",
   );

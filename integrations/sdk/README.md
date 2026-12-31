@@ -4,12 +4,52 @@
 
 Add a report to an existing app without deploying a BI server. Your server checks membership, runs parameterized queries on its own connection and sends the chart results to React. The SDK opens no pool, runs no background service and needs no FlashBoard credentials.
 
+## Start with the query you already have
+
+If your app can return a small, authorized list of orders, keep that query and the functions that calculate your numbers. The SDK checks the scope of every row, applies the selected filters and passes matching rows to each metric. A single read supplies all the charts. Try the [runnable example](https://github.com/NexusFox88/FlashBoard/tree/main/examples/business-queries).
+
+```js
+import { createQueryDashboard } from "@flash_board/sdk";
+import { membership, listOrders, revenue } from "./orders.js";
+
+export const report = createQueryDashboard(
+  {
+    scope: ["team"],
+    key: ["id"],
+    dimensions: [{ field: "region", type: "string", filterable: true }],
+    metrics: { revenue }, // revenue(rows) returns a number, a decimal string or null
+    charts: [
+      { id: "total", type: "metric", title: "Sales", metric: "revenue" },
+      {
+        id: "markets",
+        type: "bar",
+        title: "By region",
+        metric: "revenue",
+        dimension: "region",
+        details: ["id", "amount"],
+      },
+    ],
+  },
+  {
+    authorize: membership, // viewer -> { team: verifiedTeamId } or null
+    load: ({ scope, limit, signal }) => listOrders(scope.team, limit, signal),
+  },
+);
+```
+
+Return `report.handle(request, verifiedViewer)` from your own POST route. For server-only use, call `report.run(verifiedViewer, { chartId: "markets" })`. Render a single chart with `<Dashboard endpoint="/api/report" viewerKey={viewerKey} chartId="markets" />`. Remove `chartId` for the whole report. Select a bar to narrow the results, then choose **View records**. A chart ID controls presentation only. Every chart on one endpoint must have the same audience. Set `viewerKey` to a non-secret value that changes with the viewer and workspace.
+
+- For Next.js `add`, export `model` (the first argument), `authorize` and `load` in `lib/flashboard.ts`. Read membership from the current server session. Do not also export `execute`. For a manual TypeScript binding, specify `createQueryDashboard<Viewer, Order>`.
+- `load({ scope, filters, signal, limit }, viewer)` returns flat facts already restricted by all scope keys. Bind the supplied limit (5,001). Larger results fail with `TOO_MANY_ROWS` instead of showing partial totals. Push validated filters down when useful. The SDK checks them again. Use database aggregation for large data. The host must enforce read-only access and driver timeouts.
+- Use stable string or safe integer key fields. Exact repeated flat rows count once. Conflicting values at one key fail with `CONFLICTING_FACT`. Project driver objects to scalars and dates to ISO calendar days. Dimensions support string, number, boolean and date. Enable `filterable` for equality, plus `gte` and `lt` on numbers and dates. Example request: `{"filters":[{"field":"region","op":"eq","value":"East"}]}`.
+- Metrics are synchronous pure functions of a read-only slice. Compute ratios from eligible totals. Honor the distinction between unknown and zero. A grouped chart calls each metric per group. Details show the filtered source rows, including rows excluded by a metric formula. Only list safe columns. Send `{"drill":{"chartId":"markets","index":0},"filters":[{"field":"region","op":"eq","value":"East"}]}` to read up to 50 records sorted by key. Each page repeats authorization and reflects live data. Never grant access using a filter.
+
 ## Add a dashboard to an existing Next.js project
 
 Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
 
 ```sh
-npx --yes @flash_board/sdk@0.3.0 add
+npx --yes @flash_board/sdk@0.4.0 add
 ```
 
 Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
@@ -25,10 +65,10 @@ These are structural matches. Review the generated policy against your app’s r
 ### Review and undo
 
 ```sh
-npx --yes @flash_board/sdk@0.3.0 plan --diff --json
-npx --yes @flash_board/sdk@0.3.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.3.0 status --json
-npx --yes @flash_board/sdk@0.3.0 undo
+npx --yes @flash_board/sdk@0.4.0 plan --diff --json
+npx --yes @flash_board/sdk@0.4.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.4.0 status --json
+npx --yes @flash_board/sdk@0.4.0 undo
 ```
 
 For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
@@ -56,7 +96,7 @@ In an empty directory with Node 24, run the packaged example. It uses Node's SQL
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.3.0
+npm install @flash_board/sdk@0.4.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

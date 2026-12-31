@@ -4,12 +4,52 @@
 
 已有数据库连接池、登录和工作区权限时，可以在应用的后端直接执行 FlashBoard 查询。SDK 不监听端口，不创建连接池，也不需要 FlashBoard 的管理令牌。浏览器只接收图表结果。
 
+## 从应用已有的订单查询开始
+
+如果应用已经能按团队读出一批订单，可以直接沿用查询和指标函数。SDK 逐行核对所属团队，按用户选择筛选和分组，一次读取为所有图表提供数据。[运行订单对账示例](https://github.com/NexusFox88/FlashBoard/tree/main/examples/business-queries)。
+
+```js
+import { createQueryDashboard } from "@flash_board/sdk";
+import { membership, listOrders, revenue } from "./orders.js";
+
+export const report = createQueryDashboard(
+  {
+    scope: ["team"],
+    key: ["id"],
+    dimensions: [{ field: "region", type: "string", filterable: true }],
+    metrics: { revenue }, // 返回数值、十进制字符串或 null
+    charts: [
+      { id: "total", type: "metric", title: "Sales", metric: "revenue" },
+      {
+        id: "markets",
+        type: "bar",
+        title: "By region",
+        metric: "revenue",
+        dimension: "region",
+        details: ["id", "amount"],
+      },
+    ],
+  },
+  {
+    authorize: membership, // 按当前会话返回 { team: 已核实的团队 ID } 或 null
+    load: ({ scope, limit, signal }) => listOrders(scope.team, limit, signal),
+  },
+);
+```
+
+在应用的 POST 路由里返回 `report.handle(request, verifiedViewer)`。也可以在后端调用 `report.run(verifiedViewer, { chartId: "markets" })`。先渲染 `<Dashboard endpoint="/api/report" viewerKey={viewerKey} chartId="markets" />`，移除 `chartId` 就能显示完整看板。选择柱子后点 **View records** 查看筛选后的记录。一个端点上的所有图表应面向同一权限群体，图表 ID 只控制显示。`viewerKey` 随用户和工作区变化，不能包含密钥。
+
+- 用 Next.js 的 `add` 接入时，从 `lib/flashboard.ts` 导出 `model`（第一个参数）、`authorize` 和 `load`。从当前服务端会话读取成员权限。不要同时导出 `execute`。手写 TypeScript 时可指定 `createQueryDashboard<Viewer, Order>`。
+- `load({ scope, filters, signal, limit }, viewer)` 必须按全部权限条件读取扁平记录，并把 `limit`（5,001）传给查询。超过 5,000 行时 SDK 返回 `TOO_MANY_ROWS`，避免将截断的数据当作总计。可以把已验证的筛选条件交给数据库，SDK 会再次检查。大表应使用数据库聚合。由宿主控制只读访问和数据库超时。
+- 业务键使用稳定字符串或安全整数。完全相同的重复记录只计一次，同键数据冲突会返回 `CONFLICTING_FACT`。将驱动返回的对象转成标量，日期使用 ISO 日历日。维度支持字符串、数字、布尔值和日期。开启 `filterable` 可做等值筛选，数字和日期还支持 `gte` 和 `lt`。
+- 指标是同步纯函数，按筛选后的数据或各组的只读记录计算。比率要使用符合条件的合计，区分零值和未知值。明细包含筛选后被指标公式排除的记录，`details` 只能列出允许展示的列。请求 `{"drill":{"chartId":"markets","index":0},"filters":[{"field":"region","op":"eq","value":"East"}]}` 按业务键排序，每页最多 50 条。每次翻页会重新鉴权并读取当前数据。
+
 ## 在已有 Next.js 项目里加一页报表
 
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.3.0 add
+npx --yes @flash_board/sdk@0.4.0 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -25,10 +65,10 @@ npx --yes @flash_board/sdk@0.3.0 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.3.0 plan --diff --json
-npx --yes @flash_board/sdk@0.3.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.3.0 status --json
-npx --yes @flash_board/sdk@0.3.0 undo
+npx --yes @flash_board/sdk@0.4.0 plan --diff --json
+npx --yes @flash_board/sdk@0.4.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.4.0 status --json
+npx --yes @flash_board/sdk@0.4.0 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -56,7 +96,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.3.0
+npm install @flash_board/sdk@0.4.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

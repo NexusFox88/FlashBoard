@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { createDashboard } from "@flash_board/sdk";
+import {
+  createDashboard,
+  createQueryDashboard,
+  ReportError,
+} from "@flash_board/sdk";
 import { model } from "@flash_board/sdk/example";
 const day = "2026-12-02";
 const sql = `CREATE TABLE support_daily(workspace TEXT,day TEXT,channel TEXT,received INT,assessed INT,automated INT);
@@ -309,4 +313,220 @@ test("split a batch that expands past the base measure cap", async () => {
   assert.equal(r.charts.length, 11);
   charts.forEach(({ id }, i) => assert.deepEqual(first(r, i), { [id]: 1 }));
   db.close();
+});
+
+const order = {
+  team: "a",
+  id: "1",
+  day: "2026-12-01",
+  region: "West",
+  amount: 1000,
+  cost: 500,
+  note: "private",
+};
+const orders = [
+  order,
+  { ...order },
+  { ...order, id: "2", amount: 9000, cost: 8100 },
+  { ...order, id: "3", region: "East", amount: 2000, cost: null },
+  { ...order, id: "4", day: "2027-01-01", amount: 120, cost: 0 },
+];
+const sum = (rows) => rows.reduce((n, r) => n + r.amount, 0);
+const business = {
+  scope: ["team"],
+  key: ["id"],
+  dimensions: [
+    { field: "day", type: "date", filterable: true },
+    { field: "region", type: "string", filterable: true },
+  ],
+  metrics: {
+    sales: sum,
+    margin(rows) {
+      const priced = rows.filter((r) => r.cost !== null);
+      return sum(priced)
+        ? priced.reduce((n, r) => n + r.amount - r.cost, 0) / sum(priced)
+        : null;
+    },
+  },
+  charts: [
+    {
+      id: "sales",
+      title: "Sales",
+      metric: "sales",
+      type: "metric",
+      details: ["id", "cost"],
+    },
+    { id: "ratio", title: "Margin", metric: "margin", type: "metric" },
+    {
+      id: "byRegion",
+      title: "Sales by region",
+      type: "bar",
+      dimension: "region",
+      metric: "sales",
+      limit: 1,
+    },
+  ],
+};
+const beforeJan = { field: "day", op: "lt", value: "2027-01-01" };
+test("one scoped read, repeat delivery, independent metric denominators, category paging and safe records", async () => {
+  let reads = 0,
+    grants = 0,
+    allowed = true;
+  const d = createQueryDashboard(business, {
+    authorize: (id) => {
+      grants++;
+      return allowed ? { team: id } : null;
+    },
+    load: async ({ scope, signal, limit, filters }) => {
+      assert.equal(scope.team, "a");
+      assert.equal(limit, 5001);
+      signal.throwIfAborted();
+      reads++;
+      filters.length = 0;
+      return orders;
+    },
+  });
+  const result = await d.run("a", { filters: [beforeJan] });
+  assert.equal(reads, 1);
+  assert.equal(first(result, 0).sales, 12000);
+  assert.equal(first(result, 1).margin, 0.14);
+  assert.deepEqual(first(result, 2), { region: "East", sales: 2000 });
+  assert.doesNotMatch(JSON.stringify(result), /private/);
+  assert.equal(
+    first(
+      await d.run("a", {
+        page: { chartId: "byRegion", index: 1 },
+        filters: [beforeJan],
+      }),
+      0,
+    ).sales,
+    10000,
+  );
+  const east = input("region", "East").filters;
+  const single = await d.run("a", { chartId: "ratio", filters: east });
+  assert.equal(single.charts.length, 1);
+  assert.equal(first(single, 0).margin, null);
+  assert.equal(
+    first(
+      await d.run("a", {
+        chartId: "ratio",
+        filters: input("day", "2027-01-01").filters,
+      }),
+      0,
+    ).margin,
+    1,
+  );
+  const detail = { drill: { chartId: "sales" }, filters: east };
+  assert.deepEqual((await d.run("a", detail)).charts[0].data.rows, [
+    { id: "3", cost: null },
+  ]);
+  assert.equal(reads, 5);
+  allowed = false;
+  await assert.rejects(d.run("a", detail), { status: 403 });
+  assert.equal(grants, 6);
+  assert.equal(reads, 5);
+});
+test("query bindings reject unsupported controls before any read", async () => {
+  let reads = 0;
+  const d = createQueryDashboard(business, {
+    authorize: () => ({ team: "a" }),
+    load: async () => {
+      reads++;
+      return [];
+    },
+  });
+  for (const q of [
+    input("team", "b"),
+    input("day", "2026-02-29"),
+    input("region", 5),
+    input("region", "a", "lt"),
+    { fields: ["note"] },
+    { chartId: "bad" },
+    { page: { chartId: "sales", index: 1 } },
+    { chartId: "sales", drill: { chartId: "sales" } },
+    { drill: { chartId: "ratio" } },
+    { drill: { chartId: "sales", index: 100 } },
+  ])
+    await assert.rejects(d.run({}, q), { status: 400 });
+  assert.equal(reads, 0);
+  assert.throws(() =>
+    createQueryDashboard(
+      { ...business, charts: [{ ...business.charts[0], details: ["team"] }] },
+      {},
+    ),
+  );
+});
+test("reject overflows, mixed owners, inconsistent replays, unsafe output and incomplete identity", async () => {
+  for (const [data, status] of [
+    [[order, { ...order, cost: 2 }], 409],
+    [[{ ...order, team: "other" }], 403],
+    [[{ ...order, team: undefined }], 403],
+    [[{ ...order, id: "" }], 500],
+    [Array(5001).fill(order), 422],
+  ]) {
+    const d = createQueryDashboard(business, {
+      authorize: () => ({ team: "a" }),
+      load: async () => data,
+    });
+    await assert.rejects(d.run("a"), { status });
+  }
+  const d = createQueryDashboard(business, {
+    authorize: () => ({ team: "a" }),
+    load: async () => {
+      throw Error("confidential");
+    },
+  });
+  const res = await d.handle(
+    new Request("https://example.com", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }),
+    {},
+  );
+  assert.deepEqual(await res.json(), { error: "QUERY_FAILED" });
+});
+test("record pages sort by identity, enforce the projection, and repeat access checks", async () => {
+  const d = createQueryDashboard(business, {
+    authorize: (team) => ({ team }),
+    load: async () =>
+      Array.from({ length: 51 }, (_, id) => ({ ...order, id: 50 - id })),
+  });
+  const page = await d.run("a", { drill: { chartId: "sales", index: 1 } });
+  assert.deepEqual(page.charts[0].data.rows, [{ id: 50, cost: 500 }]);
+  assert.equal(page.charts[0].page.canAdvance, false);
+  await assert.rejects(d.run("b", { drill: { chartId: "sales", index: 1 } }), {
+    status: 403,
+  });
+});
+test("single SQL panel plans no hidden metrics", async () => {
+  const { report, db, executed } = sqlite();
+  const { charts } = await report.run(ctx, { chartId: "received" });
+  assert.equal(charts.length, 1);
+  assert.equal(charts[0].id, "received");
+  assert.equal(executed.length, 1);
+  assert.doesNotMatch(executed[0].text, /automated/);
+  await assert.rejects(report.run(ctx, { drill: { chartId: "received" } }), {
+    status: 400,
+  });
+  db.close();
+});
+
+test("host exceptions cannot choose the HTTP response or expose internal details", async () => {
+  const report = createQueryDashboard(business, {
+    authorize: () => ({ team: "a" }),
+    load() {
+      throw new ReportError(409, "unexpected customer data");
+    },
+  });
+  const res = await report.handle(
+    new Request("https://example.org/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }),
+    {},
+  );
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: "QUERY_FAILED" });
 });

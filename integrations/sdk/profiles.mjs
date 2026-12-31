@@ -80,6 +80,22 @@ export async function discover(read, exists, fail) {
         "Export model and authorize from " + binding.file + ".",
         options,
       );
+    if (binding.names.includes("load")) {
+      if (binding.names.includes("execute"))
+        fail(
+          "BINDING_REQUIRED",
+          "Choose load for existing business queries or execute for SQL.",
+          options,
+        );
+      return {
+        app,
+        id: "host",
+        auth: binding.file,
+        db: { driver: "business", file: binding.file, name: "load" },
+        page: app + "/analytics",
+        policy: "host authorize(), model.scope and scoped query rows",
+      };
+    }
     if (binding.names.includes("execute"))
       return {
         app,
@@ -299,7 +315,14 @@ async function authorize() {
     signal.addEventListener("abort", stop, { once: true });
     try { return await query; } finally { signal.removeEventListener("abort", stop); }`,
   }[db.driver];
-  const report = `import "server-only";
+  const report =
+    db.driver === "business"
+      ? `import "server-only";
+import { createQueryDashboard } from "@flash_board/sdk";
+import { model, authorize, load } from "${link(server, auth)}";
+export const report = createQueryDashboard(model, { authorize, load });
+`
+      : `import "server-only";
 import { createDashboard } from "@flash_board/sdk";
 import { ${db.name} } from "${link(server, db.file)}";
 ${id === "host" ? "" : 'import { model } from "./model";'}

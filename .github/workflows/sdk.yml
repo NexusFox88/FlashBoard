@@ -4,6 +4,7 @@ on:
     paths:
       [
         "integrations/sdk/**",
+        "examples/business-queries/**",
         "apps/server/src/data/**",
         "packages/schema/**",
         "packages/react/**",
@@ -14,6 +15,7 @@ on:
     paths:
       [
         "integrations/sdk/**",
+        "examples/business-queries/**",
         "apps/server/src/data/**",
         "packages/schema/**",
         "packages/react/**",
@@ -67,11 +69,13 @@ jobs:
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/consumer"
           cp test.mjs install.test.mjs browser.mjs "$RUNNER_TEMP/consumer/"
+          cp ../../examples/business-queries/*.mjs "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
           npm init -y
           npm install --ignore-scripts ../flash_board-sdk-*.tgz react@19 react-dom@19 pg@8.23.1 esbuild@0.28.2 playwright@1.65.2
           node node_modules/@flash_board/sdk/demo.mjs
           node --test test.mjs install.test.mjs
+          node compare.mjs
           ./node_modules/.bin/playwright install --with-deps chromium
           node browser.mjs
       - uses: actions/upload-artifact@v4

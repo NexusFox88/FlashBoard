@@ -7,6 +7,7 @@ import type { Filter, Panel, DashboardResult } from "./index.js";
 export type DashboardProps = {
   endpoint: string;
   viewerKey: string;
+  chartId?: string;
   title?: string;
   filters?: Filter[];
   refreshMs?: number;
@@ -15,7 +16,12 @@ export function Dashboard(props: DashboardProps) {
   if (!props.viewerKey) return null;
   return (
     <View
-      key={JSON.stringify([props.endpoint, props.viewerKey, props.filters])}
+      key={JSON.stringify([
+        props.endpoint,
+        props.viewerKey,
+        props.filters,
+        props.chartId,
+      ])}
       {...props}
     />
   );
@@ -23,6 +29,7 @@ export function Dashboard(props: DashboardProps) {
 function View({
   endpoint,
   title = "Dashboard",
+  chartId,
   filters = [],
   refreshMs = 60000,
 }: DashboardProps) {
@@ -32,7 +39,11 @@ function View({
   const [error, fail] = useState("");
   const [page, navigate] = useState<{ chartId: string; index: number }>();
   const [pending, wait] = useState(false);
-  const payload = JSON.stringify({ filters: [...filters, ...selection], page });
+  const [drill, inspect] = useState<{ chartId: string; index: number }>();
+  const payload = JSON.stringify({
+    filters: [...filters, ...selection],
+    ...(drill ? { drill } : page ? { page } : { chartId }),
+  });
   function reload() {
     navigate(undefined);
     show(undefined);
@@ -63,7 +74,16 @@ function View({
           );
         const result = (await response.json()) as DashboardResult;
         if (!controller.signal.aborted) {
-          if (page) {
+          if (drill) {
+            const panel = result.charts[0];
+            if (
+              !panel?.records ||
+              panel.id !== drill.chartId ||
+              panel.page?.index !== drill.index
+            )
+              throw Error("drill");
+            show(result);
+          } else if (page) {
             const panel = result.charts[0];
             if (panel?.id !== page.chartId || panel.page?.index !== page.index)
               throw Error("page");
@@ -75,7 +95,14 @@ function View({
                   ),
                 },
             );
-          } else show(result);
+          } else {
+            if (
+              chartId &&
+              (result.charts.length !== 1 || result.charts[0].id !== chartId)
+            )
+              throw Error("chart");
+            show(result);
+          }
           wait(false);
           if (refreshMs > 0)
             timer = setTimeout(reload, Math.max(5000, refreshMs));
@@ -102,11 +129,22 @@ function View({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [endpoint, payload, page, version, refreshMs]);
+  }, [endpoint, payload, page, drill, chartId, version, refreshMs]);
   return (
     <section className="fb-inline" aria-label={title}>
       <div className="fb-inline-tools">
         <h2>{title}</h2>
+        {drill && (
+          <button
+            type="button"
+            onClick={() => {
+              inspect(undefined);
+              reload();
+            }}
+          >
+            Back to report
+          </button>
+        )}
         {selection.map((f) => (
           <button
             key={f.field}
@@ -138,12 +176,15 @@ function View({
               }
             >
               <PanelView
-                key={chart.page?.index ?? 0}
+                key={
+                  String(chart.records) + ":" + String(chart.page?.index ?? 0)
+                }
                 chart={chart}
                 pending={pending}
                 move={(index) => {
                   wait(true);
-                  navigate({ chartId: chart.id, index });
+                  if (chart.records) inspect({ chartId: chart.id, index });
+                  else navigate({ chartId: chart.id, index });
                 }}
                 onSelect={
                   chart.selectable
@@ -168,6 +209,19 @@ function View({
                     : undefined
                 }
               />
+              {chart.canDrill && (
+                <button
+                  className="fb-inline-drill"
+                  type="button"
+                  aria-label={"View records for " + chart.title}
+                  onClick={() => {
+                    inspect({ chartId: chart.id, index: 0 });
+                    reload();
+                  }}
+                >
+                  View records <span aria-hidden="true">→</span>
+                </button>
+              )}
             </div>
           ))}
         </div>

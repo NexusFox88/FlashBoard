@@ -1,18 +1,38 @@
 import { z } from "zod";
 import {
   datasetRecordSchema,
-  filterSchema,
   querySchema,
   semanticViewRecordSchema,
   resolveSemanticQuery,
   validateSemanticView,
-  type Filter,
   type QueryResult,
   type SemanticViewInput,
 } from "@flash_board/schema";
 import { compileQuery } from "../../apps/server/src/data/structured-query.js";
 import { sqlDialects } from "../../apps/server/src/data/dialects.js";
 
+import {
+  name,
+  chartSpec,
+  cell,
+  createReport,
+  invalid,
+  unique,
+  type Panel,
+  type Report,
+} from "./runtime.js";
+export {
+  ReportError,
+  type Report,
+  type Panel,
+  type DashboardResult,
+  type Filter,
+} from "./runtime.js";
+export {
+  createQueryDashboard,
+  type QueryDashboard,
+  type QueryHost,
+} from "./queries.js";
 export type Dialect =
   | "postgres"
   | "mysql"
@@ -58,136 +78,6 @@ export type DashboardHost<C> = {
     context: C,
   ) => Promise<readonly Record<string, unknown>[]>;
 };
-export type Panel = {
-  id: string;
-  title: string;
-  type: "metric" | "line" | "bar" | "table";
-  x?: string;
-  y: string;
-  selectable: boolean;
-  data: QueryResult;
-  page?: { index: number; size: number; canAdvance: boolean };
-};
-export type DashboardResult = { charts: Panel[] };
-export type Report<C> = {
-  run: (
-    context: C,
-    input?: unknown,
-    signal?: AbortSignal,
-  ) => Promise<DashboardResult>;
-  handle: (request: Request, context: C) => Promise<Response>;
-};
-export type { Filter };
-export class ReportError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-  ) {
-    super(code);
-  }
-}
-const denied = () => new ReportError(403, "ACCESS_DENIED");
-const invalid = () => new ReportError(400, "INVALID_FILTERS");
-const name = z
-  .string()
-  .regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/)
-  .refine((s) => !Object.hasOwn(Object.prototype, s));
-const chartSpec = z.strictObject({
-  id: z.string().min(1).max(128),
-  title: z.string().min(1).max(200),
-  type: z.enum(["metric", "bar", "line", "table"]),
-  dimension: name.optional(),
-  metric: name,
-  limit: z.number().int().min(1).max(1000).default(200),
-});
-const selection = z.strictObject({
-  filters: z.array(filterSchema).max(16).optional(),
-  page: z
-    .strictObject({
-      chartId: chartSpec.shape.id,
-      index: z.number().int().min(0).max(100000),
-    })
-    .optional(),
-});
-const valueSchema = z.union([
-  z.number().finite(),
-  z.boolean(),
-  z.string().min(1).max(512),
-]);
-function unique(items: string[]) {
-  if (new Set(items).size !== items.length)
-    throw Error("Duplicate name in report definition");
-}
-function validValue(type: string, value: unknown) {
-  if (type === "number")
-    return typeof value === "number" && Number.isFinite(value);
-  if (type === "boolean") return typeof value === "boolean";
-  if (typeof value !== "string" || value.includes("\0") || value.length > 512)
-    return false;
-  if (type === "date")
-    return (
-      /^\d{4}-\d\d-\d\d$/.test(value) &&
-      Number.isFinite(Date.parse(value)) &&
-      new Date(value).toISOString().slice(0, 10) === value
-    );
-  if (type === "timestamp")
-    return (
-      /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/.test(value) &&
-      Number.isFinite(Date.parse(value))
-    );
-  return true;
-}
-function cell(value: unknown, type?: string) {
-  // node-postgres maps a DATE to local midnight. Keep its civil date for the next filter.
-  if (type === "date" && value instanceof Date) {
-    return [
-      String(value.getFullYear()).padStart(4, "0"),
-      String(value.getMonth() + 1).padStart(2, "0"),
-      String(value.getDate()).padStart(2, "0"),
-    ].join("-");
-  }
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean" ||
-    (typeof value === "number" && Number.isFinite(value))
-  )
-    return value;
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === "bigint") return value.toString();
-  throw new Error("Invalid query result");
-}
-async function body(request: Request) {
-  if (request.method !== "POST") throw new ReportError(405, "POST_REQUIRED");
-  if (
-    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
-    "application/json"
-  )
-    throw new ReportError(415, "JSON_REQUIRED");
-  const reader = request.body?.getReader();
-  if (!reader) throw invalid();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let size = 0,
-    text = "";
-  try {
-    for (;;) {
-      const part = await reader.read();
-      if (part.done) break;
-      size += part.value.byteLength;
-      if (size > 16384) {
-        void reader.cancel().catch(() => {});
-        throw new ReportError(413, "BODY_TOO_LARGE");
-      }
-      text += decoder.decode(part.value, { stream: true });
-    }
-    return JSON.parse(text + decoder.decode());
-  } catch (error) {
-    throw error instanceof ReportError ? error : invalid();
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 /** Construct once per trusted definition. Each call resolves a fresh host scope. */
 export function createDashboard<C>(
   definition: DashboardModel,
@@ -195,12 +85,6 @@ export function createDashboard<C>(
 ): Report<C> {
   const { dialect } = definition;
   if (!Object.hasOwn(sqlDialects, dialect)) throw Error("Unknown SQL dialect");
-  const timeout = z
-    .number()
-    .int()
-    .min(1)
-    .max(60000)
-    .parse(definition.timeoutMs ?? 5000);
   const dataset = datasetRecordSchema.parse({
     id: "host",
     connectionId: "host",
@@ -295,72 +179,38 @@ export function createDashboard<C>(
     groups.set(key, items);
   }
   const batches = [...groups.values()].flatMap(batch);
-  async function run(
-    context: C,
-    input: unknown = {},
-    signal?: AbortSignal,
-  ): Promise<DashboardResult> {
-    let auth: Awaited<ReturnType<DashboardHost<C>["authorize"]>>;
-    try {
-      auth = await host.authorize(context);
-    } catch {
-      throw denied();
-    }
-    if (!auth) throw denied();
-    const fixed: Filter[] = scope.map((field) => {
-      const v = valueSchema.safeParse(
-        Object.hasOwn(auth, field) ? auth[field] : undefined,
-      );
-      if (!v.success) throw denied();
-      return { field, op: "eq", value: v.data };
-    });
-    const parsed = selection.safeParse(input);
-    if (!parsed.success) throw invalid();
-    const filters = parsed.data.filters ?? [];
-    for (const f of filters) {
-      const dim = exposed.get(f.field);
-      if (
-        !dim?.filterable ||
-        scope.includes(f.field) ||
-        !["eq", "gte", "lt"].includes(f.op) ||
-        (f.op !== "eq" && ["string", "boolean"].includes(dim.type)) ||
-        !validValue(dim.type, f.value)
-      )
-        throw invalid();
-    }
-    const page = parsed.data.page;
-    let requests = batches;
-    if (page) {
-      const plan = plans.find((p) => p.chart.id === page.chartId);
-      if (!plan?.chart.dimension) throw invalid();
-      const offset = page.index * plan.chart.limit;
-      if (offset > 100000) throw invalid();
-      requests = [{ items: [plan], query: { ...plan.query, offset } }];
-    }
-    const statements = requests.map(({ items, query }) => ({
-      items,
-      ...compileQuery(query, dataset, [...fixed, ...filters], dialect),
-    }));
-    const deadline = AbortSignal.timeout(timeout);
-    const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
-    const results: Panel[] = [];
-    try {
+
+  return createReport(
+    definition,
+    host,
+    exposed,
+    async ({ page, chartId, drill, filters, fixed }, context, abort) => {
+      if (drill) throw invalid();
+      let requests = batches;
+      if (chartId) {
+        const plan = plans.find((p) => p.chart.id === chartId);
+        if (!plan) throw invalid();
+        requests = [{ items: [plan], query: plan.query }];
+      }
+      if (page) {
+        const plan = plans.find((p) => p.chart.id === page.chartId);
+        if (!plan?.chart.dimension) throw invalid();
+        const offset = page.index * plan.chart.limit;
+        if (offset > 100000) throw invalid();
+        requests = [{ items: [plan], query: { ...plan.query, offset } }];
+      }
+      const statements = requests.map(({ items, query }) => ({
+        items,
+        ...compileQuery(query, dataset, [...fixed, ...filters], dialect),
+      }));
+
+      const results: Panel[] = [];
       for (const { items, text, values, limit } of statements) {
         abort.throwIfAborted();
-        let cancel!: () => void;
-        const aborted = new Promise<never>((_, reject) => {
-          cancel = () => reject(abort.reason);
-          abort.addEventListener("abort", cancel, { once: true });
-        });
-        let rows;
-        try {
-          rows = await Promise.race([
-            host.execute({ text, values, signal: abort }, context),
-            aborted,
-          ]);
-        } finally {
-          abort.removeEventListener("abort", cancel);
-        }
+        const rows = await host.execute(
+          { text, values, signal: abort },
+          context,
+        );
         abort.throwIfAborted();
         for (const { chart, format, index } of items) {
           const { id, type, title, dimension: x, metric: y } = chart;
@@ -381,7 +231,7 @@ export function createDashboard<C>(
               ),
             ...(format ? { formats: { [y]: format } } : {}),
           };
-          results[page ? 0 : index] = {
+          results[page || chartId ? 0 : index] = {
             id,
             type,
             title,
@@ -403,33 +253,8 @@ export function createDashboard<C>(
           };
         }
       }
-    } catch {
-      if (abort.aborted)
-        throw new ReportError(
-          deadline.aborted ? 504 : 408,
-          deadline.aborted ? "QUERY_TIMEOUT" : "QUERY_CANCELLED",
-        );
-      throw new ReportError(500, "QUERY_FAILED");
-    }
-    return { charts: results };
-  }
-  const headers = {
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
-  };
-  async function handle(request: Request, context: C) {
-    try {
-      return Response.json(
-        await run(context, await body(request), request.signal),
-        { headers },
-      );
-    } catch (error) {
-      const e =
-        error instanceof ReportError
-          ? error
-          : new ReportError(500, "REPORT_UNAVAILABLE");
-      return Response.json({ error: e.code }, { status: e.status, headers });
-    }
-  }
-  return { run, handle };
+
+      return { charts: results };
+    },
+  );
 }

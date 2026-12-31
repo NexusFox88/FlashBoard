@@ -25,11 +25,12 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-for (const name of ["index", "react"]) {
+for (const name of ["index", "react", "runtime", "queries"]) {
   const path = "dist/types/integrations/sdk/" + name + ".d.ts";
   if ((await readFile(path, "utf8")).includes("../"))
     throw Error("Server types leaked into declarations");
   await copyFile(path, "dist/" + name + ".d.ts");
+  if (name === "runtime" || name === "queries") continue;
   await build({
     entryPoints: [name + (name === "react" ? ".tsx" : ".ts")],
     bundle: true,
