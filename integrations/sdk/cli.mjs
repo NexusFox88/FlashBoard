@@ -1,4 +1,6 @@
 import { parseArgs } from "node:util";
+import { firstUse } from "../../packages/cli/src/first-use.ts";
+import { telemetryCommand, track } from "../../packages/cli/src/telemetry.ts";
 import {
   readFile,
   writeFile,
@@ -265,6 +267,9 @@ async function undo(current) {
   await rmdir("flashboard").catch(() => {});
 }
 
+let operation;
+let outcome = "ok";
+let reporting = false;
 async function main() {
   const { positionals, values } = parseArgs({
     args: argv,
@@ -280,10 +285,35 @@ async function main() {
   const [action] = positionals;
   if (values.help || !action)
     return console.log(
-      "flashboard-sdk inspect | plan [--diff] | add | status | undo [--query auto|file.ts#export] [--json] [--expect SHA256]",
+      "flashboard-sdk inspect | plan [--diff] | add | status | undo [--query auto|file.ts#export] [--json] [--expect SHA256]\nflashboard-sdk telemetry status|preview|enable [relay-url]|disable|reset (first interactive use defaults to Yes, n declines, s skips)",
     );
+  if (action === "telemetry") {
+    if (
+      positionals.length < 2 ||
+      positionals.length > 3 ||
+      Object.keys(values).some((k) => k !== "json")
+    )
+      fail(
+        "USAGE",
+        "Expected telemetry status, preview, enable [relay-url], disable or reset.",
+      );
+    try {
+      return console.log(
+        JSON.stringify(telemetryCommand("sdk", positionals[1], positionals[2])),
+      );
+    } catch {
+      fail(
+        "TELEMETRY_CONFIG",
+        "Check the private telemetry preference and relay URL. Disable before switching relays.",
+      );
+    }
+  }
   if (action === "inspect" && positionals.length === 1) {
+    operation = "inspect";
+    reporting = await firstUse("sdk", operation);
     const result = await inspectProject(read, inspect);
+    if (result.truncated) outcome = "incomplete";
+    else if (!result.bindings.length) outcome = "no_match";
     return console.log(
       JSON.stringify({ version, ...result }, null, values.json ? undefined : 2),
     );
@@ -294,7 +324,16 @@ async function main() {
   )
     fail("USAGE", "Expected plan, add, status or undo.");
   requestedQuery = values.query;
+  operation = action;
+  if ((action === "plan" || action === "add") && requestedQuery !== undefined)
+    operation += requestedQuery === "auto" ? "_auto" : "_query";
+  reporting = await firstUse("sdk", operation);
   let current = await plan();
+  if (
+    (action === "add" && current.public.state === "installed") ||
+    (action === "undo" && current.public.state === "ready")
+  )
+    outcome = "unchanged";
   if (values.expect !== undefined && values.expect !== current.public.digest)
     fail("STALE_PLAN", "Project changed. Review a new plan.");
   if (action === "add" && current.public.state !== "installed") {
@@ -336,12 +375,30 @@ async function main() {
 }
 try {
   await main();
+  if (reporting && operation) track("sdk", operation, outcome);
 } catch (e) {
   const issue = e.issue ?? {
     code: "INSPECTION_FAILED",
     message:
       "Check project permissions, package.json, command options and Node version.",
   };
+  if (reporting && operation)
+    track(
+      "sdk",
+      operation,
+      {
+        QUERY_REQUIRED: "no_match",
+        INCOMPLETE_SCAN: "incomplete",
+        AMBIGUOUS_QUERY: "ambiguous",
+        SCOPE_MISMATCH: "scope_mismatch",
+        REVIEW_REQUIRED: "review_required",
+        CONFLICT: "conflict",
+        STALE_PLAN: "conflict",
+        NEXT_REQUIRED: "unsupported",
+        DATABASE_BINDING_REQUIRED: "unsupported",
+        BINDING_REQUIRED: "unsupported",
+      }[issue.code] ?? "error",
+    );
   if (argv.includes("--json")) console.log(JSON.stringify({ error: issue }));
   else console.error(issue.code + ": " + issue.message);
   process.exitCode = 1;

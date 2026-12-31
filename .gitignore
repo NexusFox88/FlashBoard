@@ -27,3 +27,9 @@ __pycache__/
 *_[Pp][Ll][Aa][Nn].mdx
 *.internal.md
 /private-notes/
+
+# Local Cloudflare state and relay credentials
+.wrangler/
+.dev.vars
+.dev.vars.*
+/integrations/telemetry/wrangler.json

@@ -5,6 +5,7 @@ import {
   draftEmbedSchema,
 } from "@flash_board/schema";
 import { McpServer } from "@modelcontextprotocol/server";
+import { track } from "./telemetry.js";
 import {
   serveStdio,
   StdioServerTransport,
@@ -153,7 +154,8 @@ export function createMcpServer(client: FlashboardClient, version: string) {
         },
       },
       async (args) => {
-        if (active >= 8)
+        if (active >= 8) {
+          track("mcp", name, "error");
           return failure(
             new ApiError(
               0,
@@ -161,6 +163,7 @@ export function createMcpServer(client: FlashboardClient, version: string) {
               "At most eight tool operations may run concurrently; wait for one to finish.",
             ),
           );
+        }
         active++;
         try {
           const value = await run(args as z.infer<S>);
@@ -172,11 +175,15 @@ export function createMcpServer(client: FlashboardClient, version: string) {
               "MCP_RESULT_TOO_LARGE",
               "Result exceeds 1 MiB. Narrow the query or save CSV to a file. A write may have completed; inspect existing resources before retrying.",
             );
+          const exit =
+            name === "test" ? (value as { exitCode: number }).exitCode : 0;
+          track("mcp", name, exit === 1 ? "findings" : exit ? "error" : "ok");
           return {
             content: [{ type: "text" as const, text }],
             structuredContent: output,
           };
         } catch (error) {
+          track("mcp", name, "error");
           return failure(error);
         } finally {
           active--;

@@ -13,7 +13,10 @@ test("npm guides use the published package contract and runnable examples", asyn
     const root = join("packages", name);
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     const readme = await readFile(join(root, "README.md"), "utf8");
-    assert.ok(readme.includes(pkg.name + "@" + pkg.version), name);
+    assert.ok(
+      readme.includes(pkg.name + "@" + (pkg.registryVersion ?? pkg.version)),
+      name,
+    );
     assert.doesNotMatch(readme, /\]\(\.\.?\//);
     const blocks = [...readme.matchAll(/^```(tsx?|js)\n([\s\S]*?)^```/gm)];
     if (name === "cli") continue;

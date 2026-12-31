@@ -37,6 +37,32 @@ If the process loses its connection during a write, read the saved state before 
 
 The CLI reads process environment variables, not dotenv files. The [Skill runner](../../skills/flashboard/SKILL.md) loads private project configuration for you. Unset `FLASHBOARD_TOKEN` before returning to admin commands. Never put credential values in command arguments.
 
+## Optional usage reporting
+
+Starting with the npm CLI 0.8.2 and SDK installer 0.7.0, the first interactive authoring command explains what leaves your machine **before the first event**. Press **Enter** or **y** to accept the default (on), **n** to keep reporting off, or **s** to skip this run and decide next time. An unrecognized reply also skips. To decline before you start, run `flashboard telemetry disable`.
+
+MCP, pipes, redirected output, stdin documents and SDK `--json` commands never prompt or enroll you. They can report after an interactive acceptance or an explicit `telemetry enable`. Installing a package, reading help and managing preferences send no events.
+
+```sh
+flashboard telemetry status
+flashboard telemetry preview
+```
+
+These commands run offline. Preview shows a sample with a placeholder ID and the operation list. The same commands work under `flashboard-sdk telemetry`. The CLI, local MCP tools and SDK installer share the preference for your OS account. Coding agents should leave it unchanged unless you explicitly ask.
+
+| Command                                   | Local effect                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `telemetry enable`                        | Save a random installation ID. Repeating this keeps the ID.                                                                    |
+| `telemetry enable https://example.org/v1` | Choose your own compatible relay on first enable. Disable first to switch destinations. Plain HTTP is restricted to 127.0.0.1. |
+| `telemetry reset`                         | Replace an existing ID. Does nothing while disabled.                                                                           |
+| `telemetry disable`                       | Remember refusal and delete the ID. Does not erase past events or recall a request already sent.                               |
+
+The private file is `~/.flashboard-telemetry/v1.json`. Set `FLASHBOARD_TELEMETRY=0`, `DO_NOT_TRACK=1`, `DNT=1` or `SEC_GPC=1` to pause reporting. Recognized CI environments also suppress it. No environment variable opts you in. In `status`, `choice` distinguishes pending, disabled and enabled. `enabled` describes the saved choice, `active` applies process restrictions and `blockedBy` names a restriction. None tests connectivity.
+
+An event contains the random ID, authoring surface, allowed operation, outcome, package version, OS family and CPU family. Retries reuse a random event UUID. For example, an SDK automatic binding attempt can report `plan_auto` and `no_match`. A repeated installation reports `unchanged`. Nothing includes command arguments, paths, names, SQL, row values, prompts, errors, credentials or viewer identity. The embedded browser, server SDK, query service and generated project send no product usage events.
+
+The standard Cloudflare relay sees the network address at ingress. It reconstructs events for PostHog US without forwarding the source address or request headers. It disables GeoIP and person profile processing. A custom relay has its own data policy. Delivery is best effort and never retries a business operation. An installation ID can link multiple commands across projects. It does not establish how many developers or customers use a dashboard.
+
 ## Discover and connect
 
 | Command                               | Result                                                              |

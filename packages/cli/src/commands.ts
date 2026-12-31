@@ -1,4 +1,5 @@
 import { parseAdd } from "./add-plan.js";
+import { controls } from "./consent.js";
 import { ApiError } from "@flash_board/client";
 
 interface Command {
@@ -9,6 +10,11 @@ interface Command {
   version?: boolean;
 }
 const commands: readonly Command[] = [
+  ...controls.map((action) => ({
+    path: ["telemetry", action],
+    required: [],
+    optional: action === "enable" ? ["relay-url"] : [],
+  })),
   {
     path: ["preview"],
     required: [
@@ -180,10 +186,14 @@ export const commandSyntax = [
 ];
 
 /** Validate the whole invocation before credentials, input reads or side effects. */
-export function parseInvocation(input: readonly string[]): string[] {
+export function parseInvocation(
+  input: readonly string[],
+  parsed?: (operation: string) => void,
+): string[] {
   const args = [...input];
   if (["add", "undo", "run-app"].includes(args[0])) {
     parseAdd(args);
+    parsed?.(args[0]);
     return args;
   }
   if (args[0] === "--version") args[0] = "version";
@@ -271,5 +281,6 @@ export function parseInvocation(input: readonly string[]): string[] {
         "Draft versions must be positive safe integers",
       );
   }
+  parsed?.(command.path.join("_"));
   return args;
 }

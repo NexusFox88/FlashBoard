@@ -323,3 +323,89 @@ test("reject incomplete filters, projections, unbounded reads, mutation and unce
     "role",
   );
 });
+
+test("unattended installer telemetry respects the shared choice, distinguishes real adds from repeats and never includes references", async (t) => {
+  const { createServer } = await import("node:http");
+  const { once } = await import("node:events");
+  const { setTimeout: pause } = await import("node:timers/promises");
+  const { cwd, put } = await project(t);
+  const events = [];
+  const server = createServer(async (req, res) => {
+    let data = "";
+    for await (const part of req) data += part;
+    events.push(JSON.parse(data));
+    res.writeHead(202);
+    res.end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const env = {
+    HOME: cwd,
+    USERPROFILE: cwd,
+    PATH: join(cwd, "bin") + ":" + process.env.PATH,
+  };
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [cli, ...args, "--json"], {
+      env,
+      cwd,
+      encoding: "utf8",
+    });
+    const body = JSON.parse(r.stdout);
+    assert.equal(r.status, body.error ? 1 : 0);
+    return body;
+  };
+  assert.equal(run("telemetry", "status").enabled, false);
+  run("inspect");
+  const url = "http://127.0.0.1:" + server.address().port + "/v1";
+  assert.equal(run("telemetry", "enable", url).active, true);
+  const seen = async (n) => {
+    for (let i = 0; i < 150 && events.length < n; i++) await pause(40);
+    assert.equal(events.length, n);
+  };
+  run("inspect");
+  await seen(1);
+  await put("lib/private-filename.ts", scoped);
+  const plan = run("plan", "--query", "auto");
+  await seen(2);
+  assert.equal(run("add", "--query", "auto").error.code, "REVIEW_REQUIRED");
+  await seen(3);
+  run("add", "--query", "auto", "--expect", plan.digest);
+  await seen(4);
+  run("add", "--query", "auto");
+  await seen(5);
+  run("undo");
+  await seen(6);
+  run("telemetry", "disable");
+  run("inspect");
+  await pause(200);
+  assert.deepEqual(
+    events.map((e) => [e.operation, e.result]),
+    [
+      ["inspect", "no_match"],
+      ["plan_auto", "ok"],
+      ["add_auto", "review_required"],
+      ["add_auto", "ok"],
+      ["add_auto", "unchanged"],
+      ["undo", "ok"],
+    ],
+  );
+  assert(events.every((e) => e.surface === "sdk" && e.id === events[0].id));
+  assert.doesNotMatch(
+    JSON.stringify(events),
+    /do-not-print-this|private-filename|listEvents|teamId/,
+  );
+});
+
+test("consumer SDK entry points never include installer reporting", async () => {
+  for (const entry of [".", "./react", "./headless"]) {
+    const url = import.meta.resolve(
+      entry === "." ? "@flash_board/sdk" : "@flash_board/sdk" + entry.slice(1),
+    );
+    const bundle = await readFile(new URL(url), "utf8");
+    assert.doesNotMatch(
+      bundle,
+      /flashboard-telemetry|x-flashboard-event|node:child_process|flashboard_usage_v1/,
+    );
+  }
+});

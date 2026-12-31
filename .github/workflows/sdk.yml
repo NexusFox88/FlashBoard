@@ -11,6 +11,12 @@ on:
         "packages/schema/**",
         "packages/react/**",
         "packages/cli/src/project-files.ts",
+        "packages/cli/src/telemetry*.ts",
+        "packages/cli/src/first-use.ts",
+        "packages/cli/package.json",
+        "scripts/pack-add.mjs",
+        "packages/cli/src/consent.ts",
+        "packages/cli/src/usage.ts",
         ".github/workflows/sdk.yml",
       ]
   pull_request:
@@ -24,10 +30,21 @@ on:
         "packages/schema/**",
         "packages/react/**",
         "packages/cli/src/project-files.ts",
+        "packages/cli/src/telemetry*.ts",
+        "packages/cli/src/first-use.ts",
+        "packages/cli/package.json",
+        "scripts/pack-add.mjs",
+        "packages/cli/src/consent.ts",
+        "packages/cli/src/usage.ts",
         ".github/workflows/sdk.yml",
       ]
   workflow_dispatch:
     inputs:
+      target:
+        description: Package to publish
+        type: choice
+        options: [sdk, cli]
+        default: sdk
       version:
         description: Exact package version to publish
         required: true
@@ -68,6 +85,17 @@ jobs:
         working-directory: .
       - run: npm run build:packages
         working-directory: .
+      - name: Test the standalone CLI with registry dependencies
+        working-directory: .
+        run: |
+          node scripts/pack-add.mjs "$RUNNER_TEMP" --registry
+          mkdir "$RUNNER_TEMP/cli"
+          cd "$RUNNER_TEMP/cli"
+          npm init -y
+          npm install --ignore-scripts ../flash_board-cli-*.tgz
+          ./node_modules/.bin/flashboard version
+          ./node_modules/.bin/flashboard telemetry preview
+          ./node_modules/.bin/flashboard dashboard validate "$GITHUB_WORKSPACE/examples/workflow/dashboard.json"
       - run: npm install --ignore-scripts --omit=peer --no-package-lock
       - run: npm run build
       - run: npm test
@@ -89,8 +117,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: sdk
-          path: ${{ runner.temp }}/flash_board-sdk-*.tgz
+          name: ${{ inputs.target }}
+          path: ${{ runner.temp }}/flash_board-${{ inputs.target }}-*.tgz
           if-no-files-found: error
   publish:
     needs: verify
@@ -100,11 +128,11 @@ jobs:
       id-token: write
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    concurrency: publish-sdk
+    concurrency: publish-${{ inputs.target }}
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: sdk
+          name: ${{ inputs.target }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -112,10 +140,11 @@ jobs:
       - name: Check package identity and requested version
         env:
           VERSION: ${{ inputs.version }}
+          TARGET: ${{ inputs.target }}
         run: |
           tar -xOf ./*.tgz package/package.json | node -e '
             const pkg = JSON.parse(require("fs").readFileSync(0, "utf8"));
-            if (pkg.name !== "@flash_board/sdk" || pkg.version !== process.env.VERSION || pkg.private)
+            if (!["cli","sdk"].includes(process.env.TARGET) || pkg.name !== "@flash_board/" + process.env.TARGET || pkg.version !== process.env.VERSION || pkg.private)
               throw Error("Unexpected package or version");
           '
       - name: Publish the tested tarball

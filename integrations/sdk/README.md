@@ -48,7 +48,7 @@ When access is denied, the React view clears results, selections and open record
 
 ## Find queries in an existing app
 
-Run `npx --yes @flash_board/sdk@0.6.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+Run `npx --yes @flash_board/sdk@0.7.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
 
 Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
 
@@ -72,11 +72,11 @@ export function listMembers(workspaceId: string, limit: number) {
 Look for `lib/reports.ts#listMembers` in `bindings`. In a recognized Next.js workspace starter, the generated route looks up the signed-in user's owner or admin membership for the requested slug. It passes only that workspace ID and a row limit to the query. Check the generated guard, category and identity before writing anything.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+npx --yes @flash_board/sdk@0.7.0 plan --query auto --diff --json
 # DIGEST = the reviewed plan's digest
-npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.6.0 status --json
-npx --yes @flash_board/sdk@0.6.0 undo
+npx --yes @flash_board/sdk@0.7.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.7.0 status --json
+npx --yes @flash_board/sdk@0.7.0 undo
 ```
 
 Use `--query lib/reports.ts#listMembers` on both commands for an explicit choice. Automatic selection stops on a partial scan or several matches. A changed source invalidates the reviewed digest. Re-run the plan. The selected reference is saved in `flashboard/query.json`. Plain `add` keeps its original starter behavior.
@@ -141,7 +141,7 @@ The card and its records use the same eligibility rule. The SDK checks the repor
 Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 add
+npx --yes @flash_board/sdk@0.7.0 add
 ```
 
 Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
@@ -157,10 +157,10 @@ These are structural matches. Review the generated policy against your app’s r
 ### Review and undo
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 plan --diff --json
-npx --yes @flash_board/sdk@0.6.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.6.0 status --json
-npx --yes @flash_board/sdk@0.6.0 undo
+npx --yes @flash_board/sdk@0.7.0 plan --diff --json
+npx --yes @flash_board/sdk@0.7.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.7.0 status --json
+npx --yes @flash_board/sdk@0.7.0 undo
 ```
 
 For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
@@ -188,7 +188,7 @@ In an empty directory with Node 24, run the packaged example. It uses Node's SQL
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.6.0
+npm install @flash_board/sdk@0.7.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -276,3 +276,9 @@ For saved dashboards, iframe access or managed publication workflows, use the [F
 Three totals and a breakdown can run in two SQL statements. Panels share a query when their dimension and row limit match and the combined metric dependencies fit the query limits. A panel only receives its own columns.
 
 For a grouped chart with `data.truncated`, repeat the same filters and send `{"page":{"chartId":"source","index":1}}` to request the second page. The response contains just that panel. Pages start at zero, sort by dimension and stop at an offset of 100,000. Check `page.canAdvance`. Each request rechecks membership. Pages are live reads, so changes can shift rows. Narrow the filters for a stable slice. For long category lists, search and table view work on the loaded page without querying the database.
+
+## Installer privacy
+
+On first interactive use, **Enter enables usage reporting**, **n** remembers a refusal and **s** skips once. The CLI, SDK installer and local MCP tools share your OS account’s choice. No first-run prompt or enrollment in JSON mode, pipelines or MCP. Set `DO_NOT_TRACK=1` before starting to suppress reporting. Run `flashboard-sdk telemetry preview` offline or `flashboard-sdk telemetry disable` to delete the ID and keep reporting off.
+
+Cloudflare relays a random installation ID, tool, operation, outcome, version, OS and CPU family to PostHog US. No arguments, SQL, paths, prompts, row data or credentials are included. The server SDK, React components and generated reports send no usage events. [Fields and privacy controls](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md#optional-usage-reporting).

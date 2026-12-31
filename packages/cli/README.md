@@ -10,14 +10,14 @@ Try sample data before adding a query service. [Explore four React templates](ht
 
 ## Choose a business dashboard
 
-Use the [integration CLI archive](https://flashboard.mintlify.app/cli-workflow#start-with-a-business-dashboard) to preview `add ai-usage`, `add customer-analytics`, `add revenue` or `add tenant-dashboard`. Each preset includes a signed dashboard, a synthetic two-workspace sample and a data contract for your own service. The published 0.8.1 npm package supports `chart`, `dashboard` and `analytics-api`.
+Use the [integration CLI archive](https://flashboard.mintlify.app/cli-workflow#start-with-a-business-dashboard) to preview `add ai-usage`, `add customer-analytics`, `add revenue` or `add tenant-dashboard`. Each preset includes a signed dashboard, a synthetic two-workspace sample and a data contract for your own service. The original `@flash_board/cli@0.8.1` package supports `chart`, `dashboard` and `analytics-api`.
 
 ## Add a chart to an existing app
 
-From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and matching 0.8.1 service. Preview and removal use the same CLI version.
+From a trusted Next.js App Router or Vite React project with an npm lock, preview the files first. Use the npm CLI and the 0.8.1 service. Preview and removal use the same CLI version.
 
 ```sh
-npx --yes @flash_board/cli@0.8.1 add chart --demo
+npx --yes @flash_board/cli@0.8.2 add chart --demo
 ```
 
 Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. The new route and server adapter leave your existing pages and root lock untouched. Try Ada ($4,000), US ($2,600) and Ben ($9,000). Preview `undo` before removing anything. [Build, sign in and undo](https://flashboard.mintlify.app/cli-workflow#add-analytics-to-an-existing-app) · [Watch 38 seconds](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#existing-app)
@@ -27,7 +27,7 @@ Stop here to cancel. To install, repeat with `--apply` and the reviewed digest. 
 Use Node.js 22.20+ and Docker Compose v2. Run in a new directory. The demo starts a local service with sample orders. Start the generated host in the last two steps.
 
 ```sh
-npm install @flash_board/cli@0.8.1
+npm install @flash_board/cli@0.8.2
 npx --no-install flashboard version
 npx --no-install flashboard demo analytics-demo
 cd analytics-demo/host
@@ -65,3 +65,9 @@ Check [client setup and tool permissions](https://flashboard.mintlify.app/mcp-in
 Keep generated environment files and viewer URLs private. A chart reference or saved filter never authorizes a viewer.
 
 [Source](https://github.com/NexusFox88/FlashBoard/tree/main/packages/cli) · [Documentation](https://flashboard.mintlify.app/) · [Report a problem](https://github.com/NexusFox88/FlashBoard/issues) · MIT
+
+## Optional usage reporting
+
+On first interactive use, **Enter enables usage reporting**, **n** remembers a refusal and **s** skips once. The CLI, SDK installer and local MCP tools share your OS account’s choice. No first-run prompt or enrollment in JSON mode, pipelines or MCP. Set `DO_NOT_TRACK=1` before starting to suppress reporting. Run `flashboard telemetry preview` offline or `flashboard telemetry disable` to delete the ID and keep reporting off.
+
+Cloudflare relays a random installation ID, tool, operation, outcome, version, OS and CPU family to PostHog US. No arguments, SQL, paths, prompts, row data or credentials are included. The server SDK, React components and generated reports send no usage events. [Fields and privacy controls](https://github.com/NexusFox88/FlashBoard/blob/main/docs/reference/CLI.md#optional-usage-reporting).

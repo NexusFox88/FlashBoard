@@ -67,3 +67,11 @@ await build({
   banner: { js: "#!/usr/bin/env node" },
 });
 await chmod("dist/cli.js", 0o755);
+await build({
+  entryPoints: ["../../packages/cli/src/telemetry-send.ts"],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "node22",
+  outfile: "dist/telemetry-send.js",
+});

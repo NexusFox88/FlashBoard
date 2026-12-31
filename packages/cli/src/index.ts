@@ -8,6 +8,8 @@ import {
 import { chartQueryInputSchema } from "@flash_board/schema";
 import { validateProject, pullProject, planProject } from "./project.js";
 import { commandSyntax, parseInvocation } from "./commands.js";
+import { firstUse } from "./first-use.js";
+import { telemetryCommand, track } from "./telemetry.js";
 import { diagnoseService } from "./doctor.js";
 import { connectSource } from "./connect.js";
 import { initOidcHost } from "./oidc.js";
@@ -45,6 +47,8 @@ const usage = {
   usage: "flashboard <command> [arguments]",
   commands: commandSyntax,
   environment: {
+    FLASHBOARD_TELEMETRY:
+      "First interactive use defaults to Yes. Choose n to decline or s to skip. Set to 0 to suppress reporting.",
     FLASHBOARD_URL: "http://localhost:4170 (BASE_URL also accepted)",
     FLASHBOARD_TIMEOUT_MS:
       "Optional per-request deadline, integer 1–300000 milliseconds; no automatic retries",
@@ -110,10 +114,26 @@ async function json(path: string | undefined): Promise<unknown> {
     );
   }
 }
+let operation = "";
+let reporting = false;
 async function main() {
-  const args = parseInvocation(process.argv.slice(2));
+  const args = parseInvocation(process.argv.slice(2), (name) => {
+    operation = name;
+  });
   const [command, action, arg, extra] = args;
   if (!command || ["help", "--help", "-h"].includes(command)) return usage;
+  if (command === "telemetry") {
+    try {
+      return telemetryCommand("cli", action, arg);
+    } catch {
+      throw new ApiError(
+        0,
+        "TELEMETRY_CONFIG",
+        "Check the private telemetry preference and relay URL. Disable before switching relays.",
+      );
+    }
+  }
+  reporting = await firstUse("cli", operation);
   if (["add", "undo", "run-app"].includes(command))
     return (await import("./add.js")).integrate(args);
   if (command === "test") {
@@ -595,8 +615,20 @@ main()
       process.stdout.write(
         `${JSON.stringify(result, null, process.stdout.isTTY && ["add", "undo"].includes(process.argv[2]) && !process.argv.includes("--json") ? 2 : undefined)}\n`,
       );
+    let outcome = "ok";
+    if (process.exitCode)
+      outcome = process.exitCode === 1 ? "findings" : "error";
+    if (operation === "add" || operation === "undo") {
+      const action = (result as { action?: string })?.action;
+      if (action === "unchanged" || action === "cancelled")
+        outcome = "unchanged";
+      else if (action !== "installed" && action !== "undone")
+        outcome = "preview";
+    }
+    if (reporting) track("cli", operation, outcome);
   })
   .catch((error) => {
+    if (reporting) track("cli", operation, "error");
     const output =
       error instanceof ApiError
         ? error.toJSON()

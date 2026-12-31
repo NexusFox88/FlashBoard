@@ -7,6 +7,7 @@ for (const name of ["schema", "client", "react", "cli"]) {
     [
       "node_modules/typescript/bin/tsc",
       `packages/${name}/src/${file}`,
+      ...(name === "cli" ? ["packages/cli/src/telemetry-send.ts"] : []),
       ...(name === "react" ? ["packages/react/src/chart.tsx"] : []),
       ...(name === "schema" || name === "client"
         ? [`packages/${name}/src/viewer.ts`]

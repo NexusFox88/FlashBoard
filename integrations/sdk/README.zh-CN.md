@@ -48,7 +48,7 @@ export const report = createQueryDashboard(
 
 ## 在已有项目中找到查询
 
-在应用包根目录运行 `npx --yes @flash_board/sdk@0.6.0 inspect --json`。CLI 使用 Babel 静态解析 JavaScript 和 TypeScript，列出导出函数的文件、行号、参数、声明类型提示和数据库操作。调用 Prisma `findMany` 的路由和 Drizzle 查询都可以出现在结果中。扫描不会导入项目模块，也不输出函数体或默认值。
+在应用包根目录运行 `npx --yes @flash_board/sdk@0.7.0 inspect --json`。CLI 使用 Babel 静态解析 JavaScript 和 TypeScript，列出导出函数的文件、行号、参数、声明类型提示和数据库操作。调用 Prisma `findMany` 的路由和 Drizzle 查询都可以出现在结果中。扫描不会导入项目模块，也不输出函数体或默认值。
 
 请在本地复核 `queries` 和 `authentication`，确认查询有没有隐含分页、重复连接或缺失租户条件。仅凭名称无法确认授权逻辑。先查看 `skipped` 和 `truncated` 再判断是否遗漏查询。扫描跳过符号链接和生成目录，最多读取 1,500 个源码文件、16 MiB 或 12,000 个目录条目。自定义接入时，将审核过的函数接到 `lib/flashboard.ts`（使用 `src/app` 时放在 `src` 下），再执行 `plan --diff --json`。
 
@@ -72,11 +72,11 @@ export function listMembers(workspaceId: string, limit: number) {
 先在 `bindings` 中找到 `lib/reports.ts#listMembers`。对能识别的 Next.js 工作区模板，生成的路由会用当前登录用户和请求中的 slug 查找所有者或管理员资格，只向查询传入核准的工作区 ID 和行数上限。写入前请检查身份校验、分组字段和行标识。
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+npx --yes @flash_board/sdk@0.7.0 plan --query auto --diff --json
 # DIGEST = 已复核方案中的 digest
-npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.6.0 status --json
-npx --yes @flash_board/sdk@0.6.0 undo
+npx --yes @flash_board/sdk@0.7.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.7.0 status --json
+npx --yes @flash_board/sdk@0.7.0 undo
 ```
 
 有多个候选或扫描不完整时，自动选择会停止。可以在两条命令中都指定 `--query lib/reports.ts#listMembers`。查询源码变化会使摘要失效，需重新预览。选择结果保存在 `flashboard/query.json`。不带 `--query` 的首次安装仍按原来的模板接入。
@@ -141,7 +141,7 @@ export function Markets({ viewerKey }: { viewerKey: string }) {
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 add
+npx --yes @flash_board/sdk@0.7.0 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -157,10 +157,10 @@ npx --yes @flash_board/sdk@0.6.0 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.6.0 plan --diff --json
-npx --yes @flash_board/sdk@0.6.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.6.0 status --json
-npx --yes @flash_board/sdk@0.6.0 undo
+npx --yes @flash_board/sdk@0.7.0 plan --diff --json
+npx --yes @flash_board/sdk@0.7.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.7.0 status --json
+npx --yes @flash_board/sdk@0.7.0 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -188,7 +188,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.6.0
+npm install @flash_board/sdk@0.7.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -276,3 +276,9 @@ export function Support({ viewerKey }: { viewerKey: string }) {
 三个汇总指标和一张分组图可以只执行两条 SQL。分组维度、行数上限一致且合并后的指标依赖没有超限时，多个面板共用一次查询。每个面板只接收自己的列。
 
 分组图返回 `data.truncated` 时，保留筛选条件并发送 `{"page":{"chartId":"source","index":1}}` 读取第二页。响应只包含目标面板。页码从零开始，按维度排序，最大偏移量为 100,000。根据 `page.canAdvance` 判断能否继续。每次翻页都会重查成员权限。实时数据变更可能使行的位置改变，可以缩小筛选范围。大分类列表的搜索和表格切换只处理当前页，不会额外查询数据库。
+
+## 安装工具的隐私设置
+
+首次在交互终端使用时，**回车默认开启，输入 n 持续拒绝，输入 s 跳过本次**。CLI、安装工具和本地 MCP 共用当前系统账号的选择。JSON 模式、管道和 MCP 不弹提示，也不会自行开启。启动前设置 `DO_NOT_TRACK=1` 可暂停。运行 `flashboard-sdk telemetry preview` 离线查看字段，`telemetry reset` 更换标识，`telemetry disable` 删除本地标识并持续关闭。历史事件不会被撤回。服务端 SDK、React 组件和生成的报表不发送产品使用事件。
+
+默认接收端为 Cloudflare Worker，转发到 PostHog 美国区。每条事件只包含随机标识、入口、预设操作和结果、版本、操作系统与架构。入口可见网络地址，上游不接收原始 IP、请求头、路径、SQL、业务记录、提示词或凭证。安装成功仅表示完成了接入命令，不能证明实际使用或独立采用。
