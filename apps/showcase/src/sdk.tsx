@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Header, Footer, Copy, useHydrated } from "./showcase";
 
+import { QueryDemo } from "./query-demo";
 import { Sandbox } from "./sdk-sandbox";
 import { Comparison } from "./sdk-comparison";
 export const sdkPaths = [
@@ -27,7 +28,7 @@ export const sdkDescriptions = [
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.4.1";
+export const sdkVersion = "0.5.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({
   zh,
@@ -109,11 +110,21 @@ function Install({ zh }: { zh: boolean }) {
               {t("简体中文", "English")} ↗
             </a>
           </div>
-          <h1>{t("Your app is the BI server.", "让应用自己跑报表。")}</h1>
+          <h1>
+            {zh ? (
+              <>
+                <span>从业务查询</span>
+                <wbr />
+                <span>到交互式看板。</span>
+              </>
+            ) : (
+              "From query to dashboard."
+            )}
+          </h1>
           <p>
             {t(
-              "Add a dashboard to Next.js with your existing login, PostgreSQL connection and workspace permissions. Deploy it with your app.",
-              "给 Next.js 加一页交互式看板。沿用登录、PostgreSQL 连接和工作区权限，跟随应用一起部署。",
+              "Use your Next.js login and existing queries. Keep Recharts or ECharts, or start with one built-in chart. No separate BI server.",
+              "沿用 Next.js 登录和业务查询，保留已有的 Recharts 或 ECharts。也可以从一张内置图表开始，无需单独部署 BI 服务。",
             )}
           </p>
           <div className="sdk-command">
@@ -139,6 +150,10 @@ function Install({ zh }: { zh: boolean }) {
             </a>
           </div>
         </section>
+        <QueryDemo zh={zh} />
+        <h2 className="qd-next">
+          {t("Check workspace access", "验证工作区权限")}
+        </h2>
         <section
           className="sdk-lab"
           aria-busy={!ready}
@@ -252,6 +267,21 @@ function Install({ zh }: { zh: boolean }) {
           )}
         </p>
         <article id="setup">
+          <h2>
+            {t(
+              "Find queries and membership checks",
+              "查找已有查询和成员权限检查",
+            )}
+          </h2>
+          <pre>
+            <code>{cli} inspect --json</code>
+          </pre>
+          <p>
+            {t(
+              "Review the suggested files and function signatures. Check for pagination and tenant scope before you reuse a query. The scanner reads source files without running the app.",
+              "在项目根目录运行。查看候选文件、行号和函数签名，确认分页和租户范围后再复用。扫描只读取源码，不运行应用。",
+            )}
+          </p>
           <h2 id="reuse">
             {t("Already have an orders query?", "已经有订单查询了？")}
           </h2>
@@ -333,6 +363,30 @@ function Install({ zh }: { zh: boolean }) {
               "The SDK runs parameterized queries inside your server. Keep a database timeout. Run add again to restore dependencies on a fresh checkout. Use undo to remove untouched files. Saved dashboards and iframes use the separate service.",
               "SDK 在你的后端执行参数化查询。请设置数据库超时。新环境构建前再执行 add 恢复依赖。undo 可撤销未修改的安装。托管看板和 iframe 仍需单独的服务。",
             )}
+          </p>
+          <h2>
+            {t(
+              "Add filters and drill-down to existing React charts",
+              "给已有 React 图表增加筛选与下钻",
+            )}
+          </h2>
+          <p>
+            {t(
+              "Use one headless hook for both Recharts and Apache ECharts. Select a region in either and check which orders contribute to margin.",
+              "用同一个 Headless Hook 驱动 Recharts 和 Apache ECharts。在任意一张图选中地区，检查哪些订单计入了毛利率。",
+            )}
+          </p>
+          <pre>
+            <code>
+              {
+                'import { useAnalytics } from "@flash_board/sdk/headless";\n\nconst view = useAnalytics({ endpoint: "/api/report", viewerKey });\nconst pick = region => view.select("region", region);'
+              }
+            </code>
+          </pre>
+          <p>
+            <a href="https://github.com/NexusFox88/FlashBoard/blob/main/examples/business-queries/charts.jsx">
+              {t("See how both charts share state", "查看双图共享状态的实现")} →
+            </a>
           </p>
           <div className="sdk-top">
             <a href={repo + t("README.md", "README.zh-CN.md")}>

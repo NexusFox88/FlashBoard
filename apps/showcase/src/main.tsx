@@ -1,4 +1,5 @@
 import "./sdk.css";
+import "./query-demo.css";
 import "./sandbox.css";
 import "./open-metrics.css";
 import "./library.css";

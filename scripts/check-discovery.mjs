@@ -198,6 +198,15 @@ await check("product", async () => {
     const sdk = html(await product(sdkPath), site + sdkPath);
     canonical(sdk, site + sdkPath);
     assert(sdk.querySelector("main #reuse"));
+    assert(sdk.querySelector("main #orders")?.textContent.includes("14%"));
+    assert(
+      sdk.querySelector("main article")?.textContent.includes("inspect --json"),
+    );
+    assert(
+      sdk
+        .querySelector("main article")
+        ?.textContent.includes("@flash_board/sdk/headless"),
+    );
     assert(
       [...sdk.querySelectorAll("main a[href]")].some(
         (a) => a.href === site + "integrations/",
@@ -213,7 +222,7 @@ await check("product", async () => {
     assert(
       sdk
         .querySelector("[data-sdk] code")
-        .textContent.includes("@flash_board/sdk@0.4.1 add"),
+        .textContent.includes("@flash_board/sdk@0.5.0 add"),
     );
     const slug = prefix + "built-with-flashboard/";
     const d = html(await product(slug), site + slug);

@@ -238,7 +238,7 @@ export function Built({ zh }: { zh: boolean }) {
           <pre>
             <code>
               {
-                "npm install @flash_board/sdk@0.4.1\nnode node_modules/@flash_board/sdk/demo.mjs"
+                "npm install @flash_board/sdk@0.5.0\nnode node_modules/@flash_board/sdk/demo.mjs"
               }
             </code>
           </pre>

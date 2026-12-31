@@ -10,7 +10,7 @@ test("Next.js SDK entry, language links and simulated access changes", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Copy SDK install command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "npx --yes @flash_board/sdk@0.4.1 add",
+    "npx --yes @flash_board/sdk@0.5.0 add",
   );
   await page.locator(".sdk-try a").click();
   for (const zh of [false, true]) {
@@ -74,3 +74,47 @@ test("SDK controls wait for scripts while the setup guide remains accessible", a
   await prisma.click();
   await expect(lab.locator(".sdk-results strong")).toHaveText("8");
 });
+
+for (const zh of [false, true]) {
+  test(
+    "order drill, empty margin and ending a session in " +
+      (zh ? "Chinese" : "English"),
+    async ({ page }) => {
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(
+        "./" + (zh ? "zh/" : "") + "nextjs-embedded-analytics/#orders",
+      );
+      const orders = page.locator("#orders");
+      await expect(orders).toHaveAttribute("aria-busy", "false");
+      const button = (name) =>
+        orders.getByRole("button", { name, exact: true });
+      await expect(orders).toContainText("$120.00");
+      await button(zh ? "查询" : "Query").click();
+      await expect(orders.locator("tbody tr")).toHaveCount(4);
+      await button(zh ? "单图" : "Single chart").click();
+      await expect(orders.locator(".qd-bars button")).toHaveCount(2);
+      await orders.locator(".qd-bars button").last().press("Enter");
+      await button(zh ? "指标解释" : "Explain").click();
+      await expect(orders.locator(".qd-equation strong")).toHaveText("—");
+      await expect(orders.locator(".qd-link")).toHaveCount(0);
+      await orders.locator(".qd-kicker button").click();
+      await expect(orders).toContainText("$14.00 ÷ $100.00");
+      await expect(orders.locator(".qd-equation strong")).toHaveText("14%");
+      await orders.locator(".qd-link").click();
+      await expect(orders.locator("tbody tr")).toHaveCount(2);
+      await button(zh ? "结束会话" : "End session").click();
+      await expect(orders).toContainText("403");
+      await expect(orders.locator("table")).toHaveCount(0);
+      await expect(orders).not.toContainText("$");
+      await button(zh ? "恢复会话" : "Restore session").click();
+      await expect(orders).toContainText("14%");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      expect(errors).toEqual([]);
+    },
+  );
+}

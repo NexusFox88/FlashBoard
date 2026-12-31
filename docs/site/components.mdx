@@ -55,6 +55,59 @@ Remove `chartId` to show all panels from one read. Select a bar, choose **View r
 - A chart ID controls presentation. Give the whole endpoint one audience. Only include `details` if every permitted viewer can read those fields for all matching rows. Each page rechecks access and reads up to 50 records in key order. A metric may exclude some of these records from its calculation.
 - Pass the supplied limit of 5,001 to detect overflow. More than 5,000 rows produces `TOO_MANY_ROWS`. For larger datasets use the database aggregation path below. Keep a driver timeout in both paths.
 
+## Find queries in an existing app
+
+Run `npx --yes @flash_board/sdk@0.5.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+
+Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
+
+## Keep your own React charts
+
+Use the headless entry for an existing Recharts or ECharts view. It has no dependency on either renderer. This example assumes the `markets` bar chart above.
+
+```tsx
+import { useAnalytics } from "@flash_board/sdk/headless";
+
+export function Markets({ viewerKey }: { viewerKey: string }) {
+  const view = useAnalytics({
+    endpoint: "/api/report",
+    viewerKey,
+    chartId: "markets",
+  });
+  if (view.error) return <button onClick={view.refresh}>Retry</button>;
+  if (view.loading) return <p>Loading…</p>;
+  return (
+    <>
+      <button onClick={() => view.clear()}>All regions</button>
+      {view.rows.map((row) => (
+        <button
+          key={String(row.region)}
+          onClick={() => view.select("region", String(row.region))}
+        >
+          {String(row.region)} · {String(row.revenue)}
+        </button>
+      ))}
+    </>
+  );
+}
+```
+
+`rows` is the first panel's data. Use `charts` for other panels. Connect a Recharts bar's `onClick` to `view.select("region", entry.payload.region)` or an ECharts category click to `view.select("region", event.name)`. Use `view.records("markets")` for allowed details, `move(id, index)` for pages and `back()` to keep the current filter. Change `viewerKey` on session or workspace changes. Local-only `useLocalAnalytics(rows, viewerKey)` filters already authorized rows in memory and makes no requests. Never send it private rows to hide in the browser.
+
+## Explain a metric
+
+Opt in per metric card. In a business query model, use `eligible: { margin: row => row.cost != null }` and configure the card below. Define `profit`, `revenue` and `margin` as pure functions on the supplied rows. Return `null` for a ratio with no denominator.
+
+```js
+{
+  id: "margin", type: "metric", title: "Gross margin", metric: "margin",
+  explain: { formula: "Profit ÷ priced revenue", numerator: "profit", denominator: "revenue" },
+  details: ["id", "amount", "cost"]
+}
+```
+
+The card and its records use the same eligibility rule. The SDK checks the reported ratio against the operands and returns `409 METRIC_MISMATCH` on disagreement. It does not validate the business definition. For a semantic SQL ratio use only `explain: { formula: "Automated ÷ reviewed" }`. The operands come from the semantic model, with no extra round trip. `chart.explanation` exposes only the authored labels, selected filters, calculation time, opted-in operands and, for business queries, included, excluded and duplicate counts. These fields are public to everyone allowed on the endpoint. Keep SQL, source paths, hidden policy values and private breakdowns out of these labels. The timestamp is calculation time, not source freshness.
+
 ## Run queries in your backend
 
 [Try the SDK sandbox](https://nexusfox88.github.io/FlashBoard/sdk-sandbox/) to see two totals and a breakdown run in two queries. Compatible panels share a statement when their dimension and limit match. The SDK projects each result back to the panel’s own columns.
@@ -64,17 +117,17 @@ The React dashboard searches the current page locally. For a custom viewer send 
 For a Next.js App Router project with PostgreSQL, run this from the application package with Node 24 and npm.
 
 ```sh
-npx --yes @flash_board/sdk@0.4.1 add
+npx --yes @flash_board/sdk@0.5.0 add
 ```
 
 Sign in and open the printed URL. On the Drizzle SaaS Starter, `/dashboard/analytics` shows only your own team activity. On the Prisma starter, `/dashboard/[slug]/analytics` counts members by role after an owner or admin check. A URL never proves membership.
 
-Run `npx --yes @flash_board/sdk@0.4.1 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+Run `npx --yes @flash_board/sdk@0.5.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
 
 When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
 
 ```sh
-npm install @flash_board/sdk@0.4.1
+npm install @flash_board/sdk@0.5.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

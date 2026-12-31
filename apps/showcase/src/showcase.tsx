@@ -342,16 +342,16 @@ export function Showcase() {
             </h1>
             <div>
               <p>
-                Keep your PostgreSQL connection, login and permissions. <br />
-                Build in Next.js <a href="#agent">with Codex or Claude Code</a>.
-                Open source.
+                Turn existing queries into interactive dashboards. <br />
+                Keep your login and permissions. Build{" "}
+                <a href="#agent">with your agent</a>. Open source.
               </p>
               <div className="sdk-try">
                 <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
-                <code>npx --yes @flash_board/sdk@0.4.1 add</code>
+                <code>npx --yes @flash_board/sdk@0.5.0 add</code>
                 <Copy
                   label="Copy SDK install command"
-                  value="npx --yes @flash_board/sdk@0.4.1 add"
+                  value="npx --yes @flash_board/sdk@0.5.0 add"
                 />
               </div>
               <div className="actions">

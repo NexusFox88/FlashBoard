@@ -70,6 +70,9 @@
   margin: 44px auto 18px;
   text-wrap: balance;
 }
+.sdk-intro h1 span {
+  white-space: nowrap;
+}
 .sdk-intro p {
   max-width: 630px;
   margin: auto;
