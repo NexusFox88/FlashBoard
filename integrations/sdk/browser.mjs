@@ -89,6 +89,35 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  db.exec(`INSERT INTO support_daily VALUES
+    ('long','2026-12-02','SIGN_IN',14,14,7),
+    ('long','2026-12-02','UPDATE_ACCOUNT',4,4,2),
+    ('long','2026-12-02','UPDATE_PASSWORD',7,6,3);`);
+  workspace = "long";
+  await page.evaluate(() => window.selectViewer("long"));
+  await percent(/^50(\.0)?%$/);
+  await page.getByRole("button", { name: /UPDATE_PASSWORD/ }).waitFor();
+  for (const width of [320, 360, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const labels = await page
+      .locator(".fb-plot")
+      .first()
+      .locator(":scope > text")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getBoundingClientRect().toJSON()),
+      );
+    assert.equal(labels.length, 3);
+    for (const [i, box] of labels.entries()) {
+      assert(box.width > 0 && box.left >= 0 && box.right <= width);
+      for (const prev of labels.slice(0, i))
+        assert(
+          prev.right <= box.left ||
+            prev.bottom <= box.top ||
+            box.bottom <= prev.top,
+          "Overlapping category labels at " + width + "px",
+        );
+    }
+  }
   workspace = "two";
   await page.evaluate(() => window.selectViewer("two"));
   await percent(/^25(\.0)?%$/);

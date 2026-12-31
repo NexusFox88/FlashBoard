@@ -9,7 +9,7 @@
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.2.0 add
+npx --yes @flash_board/sdk@0.2.1 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -25,10 +25,10 @@ npx --yes @flash_board/sdk@0.2.0 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.2.0 plan --diff --json
-npx --yes @flash_board/sdk@0.2.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.2.0 status --json
-npx --yes @flash_board/sdk@0.2.0 undo
+npx --yes @flash_board/sdk@0.2.1 plan --diff --json
+npx --yes @flash_board/sdk@0.2.1 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.2.1 status --json
+npx --yes @flash_board/sdk@0.2.1 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -56,7 +56,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.2.0
+npm install @flash_board/sdk@0.2.1
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

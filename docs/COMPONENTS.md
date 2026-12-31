@@ -7,17 +7,17 @@ If your app already returns the right rows for the signed-in customer, start the
 For a Next.js App Router project with PostgreSQL, run this from the application package with Node 24 and npm.
 
 ```sh
-npx --yes @flash_board/sdk@0.2.0 add
+npx --yes @flash_board/sdk@0.2.1 add
 ```
 
 Sign in and open the printed URL. On the Drizzle SaaS Starter, `/dashboard/analytics` shows only your own team activity. On the Prisma starter, `/dashboard/[slug]/analytics` counts members by role after an owner or admin check. A URL never proves membership.
 
-Run `npx --yes @flash_board/sdk@0.2.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+Run `npx --yes @flash_board/sdk@0.2.1 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
 
 When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
 
 ```sh
-npm install @flash_board/sdk@0.2.0
+npm install @flash_board/sdk@0.2.1
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

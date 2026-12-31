@@ -339,10 +339,10 @@ export function Showcase() {
               </p>
               <div className="sdk-try">
                 <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
-                <code>npx --yes @flash_board/sdk@0.2.0 add</code>
+                <code>npx --yes @flash_board/sdk@0.2.1 add</code>
                 <Copy
                   label="Copy SDK install command"
-                  value="npx --yes @flash_board/sdk@0.2.0 add"
+                  value="npx --yes @flash_board/sdk@0.2.1 add"
                 />
               </div>
               <div className="actions">

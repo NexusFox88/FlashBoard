@@ -13,7 +13,7 @@ export const sdkDescriptions = [
   "Add a multi-tenant dashboard to your Next.js app. Reuse your PostgreSQL connection and login with FlashBoard’s open-source SDK. No separate BI server.",
   "在已有 Next.js 项目中一行接入嵌入式 BI。用开源 FlashBoard SDK 复用 Drizzle 或 Prisma、PostgreSQL 连接、登录和租户权限，无需单独部署 BI 服务。",
 ];
-export const sdkVersion = "0.2.0";
+export const sdkVersion = "0.2.1";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({ zh }: { zh: boolean }) {
   const t = (a: string, b: string) => (zh ? b : a);

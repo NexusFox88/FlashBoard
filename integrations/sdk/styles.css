@@ -103,3 +103,13 @@
     display: none;
   }
 }
+@container flashboard (max-width: 440px) {
+  .fb-inline .fb-plot:has(> text:nth-of-type(3):last-child) {
+    margin-bottom: 1.2rem;
+  }
+  .fb-inline
+    .fb-plot:has(> text:nth-of-type(3):last-child)
+    > text:nth-of-type(2) {
+    transform: translateY(28px);
+  }
+}

@@ -10,7 +10,7 @@ test("Next.js SDK entry, language links and simulated access changes", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Copy SDK install command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "npx --yes @flash_board/sdk@0.2.0 add",
+    "npx --yes @flash_board/sdk@0.2.1 add",
   );
   await page.locator(".sdk-try a").click();
   for (const zh of [false, true]) {

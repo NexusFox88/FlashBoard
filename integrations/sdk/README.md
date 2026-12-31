@@ -9,7 +9,7 @@ Add a report to an existing app without deploying a BI server. Your server check
 Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
 
 ```sh
-npx --yes @flash_board/sdk@0.2.0 add
+npx --yes @flash_board/sdk@0.2.1 add
 ```
 
 Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
@@ -25,10 +25,10 @@ These are structural matches. Review the generated policy against your app’s r
 ### Review and undo
 
 ```sh
-npx --yes @flash_board/sdk@0.2.0 plan --diff --json
-npx --yes @flash_board/sdk@0.2.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.2.0 status --json
-npx --yes @flash_board/sdk@0.2.0 undo
+npx --yes @flash_board/sdk@0.2.1 plan --diff --json
+npx --yes @flash_board/sdk@0.2.1 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.2.1 status --json
+npx --yes @flash_board/sdk@0.2.1 undo
 ```
 
 For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
@@ -56,7 +56,7 @@ In an empty directory with Node 24, run the packaged example. It uses Node's SQL
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.2.0
+npm install @flash_board/sdk@0.2.1
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
