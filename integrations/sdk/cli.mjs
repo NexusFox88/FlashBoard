@@ -17,6 +17,7 @@ import {
   digest,
   checkProjectPath,
 } from "../../packages/cli/src/project-files.ts";
+import { inspectProject } from "./inspect.mjs";
 import { discover, render } from "./profiles.mjs";
 
 const { version } = JSON.parse(
@@ -241,8 +242,14 @@ async function main() {
   const [action] = positionals;
   if (values.help || !action)
     return console.log(
-      "flashboard-sdk plan [--diff] | add | status | undo  [--json] [--expect SHA256]",
+      "flashboard-sdk inspect | plan [--diff] | add | status | undo  [--json] [--expect SHA256]",
     );
+  if (action === "inspect" && positionals.length === 1) {
+    const result = await inspectProject(read, inspect);
+    return console.log(
+      JSON.stringify({ version, ...result }, null, values.json ? undefined : 2),
+    );
+  }
   if (
     positionals.length !== 1 ||
     !["plan", "add", "status", "undo"].includes(action)

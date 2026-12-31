@@ -64,6 +64,27 @@ const records = await dashboard.run(ctx, {
 assert.deepEqual(records.charts[0].data.rows, [
   { id: "3", amount: 2000, cost: null },
 ]);
+const { explanation } = (
+  await dashboard.run(ctx, { filters, chartId: "margin" })
+).charts[0];
+assert.deepEqual(
+  [
+    explanation.numerator,
+    explanation.denominator,
+    explanation.included,
+    explanation.excluded,
+    explanation.duplicates,
+  ],
+  [1400, 10000, 2, 1, 1],
+);
+const priced = await dashboard.run(ctx, {
+  filters,
+  drill: { chartId: "margin" },
+});
+assert.deepEqual(
+  priced.charts[0].data.rows.map((row) => row.id),
+  ["1", "2"],
+);
 revoke("Bob");
 const reads = stats.reads;
 for (const report of [native, sdk])

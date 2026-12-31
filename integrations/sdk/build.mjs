@@ -25,7 +25,7 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-for (const name of ["index", "react", "runtime", "queries"]) {
+for (const name of ["index", "react", "runtime", "queries", "headless"]) {
   const path = "dist/types/integrations/sdk/" + name + ".d.ts";
   if ((await readFile(path, "utf8")).includes("../"))
     throw Error("Server types leaked into declarations");
@@ -44,7 +44,7 @@ for (const name of ["index", "react", "runtime", "queries"]) {
           }
         : undefined,
     format: "esm",
-    platform: name === "react" ? "browser" : "node",
+    platform: name !== "index" ? "browser" : "node",
     target: "es2022",
     jsx: "automatic",
     outfile: "dist/" + name + ".js",

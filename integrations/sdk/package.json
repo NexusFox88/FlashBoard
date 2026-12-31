@@ -1,6 +1,6 @@
 {
   "name": "@flash_board/sdk",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "type": "module",
   "description": "Add embedded analytics to Next.js with one command. Reuse PostgreSQL, Drizzle or Prisma and server-side membership checks. No separate BI server.",
   "keywords": [
@@ -54,12 +54,17 @@
     "./example": {
       "types": "./example.d.mts",
       "import": "./example.mjs"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.ts",
+      "import": "./dist/headless.js"
     }
   },
   "dependencies": {
+    "@babel/parser": "7.29.21",
     "@flash_board/schema": "0.8.1",
-    "zod": "4.6.7",
-    "es-module-lexer": "1.7.0"
+    "es-module-lexer": "1.7.0",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "react": "^18.3.0 || ^19.0.0"

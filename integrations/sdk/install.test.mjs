@@ -199,3 +199,41 @@ test("existing business load binding takes precedence and cannot mix executors",
   );
   assert.equal(run("plan").error.code, "BINDING_REQUIRED");
 });
+
+test("inspect finds static candidates without running, following links or printing literals", async (t) => {
+  const { cwd, put, run } = await project(t);
+  await put(
+    "services/orders.ts",
+    `throw new Error("do-not-print-this")
+ export const listOrders = async (orgId: string, days=30):Promise<Row[]>=>[]
+ export const GET=withSession(async()=>db.order.findMany({take:30}))
+ function countSales(xs: Row[]){return xs.length}
+ export {countSales as sales};
+ export async function getAndDelete(){await db.order.findMany();await db.order.deleteMany()}
+ export function getPrices(secret="do-not-print-this"){}`,
+  );
+  await put(
+    "services/client.tsx",
+    `"use client";export function getClient(){return 7}`,
+  );
+  await put(".ignored/get.ts", "export function getPrivate(){}");
+  await put("services/broken.ts", "export function getBroken(");
+  await symlink(join(cwd, "services"), join(cwd, "other"));
+  const before = run("plan"),
+    result = run("inspect");
+  assert.deepEqual(result.drivers, ["drizzle"]);
+  assert.ok(result.requiresReview);
+  assert.deepEqual(
+    result.queries.map((q) => q.name),
+    ["GET", "listOrders", "getPrices", "sales"],
+  );
+  assert.deepEqual(result.queries[0].operations, ["findMany"]);
+  assert.deepEqual(result.queries[1].parameters, [
+    { name: "orgId", type: "string", optional: false },
+    { name: "days", optional: true },
+  ]);
+  assert.equal(result.queries[1].line, 2);
+  assert.ok(result.authentication.some((c) => c.name === "getTeamForUser"));
+  assert.deepEqual(result.skipped, ["services/broken.ts"]);
+  assert.equal(run("plan").digest, before.digest);
+});

@@ -8,6 +8,8 @@ import type { DashboardHost } from "./index.js";
 import {
   cell,
   chartSpec,
+  explain,
+  type ExplainOptions,
   createReport,
   invalid,
   name,
@@ -27,6 +29,10 @@ const dimension = z.strictObject({
   filterable: z.boolean().default(false),
 });
 const chart = chartSpec.extend({
+  explain: chartSpec.shape.explain
+    .unwrap()
+    .extend({ numerator: name.optional(), denominator: name.optional() })
+    .optional(),
   format: metricFormatSchema.optional(),
   details: z.array(name).min(1).max(20).optional(),
 });
@@ -40,7 +46,9 @@ export type QueryDashboard<R extends object> = {
     filterable?: boolean;
   }>;
   metrics: Record<string, (rows: readonly R[]) => Value>;
+  eligible?: Record<string, (row: R) => boolean>;
   charts: Array<{
+    explain?: ExplainOptions & { numerator?: string; denominator?: string };
     id: string;
     title: string;
     type: Panel["type"];
@@ -114,7 +122,20 @@ export function createQueryDashboard<C, R extends object>(
   const specs = z.array(chart).min(1).max(20).parse(definition.charts);
   unique(specs.map((c) => c.id));
   const metrics = new Map(Object.entries(definition.metrics));
+  const eligible = new Map(Object.entries(definition.eligible ?? {}));
+  for (const [id, fn] of eligible)
+    if (!metrics.has(id) || typeof fn !== "function")
+      throw Error("Invalid eligibility rule");
   for (const c of specs) {
+    if (c.explain) {
+      const { numerator: n, denominator: d } = c.explain;
+      if (
+        c.type !== "metric" ||
+        !!n !== !!d ||
+        (n && d && (!metrics.has(n) || !metrics.has(d)))
+      )
+        throw Error("Invalid metric explanation");
+    }
     if (
       typeof metrics.get(c.metric) !== "function" ||
       c.metric === c.dimension ||
@@ -160,6 +181,7 @@ export function createQueryDashboard<C, R extends object>(
       if (!Array.isArray(loaded)) throw Error("Invalid business query");
       if (loaded.length > maxRows) throw new RequestError(422, "TOO_MANY_ROWS");
       const facts = new Map<string, R>();
+      let duplicates = 0;
       for (const row of loaded) {
         if (
           !fixed.every(
@@ -180,6 +202,7 @@ export function createQueryDashboard<C, R extends object>(
         if (previous) {
           if (!sameRow(previous, row))
             throw new RequestError(409, "CONFLICTING_FACT");
+          if (filters.every((f) => matches(row, f))) duplicates++;
           continue;
         }
         for (const d of dims) {
@@ -192,11 +215,22 @@ export function createQueryDashboard<C, R extends object>(
       const rows = Array.from(facts.values()).filter((row) =>
         filters.every((f) => matches(row, f)),
       );
+      function applicable(metric: string, input: R[]) {
+        const rule = eligible.get(metric);
+        return rule
+          ? input.filter((row) => {
+              const keep = rule(row);
+              if (typeof keep !== "boolean")
+                throw Error("Invalid eligibility result");
+              return keep;
+            })
+          : input;
+      }
       if (drill) {
         const spec = active[0],
           columns = spec.details!,
           size = 50;
-        const ordered = rows.sort((a, b) => {
+        const ordered = applicable(spec.metric, rows).sort((a, b) => {
           for (const k of keys) {
             const x = field(a, k),
               y = field(b, k);
@@ -238,7 +272,7 @@ export function createQueryDashboard<C, R extends object>(
         const { dimension: x, metric: y, type, title, limit, format } = spec;
         const measure = metrics.get(y)!;
         const value = (slice: R[]) => {
-          const v = measure(slice);
+          const v = measure(applicable(y, slice));
           if (v !== null && !["number", "string", "bigint"].includes(typeof v))
             throw Error("Expected numeric value");
           if (typeof v === "string" && !/^-?\d+(\.\d+)?$/.test(v))
@@ -267,7 +301,43 @@ export function createQueryDashboard<C, R extends object>(
             .slice(index * limit, (index + 1) * limit)
             .map(([k, slice]) => ({ [x]: cell(k), [y]: value(slice) }));
         } else data = [{ [y]: value(rows) }];
+        let explanation: Panel["explanation"];
+        if (spec.explain) {
+          const { numerator: n, denominator: d } = spec.explain;
+          const included = applicable(y, rows);
+          explanation = explain(
+            spec.explain,
+            filters,
+            n && d
+              ? [metrics.get(n)!(included), metrics.get(d)!(included)]
+              : undefined,
+          ).explanation!;
+          Object.assign(explanation, {
+            included: included.length,
+            excluded: rows.length - included.length,
+            duplicates,
+          });
+          if (n && d) {
+            const value = data[0][y],
+              a = explanation.numerator,
+              b = explanation.denominator;
+            const expected =
+              a == null || b == null || Number(b) === 0
+                ? null
+                : Number(a) / Number(b);
+            if (
+              expected === null
+                ? value !== null
+                : value === null ||
+                  !Number.isFinite(expected) ||
+                  Math.abs(Number(value) - expected) >
+                    1e-9 * Math.max(1, Math.abs(expected))
+            )
+              throw new RequestError(409, "METRIC_MISMATCH");
+          }
+        }
         return {
+          ...(explanation ? { explanation } : {}),
           id: spec.id,
           type,
           title,

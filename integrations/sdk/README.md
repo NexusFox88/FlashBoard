@@ -46,12 +46,65 @@ Return `report.handle(request, verifiedViewer)` from your own POST route. For se
 
 When access is denied, the React view clears results, selections and open records. After access is restored, choose **Refresh** to return to the report with the original host filters.
 
+## Find queries in an existing app
+
+Run `npx --yes @flash_board/sdk@0.5.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+
+Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
+
+## Keep your own React charts
+
+Use the headless entry for an existing Recharts or ECharts view. It has no dependency on either renderer. This example assumes the `markets` bar chart above.
+
+```tsx
+import { useAnalytics } from "@flash_board/sdk/headless";
+
+export function Markets({ viewerKey }: { viewerKey: string }) {
+  const view = useAnalytics({
+    endpoint: "/api/report",
+    viewerKey,
+    chartId: "markets",
+  });
+  if (view.error) return <button onClick={view.refresh}>Retry</button>;
+  if (view.loading) return <p>Loading…</p>;
+  return (
+    <>
+      <button onClick={() => view.clear()}>All regions</button>
+      {view.rows.map((row) => (
+        <button
+          key={String(row.region)}
+          onClick={() => view.select("region", String(row.region))}
+        >
+          {String(row.region)} · {String(row.revenue)}
+        </button>
+      ))}
+    </>
+  );
+}
+```
+
+`rows` is the first panel's data. Use `charts` for other panels. Connect a Recharts bar's `onClick` to `view.select("region", entry.payload.region)` or an ECharts category click to `view.select("region", event.name)`. Use `view.records("markets")` for allowed details, `move(id, index)` for pages and `back()` to keep the current filter. Change `viewerKey` on session or workspace changes. Local-only `useLocalAnalytics(rows, viewerKey)` filters already authorized rows in memory and makes no requests. Never send it private rows to hide in the browser.
+
+## Explain a metric
+
+Opt in per metric card. In a business query model, use `eligible: { margin: row => row.cost != null }` and configure the card below. Define `profit`, `revenue` and `margin` as pure functions on the supplied rows. Return `null` for a ratio with no denominator.
+
+```js
+{
+  id: "margin", type: "metric", title: "Gross margin", metric: "margin",
+  explain: { formula: "Profit ÷ priced revenue", numerator: "profit", denominator: "revenue" },
+  details: ["id", "amount", "cost"]
+}
+```
+
+The card and its records use the same eligibility rule. The SDK checks the reported ratio against the operands and returns `409 METRIC_MISMATCH` on disagreement. It does not validate the business definition. For a semantic SQL ratio use only `explain: { formula: "Automated ÷ reviewed" }`. The operands come from the semantic model, with no extra round trip. `chart.explanation` exposes only the authored labels, selected filters, calculation time, opted-in operands and, for business queries, included, excluded and duplicate counts. These fields are public to everyone allowed on the endpoint. Keep SQL, source paths, hidden policy values and private breakdowns out of these labels. The timestamp is calculation time, not source freshness.
+
 ## Add a dashboard to an existing Next.js project
 
 Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
 
 ```sh
-npx --yes @flash_board/sdk@0.4.1 add
+npx --yes @flash_board/sdk@0.5.0 add
 ```
 
 Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
@@ -67,10 +120,10 @@ These are structural matches. Review the generated policy against your app’s r
 ### Review and undo
 
 ```sh
-npx --yes @flash_board/sdk@0.4.1 plan --diff --json
-npx --yes @flash_board/sdk@0.4.1 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.4.1 status --json
-npx --yes @flash_board/sdk@0.4.1 undo
+npx --yes @flash_board/sdk@0.5.0 plan --diff --json
+npx --yes @flash_board/sdk@0.5.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.5.0 status --json
+npx --yes @flash_board/sdk@0.5.0 undo
 ```
 
 For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
@@ -98,7 +151,7 @@ In an empty directory with Node 24, run the packaged example. It uses Node's SQL
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.4.1
+npm install @flash_board/sdk@0.5.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

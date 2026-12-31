@@ -530,3 +530,115 @@ test("host exceptions cannot choose the HTTP response or expose internal details
   assert.equal(res.status, 500);
   assert.deepEqual(await res.json(), { error: "QUERY_FAILED" });
 });
+
+test("explained SQL ratios share one statement and keep operands private by default", async () => {
+  const { config, host, db, executed } = sqlite();
+  try {
+    const ratio = config.charts.find((c) => c.id === "share");
+    const plain = await createDashboard(config, host).run(ctx);
+    assert.ok(!plain.charts[2].explanation);
+    executed.length = 0;
+    const report = createDashboard(
+      {
+        ...config,
+        charts: [
+          config.charts[0],
+          { ...ratio, explain: { formula: "Automated ÷ reviewed" } },
+        ],
+      },
+      host,
+    );
+    const result = await report.run(ctx);
+    assert.equal(executed.length, 1);
+    const x = result.charts[1].explanation;
+    assert.equal(x.numerator, 3);
+    assert.equal(x.denominator, 10);
+    assert.deepEqual(result.charts[1].data.columns, ["rate"]);
+    assert.doesNotMatch(
+      JSON.stringify(x),
+      /workspace|support_daily|reviewed_id|SELECT/,
+    );
+    const single = await report.run(ctx, {
+      chartId: "share",
+      ...input("channel", "Widget"),
+    });
+    assert.equal(first(single, 0).rate, null);
+    assert.equal(single.charts[0].explanation.denominator, 0);
+    assert.deepEqual(
+      single.charts[0].explanation.filters,
+      input("channel", "Widget").filters,
+    );
+  } finally {
+    db.close();
+  }
+});
+test("business explanation matches eligible drill records, null, zero, filters and replay", async () => {
+  const row = { team: "one", id: 1, region: "West", a: 10, c: 0 };
+  const rows = [
+    row,
+    row,
+    { ...row, id: 2, c: null },
+    { ...row, id: 3, region: "East", c: null },
+  ];
+  const total = (rs) => rs.reduce((sum, r) => sum + r.a, 0);
+  const model = {
+    scope: ["team"],
+    key: ["id"],
+    dimensions: [{ field: "region", type: "string", filterable: true }],
+    eligible: { rate: (r) => r.c !== null },
+    metrics: { total, profit: total, rate: (rs) => (rs.length ? 1 : null) },
+    charts: [
+      {
+        id: "m",
+        metric: "rate",
+        title: "Margin",
+        type: "metric",
+        details: ["id"],
+        explain: {
+          formula: "Profit ÷ sales",
+          numerator: "profit",
+          denominator: "total",
+        },
+      },
+    ],
+  };
+  const host = {
+    authorize: (ok) => (ok ? { team: "one" } : null),
+    load: () => rows,
+  };
+  const report = createQueryDashboard(model, host);
+  const west = input("region", "West");
+  const { explanation: x } = (await report.run(true, west)).charts[0];
+  assert.deepEqual(
+    [x.included, x.excluded, x.duplicates, x.numerator, x.denominator],
+    [1, 1, 1, 10, 10],
+  );
+  assert.doesNotMatch(JSON.stringify(x), /team|one|profit|total/);
+  assert.deepEqual(
+    (await report.run(true, { ...west, drill: { chartId: "m" } })).charts[0]
+      .data.rows,
+    [{ id: 1 }],
+  );
+  const east = await report.run(true, input("region", "East"));
+  assert.equal(first(east, 0).rate, null);
+  assert.equal(east.charts[0].explanation.duplicates, 0);
+  await assert.rejects(report.run(false, west), { status: 403 });
+  await assert.rejects(
+    createQueryDashboard(
+      { ...model, metrics: { ...model.metrics, rate: () => 2 } },
+      host,
+    ).run(true),
+    { code: "METRIC_MISMATCH" },
+  );
+  assert.throws(() =>
+    createQueryDashboard(
+      {
+        ...model,
+        charts: [
+          { ...model.charts[0], explain: { formula: "a", numerator: "total" } },
+        ],
+      },
+      host,
+    ),
+  );
+});

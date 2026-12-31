@@ -12,6 +12,8 @@ import { compileQuery } from "../../apps/server/src/data/structured-query.js";
 import { sqlDialects } from "../../apps/server/src/data/dialects.js";
 
 import {
+  explain,
+  type ExplainOptions,
   name,
   chartSpec,
   cell,
@@ -24,6 +26,8 @@ import {
 export {
   ReportError,
   type Report,
+  type MetricExplanation,
+  type ExplainOptions,
   type Panel,
   type DashboardResult,
   type Filter,
@@ -58,6 +62,7 @@ export type DashboardModel = {
     dimension?: string;
     metric: string;
     limit?: number;
+    explain?: ExplainOptions;
   }>;
   timeoutMs?: number;
 };
@@ -149,14 +154,20 @@ export function createDashboard<C>(
       scope.includes(dimension ?? "")
     )
       throw Error("Invalid chart dimension");
-    const query = resolve(chart, [metric]);
+    if (chart.explain && type !== "metric")
+      throw Error("Only metric cards support explanations");
+    const m = view.metrics.find((m) => m.id === metric);
+    const parts =
+      chart.explain && m?.kind === "ratio" ? [m.numerator, m.denominator] : [];
+    const visible = [...new Set([metric, ...parts])];
+    const query = resolve(chart, visible);
     const format = view.metrics.find((m) => m.id === metric)?.format;
-    return { chart, query, format, index };
+    return { chart, query, format, index, visible, parts };
   });
   type Plan = (typeof plans)[number];
   function batch(items: Plan[]): { items: Plan[]; query: Plan["query"] }[] {
     const first = items[0];
-    const metrics = [...new Set(items.map((p) => p.chart.metric))];
+    const metrics = [...new Set(items.flatMap((p) => p.visible))];
     if (metrics.length === 1) return [{ items, query: first.query }];
     const bases = new Set(
       items.flatMap((p) => p.query.metrics?.map((m) => m.as) ?? []),
@@ -212,7 +223,7 @@ export function createDashboard<C>(
           context,
         );
         abort.throwIfAborted();
-        for (const { chart, format, index } of items) {
+        for (const { chart, format, index, parts } of items) {
           const { id, type, title, dimension: x, metric: y } = chart;
           const columns = x ? [x, y] : [y];
           const data: QueryResult = {
@@ -237,6 +248,13 @@ export function createDashboard<C>(
             title,
             x,
             y,
+            ...explain(
+              chart.explain,
+              filters,
+              parts.length && rows[0]
+                ? [rows[0][parts[0]], rows[0][parts[1]]]
+                : undefined,
+            ),
             selectable: !!x && !!exposed.get(x)?.filterable,
             data,
             ...((page || data.truncated) && x

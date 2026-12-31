@@ -1,17 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ResultChart } from "@flash_board/react/chart";
 import { resultText } from "../../packages/react/src/format.js";
-import type { Filter, Panel, DashboardResult } from "./index.js";
+import type { Panel } from "./index.js";
+import { useAnalytics, type AnalyticsOptions } from "./headless.js";
+export {
+  useAnalytics,
+  useLocalAnalytics,
+  type AnalyticsOptions,
+} from "./headless.js";
 
-export type DashboardProps = {
-  endpoint: string;
-  viewerKey: string;
-  chartId?: string;
-  title?: string;
-  filters?: Filter[];
-  refreshMs?: number;
-};
+export type DashboardProps = AnalyticsOptions & { title?: string };
 export function Dashboard(props: DashboardProps) {
   if (!props.viewerKey) return null;
   return (
@@ -26,130 +25,26 @@ export function Dashboard(props: DashboardProps) {
     />
   );
 }
-function View({
-  endpoint,
-  title = "Dashboard",
-  chartId,
-  filters = [],
-  refreshMs = 60000,
-}: DashboardProps) {
-  const [selection, pick] = useState<Filter[]>([]);
-  const [version, refresh] = useState(0);
-  const [data, show] = useState<DashboardResult>();
-  const [error, fail] = useState("");
-  const [page, navigate] = useState<{ chartId: string; index: number }>();
-  const [pending, wait] = useState(false);
-  const [drill, inspect] = useState<{ chartId: string; index: number }>();
-  const payload = JSON.stringify({
-    filters: [...filters, ...selection],
-    ...(drill ? { drill } : page ? { page } : { chartId }),
-  });
-  function reload() {
-    navigate(undefined);
-    show(undefined);
-    fail("");
-    refresh((n) => n + 1);
-  }
-  useEffect(() => {
-    // Resetting the request after denial must not start a second fetch.
-    if (error) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function load() {
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          credentials: "same-origin",
-          cache: "no-store",
-          redirect: "manual",
-          headers: { "Content-Type": "application/json" },
-          body: payload,
-          signal: controller.signal,
-        });
-        if (!response.ok)
-          throw new Error(
-            response.type === "opaqueredirect" ||
-            response.status === 401 ||
-            response.status === 403
-              ? "access"
-              : "error",
-          );
-        const result = (await response.json()) as DashboardResult;
-        if (!controller.signal.aborted) {
-          if (drill) {
-            const panel = result.charts[0];
-            if (
-              !panel?.records ||
-              panel.id !== drill.chartId ||
-              panel.page?.index !== drill.index
-            )
-              throw Error("drill");
-            show(result);
-          } else if (page) {
-            const panel = result.charts[0];
-            if (panel?.id !== page.chartId || panel.page?.index !== page.index)
-              throw Error("page");
-            show(
-              (current) =>
-                current && {
-                  charts: current.charts.map((c) =>
-                    c.id === panel.id ? panel : c,
-                  ),
-                },
-            );
-          } else {
-            if (
-              chartId &&
-              (result.charts.length !== 1 || result.charts[0].id !== chartId)
-            )
-              throw Error("chart");
-            show(result);
-          }
-          wait(false);
-          if (refreshMs > 0)
-            timer = setTimeout(reload, Math.max(5000, refreshMs));
-        }
-      } catch (e) {
-        if (!controller.signal.aborted) {
-          wait(false);
-          show(undefined);
-          const denied = e instanceof Error && e.message === "access";
-          if (denied) {
-            pick([]);
-            navigate(undefined);
-            inspect(undefined);
-          }
-          fail(
-            denied
-              ? "Access denied. Check your workspace or sign in again."
-              : "Could not load the report.",
-          );
-        }
-      }
-    }
-    void load();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") reload();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [endpoint, payload, page, drill, chartId, version, refreshMs, error]);
+function View({ title = "Dashboard", ...props }: DashboardProps) {
+  const {
+    data,
+    selection,
+    drill,
+    error,
+    pending,
+    select,
+    clear,
+    records,
+    back,
+    move,
+    refresh: reload,
+  } = useAnalytics(props);
   return (
     <section className="fb-inline" aria-label={title}>
       <div className="fb-inline-tools">
         <h2>{title}</h2>
         {drill && (
-          <button
-            type="button"
-            onClick={() => {
-              inspect(undefined);
-              reload();
-            }}
-          >
+          <button type="button" onClick={back}>
             Back to report
           </button>
         )}
@@ -158,10 +53,7 @@ function View({
             key={f.field}
             type="button"
             aria-label={"Remove " + f.field + " filter"}
-            onClick={() => {
-              pick(selection.filter((s) => s.field !== f.field));
-              reload();
-            }}
+            onClick={() => clear(f.field)}
           >
             {f.field} · {String(f.value)} ×
           </button>
@@ -189,11 +81,7 @@ function View({
                 }
                 chart={chart}
                 pending={pending}
-                move={(index) => {
-                  wait(true);
-                  if (chart.records) inspect({ chartId: chart.id, index });
-                  else navigate({ chartId: chart.id, index });
-                }}
+                move={(index) => move(chart.id, index)}
                 onSelect={
                   chart.selectable
                     ? (field, value) => {
@@ -204,28 +92,18 @@ function View({
                           )
                         )
                           return;
-                        pick([
-                          ...selection.filter((f) => f.field !== field),
-                          {
-                            field,
-                            op: "eq",
-                            value: value as string | number | boolean,
-                          },
-                        ]);
-                        reload();
+                        select(field, value as string | number | boolean);
                       }
                     : undefined
                 }
               />
+              {chart.explanation && <MetricInfo chart={chart} />}
               {chart.canDrill && (
                 <button
                   className="fb-inline-drill"
                   type="button"
                   aria-label={"View records for " + chart.title}
-                  onClick={() => {
-                    inspect({ chartId: chart.id, index: 0 });
-                    reload();
-                  }}
+                  onClick={() => records(chart.id)}
                 >
                   View records <span aria-hidden="true">→</span>
                 </button>
@@ -387,5 +265,50 @@ function PanelView({
         </div>
       )}
     </>
+  );
+}
+
+function MetricInfo({ chart }: { chart: Panel }) {
+  const x = chart.explanation!;
+  const display = (value?: string | number | null) =>
+    value == null ? "Unknown" : String(value);
+  return (
+    <details className="fb-inline-explanation">
+      <summary aria-label={"Explain " + chart.title}>
+        How it’s calculated
+      </summary>
+      <p>{x.formula}</p>
+      {x.numerator !== undefined && (
+        <strong>
+          {display(x.numerator)} ÷ {display(x.denominator)}
+        </strong>
+      )}
+      {x.description && <p>{x.description}</p>}
+      {x.included !== undefined && (
+        <dl>
+          {[
+            ["Included", x.included],
+            ["Excluded", x.excluded],
+            ["Duplicates removed", x.duplicates],
+          ].map(([label, count]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {x.filters.map((f, i) => (
+        <p key={i}>
+          {f.field} {f.op} {String(f.value)}
+        </p>
+      ))}
+      <small>
+        Calculated{" "}
+        <time dateTime={x.calculatedAt}>
+          {new Date(x.calculatedAt).toLocaleString()}
+        </time>
+      </small>
+    </details>
   );
 }

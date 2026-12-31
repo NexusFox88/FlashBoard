@@ -76,15 +76,16 @@ jobs:
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/consumer"
           cp test.mjs install.test.mjs browser.mjs "$RUNNER_TEMP/consumer/"
-          cp ../../examples/business-queries/*.mjs "$RUNNER_TEMP/consumer/"
+          cp ../../examples/business-queries/*.mjs ../../examples/business-queries/*.jsx "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
           npm init -y
-          npm install --ignore-scripts ../flash_board-sdk-*.tgz react@19 react-dom@19 pg@8.23.1 esbuild@0.28.2 playwright@1.65.2
+          npm install --ignore-scripts ../flash_board-sdk-*.tgz react@19 react-dom@19 pg@8.23.1 esbuild@0.28.2 playwright@1.65.2 react-is@19 recharts@3.8.0 echarts@6.0.0
           node node_modules/@flash_board/sdk/demo.mjs
           node --test test.mjs install.test.mjs
           node compare.mjs
           ./node_modules/.bin/playwright install --with-deps chromium
           node browser.mjs
+          node browser-charts.mjs
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:

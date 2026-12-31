@@ -12,12 +12,24 @@ export const dashboard = createQueryDashboard(
       { field: "product", type: "string", filterable: true },
     ],
     metrics: totals,
+    eligible: { margin: (row) => row.cost != null },
     charts: [
       ...metricNames.map((name) => ({
         id: name,
         title: name,
         type: "metric",
         metric: name,
+        ...(name === "margin"
+          ? {
+              explain: {
+                formula: "Profit ÷ priced revenue",
+                description: "Orders with unknown cost are excluded.",
+                numerator: "profit",
+                denominator: "revenue",
+              },
+              details: ["id", "amount", "cost"],
+            }
+          : {}),
       })),
       {
         id: "byRegion",

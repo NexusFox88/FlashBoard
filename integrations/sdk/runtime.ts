@@ -5,7 +5,19 @@ import {
   type QueryResult,
 } from "@flash_board/schema";
 import type { DashboardHost } from "./index.js";
+export type MetricExplanation = {
+  formula: string;
+  description?: string;
+  filters: Filter[];
+  calculatedAt: string;
+  numerator?: string | number | null;
+  denominator?: string | number | null;
+  included?: number;
+  excluded?: number;
+  duplicates?: number;
+};
 export type Panel = {
+  explanation?: MetricExplanation;
   id: string;
   title: string;
   type: "metric" | "line" | "bar" | "table";
@@ -42,7 +54,13 @@ export const name = z
   .string()
   .regex(/^[A-Za-z_][A-Za-z0-9_]{0,62}$/)
   .refine((s) => !Object.hasOwn(Object.prototype, s));
+const explanation = z.strictObject({
+  formula: z.string().trim().min(1).max(256),
+  description: z.string().trim().min(1).max(512).optional(),
+});
+export type ExplainOptions = z.infer<typeof explanation>;
 export const chartSpec = z.strictObject({
+  explain: explanation.optional(),
   id: z.string().min(1).max(128),
   title: z.string().min(1).max(200),
   type: z.enum(["metric", "bar", "line", "table"]),
@@ -50,6 +68,35 @@ export const chartSpec = z.strictObject({
   metric: name,
   limit: z.number().int().min(1).max(1000).default(200),
 });
+// Only the author's explicit public labels and visible filters may leave the server.
+export function explain(
+  options: ExplainOptions | undefined,
+  filters: Filter[],
+  parts?: [unknown, unknown],
+) {
+  if (!options) return {};
+  const result: MetricExplanation = {
+    formula: options.formula,
+    description: options.description,
+    filters,
+    calculatedAt: new Date().toISOString(),
+  };
+  if (parts) {
+    const amount = (v: unknown) => {
+      const n = cell(v);
+      if (
+        n !== null &&
+        typeof n !== "number" &&
+        !(typeof n === "string" && /^-?\d+(\.\d+)?$/.test(n))
+      )
+        throw Error("Expected numeric input");
+      return n;
+    };
+    result.numerator = amount(parts[0]);
+    result.denominator = amount(parts[1]);
+  }
+  return { explanation: result };
+}
 const selection = z.strictObject({
   chartId: chartSpec.shape.id.optional(),
   drill: z

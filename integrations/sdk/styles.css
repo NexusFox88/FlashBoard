@@ -211,3 +211,28 @@ button.fb-inline-row:is(:focus-visible, :hover),
 .fb-inline-drill span {
   margin-left: 4px;
 }
+.fb-inline-explanation {
+  margin: 0.65rem 0;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fb-inline-explanation summary {
+  color: inherit;
+  cursor: pointer;
+}
+.fb-inline-explanation dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #8294a333;
+  padding: 0.3rem 0;
+}
+.fb-inline-explanation dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.fb-inline-explanation small {
+  opacity: 0.8;
+}

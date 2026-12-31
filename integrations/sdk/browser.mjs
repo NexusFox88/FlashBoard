@@ -16,6 +16,22 @@ const { outputFiles } = await build({
     const root=createRoot(document.getElementById("report"));
     window.selectViewer=viewerKey=>root.render(<Dashboard endpoint="/data" viewerKey={viewerKey} />);
     window.showOrders=(chartId,viewerKey="staff")=>root.render(<Dashboard title="Orders" chartId={chartId} endpoint="/orders" viewerKey={viewerKey} />);
+    import { useAnalytics,useLocalAnalytics } from "@flash_board/sdk/headless";
+    function Headless({viewerKey}) {
+      const local=useLocalAnalytics([{name:"red"},{name:"blue"}],viewerKey);
+      const view=useAnalytics({endpoint:"/orders",viewerKey,refreshMs:0});
+      return <div>
+        <button onClick={()=>local.select("name","red")}>Local {local.rows.length}</button>
+        <button onClick={view.refresh}>Reload</button>
+        {view.error && <p role="alert">{view.error}</p>}
+        {!view.drill && view.rows.map(r=><button key={r.region} onClick={()=>view.select("region",r.region)}>{r.region}</button>)}
+        {view.charts[1] && <output>{view.charts[1].explanation.included}</output>}
+        <button onClick={()=>view.records("byRegion")}>Show rows</button>
+        {view.drill && <button onClick={view.back}>Back</button>}
+        {view.drill && <span>Records {view.rows.length}</span>}
+      </div>
+    }
+    window.custom=viewerKey=>root.render(<Headless viewerKey={viewerKey}/>);
     window.selectViewer("one");
   `,
   },
@@ -68,7 +84,13 @@ const dashboard = createQueryDashboard(
         metric: "sales",
         details: ["id", "region", "amount"],
       },
-      { id: "total", title: "All sales", type: "metric", metric: "sales" },
+      {
+        id: "total",
+        title: "All sales",
+        type: "metric",
+        metric: "sales",
+        explain: { formula: "Sum of order amounts" },
+      },
     ],
   },
   {
@@ -255,6 +277,33 @@ try {
   );
   console.log(
     "React dashboard verified with keyboard, mobile width, viewer switch and revocation.",
+  );
+
+  await page.getByText("How it’s calculated").click();
+  await page.getByText("Sum of order amounts").waitFor();
+  await page.evaluate(() => window.custom("first"));
+  await page.locator("output").filter({ hasText: "52" }).waitFor();
+  const beforeLocal = requests;
+  await page.getByText("Local 2").click();
+  await page.getByText("Local 1").waitFor();
+  assert.equal(requests, beforeLocal);
+  await page.getByRole("button", { name: "West" }).click();
+  await page.locator("output").filter({ hasText: "51" }).waitFor();
+  await page.getByText("Show rows").click();
+  await page.getByText("Records 50").waitFor();
+  await page.getByText("Back").click();
+  await page.locator("output").filter({ hasText: "51" }).waitFor();
+  mayRead = false;
+  await page.evaluate(() => window.custom("removed"));
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.locator("output").count(), 0);
+  await page.getByText("Local 2").waitFor();
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /East|West|Sum of order amounts/,
+  );
+  console.log(
+    "Headless remote and local hooks, explanation and membership change verified.",
   );
 } finally {
   await browser.close();

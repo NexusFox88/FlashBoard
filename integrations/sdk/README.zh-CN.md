@@ -46,12 +46,65 @@ export const report = createQueryDashboard(
 
 访问被拒绝时，React 视图会清除结果、用户选择和已打开的明细。权限恢复后，点 **Refresh** 回到报表，只保留宿主传入的筛选条件。
 
+## 在已有项目中找到查询
+
+在应用包根目录运行 `npx --yes @flash_board/sdk@0.5.0 inspect --json`。CLI 使用 Babel 静态解析 JavaScript 和 TypeScript，列出导出函数的文件、行号、参数、声明类型提示和数据库操作。调用 Prisma `findMany` 的路由和 Drizzle 查询都可以出现在结果中。扫描不会导入项目模块，也不输出函数体或默认值。
+
+请在本地复核 `queries` 和 `authentication`，确认查询有没有隐含分页、重复连接或缺失租户条件。仅凭名称无法确认授权逻辑。先查看 `skipped` 和 `truncated` 再判断是否遗漏查询。扫描跳过符号链接和生成目录，最多读取 1,500 个源码文件、16 MiB 或 12,000 个目录条目。自定义接入时，将审核过的函数接到 `lib/flashboard.ts`（使用 `src/app` 时放在 `src` 下），再执行 `plan --diff --json`。
+
+## 保留现有 React 图表
+
+已有 Recharts 或 ECharts 时，可以使用无渲染依赖的 Headless 入口。下面示例使用上面的 `markets` 柱状图。
+
+```tsx
+import { useAnalytics } from "@flash_board/sdk/headless";
+
+export function Markets({ viewerKey }: { viewerKey: string }) {
+  const view = useAnalytics({
+    endpoint: "/api/report",
+    viewerKey,
+    chartId: "markets",
+  });
+  if (view.error) return <button onClick={view.refresh}>Retry</button>;
+  if (view.loading) return <p>Loading…</p>;
+  return (
+    <>
+      <button onClick={() => view.clear()}>All regions</button>
+      {view.rows.map((row) => (
+        <button
+          key={String(row.region)}
+          onClick={() => view.select("region", String(row.region))}
+        >
+          {String(row.region)} · {String(row.revenue)}
+        </button>
+      ))}
+    </>
+  );
+}
+```
+
+`rows` 是首张图的数据，其他图表从 `charts` 读取。Recharts 的柱子点击事件可以调用 `view.select("region", entry.payload.region)`，ECharts 的分类点击事件可以调用 `view.select("region", event.name)`。用 `view.records("markets")` 查看允许的明细，用 `move(id, index)` 翻页，用 `back()` 返回并保留筛选。切换用户或工作区时更新 `viewerKey`。仅需本地筛选时，`useLocalAnalytics(rows, viewerKey)` 只在内存中处理已有数据。浏览器应当只接收当前用户有权查看的记录。
+
+## 解释指标
+
+按指标卡开启。在业务查询模型里设置 `eligible: { margin: row => row.cost != null }`，再配置下面的指标卡。`profit`、`revenue`、`margin` 都应是只使用传入记录的纯函数，分母为零或未知时比率返回 `null`。
+
+```js
+{
+  id: "margin", type: "metric", title: "Gross margin", metric: "margin",
+  explain: { formula: "Profit ÷ priced revenue", numerator: "profit", denominator: "revenue" },
+  details: ["id", "amount", "cost"]
+}
+```
+
+指标和明细使用相同的纳入规则。SDK 会核对分子、分母和结果，发现不一致时返回 `409 METRIC_MISMATCH`。业务定义仍需由应用确认。对于 SQL 语义比率，只需配置 `explain: { formula: "自动处理量 ÷ 已评估量" }`，SDK 在同一条查询里获取语义模型定义的分子和分母。`chart.explanation` 只包含显式公开的说明、筛选条件、计算时间、选择公开的分子与分母，业务查询还会返回纳入、排除和去重计数。端点的所有授权用户都能看到这些内容。不要在说明里放置 SQL、内部路径、隐藏的权限条件或敏感分项。计算时间不能代表数据源更新时间。
+
 ## 在已有 Next.js 项目里加一页报表
 
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.4.1 add
+npx --yes @flash_board/sdk@0.5.0 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -67,10 +120,10 @@ npx --yes @flash_board/sdk@0.4.1 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.4.1 plan --diff --json
-npx --yes @flash_board/sdk@0.4.1 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.4.1 status --json
-npx --yes @flash_board/sdk@0.4.1 undo
+npx --yes @flash_board/sdk@0.5.0 plan --diff --json
+npx --yes @flash_board/sdk@0.5.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.5.0 status --json
+npx --yes @flash_board/sdk@0.5.0 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -98,7 +151,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.4.1
+npm install @flash_board/sdk@0.5.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

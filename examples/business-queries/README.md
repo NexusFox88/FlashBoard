@@ -6,7 +6,12 @@ Compare two ways to implement the same report on Node.js 24. Both use the same i
 cd examples/business-queries
 npm install --ignore-scripts --workspaces=false
 npm test
+npm start
 ```
+
+Open the loopback URL printed by the server. [The React view](charts.jsx) uses one headless hook for Recharts and Apache ECharts. Click **West** in either chart, open **Priced orders** and verify both rows. Switch back, reset the filter and choose **East**. The margin should be unknown. The region buttons support the same interaction from a keyboard.
+
+The preview always uses a synthetic viewer. Keep it on localhost. Replace this binding with your verified server session when integrating into an application.
 
 ## Why the margin is 14%
 
@@ -19,7 +24,7 @@ December contains a repeated delivery, two orders with known costs and one with 
 | Profit on priced orders | 10,000 − 8,600        | 1,400  |
 | Margin                  | 1,400 / 10,000        | 14%    |
 
-Filter to **East** and margin is undefined. The January order has a known zero cost and counts as free. The sample excludes January with a half-open date range. Two teams share an order ID. The membership check runs before the lookup.
+The margin card opts in to an explanation. Its eligibility rule excludes unknown costs from both the ratio and the drill into priced orders. Other panels still include those orders. Filter to **East** and margin is undefined. The January order has a known zero cost and counts as free. The sample excludes January with a half-open date range. Two teams share an order ID. The membership check runs before the lookup.
 
 ## Which parts should you keep?
 
