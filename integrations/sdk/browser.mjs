@@ -228,11 +228,28 @@ try {
   await page.getByRole("button", { name: "Back to report" }).click();
   await page.getByText("510", { exact: true }).first().waitFor();
   const last = loads;
+  const beforeDenial = requests;
   mayRead = false;
   await view.click();
   await page.getByRole("alert").waitFor();
   assert.equal(loads, last);
   assert.equal(await page.locator("tbody tr,.fb-metric").count(), 0);
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /East|West|510|Back to report/,
+  );
+  assert.equal(
+    await page.getByRole("button", { name: /Remove .*filter/ }).count(),
+    0,
+  );
+  assert.equal(requests, beforeDenial + 1);
+  mayRead = true;
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByText("520", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: /East/ }).waitFor();
+  assert.equal(requests, beforeDenial + 2);
+  assert.equal(loads, last + 1);
+  assert.equal(await page.locator("tbody tr").count(), 0);
   console.log(
     "Scoped single chart, full report, filtered records, pagination and revoked drill verified.",
   );

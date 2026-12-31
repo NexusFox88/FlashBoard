@@ -51,6 +51,8 @@ function View({
     refresh((n) => n + 1);
   }
   useEffect(() => {
+    // Resetting the request after denial must not start a second fetch.
+    if (error) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function load() {
@@ -111,8 +113,14 @@ function View({
         if (!controller.signal.aborted) {
           wait(false);
           show(undefined);
+          const denied = e instanceof Error && e.message === "access";
+          if (denied) {
+            pick([]);
+            navigate(undefined);
+            inspect(undefined);
+          }
           fail(
-            e instanceof Error && e.message === "access"
+            denied
               ? "Access denied. Check your workspace or sign in again."
               : "Could not load the report.",
           );
@@ -129,7 +137,7 @@ function View({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [endpoint, payload, page, drill, chartId, version, refreshMs]);
+  }, [endpoint, payload, page, drill, chartId, version, refreshMs, error]);
   return (
     <section className="fb-inline" aria-label={title}>
       <div className="fb-inline-tools">
