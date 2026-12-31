@@ -9,7 +9,7 @@
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.2.1 add
+npx --yes @flash_board/sdk@0.3.0 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -25,10 +25,10 @@ npx --yes @flash_board/sdk@0.2.1 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.2.1 plan --diff --json
-npx --yes @flash_board/sdk@0.2.1 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.2.1 status --json
-npx --yes @flash_board/sdk@0.2.1 undo
+npx --yes @flash_board/sdk@0.3.0 plan --diff --json
+npx --yes @flash_board/sdk@0.3.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.3.0 status --json
+npx --yes @flash_board/sdk@0.3.0 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -56,7 +56,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.2.1
+npm install @flash_board/sdk@0.3.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -138,3 +138,10 @@ export function Support({ viewerKey }: { viewerKey: string }) {
 - 上线前用两个工作区核对独立 SQL 总数、伪造权限筛选和撤权结果。PostgreSQL 和 SQLite 已有端到端用例。其他方言需要自行验证驱动绑定方式和结果类型。
 
 需要托管看板定义、iframe 会话或发布审批时，可使用 [FlashBoard 服务](https://flashboard.mintlify.app/first-dashboard)。
+
+
+### 合并查询与翻页
+
+三个汇总指标和一张分组图可以只执行两条 SQL。分组维度、行数上限一致且合并后的指标依赖没有超限时，多个面板共用一次查询。每个面板只接收自己的列。
+
+分组图返回 `data.truncated` 时，保留筛选条件并发送 `{"page":{"chartId":"source","index":1}}` 读取第二页。响应只包含目标面板。页码从零开始，按维度排序，最大偏移量为 100,000。根据 `page.canAdvance` 判断能否继续。每次翻页都会重查成员权限。实时数据变更可能使行的位置改变，可以缩小筛选范围。大分类列表的搜索和表格切换只处理当前页，不会额外查询数据库。

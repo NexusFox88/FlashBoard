@@ -118,6 +118,39 @@ try {
         );
     }
   }
+  for (let i = 1; i <= 204; i++)
+    db.prepare(
+      "INSERT INTO support_daily VALUES ('big','2026-12-02',?,1,1,?)",
+    ).run("Channel " + String(i).padStart(3, "0"), i === 204 ? 1 : 0);
+  workspace = "big";
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => window.selectViewer("big"));
+  const search = page.getByRole("searchbox");
+  await search.waitFor();
+  const before = requests;
+  await search.fill("XYZ");
+  await page.getByText("No matches on this page.").waitFor();
+  await search.fill("Channel 123");
+  await page.getByRole("button", { name: /Channel 123/ }).waitFor();
+  assert.equal(requests, before);
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await next.press("Enter");
+  await page.getByText("Rows 201–204").waitFor();
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await next.isDisabled(), true);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.getByRole("button", { name: /Channel 204/ }).press("Enter");
+  await percent(/^100(\.0)?%$/);
+  await page.getByRole("button", { name: "Remove channel filter" }).click();
+  await next.waitFor();
+  workspace = null;
+  await next.click();
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.locator(".fb-metric,.fb-inline-row").count(), 0);
   workspace = "two";
   await page.evaluate(() => window.selectViewer("two"));
   await percent(/^25(\.0)?%$/);

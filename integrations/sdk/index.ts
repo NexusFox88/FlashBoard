@@ -66,6 +66,7 @@ export type Panel = {
   y: string;
   selectable: boolean;
   data: QueryResult;
+  page?: { index: number; size: number; canAdvance: boolean };
 };
 export type DashboardResult = { charts: Panel[] };
 export type Report<C> = {
@@ -101,6 +102,12 @@ const chartSpec = z.strictObject({
 });
 const selection = z.strictObject({
   filters: z.array(filterSchema).max(16).optional(),
+  page: z
+    .strictObject({
+      chartId: chartSpec.shape.id,
+      index: z.number().int().min(0).max(100000),
+    })
+    .optional(),
 });
 const valueSchema = z.union([
   z.number().finite(),
@@ -231,7 +238,26 @@ export function createDashboard<C>(
       throw Error("Scope fields must not be filterable");
   const charts = z.array(chartSpec).min(1).max(20).parse(definition.charts);
   unique(charts.map((c) => c.id));
-  const plans = charts.map((chart) => {
+  type Chart = (typeof charts)[number];
+  function resolve(chart: Chart, metrics: string[]) {
+    const { dimension, limit } = chart;
+    const query = resolveSemanticQuery(
+      querySchema.parse({
+        datasetId: dataset.id,
+        semantic: { viewId: view.id, metrics },
+        dimensions: dimension ? [dimension] : [],
+        limit,
+        orderBy: dimension ? [{ field: dimension, direction: "asc" }] : [],
+      }),
+      view,
+      dataset,
+    );
+    compileQuery(query, dataset, [], dialect);
+    return query;
+  }
+  // Validate panels independently. A wider query must never make a valid
+  // dashboard fail just because the combined dependency graph is too large.
+  const plans = charts.map((chart, index) => {
     const { dimension, metric, type } = chart;
     if (
       (type !== "metric" && !dimension) ||
@@ -239,21 +265,36 @@ export function createDashboard<C>(
       scope.includes(dimension ?? "")
     )
       throw Error("Invalid chart dimension");
-    const query = resolveSemanticQuery(
-      querySchema.parse({
-        datasetId: dataset.id,
-        semantic: { viewId: view.id, metrics: [metric] },
-        dimensions: dimension ? [dimension] : [],
-        limit: chart.limit,
-        orderBy: dimension ? [{ field: dimension, direction: "asc" }] : [],
-      }),
-      view,
-      dataset,
-    );
-    compileQuery(query, dataset, [], dialect);
+    const query = resolve(chart, [metric]);
     const format = view.metrics.find((m) => m.id === metric)?.format;
-    return { chart, query, format };
+    return { chart, query, format, index };
   });
+  type Plan = (typeof plans)[number];
+  function batch(items: Plan[]): { items: Plan[]; query: Plan["query"] }[] {
+    const first = items[0];
+    const metrics = [...new Set(items.map((p) => p.chart.metric))];
+    if (metrics.length === 1) return [{ items, query: first.query }];
+    const bases = new Set(
+      items.flatMap((p) => p.query.metrics?.map((m) => m.as) ?? []),
+    );
+    const derived = new Set(
+      items.flatMap((p) => p.query.calculations?.map((m) => m.as) ?? []),
+    );
+    if (bases.size > 20 || derived.size > 40) {
+      const mid = Math.floor(items.length / 2);
+      return [...batch(items.slice(0, mid)), ...batch(items.slice(mid))];
+    }
+    return [{ items, query: resolve(first.chart, metrics) }];
+  }
+  const groups = new Map<string, Plan[]>();
+  for (const plan of plans) {
+    // Every panel uses the same model, row policy and interactive filters.
+    const key = JSON.stringify([plan.chart.dimension, plan.chart.limit]);
+    const items = groups.get(key) ?? [];
+    items.push(plan);
+    groups.set(key, items);
+  }
+  const batches = [...groups.values()].flatMap(batch);
   async function run(
     context: C,
     input: unknown = {},
@@ -287,17 +328,25 @@ export function createDashboard<C>(
       )
         throw invalid();
     }
-    const statements = plans.map((plan) =>
-      compileQuery(plan.query, dataset, [...fixed, ...filters], dialect),
-    );
+    const page = parsed.data.page;
+    let requests = batches;
+    if (page) {
+      const plan = plans.find((p) => p.chart.id === page.chartId);
+      if (!plan?.chart.dimension) throw invalid();
+      const offset = page.index * plan.chart.limit;
+      if (offset > 100000) throw invalid();
+      requests = [{ items: [plan], query: { ...plan.query, offset } }];
+    }
+    const statements = requests.map(({ items, query }) => ({
+      items,
+      ...compileQuery(query, dataset, [...fixed, ...filters], dialect),
+    }));
     const deadline = AbortSignal.timeout(timeout);
     const abort = signal ? AbortSignal.any([signal, deadline]) : deadline;
     const results: Panel[] = [];
     try {
-      for (const [index, { chart, format }] of plans.entries()) {
+      for (const { items, text, values, limit } of statements) {
         abort.throwIfAborted();
-        const { id, type, title, dimension: x, metric: y } = chart;
-        const { text, values, limit } = statements[index];
         let cancel!: () => void;
         const aborted = new Promise<never>((_, reject) => {
           cancel = () => reject(abort.reason);
@@ -313,32 +362,46 @@ export function createDashboard<C>(
           abort.removeEventListener("abort", cancel);
         }
         abort.throwIfAborted();
-        const columns = x ? [x, y] : [y];
-        const data: QueryResult = {
-          columns,
-          truncated: rows.length > limit,
-          rowCount: Math.min(limit, rows.length),
-          rows: rows
-            .slice(0, limit)
-            .map((row) =>
-              Object.fromEntries(
-                columns.map((k) => [
-                  k,
-                  cell(row[k], k === x ? exposed.get(k)?.type : undefined),
-                ]),
+        for (const { chart, format, index } of items) {
+          const { id, type, title, dimension: x, metric: y } = chart;
+          const columns = x ? [x, y] : [y];
+          const data: QueryResult = {
+            columns,
+            truncated: rows.length > limit,
+            rowCount: Math.min(limit, rows.length),
+            rows: rows
+              .slice(0, limit)
+              .map((row) =>
+                Object.fromEntries(
+                  columns.map((k) => [
+                    k,
+                    cell(row[k], k === x ? exposed.get(k)?.type : undefined),
+                  ]),
+                ),
               ),
-            ),
-          ...(format ? { formats: { [y]: format } } : {}),
-        };
-        results.push({
-          id,
-          type,
-          title,
-          x,
-          y,
-          selectable: !!x && !!exposed.get(x)?.filterable,
-          data,
-        });
+            ...(format ? { formats: { [y]: format } } : {}),
+          };
+          results[page ? 0 : index] = {
+            id,
+            type,
+            title,
+            x,
+            y,
+            selectable: !!x && !!exposed.get(x)?.filterable,
+            data,
+            ...((page || data.truncated) && x
+              ? {
+                  page: {
+                    index: page?.index ?? 0,
+                    size: limit,
+                    canAdvance:
+                      data.truncated &&
+                      ((page?.index ?? 0) + 1) * limit <= 100000,
+                  },
+                }
+              : {}),
+          };
+        }
       }
     } catch {
       if (abort.aborted)

@@ -219,3 +219,94 @@ test("require every host key, explicitly enable filters, discard extra driver co
   assert.doesNotMatch(JSON.stringify(data), /hidden/);
   db.close();
 });
+
+test("share eligible selects, separate limits and project each panel independently", async () => {
+  const { config, host, db, executed } = sqlite();
+  const [a, b, c, d, e] = config.charts;
+  const charts = [
+    a,
+    d,
+    b,
+    e,
+    c,
+    { ...d, id: "second", metric: "rate" },
+    { ...d, id: "smaller", limit: 1 },
+    { ...a, id: "copy" },
+  ];
+  const result = await createDashboard({ ...config, charts }, host).run(ctx);
+  assert.equal(executed.length, 4);
+  assert.deepEqual(
+    result.charts.map((p) => p.id),
+    charts.map((p) => p.id),
+  );
+  for (let i = 0; i < charts.length; i++) {
+    const single = await createDashboard(
+      { ...config, charts: [charts[i]] },
+      host,
+    ).run(ctx);
+    assert.deepEqual(result.charts[i], single.charts[0]);
+  }
+  db.close();
+});
+test("one requested page only, scoped filters, hard limits and membership recheck", async () => {
+  const { config, host, db, executed } = sqlite();
+  const chart = { ...config.charts[3], limit: 1 };
+  const r = createDashboard(
+    { ...config, charts: [config.charts[0], chart] },
+    host,
+  );
+  const page = { chartId: chart.id, index: 1 };
+  const result = await r.run(ctx, { page, ...input("day", day, "gte") });
+  assert.equal(result.charts.length, 1);
+  assert.equal(first(result, 0).channel, "Widget");
+  assert.deepEqual(result.charts[0].page, {
+    index: 1,
+    size: 1,
+    canAdvance: false,
+  });
+  assert.equal(executed.length, 1);
+  for (const invalid of [
+    { ...page, index: -1 },
+    { ...page, index: 0.2 },
+    { ...page, index: 100001 },
+    { ...page, limit: 3 },
+    { ...page, chartId: "no" },
+    { ...page, chartId: "received" },
+  ])
+    await assert.rejects(r.run(ctx, { page: invalid }), { status: 400 });
+  await assert.rejects(r.run(ctx, { page, ...input("workspace", "two") }), {
+    status: 400,
+  });
+  await assert.rejects(r.run({ ...ctx, allowed: false }, { page }), {
+    status: 403,
+  });
+  assert.equal(executed.length, 1);
+  db.close();
+});
+
+test("split a batch that expands past the base measure cap", async () => {
+  const { config, host, db, executed } = sqlite();
+  const metrics = Array.from({ length: 22 }, (_, i) => ({
+    ...config.metrics[0],
+    id: "m" + i,
+  }));
+  const ratios = Array.from({ length: 11 }, (_, i) => ({
+    ...config.metrics[3],
+    id: "r" + i,
+    numerator: "m" + 2 * i,
+    denominator: "m" + (2 * i + 1),
+  }));
+  const charts = ratios.map(({ id }) => ({
+    ...config.charts[0],
+    id,
+    metric: id,
+  }));
+  const r = await createDashboard(
+    { ...config, charts, metrics: [...metrics, ...ratios] },
+    host,
+  ).run(ctx);
+  assert.equal(executed.length, 2);
+  assert.equal(r.charts.length, 11);
+  charts.forEach(({ id }, i) => assert.deepEqual(first(r, i), { [id]: 1 }));
+  db.close();
+});

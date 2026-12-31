@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ResultChart } from "@flash_board/react/chart";
-import type { Filter, DashboardResult } from "./index.js";
+import { resultText } from "../../packages/react/src/format.js";
+import type { Filter, Panel, DashboardResult } from "./index.js";
 
 export type DashboardProps = {
   endpoint: string;
@@ -29,8 +30,11 @@ function View({
   const [version, refresh] = useState(0);
   const [data, show] = useState<DashboardResult>();
   const [error, fail] = useState("");
-  const payload = JSON.stringify({ filters: [...filters, ...selection] });
+  const [page, navigate] = useState<{ chartId: string; index: number }>();
+  const [pending, wait] = useState(false);
+  const payload = JSON.stringify({ filters: [...filters, ...selection], page });
   function reload() {
+    navigate(undefined);
     show(undefined);
     fail("");
     refresh((n) => n + 1);
@@ -59,15 +63,26 @@ function View({
           );
         const result = (await response.json()) as DashboardResult;
         if (!controller.signal.aborted) {
-          show(result);
-          if (refreshMs > 0)
-            timer = setTimeout(
-              () => refresh((n) => n + 1),
-              Math.max(5000, refreshMs),
+          if (page) {
+            const panel = result.charts[0];
+            if (panel?.id !== page.chartId || panel.page?.index !== page.index)
+              throw Error("page");
+            show(
+              (current) =>
+                current && {
+                  charts: current.charts.map((c) =>
+                    c.id === panel.id ? panel : c,
+                  ),
+                },
             );
+          } else show(result);
+          wait(false);
+          if (refreshMs > 0)
+            timer = setTimeout(reload, Math.max(5000, refreshMs));
         }
       } catch (e) {
         if (!controller.signal.aborted) {
+          wait(false);
           show(undefined);
           fail(
             e instanceof Error && e.message === "access"
@@ -87,7 +102,7 @@ function View({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [endpoint, payload, version, refreshMs]);
+  }, [endpoint, payload, page, version, refreshMs]);
   return (
     <section className="fb-inline" aria-label={title}>
       <div className="fb-inline-tools">
@@ -115,18 +130,23 @@ function View({
         <p role="status">Loading report…</p>
       ) : (
         <div className="fb-inline-grid">
-          {data.charts.map(({ id, selectable, data: rows, ...chart }) => (
+          {data.charts.map((chart) => (
             <div
-              key={id}
+              key={chart.id}
               className={
                 chart.type === "metric" ? "fb-inline-value" : "fb-inline-plot"
               }
             >
-              <ResultChart
-                {...chart}
-                data={rows}
+              <PanelView
+                key={chart.page?.index ?? 0}
+                chart={chart}
+                pending={pending}
+                move={(index) => {
+                  wait(true);
+                  navigate({ chartId: chart.id, index });
+                }}
                 onSelect={
-                  selectable
+                  chart.selectable
                     ? (field, value) => {
                         if (
                           field !== chart.x ||
@@ -148,13 +168,162 @@ function View({
                     : undefined
                 }
               />
-              {rows.truncated && (
-                <small>Showing the first {rows.rowCount} rows.</small>
-              )}
             </div>
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+function PanelView({
+  chart,
+  pending,
+  move,
+  onSelect,
+}: {
+  chart: Panel;
+  pending: boolean;
+  move: (index: number) => void;
+  onSelect?: (field: string, value: unknown) => void;
+}) {
+  const { page, data, x, y } = chart;
+  const [search, setSearch] = useState("");
+  const [table, setTable] = useState(false);
+  const large =
+    x &&
+    (chart.type === "bar" || chart.type === "table") &&
+    (data.rowCount > 12 || page);
+  const rows = large
+    ? data.rows.filter((r) =>
+        resultText(data, x, r[x])
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+      )
+    : data.rows;
+  const max = Math.max(
+    1,
+    ...data.rows.map((row) => Math.abs(Number(row[y]) || 0)),
+  );
+  const start = page ? page.index * page.size : 0;
+  return (
+    <>
+      {large && x ? (
+        <section className="fb-dashboard" aria-label={chart.title}>
+          <article className="fb-chart">
+            <header className="fb-chart-head">
+              <h3>{chart.title}</h3>
+              {chart.type === "bar" && (
+                <button
+                  type="button"
+                  className="fb-small-button"
+                  onClick={() => setTable(!table)}
+                >
+                  {table ? "Show chart" : "Show table"}
+                </button>
+              )}
+            </header>
+            <div className="fb-inline-search">
+              <input
+                type="search"
+                placeholder="Search this page"
+                aria-label={"Search this page of " + chart.title}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <span role="status">
+                {rows.length} of {data.rowCount}
+              </span>
+            </div>
+            <div className="fb-inline-list" key={search}>
+              {rows.length === 0 ? (
+                <p>No matches on this page.</p>
+              ) : table || chart.type === "table" ? (
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{x}</th>
+                      <th scope="col">{y}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, i) => (
+                      <tr key={i}>
+                        <td>{resultText(data, x, row[x])}</td>
+                        <td>{resultText(data, y, row[y])}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                rows.map((row, i) => {
+                  const n = Number(row[y]);
+                  const label = (
+                    <>
+                      <span>{resultText(data, x, row[x])}</span>
+                      <strong>{resultText(data, y, row[y])}</strong>
+                      <span aria-hidden="true" className="fb-inline-track">
+                        <i
+                          style={{
+                            width: (Math.abs(n || 0) / max) * 100 + "%",
+                            backgroundColor: n < 0 ? "#bf4b31" : undefined,
+                          }}
+                        />
+                      </span>
+                    </>
+                  );
+                  return onSelect && row[x] != null ? (
+                    <button
+                      type="button"
+                      key={i}
+                      className="fb-inline-row"
+                      onClick={() => onSelect(x, row[x])}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    <div className="fb-inline-row" key={i}>
+                      {label}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </article>
+        </section>
+      ) : (
+        <ResultChart {...chart} onSelect={onSelect} />
+      )}
+      {page && (
+        <div
+          className="fb-inline-pages"
+          role="group"
+          aria-label={chart.title + " pages"}
+        >
+          <button
+            type="button"
+            disabled={pending || page.index === 0}
+            onClick={() => move(page.index - 1)}
+          >
+            Previous
+          </button>
+          <span role="status">
+            {data.rowCount
+              ? `Rows ${start + 1}–${start + data.rowCount}`
+              : "No rows"}
+            {data.truncated && !page.canAdvance
+              ? " · Narrow filters to see more"
+              : ""}
+          </span>
+          <button
+            type="button"
+            disabled={pending || !page.canAdvance}
+            onClick={() => move(page.index + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </>
   );
 }
