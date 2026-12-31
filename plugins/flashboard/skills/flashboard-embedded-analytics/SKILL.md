@@ -5,7 +5,13 @@ description: Build customer-facing embedded analytics from a database. Use for a
 
 # Build an embedded dashboard
 
-For one existing chart use the React chart workflow. For a complete dashboard use the iframe steps below. Choose the local demo if there is no data source yet.
+For one existing chart use the React chart workflow. For an existing Node.js app that wants a dashboard without deploying a BI service, use the in-process SDK. The installed package includes a complete model at `@flash_board/sdk/example` and an offline SQLite demonstration at `node_modules/@flash_board/sdk/demo.mjs` for Node 24.
+
+1. Inspect the host's login, current membership check, SQL pool and read-only permissions. Choose a source with a known grain and verify the expected tenant totals independently.
+2. Use `createDashboard` from `@flash_board/sdk` in a server module. Allow only the necessary dimensions and metrics. Return all scope fields from `authorize(context)` using current membership, or return null. Call `report.handle(request, context)` in a same-origin POST route. Pass the SQL and bound values separately to the existing driver. Give the database a timeout.
+3. Mount `Dashboard` from `@flash_board/sdk/react` with the stylesheet and `@flash_board/react`. Use a same-origin endpoint. Reset the viewer key on identity changes. Test keyboard filtering, a second tenant, a forged scope and revoked access. Stop here for this path.
+
+For a saved dashboard or an iframe use the service steps below. Choose the local demo if there is no data source yet.
 
 1. Inspect the host route and its existing login. Identify the requested measures, grain, filters and a known tenant-scoped source total. Reuse the application layout. Keep credentials and the identity decision on the server.
 2. With the local CLI, start with `npx --no-install flashboard doctor`, then `connections list` and `catalog CONNECTION_ID`. With MCP use `flashboard_health`, `flashboard_connections_list` and `flashboard_catalog`. Use the live schema for every input. If a dataset is missing, show the minimal proposed projection for approval. Create only approved assets in the authorized target and check for an existing equivalent before retrying.
