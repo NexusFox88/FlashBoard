@@ -387,12 +387,15 @@ async function page(
           : sdkPaths.includes(slug)
             ? {
                 inLanguage: language,
+                dateModified: sdkDate,
                 about: {
                   "@type": "SoftwareApplication",
                   name: "FlashBoard SDK",
                   applicationCategory: "DeveloperApplication",
                   operatingSystem: "Node.js",
-                  softwareVersion: sdkVersion,
+                  softwareVersion: slug.endsWith("flashboard-vs-drizzle-cube/")
+                    ? "0.3.0"
+                    : sdkVersion,
                   downloadUrl: "https://www.npmjs.com/package/@flash_board/sdk",
                   offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
                 },
@@ -661,7 +664,9 @@ for (const item of registry) {
   );
 }
 const guides: string[] = [];
-const builtDate = "2026-12-30T12:44:00Z";
+// Only advance these timestamps when the corresponding public content changes.
+const sdkDate = "2026-12-31T10:08:04Z";
+const builtDate = sdkDate;
 const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);
 map.push(site + "relay/");
@@ -729,7 +734,7 @@ for (const [i, path] of sdkPaths.entries()) {
     body,
     true,
   );
-  guides.push(articleEntry(site + path, body, "2026-12-31T02:00:00Z"));
+  guides.push(articleEntry(site + path, body, sdkDate));
 }
 for (const [i, path] of guidePaths.entries()) {
   const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
@@ -838,7 +843,7 @@ await writeFile(
 <feed xmlns="http://www.w3.org/2005/Atom">
 <id>${site}guides.atom</id><title>FlashBoard embedded BI guides</title>
 <link rel="self" href="${site}guides.atom"/><link href="${site}blog/"/>
-<author><name>FlashBoard</name></author><updated>${builtDate}</updated>
+<author><name>FlashBoard</name></author><updated>${[sdkDate, builtDate, studyDate, guideDate, caseUpdated].sort().at(-1)}</updated>
 ${guides.join("\n")}
 </feed>`,
 );
@@ -853,12 +858,11 @@ await writeFile(
           "</loc>" +
           (url === site + "open-metrics/"
             ? "<lastmod>" + snapshot.capturedAt + "</lastmod>"
-            : sdkPaths.includes(url.slice(site.length))
-              ? "<lastmod>2026-12-31</lastmod>"
+            : url === site || sdkPaths.includes(url.slice(site.length))
+              ? "<lastmod>" + sdkDate + "</lastmod>"
               : builtPaths.includes(url.slice(site.length))
                 ? "<lastmod>" + builtDate + "</lastmod>"
                 : [
-                      "",
                       "blog/",
                       "open-source-embedded-analytics/",
                       ...guidePaths,

@@ -6,7 +6,7 @@
   "dependencies": {
     "@flash_board/react": "0.8.1",
     "@flash_board/schema": "0.8.1",
-    "@flash_board/sdk": "0.3.0",
+    "@flash_board/sdk": "0.4.0",
     "@types/papaparse": "^5.5.3",
     "@types/sql.js": "1.16.1",
     "echarts": "6.0.0",

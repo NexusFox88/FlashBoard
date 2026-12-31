@@ -10,13 +10,18 @@ test("Next.js SDK entry, language links and simulated access changes", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Copy SDK install command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "npx --yes @flash_board/sdk@0.3.0 add",
+    "npx --yes @flash_board/sdk@0.4.0 add",
   );
   await page.locator(".sdk-try a").click();
   for (const zh of [false, true]) {
     const app = page.locator("[data-sdk]");
     await expect(app).toHaveAttribute("data-sdk", zh ? "zh" : "en");
     const result = app.locator(".sdk-results strong");
+    await expect(app.locator("#reuse")).toBeVisible();
+    await expect(app.locator("article")).toContainText("14%");
+    await expect(
+      app.locator('article a[href$="/examples/business-queries"]'),
+    ).toHaveCount(1);
     await expect(result).toHaveText("25");
     await app.getByRole("button", { name: "Prisma" }).click();
     await expect(result).toHaveText("8");

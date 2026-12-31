@@ -344,6 +344,12 @@ export function Sandbox({ zh, base }: { zh: boolean; base: string }) {
         <a href={base + (zh ? "zh/" : "") + "flashboard-vs-drizzle-cube/"}>
           {t("Reproduce with PostgreSQL", "在 PostgreSQL 上复现")} →
         </a>
+        <a href={base + "tools/"}>
+          {t("Try your own data", "试用自己的数据")} →
+        </a>
+        <a href={base + "components/"}>
+          {t("Browse React components", "浏览 React 组件")} →
+        </a>
       </div>
     </>
   );

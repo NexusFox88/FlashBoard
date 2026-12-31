@@ -2,6 +2,55 @@
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+## Reuse an existing business query
+
+Start with [a working order report](https://github.com/NexusFox88/FlashBoard/tree/main/examples/business-queries). It uses Node 24 and in-memory SQLite. Run `npm install --ignore-scripts --workspaces=false` and `npm test` in that example directory. A repeated order counts once. The order with an unknown cost contributes to revenue but stays out of both sides of the margin calculation. Eligible profit is 1,400 cents on 10,000 cents of eligible revenue.
+
+In your server module, keep your existing membership lookup, data access and metric functions. Return a flat row per order with `id`, `team`, `region` and `amount`. Load rows for the authorized team only and pass the supplied limit to the database.
+
+```js
+import { createQueryDashboard } from "@flash_board/sdk";
+import { membership, listOrders, revenue } from "./orders.js";
+
+export const report = createQueryDashboard(
+  {
+    scope: ["team"],
+    key: ["id"],
+    dimensions: [{ field: "region", type: "string", filterable: true }],
+    metrics: { revenue },
+    charts: [
+      { id: "sales", title: "Sales", type: "metric", metric: "revenue" },
+      {
+        id: "markets",
+        title: "Markets",
+        type: "bar",
+        dimension: "region",
+        metric: "revenue",
+        details: ["id", "amount"],
+      },
+    ],
+  },
+  {
+    authorize: membership,
+    load: ({ scope, limit, signal }) => listOrders(scope.team, limit, signal),
+  },
+);
+```
+
+Return `report.handle(request, verifiedViewer)` from a same-origin POST route. Membership must resolve to `{ team }` or null for the verified viewer on every request. In a Next.js project with custom bindings, export the definition as `model` along with `authorize` and `load` in `lib/flashboard.ts` before running `add`.
+
+```tsx
+import { Dashboard } from "@flash_board/sdk/react";
+import "@flash_board/sdk/styles.css";
+
+<Dashboard endpoint="/api/orders" viewerKey={viewerKey} chartId="markets" />;
+```
+
+Remove `chartId` to show all panels from one read. Select a bar, choose **View records** and verify that only matching IDs and amounts appear. Remove the viewer’s membership, then refresh. The endpoint should return 403 and the chart should clear. Change the non-secret viewer key whenever identity or workspace changes.
+
+- A chart ID controls presentation. Give the whole endpoint one audience. Only include `details` if every permitted viewer can read those fields for all matching rows. Each page rechecks access and reads up to 50 records in key order. A metric may exclude some of these records from its calculation.
+- Pass the supplied limit of 5,001 to detect overflow. More than 5,000 rows produces `TOO_MANY_ROWS`. For larger datasets use the database aggregation path below. Keep a driver timeout in both paths.
+
 ## Run queries in your backend
 
 [Try the SDK sandbox](https://nexusfox88.github.io/FlashBoard/sdk-sandbox/) to see two totals and a breakdown run in two queries. Compatible panels share a statement when their dimension and limit match. The SDK projects each result back to the panel’s own columns.
@@ -11,17 +60,17 @@ The React dashboard searches the current page locally. For a custom viewer send 
 For a Next.js App Router project with PostgreSQL, run this from the application package with Node 24 and npm.
 
 ```sh
-npx --yes @flash_board/sdk@0.3.0 add
+npx --yes @flash_board/sdk@0.4.0 add
 ```
 
 Sign in and open the printed URL. On the Drizzle SaaS Starter, `/dashboard/analytics` shows only your own team activity. On the Prisma starter, `/dashboard/[slug]/analytics` counts members by role after an owner or admin check. A URL never proves membership.
 
-Run `npx --yes @flash_board/sdk@0.3.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+Run `npx --yes @flash_board/sdk@0.4.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
 
 When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
 
 ```sh
-npm install @flash_board/sdk@0.3.0
+npm install @flash_board/sdk@0.4.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

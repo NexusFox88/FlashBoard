@@ -175,6 +175,17 @@ await check("product", async () => {
       const url = site + prefix + slug;
       const doc = html(await product(prefix + slug), url);
       canonical(doc, url);
+      const targets =
+        slug === "sdk-sandbox/"
+          ? ["tools/", "components/"]
+          : ["compare/", "compare/in-house/"];
+      for (const target of targets)
+        assert(
+          [...doc.querySelectorAll("main a[href]")].some(
+            (a) => a.href === site + target,
+          ),
+          url + " missing " + target,
+        );
       assert.equal(doc.documentElement.lang, lang);
       assert.equal(
         doc.querySelector('link[hreflang="zh-Hans"]').href,
@@ -186,6 +197,13 @@ await check("product", async () => {
     const sdkPath = prefix + "nextjs-embedded-analytics/";
     const sdk = html(await product(sdkPath), site + sdkPath);
     canonical(sdk, site + sdkPath);
+    assert(sdk.querySelector("main #reuse"));
+    assert(
+      [...sdk.querySelectorAll("main a[href]")].some(
+        (a) => a.href === site + "integrations/",
+      ),
+    );
+    assert(sdk.querySelector('main a[href$="/examples/business-queries"]'));
     assert.equal(sdk.documentElement.lang, lang);
     assert.equal(
       sdk.querySelector('link[hreflang="zh-Hans"]').href,
@@ -195,7 +213,7 @@ await check("product", async () => {
     assert(
       sdk
         .querySelector("[data-sdk] code")
-        .textContent.includes("@flash_board/sdk@0.3.0 add"),
+        .textContent.includes("@flash_board/sdk@0.4.0 add"),
     );
     const slug = prefix + "built-with-flashboard/";
     const d = html(await product(slug), site + slug);

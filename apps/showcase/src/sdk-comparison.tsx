@@ -212,6 +212,12 @@ export function Comparison({ zh, base }: { zh: boolean; base: string }) {
         <a href="https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361">
           Next.js SaaS Starter ↗
         </a>
+        <a href={base + "compare/"}>
+          {t("Compare other BI options", "比较其他 BI 方案")} →
+        </a>
+        <a href={base + "compare/in-house/"}>
+          {t("Build a custom report", "自研报表的取舍")} →
+        </a>
       </div>
     </article>
   );

@@ -27,7 +27,7 @@ export const sdkDescriptions = [
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.3.0";
+export const sdkVersion = "0.4.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({
   zh,
@@ -247,6 +247,45 @@ function Install({ zh }: { zh: boolean }) {
           )}
         </p>
         <article id="setup">
+          <h2 id="reuse">
+            {t("Already have an orders query?", "已经有订单查询了？")}
+          </h2>
+          <p>
+            {t(
+              "Keep the function that lists orders for the signed-in team. Pass it to createQueryDashboard as load, along with the current membership check and your existing metrics. One read supplies all the panels.",
+              "沿用现有的团队订单查询，把它作为 load 传给 createQueryDashboard，再接入当前成员权限检查和指标函数。一次读取就能为整张看板提供数据。",
+            )}
+          </p>
+          <pre>
+            <code>
+              {
+                '<Dashboard endpoint="/api/orders"\n  viewerKey={viewerKey} chartId="byRegion" />'
+              }
+            </code>
+          </pre>
+          <p>
+            {t(
+              "Remove chartId for the full dashboard. Choose East and open View records. The order contributes to revenue, but its cost is unknown. Margin for East stays undefined. Across all regions, 1,400 cents of profit on 10,000 cents of priced orders gives 14%.",
+              "移除 chartId 显示完整看板。选中 East 后点 View records。该订单有收入，但成本未知，因此东区毛利率为空。全部地区中，已知成本的订单收入为 10,000 美分，毛利为 1,400 美分，毛利率为 14%。",
+            )}
+          </p>
+          <p>
+            {t(
+              "Keep the endpoint scoped on the server. Expose only permitted detail columns. For more than 5,000 rows, aggregate in the database.",
+              "在服务端限制数据范围，只开放允许查看的明细列。数据超过 5,000 行时，请在数据库中聚合。",
+            )}
+          </p>
+          <div className="sb-links">
+            <a href="https://github.com/NexusFox88/FlashBoard/tree/main/examples/business-queries">
+              {t("Run the order example", "运行订单示例")} ↗
+            </a>
+            <a href={base + "components/dimension-filter/"}>
+              {t("React dimension filter", "React 维度筛选器")} →
+            </a>
+            <a href={base + "integrations/"}>
+              {t("Connect your stack", "查看应用集成")} →
+            </a>
+          </div>
           <h2>{t("What the command recognizes", "哪些项目可以一行接入")}</h2>
           <p>
             {t(
