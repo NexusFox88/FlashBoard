@@ -45,3 +45,32 @@ test("Next.js SDK entry, language links and simulated access changes", async ({
   }
   expect(errors).toEqual([]);
 });
+
+test("SDK controls wait for scripts while the setup guide remains accessible", async ({
+  page,
+}) => {
+  let resume;
+  const pending = new Promise((resolve) => {
+    resume = resolve;
+  });
+  await page.route(/\.js(?:\?.*)?$/, async (route) => {
+    await pending;
+    await route.continue();
+  });
+  const lab = page.locator(".sdk-lab");
+  const prisma = lab.getByRole("button", { name: "Prisma" });
+  const copy = page.getByRole("button", { name: "复制 SDK 安装命令" });
+  try {
+    await page.goto("./zh/nextjs-embedded-analytics/", { waitUntil: "commit" });
+    await expect(page.locator('a[href="#setup"]').first()).toBeVisible();
+    await expect(lab.locator(".sdk-results strong")).toHaveText("25");
+    await expect(prisma).toBeDisabled();
+    await expect(lab.locator("button:enabled")).toHaveCount(0);
+    await expect(copy).toBeDisabled();
+  } finally {
+    resume();
+  }
+  await expect(copy).toBeEnabled();
+  await prisma.click();
+  await expect(lab.locator(".sdk-results strong")).toHaveText("8");
+});

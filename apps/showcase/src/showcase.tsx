@@ -115,7 +115,15 @@ export function Footer({ base = "./" }: { base?: string }) {
     </footer>
   );
 }
+// The prerendered page can appear before its lazy module attaches handlers.
+export function useHydrated() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready;
+}
+
 export function Copy({ value, label }: { value: string; label: string }) {
+  const ready = useHydrated();
   const [status, setStatus] = useState("");
   useEffect(() => {
     if (!status) return;
@@ -125,6 +133,7 @@ export function Copy({ value, label }: { value: string; label: string }) {
   return (
     <button
       className="copy"
+      disabled={!ready}
       aria-label={label}
       title={label}
       onClick={async (event) => {

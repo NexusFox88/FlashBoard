@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Header, Footer, Copy } from "./showcase";
+import { Header, Footer, Copy, useHydrated } from "./showcase";
 
 import { Sandbox } from "./sdk-sandbox";
 import { Comparison } from "./sdk-comparison";
@@ -77,6 +77,7 @@ export function SdkPage({
 function Install({ zh }: { zh: boolean }) {
   const t = (a: string, b: string) => (zh ? b : a);
   const base = zh ? "../../" : "../";
+  const ready = useHydrated();
   const [prisma, setPrisma] = useState(false);
   const [revoked, revoke] = useState(false);
   const [selected, select] = useState(-1);
@@ -140,6 +141,7 @@ function Install({ zh }: { zh: boolean }) {
         </section>
         <section
           className="sdk-lab"
+          aria-busy={!ready}
           aria-label={t("Access simulation", "权限模拟")}
         >
           <div className="sdk-tools">
@@ -147,6 +149,7 @@ function Install({ zh }: { zh: boolean }) {
               {["Drizzle", "Prisma"].map((name, i) => (
                 <button
                   key={name}
+                  disabled={!ready}
                   aria-pressed={prisma === !!i}
                   onClick={() => {
                     select(-1);
@@ -159,6 +162,7 @@ function Install({ zh }: { zh: boolean }) {
               ))}
             </div>
             <button
+              disabled={!ready}
               onClick={() => {
                 revoke(!revoked);
                 select(-1);
@@ -197,6 +201,7 @@ function Install({ zh }: { zh: boolean }) {
                   {report.map(([label, value], i) => (
                     <button
                       key={label}
+                      disabled={!ready}
                       aria-pressed={i === selected}
                       onClick={() => select(i === selected ? -1 : i)}
                     >
