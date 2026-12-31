@@ -67,7 +67,29 @@
   margin-bottom: 20px;
   line-height: 1.5;
 }
+.qd-workspace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.qd-workspace select {
+  font: inherit;
+  font-weight: 540;
+  color: #152536;
+  background: #fff;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.qd-workspace select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
 .qd-kicker > span + span,
+.qd-kicker > label + span,
 .qd-kicker button {
   color: var(--quiet);
   font-weight: 400;

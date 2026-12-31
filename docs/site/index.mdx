@@ -32,7 +32,9 @@ You can [try the customer view in your browser](https://nexusfox88.github.io/Fla
 
 **Have a query and a React chart already?** [Connect your own chart](https://flashboard.mintlify.app/components#keep-your-own-react-charts) or [try the order example](https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/#orders). Select East to see why unknown costs make a margin undefined.
 
-**Already using Next.js with Drizzle or Prisma?** Run `npx --yes @flash_board/sdk@0.5.0 add` in a supported App Router project. [Run the in-process SDK](https://flashboard.mintlify.app/components#run-queries-in-your-backend) to define metrics and filter data using your current workspace permissions. No separate BI service is required.
+**Have a scoped Drizzle or Prisma query?** Run `npx --yes @flash_board/sdk@0.6.0 inspect --json`. If it appears in `bindings`, [preview the generated report](https://flashboard.mintlify.app/components#connect-one-reviewed-query) and compare two users before shipping.
+
+**Already using Next.js with Drizzle or Prisma?** Run `npx --yes @flash_board/sdk@0.6.0 add` in a supported App Router project. [Run the in-process SDK](https://flashboard.mintlify.app/components#run-queries-in-your-backend) to define metrics and filter data using your current workspace permissions. No separate BI service is required.
 
 For a quick visual check, [open the playground](https://nexusfox88.github.io/FlashBoard/playground/) and paste a small, authorized CSV or JSON sample. It runs in your browser. For an AI product, [trace a model call through to a paid invoice](https://nexusfox88.github.io/FlashBoard/integrations/) using two synthetic workspaces.
 

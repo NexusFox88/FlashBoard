@@ -665,7 +665,7 @@ for (const item of registry) {
 }
 const guides: string[] = [];
 // Only advance these timestamps when the corresponding public content changes.
-const sdkDate = "2026-12-31T12:49:45Z";
+const sdkDate = "2026-12-31T13:53:01Z";
 const builtDate = sdkDate;
 const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);

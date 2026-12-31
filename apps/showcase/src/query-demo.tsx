@@ -1,13 +1,29 @@
 import React, { useState } from "react";
-import { useLocalAnalytics } from "@flash_board/sdk/headless";
+import {
+  analyticsViewerKey,
+  useLocalAnalytics,
+} from "@flash_board/sdk/headless";
 import { useHydrated } from "./showcase";
 
-const orders = [
+type Order = {
+  id: string;
+  region: "East" | "West";
+  amount: number;
+  cost: number | null;
+};
+const orders: readonly Order[] = [
   { id: "A", region: "West", amount: 1000, cost: 500 },
   { id: "A", region: "West", amount: 1000, cost: 500 },
   { id: "B", region: "West", amount: 9000, cost: 8100 },
   { id: "C", region: "East", amount: 2000, cost: null },
-] as const;
+];
+const workspaces = {
+  Paper: orders,
+  Brook: [
+    { id: "D", region: "East", amount: 6000, cost: 4200 },
+    { id: "E", region: "West", amount: 2000, cost: 1800 },
+  ] as readonly Order[],
+};
 const sum = (rows: readonly (typeof orders)[number][]) =>
   rows.reduce((n, r) => n + r.amount, 0);
 const usd = new Intl.NumberFormat("en-US", {
@@ -22,7 +38,13 @@ export function QueryDemo({ zh }: { zh: boolean }) {
   const [step, go] = useState(2);
   const [off, deny] = useState(false);
   const [detail, inspect] = useState(false);
-  const a = useLocalAnalytics(orders, off ? "" : "paper");
+  const [workspace, switchTo] = useState<keyof typeof workspaces>("Paper");
+  const key = analyticsViewerKey(
+    off
+      ? null
+      : { userId: "owner", workspaceId: workspace, permissionVersion: 1 },
+  );
+  const a = useLocalAnalytics(workspaces[workspace], key);
   const rows = [...new Map(a.rows.map((row) => [row.id, row])).values()];
   const priced = rows.filter((r) => r.cost !== null);
   const base = sum(priced);
@@ -98,7 +120,22 @@ export function QueryDemo({ zh }: { zh: boolean }) {
         ) : (
           <>
             <div className="qd-kicker">
-              <span>{t("December orders", "12 月订单")}</span>
+              <label className="qd-workspace">
+                {t("Workspace", "工作区")}
+                <select
+                  value={workspace}
+                  disabled={!ready}
+                  onChange={(event) => {
+                    switchTo(
+                      event.target.value === "Brook" ? "Brook" : "Paper",
+                    );
+                    inspect(false);
+                  }}
+                >
+                  <option>Paper</option>
+                  <option>Brook</option>
+                </select>
+              </label>
               {region ? (
                 <button onClick={() => a.clear()}>
                   {label(String(region))} ×
@@ -261,8 +298,8 @@ export function QueryDemo({ zh }: { zh: boolean }) {
       </div>
       <p className="qd-note">
         {t(
-          "Sample data in your browser. In your app, check membership on every request.",
-          "示例数据在浏览器内计算。正式接入时，服务端每次请求都要检查成员资格。",
+          "Switch workspaces to clear filters and details. These sample orders stay in your browser. On the server, check access before and after the read.",
+          "切换工作区会清空筛选和明细。示例订单仅在浏览器中计算。实际接入时，服务端会在读取前后核对权限。",
         )}
       </p>
     </section>

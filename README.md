@@ -7,7 +7,7 @@
 **Turn existing queries into interactive dashboards.** Keep your login, tenant permissions and React charts. No separate BI server.
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 add
+npx --yes @flash_board/sdk@0.6.0 add
 ```
 
 [**Check a 14% margin →**](https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/#orders) · [**Run the SDK sandbox →**](https://nexusfox88.github.io/FlashBoard/sdk-sandbox/) · [FlashBoard vs Drizzle Cube](https://nexusfox88.github.io/FlashBoard/flashboard-vs-drizzle-cube/) · [Drizzle & Prisma setup](integrations/sdk/README.md) · [中文演示](https://nexusfox88.github.io/FlashBoard/zh/nextjs-embedded-analytics/) · [npm](https://www.npmjs.com/package/@flash_board/sdk)
@@ -32,18 +32,28 @@ npx --yes @flash_board/sdk@0.5.0 add
 
 **Keep your existing React UI.** [Run the Recharts and ECharts example](examples/business-queries/charts.jsx). One headless hook drives both renderers. Select a region in either chart, check how gross margin was calculated and inspect only orders with known costs.
 
-**Find a starting point.** Run `npx --yes @flash_board/sdk@0.5.0 inspect --json` in your app. Review the suggested query and membership functions locally. The scanner reads syntax without importing your modules. It cannot establish who may see a row.
+**Connect an existing query.** If your Next.js app already lists scoped orders, members or events, keep that read. Review the generated route and counts before installing.
+
+```sh
+npx --yes @flash_board/sdk@0.6.0 inspect --json
+npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST"
+```
+
+Set `DIGEST` to the reviewed plan’s `digest`. For several matches, replace `auto` in both commands with a reference from `bindings`, such as `lib/reports.ts#listMembers`. [Check the supported query shapes and login rules](integrations/sdk/README.md#connect-one-reviewed-query). Use a manual binding for joins and custom metrics.
+
+**Switch workspaces.** [Try the interactive order report](https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/#orders). Filter a region, open the calculation and change workspaces. The previous orders and filters disappear. Generated API routes recheck membership before returning results. [Wire up your login events](integrations/sdk/README.md#switch-users-without-keeping-the-previous-report).
 
 **Already have an orders query?** [Run the SQLite example](examples/business-queries/). Reuse your existing functions for eight metrics, then check why a missing cost changes margin without changing revenue. Start with one chart, remove `chartId` for the full dashboard and open the permitted records behind a bar. Each request checks membership again.
 
 [Run both engines on one Next.js app](examples/nextjs-drizzle-comparison/). Verify the 25 permitted events, then remove membership and check that both reports clear. [中文实测](https://nexusfox88.github.io/FlashBoard/zh/flashboard-vs-drizzle-cube/)
 
-On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.5.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
+On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.6.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
 
 Use your existing database connection, check membership on every request and render interactive reports in React. No separate BI server required. Try the included in-memory example with Node 24 in a new directory.
 
 ```sh
-npm install @flash_board/sdk@0.5.0
+npm install @flash_board/sdk@0.6.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

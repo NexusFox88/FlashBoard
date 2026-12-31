@@ -10,7 +10,7 @@ test("Next.js SDK entry, language links and simulated access changes", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Copy SDK install command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "npx --yes @flash_board/sdk@0.5.0 add",
+    "npx --yes @flash_board/sdk@0.6.0 add",
   );
   await page.locator(".sdk-try a").click();
   for (const zh of [false, true]) {
@@ -103,6 +103,15 @@ for (const zh of [false, true]) {
       await expect(orders.locator(".qd-equation strong")).toHaveText("14%");
       await orders.locator(".qd-link").click();
       await expect(orders.locator("tbody tr")).toHaveCount(2);
+      const workspace = orders.getByRole("combobox", {
+        name: zh ? "工作区" : "Workspace",
+      });
+      await workspace.selectOption("Brook");
+      await expect(orders.locator("table")).toHaveCount(0);
+      await expect(orders.locator(".qd-equation strong")).toHaveText("25%");
+      await expect(orders).not.toContainText("14%");
+      await workspace.selectOption("Paper");
+      await expect(orders.locator(".qd-equation strong")).toHaveText("14%");
       await button(zh ? "结束会话" : "End session").click();
       await expect(orders).toContainText("403");
       await expect(orders.locator("table")).toHaveCount(0);

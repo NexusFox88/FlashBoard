@@ -28,7 +28,7 @@ export const sdkDescriptions = [
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.5.0";
+export const sdkVersion = "0.6.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({
   zh,
@@ -267,20 +267,29 @@ function Install({ zh }: { zh: boolean }) {
           )}
         </p>
         <article id="setup">
-          <h2>
-            {t(
-              "Find queries and membership checks",
-              "查找已有查询和成员权限检查",
-            )}
-          </h2>
+          <h2>{t("Connect an existing query", "接入已有业务查询")}</h2>
           <pre>
-            <code>{cli} inspect --json</code>
+            <code>{`${cli} inspect --json\n${cli} plan --query auto --diff --json\n${cli} add --query auto --expect "$DIGEST"`}</code>
           </pre>
           <p>
             {t(
-              "Review the suggested files and function signatures. Check for pagination and tenant scope before you reuse a query. The scanner reads source files without running the app.",
-              "在项目根目录运行。查看候选文件、行号和函数签名，确认分页和租户范围后再复用。扫描只读取源码，不运行应用。",
+              "Check bindings for a bounded Drizzle or Prisma read. The preview shows which login check, record ID and category the report will use. Set DIGEST to the reviewed digest. For multiple matches, replace auto in both commands with the same file.ts#export.",
+              "在项目根目录运行。先从 bindings 找到有读取上限的 Drizzle 或 Prisma 查询。核对预览里的登录检查、行标识和分类字段，再把 digest 赋给 DIGEST。若有多个候选，请把两处 auto 都换成同一个 文件.ts#导出名。",
             )}
+          </p>
+          <p>
+            <a
+              href={
+                zh
+                  ? "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md"
+                  : "https://flashboard.mintlify.app/components#connect-one-reviewed-query"
+              }
+            >
+              {t(
+                "See a working membership query and its access rules →",
+                "查看成员查询示例和权限规则 →",
+              )}
+            </a>
           </p>
           <h2 id="reuse">
             {t("Already have an orders query?", "已经有订单查询了？")}

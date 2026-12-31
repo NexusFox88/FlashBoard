@@ -57,9 +57,46 @@ Remove `chartId` to show all panels from one read. Select a bar, choose **View r
 
 ## Find queries in an existing app
 
-Run `npx --yes @flash_board/sdk@0.5.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+Run `npx --yes @flash_board/sdk@0.6.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
 
 Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
+
+### Connect one reviewed query
+
+A workspace admin needs membership counts by role. If the app already exports this read, the CLI can call it directly.
+
+```ts
+// lib/reports.ts
+import { db } from "./db";
+
+export function listMembers(workspaceId: string, limit: number) {
+  return db.member.findMany({
+    where: { workspaceId },
+    take: limit,
+    select: { id: true, workspaceId: true, role: true },
+  });
+}
+```
+
+Look for `lib/reports.ts#listMembers` in `bindings`. In a recognized Next.js workspace starter, the generated route looks up the signed-in user's owner or admin membership for the requested slug. It passes only that workspace ID and a row limit to the query. Check the generated guard, category and identity before writing anything.
+
+```sh
+npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+# DIGEST = the reviewed plan's digest
+npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.6.0 status --json
+npx --yes @flash_board/sdk@0.6.0 undo
+```
+
+Use `--query lib/reports.ts#listMembers` on both commands for an explicit choice. Automatic selection stops on a partial scan or several matches. A changed source invalidates the reviewed digest. Re-run the plan. The selected reference is saved in `flashboard/query.json`. Plain `add` keeps its original starter behavior.
+
+Eligible reads have a named TypeScript export, typed scope IDs and a numeric `limit`, positional or destructured with an inline type. Use a direct Prisma `findMany` with `where`, `select` and `take`, or a Drizzle `select().from().where().limit()` with direct equality checks. Return `id`, every scope field and one categorical field such as `role` or `status`. The report counts distinct records and categories and groups the records. At 5,001 rows it refuses a partial count. Use a custom binding for joins, sums, pagination or other shapes. Where no starter matches, a same-module `authorize()` must return exactly those scope keys or `null`. Review the real login logic. Static analysis cannot verify its behavior.
+
+### Switch users without keeping the previous report
+
+Build the UI key with `analyticsViewerKey({ userId, workspaceId, permissionVersion })` from `@flash_board/sdk/react` or `/headless`. Pass an empty key during transitions. For local data, `useLocalAnalytics(rows, viewerKey, rowsViewerKey)` hides rows until their original key matches. After login, logout or permission changes, call `notifyViewerChange()` to invalidate mounted remote views and signal other tabs on the same origin where BroadcastChannel is supported. It sends no credentials.
+
+Generated routes set `recheckAccess: true`. In custom reports enable it on the host and re-read current permissions in `authorize`. A changed scope or optional `viewerId`, or a revoked grant, discards the in-flight result with HTTP 403. Both checks share the query deadline. Avoid request-cached access decisions. A UI key cannot revoke a response already delivered.
 
 ## Keep your own React charts
 
@@ -117,17 +154,17 @@ The React dashboard searches the current page locally. For a custom viewer send 
 For a Next.js App Router project with PostgreSQL, run this from the application package with Node 24 and npm.
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 add
+npx --yes @flash_board/sdk@0.6.0 add
 ```
 
 Sign in and open the printed URL. On the Drizzle SaaS Starter, `/dashboard/analytics` shows only your own team activity. On the Prisma starter, `/dashboard/[slug]/analytics` counts members by role after an owner or admin check. A URL never proves membership.
 
-Run `npx --yes @flash_board/sdk@0.5.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+Run `npx --yes @flash_board/sdk@0.6.0 plan --diff` to inspect the generated files without writing them. Use `status` to check an installation and `undo` to remove untouched files. Run `add` again before building on a fresh checkout. [See supported projects and custom access checks](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) · [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
 
 When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
 
 ```sh
-npm install @flash_board/sdk@0.5.0
+npm install @flash_board/sdk@0.6.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

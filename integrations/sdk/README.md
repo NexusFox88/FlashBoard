@@ -62,7 +62,8 @@ import { db } from "./db";
 
 export function listMembers(workspaceId: string, limit: number) {
   return db.member.findMany({
-    where: { workspaceId }, take: limit,
+    where: { workspaceId },
+    take: limit,
     select: { id: true, workspaceId: true, role: true },
   });
 }
