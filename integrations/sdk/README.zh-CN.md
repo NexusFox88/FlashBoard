@@ -4,13 +4,59 @@
 
 已有数据库连接池、登录和工作区权限时，可以在应用的后端直接执行 FlashBoard 查询。SDK 不监听端口，不创建连接池，也不需要 FlashBoard 的管理令牌。浏览器只接收图表结果。
 
+## 在已有 Next.js 项目里加一页报表
+
+在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
+
+```sh
+npx --yes @flash_board/sdk@0.2.0 add
+```
+
+按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
+
+| 可识别的项目结构                                                                                                                 | 访问路径                      | 数据范围                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) 与 Drizzle          | `/dashboard/analytics`        | `getUser` 和 `getTeamForUser` 必须确认同一成员。只能查看本人在该团队的活动。 |
+| [Prisma Starter](https://github.com/reedsullivaan/nextjs-saas-starter/tree/3f64f71bb51eeb0f707676af4a2ea46c1b2052ca) 与 NextAuth | `/dashboard/[slug]/analytics` | 服务端按当前用户和工作区查成员表。仅所有者和管理员能查看按角色汇总的人数。   |
+| 使用 `requireOrgAccess` 和 `tickets.source_platform` 的 Drizzle 工单项目                                                         | `/dashboard/service-report`   | 组织所有者和管理员可查看本组织的渠道统计。                                   |
+
+命令静态读取 TypeScript 导出和表结构，不执行项目模块。请对照业务规则检查生成的授权代码。仅凭 ORM 无法推断权限。安装会增加 `flashboard/`、一个页面和 `POST /api/flashboard`。npm 在 `flashboard/node_modules` 安装指定版本并禁用生命周期脚本，保留原来的根清单和锁文件。提交生成的源码后，在新环境构建前再运行一次 `add` 恢复依赖。如果已自行修改生成文件，请改用 `npm install --prefix flashboard --workspaces=false --ignore-scripts --omit=peer --no-bin-links --package-lock=false` 安装，并通过 Git 管理后续变更。
+
+### 预览和撤销
+
+```sh
+npx --yes @flash_board/sdk@0.2.0 plan --diff --json
+npx --yes @flash_board/sdk@0.2.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.2.0 status --json
+npx --yes @flash_board/sdk@0.2.0 undo
+```
+
+把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
+
+### 接入自己的登录系统
+
+遇到 `BINDING_REQUIRED` 时，在 `lib/flashboard.ts` 显式接入服务端已有的权限判断。如果使用 `src/app`，文件放在 `src/lib`。将下面的本地导入替换为项目模块，返回的字段名要与模型的 `scope` 完全一致。未登录或已撤权返回 null。
+
+```ts
+// lib/flashboard.ts
+import { currentReportingMembership } from "./access";
+export { model } from "./support-model";
+
+export async function authorize() {
+  const member = await currentReportingMembership();
+  return member?.canViewSupport ? { workspace: member.workspaceId } : null;
+}
+```
+
+可在 `lib/db.ts`、`lib/db/drizzle.ts`、`lib/db/index.ts`、`lib/prisma.ts`、`server/db.ts` 或 `db/index.ts` 导出一个 Drizzle PostgreSQL 客户端（`db` 或 `getDb`）或 Prisma 客户端（`db` 或 `prisma`）。多个连接或其他驱动请在绑定文件中按下文接口同时导出 `execute`。页面路径为 `/analytics`。上线前请测试有权和无权的用户，并配置数据库语句超时，尤其是在驱动不支持取消查询时。
+
 ## 先跑通一份报表
 
 在空目录使用 Node 24。示例使用内置 SQLite 和合成数据，无需安装 React。
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.1.0
+npm install @flash_board/sdk@0.2.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -62,7 +108,7 @@ export function POST(request: Request) {
 
 ## 在登录后的页面挂载看板
 
-React 19 项目再执行 `npm install @flash_board/react@0.8.1`。样式只需引入一次。
+SDK 已包含适用于 React 18.3 和 19 的图表渲染器。样式只需引入一次。
 
 ```tsx
 import { Dashboard } from "@flash_board/sdk/react";

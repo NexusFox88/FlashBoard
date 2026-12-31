@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
-import { lstat, readFile, readdir, realpath } from "node:fs/promises";
+import { checkProjectPath, digest, stat } from "./project-files.js";
+export { digest, stat };
+import { readFile, readdir, realpath } from "node:fs/promises";
 import { dirname, matchesGlob, join, resolve, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { ApiError } from "@flash_board/client";
@@ -18,8 +19,6 @@ export const targets = [
   "analytics-api",
   ...scenarioNames,
 ];
-export const digest = (value: string | Buffer) =>
-  createHash("sha256").update(value).digest("hex");
 export function stop(
   code: string,
   message: string,
@@ -81,27 +80,7 @@ export function parseAdd(argv: string[]) {
   }
 }
 
-export async function stat(path: string) {
-  try {
-    return await lstat(path);
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw e;
-  }
-}
-export async function checkPath(path: string) {
-  let current = resolve(path);
-  while (true) {
-    if ((await stat(current))?.isSymbolicLink())
-      stop(
-        "UNSAFE_PATH",
-        "Choose a real directory. Linked paths cannot be changed.",
-      );
-    const parent = resolve(current, "..");
-    if (parent === current) return;
-    current = parent;
-  }
-}
+export const checkPath = (path: string) => checkProjectPath(path, stop);
 export async function projectRoot(dir = ".") {
   const base = process.cwd();
   const path = resolve(base, dir);

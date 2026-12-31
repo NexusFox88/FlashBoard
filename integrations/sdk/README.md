@@ -4,13 +4,59 @@
 
 Add a report to an existing app without deploying a BI server. Your server checks membership, runs parameterized queries on its own connection and sends the chart results to React. The SDK opens no pool, runs no background service and needs no FlashBoard credentials.
 
+## Add a dashboard to an existing Next.js project
+
+Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
+
+```sh
+npx --yes @flash_board/sdk@0.2.0 add
+```
+
+Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
+
+| Recognized project shape                                                                                                           | Page                          | What determines access                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) with Drizzle          | `/dashboard/analytics`        | `getUser` and `getTeamForUser` must agree. Activity is limited to this user and team.                                              |
+| [Prisma starter](https://github.com/reedsullivaan/nextjs-saas-starter/tree/3f64f71bb51eeb0f707676af4a2ea46c1b2052ca) with NextAuth | `/dashboard/[slug]/analytics` | The session user must be an owner or admin of the requested workspace. The server looks up the ID before counting members by role. |
+| Drizzle ticket app with `requireOrgAccess` and `tickets.source_platform`                                                           | `/dashboard/service-report`   | Organization owners and admins see their own channel totals.                                                                       |
+
+These are structural matches. Review the generated policy against your app’s rules. An ORM alone cannot establish access. The command scans named TypeScript exports and schema files without importing your modules. It creates `flashboard/`, a page and `POST /api/flashboard`. npm installs the pinned SDK under `flashboard/node_modules` with lifecycle scripts disabled. Your root manifest and lockfile stay intact. Commit the generated source. On a clean checkout, run `add` again before building to restore the ignored dependencies. If you customize generated files, install using `npm install --prefix flashboard --workspaces=false --ignore-scripts --omit=peer --no-bin-links --package-lock=false` and manage changes in Git.
+
+### Review and undo
+
+```sh
+npx --yes @flash_board/sdk@0.2.0 plan --diff --json
+npx --yes @flash_board/sdk@0.2.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.2.0 status --json
+npx --yes @flash_board/sdk@0.2.0 undo
+```
+
+For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
+
+### Bind a different login
+
+If the command reports `BINDING_REQUIRED`, use your server’s actual access check. For `src/app` place the binding under `src/lib`. Replace the two local imports below and match the scope key to your model. A missing or revoked grant must return null.
+
+```ts
+// lib/flashboard.ts
+import { currentReportingMembership } from "./access";
+export { model } from "./support-model";
+
+export async function authorize() {
+  const member = await currentReportingMembership();
+  return member?.canViewSupport ? { workspace: member.workspaceId } : null;
+}
+```
+
+Export one Drizzle PostgreSQL client (`db` or `getDb`) or Prisma client (`db` or `prisma`) in `lib/db.ts`, `lib/db/drizzle.ts`, `lib/db/index.ts`, `lib/prisma.ts`, `server/db.ts` or `db/index.ts`. For other clients or multiple connections also export `execute` from the binding using the driver contract below. The binding page is `/analytics`. Check both allowed and denied users before exposing the route. Configure your database statement timeout, especially for drivers without query cancellation.
+
 ## Try a report in memory
 
 In an empty directory with Node 24, run the packaged example. It uses Node's SQLite module and synthetic data. React is optional.
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.1.0
+npm install @flash_board/sdk@0.2.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 
@@ -62,7 +108,7 @@ The first argument to `handle` supplies the HTTP request. The second is your hos
 
 ## Mount the dashboard
 
-In a React 19 app, install `npm install @flash_board/react@0.8.1` alongside the SDK. Import the styles once. Render the following component in the signed-in page.
+The SDK includes the chart renderer for React 18.3 and 19. Import the styles once. Render the following component in the signed-in page.
 
 ```tsx
 import { Dashboard } from "@flash_board/sdk/react";

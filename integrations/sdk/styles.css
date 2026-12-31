@@ -1,4 +1,3 @@
-@import "@flash_board/react/styles.css";
 .fb-inline {
   container: fb-inline / inline-size;
   color: var(--fb-text, #192b42);
@@ -88,5 +87,19 @@
   }
   .fb-inline-value .fb-chart-head {
     margin: 0;
+  }
+}
+
+/* Keep every point accessible when civil dates need more space. */
+@container flashboard (max-width: 440px) {
+  .fb-inline .fb-plot:has(> text:nth-of-type(4)) > text:nth-of-type(even) {
+    display: none;
+  }
+}
+@container flashboard (max-width: 330px) {
+  .fb-inline
+    .fb-plot:has(> text:nth-of-type(7))
+    > text:not(:nth-of-type(4n + 1)) {
+    display: none;
   }
 }

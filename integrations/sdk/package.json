@@ -1,8 +1,8 @@
 {
   "name": "@flash_board/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "In-process analytics for Node.js. Define metrics on your existing SQL connection, apply host permissions and embed interactive React dashboards.",
+  "description": "Add embedded analytics to Next.js with one command. Reuse PostgreSQL, Drizzle or Prisma and server-side membership checks. No separate BI server.",
   "keywords": [
     "embedded-analytics",
     "business-intelligence",
@@ -13,7 +13,13 @@
     "react",
     "sql",
     "postgresql",
-    "sqlite"
+    "sqlite",
+    "nextjs",
+    "drizzle-orm",
+    "prisma",
+    "saas",
+    "next-auth",
+    "dashboard-sdk"
   ],
   "license": "MIT",
   "repository": {
@@ -21,7 +27,7 @@
     "url": "git+https://github.com/NexusFox88/FlashBoard.git",
     "directory": "integrations/sdk"
   },
-  "homepage": "https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk",
+  "homepage": "https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/",
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
@@ -33,7 +39,7 @@
     "demo.mjs"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "exports": {
     ".": {
@@ -52,26 +58,26 @@
   },
   "dependencies": {
     "@flash_board/schema": "0.8.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "es-module-lexer": "1.7.0"
   },
   "peerDependencies": {
-    "@flash_board/react": "^0.8.1",
-    "react": "^19.0.0"
+    "react": "^18.3.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
-    "@flash_board/react": {
-      "optional": true
-    },
     "react": {
       "optional": true
     }
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs install.test.mjs"
   },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
+  },
+  "bin": {
+    "flashboard-sdk": "dist/cli.js"
   }
 }

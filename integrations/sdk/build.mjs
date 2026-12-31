@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { readFile, copyFile, mkdir } from "node:fs/promises";
+import { readFile, copyFile, mkdir, writeFile, chmod } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 await mkdir("dist", { recursive: true });
@@ -34,6 +34,14 @@ for (const name of ["index", "react"]) {
     entryPoints: [name + (name === "react" ? ".tsx" : ".ts")],
     bundle: true,
     packages: "external",
+    alias:
+      name === "react"
+        ? {
+            "@flash_board/react/chart": resolve(
+              "../../packages/react/src/chart.tsx",
+            ),
+          }
+        : undefined,
     format: "esm",
     platform: name === "react" ? "browser" : "node",
     target: "es2022",
@@ -41,4 +49,20 @@ for (const name of ["index", "react"]) {
     outfile: "dist/" + name + ".js",
   });
 }
-await copyFile("styles.css", "dist/styles.css");
+await writeFile(
+  "dist/styles.css",
+  (await readFile("../../packages/react/src/styles.css", "utf8")) +
+    "\n" +
+    (await readFile("styles.css", "utf8")),
+);
+await build({
+  entryPoints: ["cli.mjs"],
+  bundle: true,
+  packages: "external",
+  format: "esm",
+  platform: "node",
+  target: "node22",
+  outfile: "dist/cli.js",
+  banner: { js: "#!/usr/bin/env node" },
+});
+await chmod("dist/cli.js", 0o755);

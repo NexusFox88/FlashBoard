@@ -1,0 +1,297 @@
+import { parseArgs } from "node:util";
+import {
+  readFile,
+  writeFile,
+  readdir,
+  mkdir,
+  rmdir,
+  unlink,
+  rename,
+  mkdtemp,
+  rm,
+} from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  stat,
+  digest,
+  checkProjectPath,
+} from "../../packages/cli/src/project-files.ts";
+import { discover, render } from "./profiles.mjs";
+
+const { version } = JSON.parse(
+  await readFile(new URL("../package.json", import.meta.url), "utf8"),
+);
+const argv = process.argv.slice(2);
+function fail(code, message, bindings = []) {
+  throw Object.assign(new Error(message), {
+    issue: { code, message, bindings },
+  });
+}
+async function inspect(path) {
+  await checkProjectPath(path, fail);
+  return stat(path);
+}
+async function read(file) {
+  const st = await inspect(file);
+  if (!st) return null;
+  if (!st.isFile() || st.size > 2 * 1024 * 1024)
+    fail("UNSUPPORTED_FILE", "Expected a regular project file at " + file);
+  return readFile(file, "utf8");
+}
+async function exists(dir) {
+  return (await inspect(dir))?.isDirectory() ?? false;
+}
+
+// App Router groups are invisible in the URL. Check them before creating either route.
+async function checkRoutes(dir, segments, target) {
+  if (!(await exists(dir))) return;
+  for (const child of await readdir(dir)) {
+    const path = dir + "/" + child;
+    if (/^\(.+\)$/.test(child)) await checkRoutes(path, segments, target);
+    else if (segments.length) {
+      if (
+        child === segments[0] ||
+        (/^\[.+\]$/.test(child) && /^\[.+\]$/.test(segments[0]))
+      )
+        await checkRoutes(path, segments.slice(1), target);
+    } else if (
+      /^(route|page)\.(ts|js|tsx|jsx|mdx)$/.test(child) &&
+      path !== target
+    )
+      fail("CONFLICT", "Existing route at " + path);
+  }
+}
+
+const modules = "flashboard/node_modules",
+  receipt = modules + "/.flashboard-sha256";
+async function tree(path, root = true) {
+  const entries = [];
+  for (const entry of (await readdir(path)).sort()) {
+    const child = path + "/" + entry;
+    if (entry === ".flashboard-sha256" && root) continue;
+    const info = await stat(child);
+    if (info?.isSymbolicLink() || !(info?.isDirectory() || info?.isFile()))
+      fail(
+        "CONFLICT",
+        "Unexpected dependency entry. Review " + modules + " manually.",
+      );
+    entries.push([
+      entry,
+      info.isDirectory()
+        ? await tree(child, false)
+        : digest(await readFile(child)),
+    ]);
+  }
+  return digest(JSON.stringify(entries));
+}
+async function plan() {
+  const inputs = {};
+  const profile = await discover(
+    async (path) => (inputs[path] = await read(path)),
+    exists,
+    fail,
+  );
+  const files = render(profile, version);
+  const { app, page } = profile;
+  for (const [route, suffix] of [
+    [page, "page.jsx"],
+    [app + "/api/flashboard", "route.ts"],
+  ]) {
+    await checkRoutes(
+      app,
+      route
+        .slice(app.length + 1)
+        .split("/")
+        .filter((p) => !p.startsWith("(")),
+      route + "/" + suffix,
+    );
+  }
+  const paths = Object.keys(files);
+  let count = 0;
+  for (const path of paths) {
+    const previous = await read(path);
+    if (previous === null) continue;
+    if (previous !== files[path])
+      fail(
+        "CONFLICT",
+        "Preserving existing or edited file " +
+          path +
+          ". Review your changes before retrying.",
+      );
+    count++;
+  }
+  if (count && count !== paths.length)
+    fail(
+      "CONFLICT",
+      "Partial installation. Restore the missing files before retrying.",
+    );
+  if (!count && (await inspect("flashboard")))
+    fail("CONFLICT", "The flashboard directory already exists.");
+  let state = count ? "detached" : "ready";
+  if (count && (await inspect(modules))) {
+    const sha = await read(receipt);
+    if (!sha || sha !== (await tree(modules)))
+      fail(
+        "CONFLICT",
+        "Installed dependencies changed. Review " + modules + " manually.",
+      );
+    state = "installed";
+  }
+  const url = page.slice(app.length).replace(/\/\([^)]+\)/g, "");
+  return {
+    files,
+    public: {
+      version,
+      state,
+      profile,
+      url,
+      paths,
+      digest: digest(JSON.stringify({ profile, files, inputs, state })),
+    },
+  };
+}
+
+async function install(before) {
+  const temp = await mkdtemp(join(process.cwd(), ".flashboard-"));
+  const written = [],
+    dirs = [];
+  try {
+    await writeFile(
+      join(temp, "package.json"),
+      before.files["flashboard/package.json"],
+      { flag: "wx" },
+    );
+    const result = spawnSync(
+      process.platform === "win32" ? "npm.cmd" : "npm",
+      [
+        "install",
+        "--prefix",
+        temp,
+        "--ignore-scripts",
+        "--omit=peer",
+        "--no-bin-links",
+        "--no-audit",
+        "--no-fund",
+        "--workspaces=false",
+        "--package-lock=false",
+        "--no-save",
+      ],
+      { cwd: temp, stdio: "pipe", timeout: 120000 },
+    );
+    const deps = join(temp, "node_modules");
+    if (
+      result.status !== 0 ||
+      !(await stat(join(deps, "@flash_board/sdk/dist/index.js")))
+    )
+      fail(
+        "INSTALL_FAILED",
+        "npm could not install @flash_board/sdk@" +
+          version +
+          ". Check registry access and retry.",
+      );
+    await writeFile(join(deps, ".flashboard-sha256"), await tree(deps), {
+      flag: "wx",
+    });
+    if ((await plan()).public.digest !== before.public.digest)
+      fail("STALE_PLAN", "Project changed. Run plan again.");
+    if (before.public.state === "ready") {
+      for (const [file, content] of Object.entries(before.files)) {
+        await inspect(file);
+        const made = await mkdir(dirname(file), { recursive: true });
+        if (made) dirs.push(dirname(file));
+        await writeFile(file, content, { flag: "wx" });
+        written.push(file);
+      }
+    }
+    if (await inspect(modules))
+      fail("CONFLICT", "The dependency directory is occupied.");
+    await rename(deps, modules);
+  } catch (error) {
+    for (const file of written.reverse())
+      if ((await read(file)) === before.files[file]) await unlink(file);
+    for (const dir of dirs.reverse()) await rmdir(dir).catch(() => {});
+    throw error;
+  } finally {
+    await rm(temp, { force: true, recursive: true });
+  }
+}
+async function undo(current) {
+  if (current.public.state === "installed")
+    await rm(modules, { recursive: true });
+  for (const [file, content] of Object.entries(current.files).reverse()) {
+    if ((await read(file)) !== content)
+      fail("CONFLICT", "File changed during undo.");
+    await unlink(file);
+  }
+  await rmdir("flashboard").catch(() => {});
+}
+
+async function main() {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      json: { type: "boolean" },
+      diff: { type: "boolean" },
+      expect: { type: "string" },
+      help: { type: "boolean" },
+    },
+  });
+  const [action] = positionals;
+  if (values.help || !action)
+    return console.log(
+      "flashboard-sdk plan [--diff] | add | status | undo  [--json] [--expect SHA256]",
+    );
+  if (
+    positionals.length !== 1 ||
+    !["plan", "add", "status", "undo"].includes(action)
+  )
+    fail("USAGE", "Expected plan, add, status or undo.");
+  let current = await plan();
+  if (values.expect !== undefined && values.expect !== current.public.digest)
+    fail("STALE_PLAN", "Project changed. Review a new plan.");
+  if (action === "add" && current.public.state !== "installed") {
+    await install(current);
+    current = await plan();
+  }
+  if (action === "undo" && current.public.state !== "ready")
+    await undo(current);
+  const result = {
+    ...current.public,
+    action,
+    state:
+      action === "add"
+        ? "installed"
+        : action === "undo"
+          ? "removed"
+          : current.public.state,
+  };
+  if (values.diff) result.generated = current.files;
+  if (values.json) return console.log(JSON.stringify(result));
+  const { profile: p } = result;
+  console.log(
+    `FlashBoard ${version} · ${result.state}\n${p.db.driver} · ${p.db.file}#${p.db.name}\n${p.auth} · ${p.policy}\n${result.paths.join("\n")}\n${result.digest}`,
+  );
+  if (values.diff)
+    for (const [file, text] of Object.entries(current.files))
+      console.log("\n--- " + file + "\n" + text);
+  if (result.state === "installed")
+    console.log(
+      "Start your app and open " +
+        result.url +
+        ". Review row access before shipping.",
+    );
+}
+try {
+  await main();
+} catch (e) {
+  const issue = e.issue ?? {
+    code: "INSPECTION_FAILED",
+    message:
+      "Check project permissions, package.json, command options and Node version.",
+  };
+  if (argv.includes("--json")) console.log(JSON.stringify({ error: issue }));
+  else console.error(issue.code + ": " + issue.message);
+  process.exitCode = 1;
+}
