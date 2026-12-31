@@ -4,6 +4,8 @@ on:
     paths:
       [
         "integrations/sdk/**",
+        "skills/flashboard/SKILL.md",
+        "skills/flashboard-embedded-analytics/SKILL.md",
         "examples/business-queries/**",
         "apps/server/src/data/**",
         "packages/schema/**",
@@ -15,6 +17,8 @@ on:
     paths:
       [
         "integrations/sdk/**",
+        "skills/flashboard/SKILL.md",
+        "skills/flashboard-embedded-analytics/SKILL.md",
         "examples/business-queries/**",
         "apps/server/src/data/**",
         "packages/schema/**",
@@ -57,6 +61,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check that the SDK instructions work offline
+        working-directory: .
+        run: node --test tests/skill-routing.test.mjs
       - run: npm ci
         working-directory: .
       - run: npm run build:packages

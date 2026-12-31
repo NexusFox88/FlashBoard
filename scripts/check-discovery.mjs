@@ -213,7 +213,7 @@ await check("product", async () => {
     assert(
       sdk
         .querySelector("[data-sdk] code")
-        .textContent.includes("@flash_board/sdk@0.4.0 add"),
+        .textContent.includes("@flash_board/sdk@0.4.1 add"),
     );
     const slug = prefix + "built-with-flashboard/";
     const d = html(await product(slug), site + slug);

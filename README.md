@@ -7,7 +7,7 @@
 **Embedded analytics without a separate BI server.** Add a dashboard to your existing Next.js app. Keep your PostgreSQL connection, login and tenant permissions.
 
 ```sh
-npx --yes @flash_board/sdk@0.4.0 add
+npx --yes @flash_board/sdk@0.4.1 add
 ```
 
 [**Run the SDK sandbox →**](https://nexusfox88.github.io/FlashBoard/sdk-sandbox/) · [FlashBoard vs Drizzle Cube](https://nexusfox88.github.io/FlashBoard/flashboard-vs-drizzle-cube/) · [Drizzle & Prisma setup](integrations/sdk/README.md) · [中文演示](https://nexusfox88.github.io/FlashBoard/zh/nextjs-embedded-analytics/) · [npm](https://www.npmjs.com/package/@flash_board/sdk)
@@ -34,12 +34,12 @@ npx --yes @flash_board/sdk@0.4.0 add
 
 [Run both engines on one Next.js app](examples/nextjs-drizzle-comparison/). Verify the 25 permitted events, then remove membership and check that both reports clear. [中文实测](https://nexusfox88.github.io/FlashBoard/zh/flashboard-vs-drizzle-cube/)
 
-On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.4.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
+On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.4.1 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
 
 Use your existing database connection, check membership on every request and render interactive reports in React. No separate BI server required. Try the included in-memory example with Node 24 in a new directory.
 
 ```sh
-npm install @flash_board/sdk@0.4.0
+npm install @flash_board/sdk@0.4.1
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

@@ -27,7 +27,7 @@ export const sdkDescriptions = [
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.4.0";
+export const sdkVersion = "0.4.1";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
 export function SdkPage({
   zh,
