@@ -104,7 +104,7 @@ export function Sandbox({ zh, base }: { zh: boolean; base: string }) {
           "切换账号、筛选活动或撤销权限。SDK 在浏览器内使用 SQLite 查询示例数据。",
         )}
       </p>
-      <div className="sb-frame">
+      <div className="sb-frame" id="query">
         <div className="sb-tools">
           <div role="group" aria-label={t("Account", "账号")}>
             {["Alice · Paper", "Bob · Brook"].map((name, i) => (
