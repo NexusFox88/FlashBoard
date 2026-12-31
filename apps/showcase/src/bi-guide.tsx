@@ -205,6 +205,38 @@ FROM orders GROUP BY tenant ORDER BY tenant;`}</code>
           </a>
           {pick(".", "。")}
         </p>
+        <h2>
+          {pick(
+            "Can the dashboard run inside Next.js?",
+            "看板能直接在 Next.js 里运行吗？",
+          )}
+        </h2>
+        <p>
+          {pick(
+            "Yes. A server route can check membership on each request and use the app’s existing database connection. To see what happens when a member loses access, ",
+            "可以。服务端路由在每次请求时检查成员资格，再复用应用的数据库连接。先在 ",
+          )}
+          <a href={base + (zh ? "zh/" : "") + "sdk-sandbox/"}>
+            {pick(
+              "revoke access in the SQLite sandbox",
+              "SQLite 沙盒里模拟撤权",
+            )}
+          </a>
+          {pick(
+            ". For PostgreSQL, compare ",
+            "，观察权限失效后还有没有查询发往数据库。再看 ",
+          )}
+          <a href={base + (zh ? "zh/" : "") + "flashboard-vs-drizzle-cube/"}>
+            {pick(
+              "FlashBoard and Drizzle Cube on the same Next.js app",
+              "FlashBoard 和 Drizzle Cube 的 Next.js 对照实测",
+            )}
+          </a>
+          {pick(
+            ". Both use the same login check and Drizzle connection.",
+            "。两个方案共用同一套登录校验和 Drizzle 连接，查询同一张 PostgreSQL 活动表。",
+          )}
+        </p>
       </main>
       <Footer base={base} />
     </>

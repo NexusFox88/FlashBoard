@@ -9,7 +9,18 @@ for (const zh of [false, true]) {
     page.on("request", (r) => {
       if (r.method() === "POST") posts.push(r.url());
     });
-    await page.goto(prefix + "sdk-sandbox/");
+    await page.goto(prefix + "agent-friendly-embedded-bi/");
+    const guide = page.locator(".bi-study");
+    const sandbox = guide.locator('a[href$="/sdk-sandbox/"]');
+    await expect(
+      guide.locator('a[href$="/flashboard-vs-drizzle-cube/"]'),
+    ).toHaveJSProperty(
+      "href",
+      new URL("../flashboard-vs-drizzle-cube/", page.url()).href,
+    );
+    const target = new URL("../sdk-sandbox/", page.url()).href;
+    await sandbox.click();
+    await expect(page).toHaveURL(target);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const totals = page.locator(".sb-kpis strong");
     const status = page.locator(".sb-status");

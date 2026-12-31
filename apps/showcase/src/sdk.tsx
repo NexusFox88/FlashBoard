@@ -14,8 +14,8 @@ export const sdkPaths = [
 export const sdkTitles = [
   "Embedded analytics in Next.js with Drizzle or Prisma",
   "Next.js 嵌入式分析 SDK，复用 Drizzle 或 Prisma",
-  "Interactive embedded analytics SDK sandbox",
-  "交互式嵌入分析 SDK 沙盒",
+  "Multi-tenant dashboard sandbox with live SQL",
+  "多租户看板沙盒，在线验证 SQL 与租户隔离",
   "FlashBoard vs Drizzle Cube on one Next.js app",
   "FlashBoard 与 Drizzle Cube 在同一个 Next.js 项目中的对照实测",
 ];

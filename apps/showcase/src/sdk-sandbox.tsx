@@ -100,8 +100,8 @@ export function Sandbox({ zh, base }: { zh: boolean; base: string }) {
       </h1>
       <p className="sb-lead">
         {t(
-          "Switch accounts, filter activity or revoke access. The SDK runs on sample data in your browser using SQLite.",
-          "切换账号、筛选活动或撤销权限。SDK 在浏览器内使用 SQLite 查询示例数据。",
+          "Switch accounts to see which rows each member can read. Filter the dashboard or revoke access. SQLite runs the sample queries in your browser.",
+          "切换账号，查看每位成员能读到哪些数据。试着筛选看板或模拟撤权，观察 SQL 和结果的变化。示例数据由浏览器内的 SQLite 查询。",
         )}
       </p>
       <div className="sb-frame" id="query">
@@ -299,7 +299,13 @@ export function Sandbox({ zh, base }: { zh: boolean; base: string }) {
                 <>
                   <strong>{output.status}</strong>
                   <span>
-                    {output.statements.length} {t("SQL statements", "条 SQL")}
+                    {output.statements.length}{" "}
+                    {t(
+                      output.statements.length === 1
+                        ? "SQL statement"
+                        : "SQL statements",
+                      "条 SQL",
+                    )}
                   </span>
                 </>
               )}

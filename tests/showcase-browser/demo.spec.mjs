@@ -835,10 +835,15 @@ test("an existing app can preview a chart from the homepage and play the walkthr
   await expect(entry.locator("pre")).toContainText(
     "@flash_board/cli@0.8.1 add chart --demo",
   );
-  await expect(entry.locator("a")).toHaveAttribute(
-    "href",
-    /cli-workflow#add-analytics-to-an-existing-app$/,
-  );
+  await expect(
+    entry.getByRole("link", { name: /Drizzle or Prisma/ }),
+  ).toHaveAttribute("href", "../nextjs-embedded-analytics/");
+  await expect(
+    entry.getByRole("link", { name: /dashboard sandbox/ }),
+  ).toHaveAttribute("href", "../sdk-sandbox/");
+  await expect(
+    entry.getByRole("link", { name: /Apply the plan/ }),
+  ).toHaveAttribute("href", /cli-workflow#add-analytics-to-an-existing-app$/);
   const video = entry.locator("video");
   await expect(video).toHaveJSProperty("paused", true);
   await expect(video.locator('track[kind="captions"]')).toHaveCount(1);

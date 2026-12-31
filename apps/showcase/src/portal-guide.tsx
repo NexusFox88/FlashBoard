@@ -7,9 +7,21 @@ function ExistingApp() {
     <section id="existing-app">
       <h2>Add analytics to an existing Next.js app</h2>
       <p>
-        Preview a chart in a Next.js App Router or Vite React project with an
-        npm lock. This downloads the CLI and lists proposed files. Stop here to
-        cancel.
+        If your app already checks workspace membership, you can run queries
+        inside a Next.js route with{" "}
+        <a href="../nextjs-embedded-analytics/">
+          your Drizzle or Prisma client
+        </a>
+        . No separate BI server is required. In the{" "}
+        <a href="../sdk-sandbox/">multi-tenant dashboard sandbox</a>, switch
+        accounts and inspect the SQL parameters. Then revoke access and check
+        that the next request runs no dashboard queries.
+      </p>
+      <h3>Preview a chart with the standalone service</h3>
+      <p>
+        For a separately hosted dashboard, try this example in Next.js App
+        Router or Vite React with an npm lockfile. The command downloads the CLI
+        and lists proposed files. Stop here to cancel.
       </p>
       <div className="mcp-code">
         <pre>
