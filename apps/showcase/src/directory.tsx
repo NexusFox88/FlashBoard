@@ -222,6 +222,15 @@ export function Directory({
               <section>
                 <h2>In-process analytics</h2>
                 <p>
+                  <a href="../nextjs-embedded-analytics/">
+                    Next.js with Drizzle or Prisma ↗
+                  </a>
+                  {" · "}
+                  <a lang="zh-Hans" href="../zh/nextjs-embedded-analytics/">
+                    中文
+                  </a>
+                </p>
+                <p>
                   <a href="../built-with-flashboard/#node-sdk">
                     Node.js and React ↗
                   </a>

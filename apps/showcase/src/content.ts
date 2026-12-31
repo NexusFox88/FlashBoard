@@ -3,7 +3,7 @@ export const docs = "https://flashboard.mintlify.app/";
 export const repo = "https://github.com/NexusFox88/FlashBoard";
 export const title = "FlashBoard — Open-source embedded BI for coding agents";
 export const description =
-  "FlashBoard is self-hosted, open-source embedded BI. Build dashboards with Codex or Claude Code via MCP. Embed with React or an iframe and enforce tenant row filters on the server.";
+  "Open-source embedded BI for coding agents. Add Next.js dashboards using Drizzle or Prisma without a separate BI server. Build with Codex or Claude Code via MCP, React or an iframe.";
 export const pages = [
   {
     slug: "multi-tenant-analytics",

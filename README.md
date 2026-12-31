@@ -4,17 +4,24 @@
 
 # FlashBoard · Open-source embedded BI for coding agents
 
-Build dashboards with Codex or Claude Code via MCP, or write them in code. Run metrics inside your Node.js app with its existing database pool and login, or serve a saved dashboard via React or an iframe. Tenant filters stay on the server.
+**Embedded analytics without a separate BI server.** Add a dashboard to your existing Next.js app. Keep your PostgreSQL connection, login and tenant permissions.
+
+```sh
+npx --yes @flash_board/sdk@0.2.0 add
+```
+
+[**See the SDK in action →**](https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/) · [Drizzle & Prisma setup](integrations/sdk/README.md) · [中文演示](https://nexusfox88.github.io/FlashBoard/zh/nextjs-embedded-analytics/) · [npm](https://www.npmjs.com/package/@flash_board/sdk)
 
 [**Compare three MCP servers**](https://nexusfox88.github.io/FlashBoard/agent-friendly-embedded-bi/) · [**中文选型实测**](https://nexusfox88.github.io/FlashBoard/zh/agent-friendly-embedded-bi/) · [Reproduce the PostgreSQL queries](examples/tenant-query/)
 
 [**Try the playground →**](https://nexusfox88.github.io/FlashBoard/playground/) · [**Start building**](#start-building) · [**Live demo**](https://nexusfox88.github.io/FlashBoard/#try) · [**Use an agent**](#install-the-skill) · [**Run the refund test**](https://nexusfox88.github.io/FlashBoard/testing-embedded-analytics/#run)
 
-<a href="https://nexusfox88.github.io/FlashBoard/#refunds"><img src="docs/brand/revenue-guard.gif" width="896" alt="FlashBoard blocks a $1,120 draft. Codex fixes the refund rule and the verified revenue is $1,130."></a>
+<a href="https://nexusfox88.github.io/FlashBoard/nextjs-embedded-analytics/"><img src="docs/brand/sdk-nextjs.gif" width="896" alt="Interactive access simulation. Switch from Drizzle to Prisma, filter members by role and revoke membership to clear the report."></a>
 
-[Watch the 60s replay](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.8.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.8.1)
+[Watch Codex fix a revenue error in 60s](https://nexusfox88.github.io/FlashBoard/#refunds) · [Website](https://nexusfox88.github.io/FlashBoard/) · [Documentation](https://flashboard.mintlify.app/) · [Download 0.8.1](https://github.com/NexusFox88/FlashBoard/releases/tag/v0.8.1)
 
-[![npm](https://img.shields.io/npm/v/@flash_board/cli?color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
+[![SDK on npm](https://img.shields.io/npm/v/@flash_board/sdk?label=SDK&color=0759bd)](https://www.npmjs.com/package/@flash_board/sdk)
+[![CLI on npm](https://img.shields.io/npm/v/@flash_board/cli?label=CLI&color=0759bd)](https://www.npmjs.com/package/@flash_board/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
 </div>
@@ -23,10 +30,12 @@ Build dashboards with Codex or Claude Code via MCP, or write them in code. Run m
 
 [**Node.js SDK**](integrations/sdk/README.md) · [中文接入指南](integrations/sdk/README.zh-CN.md) · [PostgreSQL model](integrations/sdk/example.mjs)
 
+On supported Next.js starters, `add` generates a server route, a model and a React page. Run `npx --yes @flash_board/sdk@0.2.0 plan --diff` to review the policy first. Custom auth needs an explicit server binding. For saved dashboards, build with Codex or Claude Code via MCP and embed with React or an iframe.
+
 Use your existing database connection, check membership on every request and render interactive reports in React. No separate BI server required. Try the included in-memory example with Node 24 in a new directory.
 
 ```sh
-npm install @flash_board/sdk@0.1.0
+npm install @flash_board/sdk@0.2.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

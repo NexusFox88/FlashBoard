@@ -328,16 +328,23 @@ export function Showcase() {
           <section className="hero">
             <Connections />
             <h1>
-              Embedded BI <br />
-              for your product.
+              Embedded BI. <br />
+              No extra server.
             </h1>
             <div>
               <p>
-                Build dashboards <a href="#agent">with Codex or Claude Code</a>{" "}
-                via MCP.
-                <br />
-                Open source. Embed with React or an iframe.
+                Keep your PostgreSQL connection, login and permissions. <br />
+                Build in Next.js <a href="#agent">with Codex or Claude Code</a>.
+                Open source.
               </p>
+              <div className="sdk-try">
+                <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
+                <code>npx --yes @flash_board/sdk@0.2.0 add</code>
+                <Copy
+                  label="Copy SDK install command"
+                  value="npx --yes @flash_board/sdk@0.2.0 add"
+                />
+              </div>
               <div className="actions">
                 <a href="./playground/" className="button primary">
                   Try playground <Icon name="arrow" size={17} />

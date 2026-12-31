@@ -1,3 +1,10 @@
+import {
+  SdkPage,
+  sdkPaths,
+  sdkTitles,
+  sdkDescriptions,
+  sdkVersion,
+} from "./src/sdk";
 import { OpenMetrics } from "./src/open-metrics";
 import { Built, builtTitles, builtDescriptions, builtPaths } from "./src/built";
 import { buildRelay } from "./build-relay";
@@ -302,19 +309,25 @@ async function page(
     slug === "blog/" || pagePaths.includes(slug) || slug === "components/";
   const sample = slug === "sample.html";
   const tool = toolPages.find((p) => p.path === slug);
-  const cover = builtPaths.includes(slug)
-    ? "relay/share"
-    : tool ||
-        integrationPages.some((p) => p.path === slug) ||
-        slug === "compare/"
-      ? "media/" + slug.split("/").at(-2) + "-share"
-      : undefined;
+  const cover = sdkPaths.includes(slug)
+    ? "sdk-nextjs"
+    : builtPaths.includes(slug)
+      ? "relay/share"
+      : tool ||
+          integrationPages.some((p) => p.path === slug) ||
+          slug === "compare/"
+        ? "media/" + slug.split("/").at(-2) + "-share"
+        : undefined;
   const prefix =
     slug && !sample
       ? "../".repeat(slug.split("/").filter(Boolean).length)
       : "./";
   const url = site + slug;
-  const translations = builtPaths.includes(slug) ? builtPaths : guidePaths;
+  const translations = sdkPaths.includes(slug)
+    ? sdkPaths
+    : builtPaths.includes(slug)
+      ? builtPaths
+      : guidePaths;
   const translated = translations.includes(slug);
   const language = slug === translations[1] ? "zh-Hans" : "en";
   if (caseUrls.has(url)) entries.push(articleEntry(url, body));
@@ -369,18 +382,31 @@ async function page(
                 url: site + "relay/relay.tar.gz",
               },
             }
-          : translated
+          : sdkPaths.includes(slug)
             ? {
                 inLanguage: language,
-                datePublished: "2026-12-29",
-                relatedLink: lab,
-                citation: [
-                  docs + "mcp-integration",
-                  "https://superset.apache.org/admin-docs/configuration/mcp-server/",
-                  "https://www.metabase.com/docs/latest/ai/mcp",
-                ],
+                about: {
+                  "@type": "SoftwareApplication",
+                  name: "FlashBoard SDK",
+                  applicationCategory: "DeveloperApplication",
+                  operatingSystem: "Node.js",
+                  softwareVersion: sdkVersion,
+                  downloadUrl: "https://www.npmjs.com/package/@flash_board/sdk",
+                  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+                },
               }
-            : {}),
+            : translated
+              ? {
+                  inLanguage: language,
+                  datePublished: "2026-12-29",
+                  relatedLink: lab,
+                  citation: [
+                    docs + "mcp-integration",
+                    "https://superset.apache.org/admin-docs/configuration/mcp-server/",
+                    "https://www.metabase.com/docs/latest/ai/mcp",
+                  ],
+                }
+              : {}),
         headline: name,
         mainEntityOfPage: url,
         author: { "@type": "Organization", name: "FlashBoard", url: site },
@@ -665,6 +691,17 @@ for (const [i, path] of builtPaths.entries()) {
   );
   guides.push(articleEntry(site + path, body, builtDate));
 }
+for (const [i, path] of sdkPaths.entries()) {
+  const body = renderToString(<SdkPage zh={i === 1} />);
+  await page(
+    path,
+    sdkTitles[i] + " | FlashBoard SDK",
+    sdkDescriptions[i],
+    body,
+    true,
+  );
+  guides.push(articleEntry(site + path, body, "2026-12-31T02:00:00Z"));
+}
 for (const [i, path] of guidePaths.entries()) {
   const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
   await page(path, guideTitles[i] + " | FlashBoard", guideSummaries[i], body);
@@ -787,20 +824,22 @@ await writeFile(
           "</loc>" +
           (url === site + "open-metrics/"
             ? "<lastmod>" + snapshot.capturedAt + "</lastmod>"
-            : builtPaths.includes(url.slice(site.length))
-              ? "<lastmod>" + builtDate + "</lastmod>"
-              : [
-                    "",
-                    "blog/",
-                    "open-source-embedded-analytics/",
-                    ...guidePaths,
-                  ].includes(url.slice(site.length))
-                ? "<lastmod>" + studyDate + "</lastmod>"
-                : updatedExamples.has(url.slice(site.length))
-                  ? "<lastmod>" + guideDate + "</lastmod>"
-                  : caseUrls.has(url)
-                    ? "<lastmod>" + caseUpdated + "</lastmod>"
-                    : "") +
+            : sdkPaths.includes(url.slice(site.length))
+              ? "<lastmod>2026-12-31</lastmod>"
+              : builtPaths.includes(url.slice(site.length))
+                ? "<lastmod>" + builtDate + "</lastmod>"
+                : [
+                      "",
+                      "blog/",
+                      "open-source-embedded-analytics/",
+                      ...guidePaths,
+                    ].includes(url.slice(site.length))
+                  ? "<lastmod>" + studyDate + "</lastmod>"
+                  : updatedExamples.has(url.slice(site.length))
+                    ? "<lastmod>" + guideDate + "</lastmod>"
+                    : caseUrls.has(url)
+                      ? "<lastmod>" + caseUpdated + "</lastmod>"
+                      : "") +
           "</url>",
       )
       .join("\n") +
@@ -851,6 +890,10 @@ await writeFile(
         path +
         ") — " +
         builtDescriptions[i],
+    ),
+    ...sdkPaths.map(
+      (path, i) =>
+        "- [" + sdkTitles[i] + "](" + site + path + ") — " + sdkDescriptions[i],
     ),
     ...guidePaths.map(
       (path, i) => "- [" + guideTitles[i] + "](" + site + path + ")",

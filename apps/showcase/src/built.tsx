@@ -208,6 +208,15 @@ export function Built({ zh }: { zh: boolean }) {
               {t("中文 SDK 示例", "SDK example in English")} ↗
             </a>
           </div>
+          <p>
+            <a href={base + (zh ? "zh/" : "") + "nextjs-embedded-analytics/"}>
+              {t(
+                "Add a Next.js dashboard with Drizzle or Prisma",
+                "给 Drizzle 或 Prisma 项目一行接入 Next.js 看板",
+              )}{" "}
+              →
+            </a>
+          </p>
           <h2 id="node-sdk-title">
             {t(
               "What share of requests did we automate?",
@@ -229,7 +238,7 @@ export function Built({ zh }: { zh: boolean }) {
           <pre>
             <code>
               {
-                "npm install @flash_board/sdk@0.1.0\nnode node_modules/@flash_board/sdk/demo.mjs"
+                "npm install @flash_board/sdk@0.2.0\nnode node_modules/@flash_board/sdk/demo.mjs"
               }
             </code>
           </pre>

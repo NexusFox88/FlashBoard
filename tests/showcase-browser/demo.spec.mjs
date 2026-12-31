@@ -5,7 +5,7 @@ test("visitor can try a real iframe, filter revenue and download CSV without set
 }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "for your product.",
+    "No extra server.",
   );
   await page
     .locator(".home-resources")

@@ -115,7 +115,7 @@ test("Node SDK links the local report to both setup guides", async ({
   for (const zh of [false, true]) {
     await expect(sample.getByRole("heading")).toBeInViewport();
     await expect(sample.locator("code")).toContainText(
-      "npm install @flash_board/sdk@0.1.0",
+      "npm install @flash_board/sdk@0.2.0",
     );
     await expect(sample).toContainText("30%");
     await expect(sample.locator("a[href*='github.com']")).toHaveAttribute(

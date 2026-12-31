@@ -7,9 +7,11 @@ description: Build customer-facing embedded analytics from a database. Use for a
 
 For one existing chart use the React chart workflow. For an existing Node.js app that wants a dashboard without deploying a BI service, use the in-process SDK. The installed package includes a complete model at `@flash_board/sdk/example` and an offline SQLite demonstration at `node_modules/@flash_board/sdk/demo.mjs` for Node 24.
 
+For an existing Next.js App Router project, start with the installed @flash_board/sdk 0.2.0 CLI. Run `flashboard-sdk plan --diff --json` in the app package. Check the detected Drizzle or Prisma connection, login and exact row scope against the app’s existing rules. For unknown auth bind the host model and authorize function in lib/flashboard.ts. Never guess a tenant. After review run `flashboard-sdk add --expect <digest> --json` with the returned digest. Open the returned URL with a real session, compare totals across two accounts and verify denial after revocation. Use status or undo for an unchanged installation. Do not start a separate service for this path.
+
 1. Inspect the host's login, current membership check, SQL pool and read-only permissions. Choose a source with a known grain and verify the expected tenant totals independently.
 2. Use `createDashboard` from `@flash_board/sdk` in a server module. Allow only the necessary dimensions and metrics. Return all scope fields from `authorize(context)` using current membership, or return null. Call `report.handle(request, context)` in a same-origin POST route. Pass the SQL and bound values separately to the existing driver. Give the database a timeout.
-3. Mount `Dashboard` from `@flash_board/sdk/react` with the stylesheet and `@flash_board/react`. Use a same-origin endpoint. Reset the viewer key on identity changes. Test keyboard filtering, a second tenant, a forged scope and revoked access. Stop here for this path.
+3. Mount `Dashboard` from `@flash_board/sdk/react` with the SDK stylesheet. Use a same-origin endpoint. Reset the viewer key on identity changes. Test keyboard filtering, a second tenant, a forged scope and revoked access. Stop here for this path.
 
 For a saved dashboard or an iframe use the service steps below. Choose the local demo if there is no data source yet.
 

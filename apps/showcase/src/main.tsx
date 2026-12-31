@@ -1,3 +1,4 @@
+import "./sdk.css";
 import "./open-metrics.css";
 import "./library.css";
 import { RevenueGuide } from "./revenue";
@@ -28,7 +29,12 @@ const bench = root.querySelector<HTMLElement>("[data-workbench]")?.dataset
   .workbench as Mode | undefined;
 const metrics = root.querySelector<HTMLElement>("[data-open-metrics]")?.dataset
   .openMetrics;
-if (metrics)
+const sdk = root.querySelector<HTMLElement>("[data-sdk]")?.dataset.sdk;
+if (sdk)
+  void import("./sdk").then(({ SdkPage }) =>
+    hydrateRoot(root, <SdkPage zh={sdk === "zh"} />),
+  );
+else if (metrics)
   void import("./open-metrics").then(({ OpenMetrics }) =>
     hydrateRoot(root, <OpenMetrics data={JSON.parse(metrics)} />),
   );

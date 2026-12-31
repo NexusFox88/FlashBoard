@@ -127,6 +127,8 @@ await check("product", async () => {
     site + "open-metrics/",
     site + "built-with-flashboard/",
     site + "zh/built-with-flashboard/",
+    site + "nextjs-embedded-analytics/",
+    site + "zh/nextjs-embedded-analytics/",
     site + "agent-friendly-embedded-bi/",
     site + "zh/agent-friendly-embedded-bi/",
     ...studio.map((s) => site + s),
@@ -165,6 +167,20 @@ await check("product", async () => {
     ["en", ""],
     ["zh-Hans", "zh/"],
   ]) {
+    const sdkPath = prefix + "nextjs-embedded-analytics/";
+    const sdk = html(await product(sdkPath), site + sdkPath);
+    canonical(sdk, site + sdkPath);
+    assert.equal(sdk.documentElement.lang, lang);
+    assert.equal(
+      sdk.querySelector('link[hreflang="zh-Hans"]').href,
+      site + "zh/nextjs-embedded-analytics/",
+    );
+    assert(index.includes(site + sdkPath) && atom.includes(site + sdkPath));
+    assert(
+      sdk
+        .querySelector("[data-sdk] code")
+        .textContent.includes("@flash_board/sdk@0.2.0 add"),
+    );
     const slug = prefix + "built-with-flashboard/";
     const d = html(await product(slug), site + slug);
     canonical(d, site + slug);

@@ -1,0 +1,237 @@
+import React, { useState } from "react";
+import { Header, Footer, Copy } from "./showcase";
+
+export const sdkPaths = [
+  "nextjs-embedded-analytics/",
+  "zh/nextjs-embedded-analytics/",
+];
+export const sdkTitles = [
+  "Embedded analytics in Next.js with Drizzle or Prisma",
+  "Next.js 嵌入式分析 SDK，复用 Drizzle 或 Prisma",
+];
+export const sdkDescriptions = [
+  "Add a multi-tenant dashboard to your Next.js app. Reuse your PostgreSQL connection and login with FlashBoard’s open-source SDK. No separate BI server.",
+  "在已有 Next.js 项目中一行接入嵌入式 BI。用开源 FlashBoard SDK 复用 Drizzle 或 Prisma、PostgreSQL 连接、登录和租户权限，无需单独部署 BI 服务。",
+];
+export const sdkVersion = "0.2.0";
+const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
+export function SdkPage({ zh }: { zh: boolean }) {
+  const t = (a: string, b: string) => (zh ? b : a);
+  const base = zh ? "../../" : "../";
+  const [prisma, setPrisma] = useState(false);
+  const [revoked, revoke] = useState(false);
+  const [selected, select] = useState(-1);
+  const report = prisma
+    ? ([
+        [t("Owner", "所有者"), 1],
+        [t("Admin", "管理员"), 2],
+        [t("Member", "普通成员"), 5],
+      ] as const)
+    : ([
+        [t("Sign in", "登录"), 14],
+        [t("Password change", "修改密码"), 7],
+        [t("Profile update", "更新资料"), 4],
+      ] as const);
+  const slug = prisma ? "/dashboard/paper/analytics" : "/dashboard/analytics";
+  const repo =
+    "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/";
+  return (
+    <>
+      <Header base={base} />
+      <main data-sdk={zh ? "zh" : "en"} className="sdk-page">
+        <section className="sdk-intro">
+          <div className="sdk-top">
+            <span>Next.js &nbsp; / &nbsp; PostgreSQL</span>
+            <a
+              href={base + sdkPaths[zh ? 0 : 1]}
+              hrefLang={zh ? "en" : "zh-Hans"}
+            >
+              {t("简体中文", "English")} ↗
+            </a>
+          </div>
+          <h1>{t("Your app is the BI server.", "让应用自己跑报表。")}</h1>
+          <p>
+            {t(
+              "Add a dashboard to Next.js with your existing login, PostgreSQL connection and workspace permissions. Deploy it with your app.",
+              "给 Next.js 加一页交互式看板。沿用登录、PostgreSQL 连接和工作区权限，跟随应用一起部署。",
+            )}
+          </p>
+          <div className="sdk-command">
+            <code>{cli} add</code>
+            <Copy
+              label={t("Copy SDK install command", "复制 SDK 安装命令")}
+              value={cli + " add"}
+            />
+          </div>
+          <small>
+            {t(
+              "Supported App Router projects · Node 22.13+ · npm",
+              "适用于支持的 App Router 项目 · Node 22.13+ · npm",
+            )}{" "}
+            · <a href="#setup">{t("Check compatibility", "检查兼容性")} ↓</a>
+          </small>
+        </section>
+        <section
+          className="sdk-lab"
+          aria-label={t("Access simulation", "权限模拟")}
+        >
+          <div className="sdk-tools">
+            <div>
+              {["Drizzle", "Prisma"].map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={prisma === !!i}
+                  onClick={() => {
+                    select(-1);
+                    setPrisma(!!i);
+                    revoke(false);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => {
+                revoke(!revoked);
+                select(-1);
+              }}
+            >
+              {revoked
+                ? t("Restore access", "恢复权限")
+                : t("Revoke access", "撤销权限")}
+            </button>
+          </div>
+          <div className="sdk-board">
+            <div className="sdk-results" aria-live="polite">
+              <small>
+                Paper &nbsp; / &nbsp;{" "}
+                {prisma
+                  ? t("Workspace members", "工作区成员")
+                  : t("Your activity", "我的活动")}
+              </small>
+              {revoked ? (
+                <div className="sdk-denied">
+                  <strong>{t("Access denied", "无权查看")}</strong>
+                  <p>
+                    {t(
+                      "The current membership no longer grants access. Previous results are cleared.",
+                      "当前成员已失去权限，旧的查询结果已清空。",
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <strong>
+                    {selected < 0
+                      ? report.reduce((sum, row) => sum + row[1], 0)
+                      : report[selected][1]}
+                  </strong>
+                  {report.map(([label, value], i) => (
+                    <button
+                      key={label}
+                      aria-pressed={i === selected}
+                      onClick={() => select(i === selected ? -1 : i)}
+                    >
+                      <span>{label}</span>
+                      <i>
+                        <b
+                          style={{
+                            width:
+                              (value / Math.max(...report.map((r) => r[1]))) *
+                                100 +
+                              "%",
+                          }}
+                        />
+                      </i>
+                      <span>{value}</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+            <div className="sdk-inspect">
+              <span>{t("Next.js route", "Next.js 路由")}</span>
+              <code>{slug}</code>
+              <span>{t("Verified on the server", "服务端检查")}</span>
+              <code>
+                {prisma
+                  ? "requireAuth() → Member"
+                  : "getUser() → getTeamForUser()"}
+              </code>
+              <span>{t("Row scope", "行级范围")}</span>
+              <code>
+                {revoked
+                  ? t("Query skipped", "已阻止查询")
+                  : prisma
+                    ? "workspaceId = $1"
+                    : "team_id = $1 AND user_id = $2"}
+              </code>
+              <div className={revoked ? "is-denied" : ""} role="status">
+                {revoked ? "403 · ACCESS_DENIED" : "200 · OK"}
+              </div>
+            </div>
+          </div>
+        </section>
+        <p className="sdk-note">
+          {t(
+            "Interactive simulation with sample data. Select a bar, then revoke access. In your app the server verifies membership on every request.",
+            "这是用示例数据模拟的权限变化。点击条形图，再撤销权限。实际应用会在每次请求时由服务端核对成员关系。",
+          )}
+        </p>
+        <article id="setup">
+          <h2>{t("What the command recognizes", "哪些项目可以一行接入")}</h2>
+          <p>
+            {t(
+              "Run the command in the TypeScript package that owns app/ or src/app/. Start your app as usual and open the printed route. It uses your existing React 18.3 or 19 installation.",
+              "在包含 app/ 或 src/app/ 的 TypeScript 包里运行命令，照常启动应用，打开输出的路径。沿用已有的 React 18.3 或 19。",
+            )}
+          </p>
+          <h3>Drizzle · {t("Personal activity", "个人活动")}</h3>
+          <p>
+            <a href="https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361">
+              Next.js SaaS Starter ↗
+            </a>{" "}
+            {t(
+              "already records sign-ins. The generated activity report checks both the user and team. Even a colleague in the same team must not see your history.",
+              "已经记录登录事件。生成的活动报表同时限制团队和用户，同一个团队中的其他人也看不到你的记录。",
+            )}
+          </p>
+          <h3>Prisma · {t("Workspace membership", "工作区成员")}</h3>
+          <p>
+            <a href="https://github.com/reedsullivaan/nextjs-saas-starter/tree/3f64f71bb51eeb0f707676af4a2ea46c1b2052ca">
+              NextAuth SaaS Starter ↗
+            </a>{" "}
+            {t(
+              "uses a workspace slug. The server resolves it against the signed-in user’s owner or admin membership. Change the URL to another workspace and verify rejection with a non-member.",
+              "通过路径指定工作区。后端核对当前登录用户是否为该工作区的所有者或管理员。请用非成员账号替换路径中的工作区，确认请求被拒绝。",
+            )}
+          </p>
+          <h2>{t("Review before writing", "让 Agent 先预览再接入")}</h2>
+          <pre>
+            <code>{cli + " plan --diff --json"}</code>
+          </pre>
+          <p>
+            {t(
+              "Review the generated page, model and POST handler. Ask your coding agent to pass the returned digest to add --expect. If a project has custom permissions, export model and authorize from lib/flashboard.ts. Ambiguous access stops the install.",
+              "核对页面、指标模型和 POST 处理函数，再让编程助手把返回的 digest 传给 add --expect。使用自定义权限时，在 lib/flashboard.ts 导出 model 和 authorize。权限不明确时，安装会停止。",
+            )}
+          </p>
+          <p>
+            {t(
+              "The SDK runs parameterized queries inside your server. Keep a database timeout. Run add again to restore dependencies on a fresh checkout. Use undo to remove untouched files. Saved dashboards and iframes use the separate service.",
+              "SDK 在你的后端执行参数化查询。请设置数据库超时。新环境构建前再执行 add 恢复依赖。undo 可撤销未修改的安装。托管看板和 iframe 仍需单独的服务。",
+            )}
+          </p>
+          <div className="sdk-top">
+            <a href={repo + t("README.md", "README.zh-CN.md")}>
+              {t("Read the integration guide", "查看完整接入指南")} ↗
+            </a>
+            <a href="https://www.npmjs.com/package/@flash_board/sdk">npm ↗</a>
+          </div>
+        </article>
+      </main>
+      <Footer base={base} />
+    </>
+  );
+}
