@@ -210,6 +210,17 @@ export function Directory({
           <Gallery />
         ) : (
           <>
+            {(path === "compare/" || path === "integrations/") && (
+              <p>
+                <a href="../flashboard-vs-drizzle-cube/">
+                  FlashBoard vs Drizzle Cube in Next.js ↗
+                </a>{" "}
+                ·{" "}
+                <a lang="zh-Hans" href="../zh/flashboard-vs-drizzle-cube/">
+                  中文
+                </a>
+              </p>
+            )}
             {path === "integrations/" && (
               <img
                 className="pathway"
@@ -221,6 +232,12 @@ export function Directory({
             {path === "integrations/" && (
               <section>
                 <h2>In-process analytics</h2>
+                <p>
+                  <a href="../sdk-sandbox/">SDK sandbox ↗</a> ·{" "}
+                  <a lang="zh-Hans" href="../zh/sdk-sandbox/">
+                    中文
+                  </a>
+                </p>
                 <p>
                   <a href="../nextjs-embedded-analytics/">
                     Next.js with Drizzle or Prisma ↗

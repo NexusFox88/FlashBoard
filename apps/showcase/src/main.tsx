@@ -1,4 +1,5 @@
 import "./sdk.css";
+import "./sandbox.css";
 import "./open-metrics.css";
 import "./library.css";
 import { RevenueGuide } from "./revenue";
@@ -32,7 +33,15 @@ const metrics = root.querySelector<HTMLElement>("[data-open-metrics]")?.dataset
 const sdk = root.querySelector<HTMLElement>("[data-sdk]")?.dataset.sdk;
 if (sdk)
   void import("./sdk").then(({ SdkPage }) =>
-    hydrateRoot(root, <SdkPage zh={sdk === "zh"} />),
+    hydrateRoot(
+      root,
+      <SdkPage
+        zh={sdk === "zh"}
+        section={Number(
+          root.querySelector<HTMLElement>("[data-sdk]")?.dataset.section || 0,
+        )}
+      />,
+    ),
   );
 else if (metrics)
   void import("./open-metrics").then(({ OpenMetrics }) =>

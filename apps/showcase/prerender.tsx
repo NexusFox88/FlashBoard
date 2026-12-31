@@ -324,7 +324,9 @@ async function page(
       : "./";
   const url = site + slug;
   const translations = sdkPaths.includes(slug)
-    ? sdkPaths
+    ? sdkPaths.filter(
+        (path) => path.replace(/^zh\//, "") === slug.replace(/^zh\//, ""),
+      )
     : builtPaths.includes(slug)
       ? builtPaths
       : guidePaths;
@@ -691,8 +693,35 @@ for (const [i, path] of builtPaths.entries()) {
   );
   guides.push(articleEntry(site + path, body, builtDate));
 }
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "nextjs-drizzle-comparison.tar.gz"),
+    "-C",
+    resolve("examples/nextjs-drizzle-comparison"),
+    "README.md",
+    "run.sh",
+    "seed.sql",
+    "stats.mjs",
+    "overlay/app/(dashboard)/dashboard/analytics/page.tsx",
+    "overlay/app/(dashboard)/dashboard/compare/page.tsx",
+    "overlay/app/api/cube/route.ts",
+    "overlay/app/api/flashboard/route.ts",
+    "overlay/check.mjs",
+    "overlay/compare/access.ts",
+    "overlay/flashboard/Report.tsx",
+    "overlay/flashboard/server.ts",
+    "overlay/flashboard/model.ts",
+    "overlay/package.json",
+    "overlay/package-lock.json",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 for (const [i, path] of sdkPaths.entries()) {
-  const body = renderToString(<SdkPage zh={i === 1} />);
+  const body = renderToString(
+    <SdkPage zh={i % 2 === 1} section={i - (i % 2)} />,
+  );
   await page(
     path,
     sdkTitles[i] + " | FlashBoard SDK",

@@ -1,21 +1,80 @@
 import React, { useState } from "react";
 import { Header, Footer, Copy } from "./showcase";
 
+import { Sandbox } from "./sdk-sandbox";
+import { Comparison } from "./sdk-comparison";
 export const sdkPaths = [
   "nextjs-embedded-analytics/",
   "zh/nextjs-embedded-analytics/",
+  "sdk-sandbox/",
+  "zh/sdk-sandbox/",
+  "flashboard-vs-drizzle-cube/",
+  "zh/flashboard-vs-drizzle-cube/",
 ];
 export const sdkTitles = [
   "Embedded analytics in Next.js with Drizzle or Prisma",
   "Next.js 嵌入式分析 SDK，复用 Drizzle 或 Prisma",
+  "Interactive embedded analytics SDK sandbox",
+  "交互式嵌入分析 SDK 沙盒",
+  "FlashBoard vs Drizzle Cube on one Next.js app",
+  "FlashBoard 与 Drizzle Cube 在同一个 Next.js 项目中的对照实测",
 ];
 export const sdkDescriptions = [
   "Add a multi-tenant dashboard to your Next.js app. Reuse your PostgreSQL connection and login with FlashBoard’s open-source SDK. No separate BI server.",
   "在已有 Next.js 项目中一行接入嵌入式 BI。用开源 FlashBoard SDK 复用 Drizzle 或 Prisma、PostgreSQL 连接、登录和租户权限，无需单独部署 BI 服务。",
+  "Run real SQLite queries, inspect bound SQL, filter 204 categories and revoke a simulated membership. No account or database setup.",
+  "直接运行 SQLite 查询，查看参数绑定，筛选 204 个分类并模拟撤权。无需注册或安装数据库。",
+  "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
+  "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
 ];
-export const sdkVersion = "0.2.1";
+export const sdkVersion = "0.3.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
-export function SdkPage({ zh }: { zh: boolean }) {
+export function SdkPage({
+  zh,
+  section = 0,
+}: {
+  zh: boolean;
+  section?: number;
+}) {
+  if (!section) return <Install zh={zh} />;
+  const base = zh ? "../../" : "../";
+  return (
+    <>
+      <Header base={base} />
+      <main
+        data-sdk={zh ? "zh" : "en"}
+        data-section={section}
+        className="sb-page"
+      >
+        <div className="sdk-top">
+          <a href={base + sdkPaths[Number(zh)]}>
+            FlashBoard SDK &nbsp; / &nbsp;{" "}
+            {section === 2
+              ? zh
+                ? "互动沙盒"
+                : "Sandbox"
+              : zh
+                ? "工程实测"
+                : "Field test"}
+          </a>
+          <a
+            href={base + sdkPaths[section + Number(!zh)]}
+            hrefLang={zh ? "en" : "zh-Hans"}
+          >
+            {zh ? "English" : "简体中文"} ↗
+          </a>
+        </div>
+        {section === 2 ? (
+          <Sandbox zh={zh} base={base} />
+        ) : (
+          <Comparison zh={zh} base={base} />
+        )}
+      </main>
+      <Footer base={base} />
+    </>
+  );
+}
+function Install({ zh }: { zh: boolean }) {
   const t = (a: string, b: string) => (zh ? b : a);
   const base = zh ? "../../" : "../";
   const [prisma, setPrisma] = useState(false);
@@ -70,6 +129,14 @@ export function SdkPage({ zh }: { zh: boolean }) {
             )}{" "}
             · <a href="#setup">{t("Check compatibility", "检查兼容性")} ↓</a>
           </small>
+          <div className="sb-links">
+            <a href={base + sdkPaths[2 + Number(zh)]}>
+              {t("Try the SDK sandbox", "试用 SDK 沙盒")} →
+            </a>
+            <a href={base + sdkPaths[4 + Number(zh)]}>
+              {t("Compare Drizzle Cube", "对比 Drizzle Cube")} →
+            </a>
+          </div>
         </section>
         <section
           className="sdk-lab"

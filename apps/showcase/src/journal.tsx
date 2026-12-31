@@ -283,6 +283,24 @@ export function Blog() {
           <a href="../guides.atom">Atom feed ↗</a>
         </div>
         <div className="note-link">
+          <span>Next.js · PostgreSQL</span>
+          <div>
+            <h2>
+              <a href="../flashboard-vs-drizzle-cube/">
+                FlashBoard vs Drizzle Cube on the same activity log
+              </a>
+            </h2>
+            <p>
+              Two filters each return 26 events. Only 25 belong in the report.
+              Reproduce both routes or{" "}
+              <a href="../sdk-sandbox/">inspect the SQL in your browser</a>.
+            </p>
+          </div>
+          <a href="../zh/flashboard-vs-drizzle-cube/" lang="zh-Hans">
+            中文 ↗
+          </a>
+        </div>
+        <div className="note-link">
           <span>Built with FlashBoard</span>
           <div>
             <h2>

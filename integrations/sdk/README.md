@@ -139,7 +139,6 @@ Keep the definition in a server module. `scope` lists required source columns. E
 
 For saved dashboards, iframe access or managed publication workflows, use the [FlashBoard service](https://flashboard.mintlify.app/first-dashboard).
 
-
 ### Grouping and pagination
 
 Three totals and a breakdown can run in two SQL statements. Panels share a query when their dimension and row limit match and the combined metric dependencies fit the query limits. A panel only receives its own columns.

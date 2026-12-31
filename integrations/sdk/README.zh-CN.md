@@ -139,7 +139,6 @@ export function Support({ viewerKey }: { viewerKey: string }) {
 
 需要托管看板定义、iframe 会话或发布审批时，可使用 [FlashBoard 服务](https://flashboard.mintlify.app/first-dashboard)。
 
-
 ### 合并查询与翻页
 
 三个汇总指标和一张分组图可以只执行两条 SQL。分组维度、行数上限一致且合并后的指标依赖没有超限时，多个面板共用一次查询。每个面板只接收自己的列。

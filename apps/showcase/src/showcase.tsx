@@ -339,10 +339,10 @@ export function Showcase() {
               </p>
               <div className="sdk-try">
                 <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
-                <code>npx --yes @flash_board/sdk@0.2.1 add</code>
+                <code>npx --yes @flash_board/sdk@0.3.0 add</code>
                 <Copy
                   label="Copy SDK install command"
-                  value="npx --yes @flash_board/sdk@0.2.1 add"
+                  value="npx --yes @flash_board/sdk@0.3.0 add"
                 />
               </div>
               <div className="actions">
@@ -478,6 +478,7 @@ export function Showcase() {
                     Keep your login and database. Run reports in your app or
                     embed a saved dashboard.
                   </p>
+                  <a href="./sdk-sandbox/">SDK sandbox · inspect SQL</a>
                   <a href="./built-with-flashboard/#node-sdk">
                     Node.js SDK · no BI server
                   </a>

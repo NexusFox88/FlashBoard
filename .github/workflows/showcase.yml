@@ -12,6 +12,7 @@ on:
         "registry.json",
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
+        \n        "examples/nextjs-drizzle-comparison/**",
         "examples/task-analytics/**",
         "examples/components/**",
         "examples/starters/**",
@@ -175,6 +176,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check both Next.js routes from the public comparison archive
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/nextjs-drizzle-comparison.tar.gz -C "$work"
+          cd "$work"
+          export PATH="$(pg_config --bindir):$PATH"
+          bash run.sh > "$RUNNER_TEMP/comparison.log" 2>&1 || {
+            echo "::error::Next.js comparison failed"
+            grep -E '^(Error:|AssertionError|npm error code|Missing |FATAL:|psql: error:)' "$RUNNER_TEMP/comparison.log" | head -8
+            exit 1
+          }
       - name: Test signed-in SaaS with PostgreSQL and the released analytics service
         timeout-minutes: 8
         run: |
