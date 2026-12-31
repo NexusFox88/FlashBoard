@@ -62,7 +62,7 @@ export type QueryDashboard<R extends object> = {
 };
 export type QueryHost<C, R extends object> = Pick<
   DashboardHost<C>,
-  "authorize"
+  "authorize" | "recheckAccess"
 > & {
   load: (
     request: {

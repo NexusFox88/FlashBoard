@@ -1,6 +1,44 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Filter, Panel, DashboardResult } from "./index.js";
+
+const viewerEvent = "flashboard:viewer-change";
+type Identity = string | number;
+/** An opaque UI reset key. Never a credential or a source of server authorization. */
+export function analyticsViewerKey(
+  viewer:
+    | {
+        userId: Identity;
+        workspaceId: Identity;
+        permissionVersion: Identity;
+      }
+    | null
+    | undefined,
+) {
+  if (!viewer) return "";
+  const parts = [viewer.userId, viewer.workspaceId, viewer.permissionVersion];
+  return parts.every((p) =>
+    typeof p === "string" ? !!p.trim() : Number.isSafeInteger(p),
+  )
+    ? JSON.stringify(parts)
+    : "";
+}
+
+/** Call after the host commits a session change. No identity is sent across tabs. */
+export function notifyViewerChange() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(viewerEvent));
+  const channel = viewerChannel();
+  channel?.postMessage("reset");
+  channel?.close();
+}
+function viewerChannel() {
+  try {
+    return new window.BroadcastChannel(viewerEvent);
+  } catch {
+    return undefined;
+  }
+}
 
 type Value = string | number | boolean;
 export type AnalyticsOptions = {
@@ -21,7 +59,9 @@ function selected(selection: Filter[], field: string, value: Value) {
 export function useLocalAnalytics<R extends object>(
   rows: readonly R[],
   viewerKey: string,
+  rowsViewerKey = viewerKey,
 ) {
+  if (!viewerKey?.trim() || rowsViewerKey !== viewerKey) viewerKey = "";
   const [state, set] = useState<{ key: string; selection: Filter[] }>({
     key: viewerKey,
     selection: [],
@@ -56,6 +96,8 @@ export function useAnalytics({
   filters = [],
   refreshMs = 60000,
 }: AnalyticsOptions) {
+  if (!viewerKey?.trim()) viewerKey = "";
+  const active = useRef<AbortController | null>(null);
   const [selection, pick] = useState<Filter[]>([]);
   const [version, refresh] = useState(0);
   const [data, show] = useState<DashboardResult>();
@@ -86,9 +128,33 @@ export function useAnalytics({
     refresh((n) => n + 1);
   }
   useEffect(() => {
+    function invalidate() {
+      active.current?.abort();
+      pick([]);
+      inspect(undefined);
+      reload();
+    }
+    const channel = viewerChannel();
+    if (channel)
+      channel.onmessage = (e) => {
+        if (e.data === "reset") invalidate();
+      };
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) invalidate();
+    };
+    window.addEventListener(viewerEvent, invalidate);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      channel?.close();
+      window.removeEventListener(viewerEvent, invalidate);
+      window.removeEventListener("pageshow", restored);
+    };
+  }, []);
+  useEffect(() => {
     // Resetting the request after denial must not start a second fetch.
     if (error || !viewerKey || !endpoint) return;
     const controller = new AbortController();
+    active.current = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function load() {
       try {
@@ -169,6 +235,7 @@ export function useAnalytics({
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
+      if (active.current === controller) active.current = null;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

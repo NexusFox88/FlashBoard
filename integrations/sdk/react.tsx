@@ -5,6 +5,8 @@ import { resultText } from "../../packages/react/src/format.js";
 import type { Panel } from "./index.js";
 import { useAnalytics, type AnalyticsOptions } from "./headless.js";
 export {
+  analyticsViewerKey,
+  notifyViewerChange,
   useAnalytics,
   useLocalAnalytics,
   type AnalyticsOptions,
@@ -12,7 +14,7 @@ export {
 
 export type DashboardProps = AnalyticsOptions & { title?: string };
 export function Dashboard(props: DashboardProps) {
-  if (!props.viewerKey) return null;
+  if (!props.viewerKey?.trim()) return null;
   return (
     <View
       key={JSON.stringify([

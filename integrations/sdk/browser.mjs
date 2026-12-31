@@ -16,9 +16,11 @@ const { outputFiles } = await build({
     const root=createRoot(document.getElementById("report"));
     window.selectViewer=viewerKey=>root.render(<Dashboard endpoint="/data" viewerKey={viewerKey} />);
     window.showOrders=(chartId,viewerKey="staff")=>root.render(<Dashboard title="Orders" chartId={chartId} endpoint="/orders" viewerKey={viewerKey} />);
-    import { useAnalytics,useLocalAnalytics } from "@flash_board/sdk/headless";
-    function Headless({viewerKey}) {
-      const local=useLocalAnalytics([{name:"red"},{name:"blue"}],viewerKey);
+    import { useAnalytics,useLocalAnalytics,notifyViewerChange,analyticsViewerKey } from "@flash_board/sdk/headless";
+    window.notify = notifyViewerChange;
+    window.keyFor = analyticsViewerKey;
+    function Headless({viewerKey,owner}) {
+      const local=useLocalAnalytics([{name:"red"},{name:"blue"}],viewerKey,owner);
       const view=useAnalytics({endpoint:"/orders",viewerKey,refreshMs:0});
       return <div>
         <button onClick={()=>local.select("name","red")}>Local {local.rows.length}</button>
@@ -31,7 +33,7 @@ const { outputFiles } = await build({
         {view.drill && <span>Records {view.rows.length}</span>}
       </div>
     }
-    window.custom=viewerKey=>root.render(<Headless viewerKey={viewerKey}/>);
+    window.custom=(viewerKey,owner)=>root.render(<Headless viewerKey={viewerKey} owner={owner}/>);
     window.selectViewer("one");
   `,
   },
@@ -103,8 +105,10 @@ const dashboard = createQueryDashboard(
 );
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ locale: "en-US" });
+  const context = await browser.newContext({ locale: "en-US" });
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
+  let hold;
   await page.route("**/*", async (route) => {
     const req = route.request();
     if (req.url() === "http://localhost/")
@@ -123,6 +127,7 @@ try {
         body: req.postData(),
       }),
     );
+    if (business && hold) await hold();
     await route.fulfill({
       status: response.status,
       contentType: "application/json",
@@ -302,6 +307,54 @@ try {
     await page.locator("body").innerText(),
     /East|West|Sum of order amounts/,
   );
+  assert.deepEqual(
+    await page.evaluate(() => [
+      window.keyFor(null),
+      window.keyFor({ userId: "", workspaceId: "a", permissionVersion: 1 }),
+      window.keyFor({ userId: 1, workspaceId: "2", permissionVersion: 0 }) !==
+        window.keyFor({ userId: "1", workspaceId: "2", permissionVersion: 0 }),
+    ]),
+    ["", "", true],
+  );
+  mayRead = true;
+  await page.evaluate(() => window.notify());
+  await page.locator("output").filter({ hasText: "52" }).waitFor();
+  await page.getByRole("button", { name: "West" }).click();
+  await page.locator("output").filter({ hasText: "51" }).waitFor();
+  const other = await page.context().newPage();
+  await other.route("**/*", (r) =>
+    r.fulfill({ contentType: "text/html", body: '<main id="report"></main>' }),
+  );
+  await other.goto("http://localhost/");
+  await other.addScriptTag({ content: js });
+  await other.evaluate(() => window.notify());
+  await page.locator("output").filter({ hasText: "52" }).waitFor();
+  await other.close();
+  let delayed, release;
+  const received = new Promise((r) => {
+    delayed = r;
+  });
+  hold = () =>
+    new Promise((r) => {
+      release = r;
+      delayed();
+    });
+  await page.getByText("Reload").click();
+  await received;
+  hold = undefined;
+  mayRead = false;
+  await page.evaluate(() => window.custom("second", "first"));
+  await page.getByText("Local 0").waitFor();
+  await page.getByRole("alert").waitFor();
+  release();
+  await page.evaluate(
+    () =>
+      new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
+  assert.equal(await page.locator("output").count(), 0);
+  assert.doesNotMatch(await page.locator("body").innerText(), /East|West/);
   console.log(
     "Headless remote and local hooks, explanation and membership change verified.",
   );

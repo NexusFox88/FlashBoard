@@ -1,8 +1,10 @@
 import { readdir } from "node:fs/promises";
+import { bindingFor } from "./bindings.mjs";
 import { parse } from "@babel/parser";
 
 const ignored = new Set([
   "node_modules",
+  "flashboard",
   "dist",
   "build",
   "coverage",
@@ -110,6 +112,7 @@ function inspectModule(text, file, result) {
   });
   if (ast.program.directives.some((d) => d.value.value === "use client"))
     return;
+  const direct = new Set();
   const names = new Map(),
     exported = new Map();
   for (const node of ast.program.body) {
@@ -137,6 +140,13 @@ function inspectModule(text, file, result) {
     const decl = exp ? node.declaration : node;
     if (!decl) continue;
     function add(name, fn) {
+      if (
+        node.type === "ExportNamedDeclaration" &&
+        fn &&
+        (decl.type === "FunctionDeclaration" || decl.kind === "const") &&
+        fn.type !== "CallExpression"
+      )
+        direct.add(name);
       while (fn?.type === "CallExpression" && fn.arguments.length === 1)
         fn = fn.arguments[0];
       if (
@@ -179,6 +189,24 @@ function inspectModule(text, file, result) {
           : null;
     if (!candidate) continue;
 
+    if (
+      candidate === "queries" &&
+      direct.has(name) &&
+      name === local &&
+      !ast.program.directives.some((d) => d.value.value === "use server")
+    ) {
+      const guard = names.get("authorize");
+      const binding = bindingFor(
+        file,
+        name,
+        fn,
+        !!guard &&
+          direct.has("authorize") &&
+          !guard.params.length &&
+          !!calls(guard.body),
+      );
+      if (binding) result.bindings.push(binding);
+    }
     result[candidate].push({
       name,
       file,
@@ -199,6 +227,7 @@ export async function inspectProject(read, stat) {
     drivers: new Set(),
     authentication: [],
     queries: [],
+    bindings: [],
     requiresReview: true,
     scanned: 0,
     truncated: false,
@@ -265,6 +294,8 @@ export async function inspectProject(read, stat) {
   return {
     ...result,
     drivers: [...result.drivers].sort(),
-    next: "Review membership, row scope and return types. Bind model, authorize and load in lib/flashboard.ts before plan for custom queries.",
+    next: result.bindings.length
+      ? "Review bindings, scope and row identity with plan --query file.ts#export --diff before add --expect."
+      : "Review membership, row scope and return types. Bind model, authorize and load in lib/flashboard.ts before plan for custom queries.",
   };
 }

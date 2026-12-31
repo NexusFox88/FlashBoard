@@ -48,9 +48,45 @@ When access is denied, the React view clears results, selections and open record
 
 ## Find queries in an existing app
 
-Run `npx --yes @flash_board/sdk@0.5.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
+Run `npx --yes @flash_board/sdk@0.6.0 inspect --json` at the package root. The CLI parses JS and TypeScript with Babel. It lists candidate exports with their files, lines, parameters, declared type hints and database operations. A route that calls Prisma's `findMany` can appear alongside a Drizzle query. It never imports your project or prints function bodies or default values.
 
 Review `queries` and `authentication` locally. A name match does not establish authorization or prove a query is complete. Check for hidden pagination, joins and tenant predicates. Review `skipped` and `truncated` before concluding a query is absent. The scan skips symlinks and generated directories and stops at 1,500 source files, 16 MiB or 12,000 directory entries. For custom bindings, connect the reviewed functions in `lib/flashboard.ts` (under `src` for `src/app`), then use `plan --diff --json`.
+
+### Connect one reviewed query
+
+A workspace admin needs membership counts by role. If the app already exports this read, the CLI can call it directly.
+
+```ts
+// lib/reports.ts
+import { db } from "./db";
+
+export function listMembers(workspaceId: string, limit: number) {
+  return db.member.findMany({
+    where: { workspaceId }, take: limit,
+    select: { id: true, workspaceId: true, role: true },
+  });
+}
+```
+
+Look for `lib/reports.ts#listMembers` in `bindings`. In a recognized Next.js workspace starter, the generated route looks up the signed-in user's owner or admin membership for the requested slug. It passes only that workspace ID and a row limit to the query. Check the generated guard, category and identity before writing anything.
+
+```sh
+npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+# DIGEST = the reviewed plan's digest
+npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.6.0 status --json
+npx --yes @flash_board/sdk@0.6.0 undo
+```
+
+Use `--query lib/reports.ts#listMembers` on both commands for an explicit choice. Automatic selection stops on a partial scan or several matches. A changed source invalidates the reviewed digest. Re-run the plan. The selected reference is saved in `flashboard/query.json`. Plain `add` keeps its original starter behavior.
+
+Eligible reads have a named TypeScript export, typed scope IDs and a numeric `limit`, positional or destructured with an inline type. Use a direct Prisma `findMany` with `where`, `select` and `take`, or a Drizzle `select().from().where().limit()` with direct equality checks. Return `id`, every scope field and one categorical field such as `role` or `status`. The report counts distinct records and categories and groups the records. At 5,001 rows it refuses a partial count. Use a custom binding for joins, sums, pagination or other shapes. Where no starter matches, a same-module `authorize()` must return exactly those scope keys or `null`. Review the real login logic. Static analysis cannot verify its behavior.
+
+### Switch users without keeping the previous report
+
+Build the UI key with `analyticsViewerKey({ userId, workspaceId, permissionVersion })` from `@flash_board/sdk/react` or `/headless`. Pass an empty key during transitions. For local data, `useLocalAnalytics(rows, viewerKey, rowsViewerKey)` hides rows until their original key matches. After login, logout or permission changes, call `notifyViewerChange()` to invalidate mounted remote views and signal other tabs on the same origin where BroadcastChannel is supported. It sends no credentials.
+
+Generated routes set `recheckAccess: true`. In custom reports enable it on the host and re-read current permissions in `authorize`. A changed scope or optional `viewerId`, or a revoked grant, discards the in-flight result with HTTP 403. Both checks share the query deadline. Avoid request-cached access decisions. A UI key cannot revoke a response already delivered.
 
 ## Keep your own React charts
 
@@ -104,7 +140,7 @@ The card and its records use the same eligibility rule. The SDK checks the repor
 Run in the package that owns `app/` or `src/app/`. Use TypeScript, Node 22.13+ (24 recommended), npm, React 18.3 or 19 and PostgreSQL. Your normal Next.js server runs the queries.
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 add
+npx --yes @flash_board/sdk@0.6.0 add
 ```
 
 Start your app as usual. Sign in and open the URL printed by the command. For `[slug]` use a workspace you administer. No migrations or extra credentials.
@@ -120,10 +156,10 @@ These are structural matches. Review the generated policy against your app’s r
 ### Review and undo
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 plan --diff --json
-npx --yes @flash_board/sdk@0.5.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.5.0 status --json
-npx --yes @flash_board/sdk@0.5.0 undo
+npx --yes @flash_board/sdk@0.6.0 plan --diff --json
+npx --yes @flash_board/sdk@0.6.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.6.0 status --json
+npx --yes @flash_board/sdk@0.6.0 undo
 ```
 
 For automation, set `DIGEST` to the reviewed plan’s `digest`. A changed input invalidates it. A repeat install leaves an intact installation alone. Undo checks generated files and the installed dependency tree before removing them. Edited files and conflicting routes stop the operation. Undo does not touch your database.
@@ -151,7 +187,7 @@ In an empty directory with Node 24, run the packaged example. It uses Node's SQL
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.5.0
+npm install @flash_board/sdk@0.6.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

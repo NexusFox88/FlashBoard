@@ -17,6 +17,7 @@ import {
   digest,
   checkProjectPath,
 } from "../../packages/cli/src/project-files.ts";
+import { selectBinding, checkScope } from "./bindings.mjs";
 import { inspectProject } from "./inspect.mjs";
 import { discover, render } from "./profiles.mjs";
 
@@ -86,13 +87,49 @@ async function tree(path, root = true) {
   }
   return digest(JSON.stringify(entries));
 }
+let requestedQuery;
 async function plan() {
   const inputs = {};
+  const saved = await read("flashboard/query.json");
+  let ref = requestedQuery;
+  if (saved !== null) {
+    let stored;
+    try {
+      stored = JSON.parse(saved)?.reference;
+    } catch {}
+    if (
+      !stored ||
+      typeof stored !== "string" ||
+      stored === "auto" ||
+      (ref !== undefined && ref !== "auto" && ref !== stored)
+    )
+      fail(
+        "CONFLICT",
+        "Existing query binding differs. Restore or undo it first.",
+      );
+    ref = stored;
+  }
+  let query;
+  if (ref !== undefined) {
+    const hashes = new Map();
+    const scan = await inspectProject(async (file) => {
+      const value = await read(file);
+      if (value !== null) hashes.set(file, digest(value));
+      return value;
+    }, inspect);
+    query = selectBinding(scan, ref, fail);
+    inputs.queryHash = hashes.get(query.file);
+  }
   const profile = await discover(
     async (path) => (inputs[path] = await read(path)),
     exists,
     fail,
+    query,
   );
+  if (query) {
+    checkScope(profile, query, fail);
+    profile.query = query;
+  }
   const files = render(profile, version);
   const { app, page } = profile;
   for (const [route, suffix] of [
@@ -234,6 +271,7 @@ async function main() {
     allowPositionals: true,
     options: {
       json: { type: "boolean" },
+      query: { type: "string" },
       diff: { type: "boolean" },
       expect: { type: "string" },
       help: { type: "boolean" },
@@ -242,7 +280,7 @@ async function main() {
   const [action] = positionals;
   if (values.help || !action)
     return console.log(
-      "flashboard-sdk inspect | plan [--diff] | add | status | undo  [--json] [--expect SHA256]",
+      "flashboard-sdk inspect | plan [--diff] | add | status | undo [--query auto|file.ts#export] [--json] [--expect SHA256]",
     );
   if (action === "inspect" && positionals.length === 1) {
     const result = await inspectProject(read, inspect);
@@ -255,10 +293,16 @@ async function main() {
     !["plan", "add", "status", "undo"].includes(action)
   )
     fail("USAGE", "Expected plan, add, status or undo.");
+  requestedQuery = values.query;
   let current = await plan();
   if (values.expect !== undefined && values.expect !== current.public.digest)
     fail("STALE_PLAN", "Project changed. Review a new plan.");
   if (action === "add" && current.public.state !== "installed") {
+    if (current.public.profile.query && !values.expect)
+      fail(
+        "REVIEW_REQUIRED",
+        "Review plan --query file.ts#export --diff and pass its digest to add --expect.",
+      );
     await install(current);
     current = await plan();
   }

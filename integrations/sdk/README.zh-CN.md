@@ -48,9 +48,45 @@ export const report = createQueryDashboard(
 
 ## 在已有项目中找到查询
 
-在应用包根目录运行 `npx --yes @flash_board/sdk@0.5.0 inspect --json`。CLI 使用 Babel 静态解析 JavaScript 和 TypeScript，列出导出函数的文件、行号、参数、声明类型提示和数据库操作。调用 Prisma `findMany` 的路由和 Drizzle 查询都可以出现在结果中。扫描不会导入项目模块，也不输出函数体或默认值。
+在应用包根目录运行 `npx --yes @flash_board/sdk@0.6.0 inspect --json`。CLI 使用 Babel 静态解析 JavaScript 和 TypeScript，列出导出函数的文件、行号、参数、声明类型提示和数据库操作。调用 Prisma `findMany` 的路由和 Drizzle 查询都可以出现在结果中。扫描不会导入项目模块，也不输出函数体或默认值。
 
 请在本地复核 `queries` 和 `authentication`，确认查询有没有隐含分页、重复连接或缺失租户条件。仅凭名称无法确认授权逻辑。先查看 `skipped` 和 `truncated` 再判断是否遗漏查询。扫描跳过符号链接和生成目录，最多读取 1,500 个源码文件、16 MiB 或 12,000 个目录条目。自定义接入时，将审核过的函数接到 `lib/flashboard.ts`（使用 `src/app` 时放在 `src` 下），再执行 `plan --diff --json`。
+
+### 接入一条已核对的查询
+
+工作区管理员想看各角色的成员数。应用已有下面的查询时，CLI 可以直接调用它。
+
+```ts
+// lib/reports.ts
+import { db } from "./db";
+
+export function listMembers(workspaceId: string, limit: number) {
+  return db.member.findMany({
+    where: { workspaceId }, take: limit,
+    select: { id: true, workspaceId: true, role: true },
+  });
+}
+```
+
+先在 `bindings` 中找到 `lib/reports.ts#listMembers`。对能识别的 Next.js 工作区模板，生成的路由会用当前登录用户和请求中的 slug 查找所有者或管理员资格，只向查询传入核准的工作区 ID 和行数上限。写入前请检查身份校验、分组字段和行标识。
+
+```sh
+npx --yes @flash_board/sdk@0.6.0 plan --query auto --diff --json
+# DIGEST = 已复核方案中的 digest
+npx --yes @flash_board/sdk@0.6.0 add --query auto --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.6.0 status --json
+npx --yes @flash_board/sdk@0.6.0 undo
+```
+
+有多个候选或扫描不完整时，自动选择会停止。可以在两条命令中都指定 `--query lib/reports.ts#listMembers`。查询源码变化会使摘要失效，需重新预览。选择结果保存在 `flashboard/query.json`。不带 `--query` 的首次安装仍按原来的模板接入。
+
+支持 TypeScript 具名导出，范围 ID 和数值型 `limit` 必须有类型。参数可以按位置传入，也可使用带内联类型的对象解构。支持直接返回带 `where`、`select`、`take` 的 Prisma `findMany`，或使用等值条件的 Drizzle `select().from().where().limit()`。返回 `id`、全部权限字段和一个分类字段，例如 `role` 或 `status`。生成的看板展示去重记录数、类别数和各组记录数。读到第 5,001 行会拒绝返回不完整统计。涉及关联、求和或分页请手动绑定。未识别到模板时，同一模块的 `authorize()` 必须返回恰好对应的范围字段或 `null`。静态分析无法证明登录检查有效，仍须复核。
+
+### 切换身份时清除旧数据
+
+从 `@flash_board/sdk/react` 或 `/headless` 导入 `analyticsViewerKey({ userId, workspaceId, permissionVersion })` 生成界面标识。切换期间传空字符串。本地数据可用 `useLocalAnalytics(rows, viewerKey, rowsViewerKey)` 在数据原属标识与当前身份不一致时隐藏旧行。登录、退出或权限变更生效后调用 `notifyViewerChange()`，清空已挂载的远程视图。支持 BroadcastChannel 时会通知同源标签页，不传凭证。
+
+生成的路由开启 `recheckAccess: true`。自定义报表可在宿主开启此选项，在 `authorize` 内读取实时权限。查询返回前若范围或可选的 `viewerId` 改变，或成员资格撤销，会丢弃结果并返回 HTTP 403。两次校验共用查询时限。不要复用请求内缓存的权限判断。界面标识无法收回已发送的数据。
 
 ## 保留现有 React 图表
 
@@ -104,7 +140,7 @@ export function Markets({ viewerKey }: { viewerKey: string }) {
 在包含 `app/` 或 `src/app/` 的包目录运行。需要 TypeScript、Node 22.13 以上版本（推荐 24）、npm、React 18.3 或 19 和 PostgreSQL。查询直接在现有 Next.js 后端执行。
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 add
+npx --yes @flash_board/sdk@0.6.0 add
 ```
 
 按原来的方式启动应用，登录后打开命令输出的路径。把 `[slug]` 换成你管理的工作区。无需迁移数据或配置另一套凭证。
@@ -120,10 +156,10 @@ npx --yes @flash_board/sdk@0.5.0 add
 ### 预览和撤销
 
 ```sh
-npx --yes @flash_board/sdk@0.5.0 plan --diff --json
-npx --yes @flash_board/sdk@0.5.0 add --expect "$DIGEST" --json
-npx --yes @flash_board/sdk@0.5.0 status --json
-npx --yes @flash_board/sdk@0.5.0 undo
+npx --yes @flash_board/sdk@0.6.0 plan --diff --json
+npx --yes @flash_board/sdk@0.6.0 add --expect "$DIGEST" --json
+npx --yes @flash_board/sdk@0.6.0 status --json
+npx --yes @flash_board/sdk@0.6.0 undo
 ```
 
 把审核过的 `digest` 保存为环境变量 `DIGEST`，再执行第二行。输入变化会让旧摘要失效。重复安装会保留完整的已有安装。撤销前会核对生成文件与依赖目录。遇到编辑过的文件或路由冲突会停止。撤销不操作数据库。
@@ -151,7 +187,7 @@ export async function authorize() {
 
 ```sh
 npm init -y
-npm install @flash_board/sdk@0.5.0
+npm install @flash_board/sdk@0.6.0
 node node_modules/@flash_board/sdk/demo.mjs
 ```
 

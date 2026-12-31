@@ -14,7 +14,8 @@ function source(file, text) {
   };
 }
 
-export async function discover(read, exists, fail) {
+import { queryModule } from "./bindings.mjs";
+export async function discover(read, exists, fail, query) {
   await init;
   const app = (await exists("app"))
     ? "app"
@@ -73,6 +74,23 @@ export async function discover(read, exists, fail) {
   }
   const options = candidates.map((c) => c.file + "#" + c.name);
   const binding = modules["lib/flashboard"];
+  if (binding && query)
+    fail(
+      "CONFLICT",
+      "The existing lib/flashboard.ts binding takes precedence. Run plan without --query.",
+    );
+  function scoped() {
+    return {
+      app,
+      id: "scoped",
+      auth: query.file,
+      db: { driver: "business", file: query.file, name: query.name },
+      page: app + "/analytics",
+      policy:
+        "Review the same-module authorize() and the exact row scope before adding.",
+    };
+  }
+  if (query?.guard && candidates.length !== 1) return scoped();
   if (binding) {
     if (!["model", "authorize"].every((n) => binding.names.includes(n)))
       fail(
@@ -194,6 +212,7 @@ export async function discover(read, exists, fail) {
       };
     }
   }
+  if (query?.guard) return scoped();
   fail(
     "BINDING_REQUIRED",
     "Found the database. Export model and authorize() in " +
@@ -272,13 +291,14 @@ export function render(profile, version) {
   const client = db.name + (db.name === "getDb" ? "()" : "");
   const bySlug = id === "members";
   const access = {
+    scoped: `import { authorize } from "${link(server, auth)}";`,
     activity: `import { getUser, getTeamForUser } from "${link(server, auth)}";
 async function authorize() {
   const user = await getUser();
   if (!user) return null;
   const team = await getTeamForUser();
   if (!team?.teamMembers.some(m => m.userId === user.id && m.teamId === team.id)) return null;
-  return { team_id: team.id, user_id: user.id };
+  return { ${profile.query ? "teamId: team.id, userId" : "team_id: team.id, user_id"}: user.id };
 }`,
     members: `import { requireAuth } from "${link(server, auth)}";
 async function authorize(slug: string) {
@@ -288,12 +308,12 @@ async function authorize(slug: string) {
     where: { userId: session.user.id, workspace: { slug }, role: { in: ["OWNER", "ADMIN"] } },
     select: { workspaceId: true },
   });
-  return member ? { workspaceId: member.workspaceId } : null;
+  return member ? { workspaceId: member.workspaceId, viewerId: session.user.id } : null;
 }`,
     tickets: `import { requireOrgAccess } from "${link(server, auth)}";
 async function authorize() {
   const org = await requireOrgAccess(["owner", "admin"]);
-  return org.ok ? { org_id: org.orgId } : null;
+  return org.ok ? { ${profile.query ? "orgId" : "org_id"}: org.orgId } : null;
 }`,
     host: `import { model, authorize } from "${link(server, auth)}";`,
   }[id];
@@ -315,12 +335,20 @@ async function authorize() {
     signal.addEventListener("abort", stop, { once: true });
     try { return await query; } finally { signal.removeEventListener("abort", stop); }`,
   }[db.driver];
-  const report =
-    db.driver === "business"
+  const report = profile.query
+    ? queryModule(
+        profile.query,
+        link(server, profile.query.file),
+        (bySlug
+          ? `import { ${db.name} } from "${link(server, db.file)}";\n`
+          : "") + access,
+        id === "scoped",
+      )
+    : db.driver === "business"
       ? `import "server-only";
 import { createQueryDashboard } from "@flash_board/sdk";
 import { model, authorize, load } from "${link(server, auth)}";
-export const report = createQueryDashboard(model, { authorize, load });
+export const report = createQueryDashboard(model, { authorize, load, recheckAccess: true });
 `
       : `import "server-only";
 import { createDashboard } from "@flash_board/sdk";
@@ -330,6 +358,7 @@ ${access}
 
 export const report = createDashboard<string>(model, {
   authorize,
+  recheckAccess: true,
   ${
     execute
       ? `async execute({ text, values, signal }) {
@@ -349,15 +378,22 @@ export const report = createDashboard<string>(model, {
         null,
         2,
       ) + "\n",
-    ...(id === "host"
-      ? {}
-      : {
-          "flashboard/model.ts": `import type { DashboardModel } from "@flash_board/sdk";\nexport const model = ${JSON.stringify(definition(id), null, 2)} satisfies DashboardModel;\n`,
-        }),
+    ...(profile.query
+      ? {
+          "flashboard/query.json":
+            JSON.stringify({ reference: profile.query.reference }, null, 2) +
+            "\n",
+        }
+      : id === "host"
+        ? {}
+        : {
+            "flashboard/model.ts": `import type { DashboardModel } from "@flash_board/sdk";\nexport const model = ${JSON.stringify(definition(id), null, 2)} satisfies DashboardModel;\n`,
+          }),
     [server]: report,
     [view]: `"use client";
 import { Dashboard } from "@flash_board/sdk/react";
 import "@flash_board/sdk/styles.css";
+export { notifyViewerChange } from "@flash_board/sdk/react";
 export default function Report({endpoint,viewerKey}:{endpoint:string;viewerKey:string}) {
   return <Dashboard title="Analytics" endpoint={endpoint} viewerKey={viewerKey} />;
 }
@@ -365,7 +401,7 @@ export default function Report({endpoint,viewerKey}:{endpoint:string;viewerKey:s
     [apiFile]: `import { report } from "${link(apiFile, server)}";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  return report.handle(request, ${bySlug ? 'new URL(request.url).searchParams.get("workspace") ?? ""' : '""'});
+  ${bySlug ? 'const slugs = new URL(request.url).searchParams.getAll("workspace");\n  return report.handle(request, slugs.length === 1 ? slugs[0] : "");' : 'return report.handle(request, "");'}
 }
 `,
     [pageFile]: `import { randomUUID } from "node:crypto";

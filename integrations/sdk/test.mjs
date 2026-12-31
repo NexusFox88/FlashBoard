@@ -642,3 +642,46 @@ test("business explanation matches eligible drill records, null, zero, filters a
     ),
   );
 });
+
+test("recheck the same grant after reading, including revocation and a different viewer in the same team", async () => {
+  for (const next of [
+    null,
+    { team: "b", viewerId: 1 },
+    { team: "a", viewerId: 2 },
+    { team: "a", viewerId: "1" },
+  ]) {
+    let grant = { team: "a", viewerId: 1 };
+    const report = createQueryDashboard(business, {
+      recheckAccess: true,
+      authorize: () => grant,
+      async load({ scope }) {
+        assert.deepEqual(Object.keys(scope), ["team"]);
+        grant = next;
+        return [order];
+      },
+    });
+    await assert.rejects(report.run(null), { status: 403 });
+  }
+});
+test("an expired authorization cannot start a read and a stalled recheck cannot return data", async () => {
+  for (const on of [1, 2]) {
+    let checks = 0,
+      reads = 0;
+    const report = createQueryDashboard(
+      { ...business, timeoutMs: 25 },
+      {
+        recheckAccess: true,
+        authorize: async () =>
+          ++checks === on
+            ? new Promise((r) => setTimeout(() => r({ team: "a" }), 100))
+            : { team: "a" },
+        load: () => {
+          reads++;
+          return [order];
+        },
+      },
+    );
+    await assert.rejects(report.run(null), { status: 504 });
+    assert.equal(reads, on - 1);
+  }
+});

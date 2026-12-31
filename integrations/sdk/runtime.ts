@@ -195,7 +195,7 @@ async function body(request: Request) {
 type Selection = z.infer<typeof selection>;
 export function createReport<C>(
   definition: { scope: string[]; timeoutMs?: number },
-  host: Pick<DashboardHost<C>, "authorize">,
+  host: Pick<DashboardHost<C>, "authorize" | "recheckAccess">,
   exposed: ReadonlyMap<string, { filterable?: boolean; type: string }>,
   execute: (
     request: Selection & { fixed: Filter[]; filters: Filter[] },
@@ -211,11 +211,7 @@ export function createReport<C>(
     .parse(definition.timeoutMs ?? 5000);
   const scope = z.array(name).min(1).max(16).parse(definition.scope);
   unique(scope);
-  async function run(
-    context: C,
-    input: unknown = {},
-    signal?: AbortSignal,
-  ): Promise<DashboardResult> {
+  async function authorize(context: C) {
     let auth: Awaited<ReturnType<DashboardHost<C>["authorize"]>>;
     try {
       auth = await host.authorize(context);
@@ -223,6 +219,9 @@ export function createReport<C>(
       throw denied();
     }
     if (!auth) throw denied();
+    const viewerId = auth.viewerId;
+    if (viewerId !== undefined && !valueSchema.safeParse(viewerId).success)
+      throw denied();
     const fixed: Filter[] = scope.map((field) => {
       const v = valueSchema.safeParse(
         Object.hasOwn(auth, field) ? auth[field] : undefined,
@@ -230,6 +229,13 @@ export function createReport<C>(
       if (!v.success) throw denied();
       return { field, op: "eq", value: v.data };
     });
+    return { fixed, viewerId };
+  }
+  async function run(
+    context: C,
+    input: unknown = {},
+    signal?: AbortSignal,
+  ): Promise<DashboardResult> {
     const parsed = selection.safeParse(input);
     if (!parsed.success) throw invalid();
     const filters = parsed.data.filters ?? [];
@@ -259,7 +265,25 @@ export function createReport<C>(
         abort.addEventListener("abort", cancel, { once: true });
       });
       const result = await Promise.race([
-        execute({ ...parsed.data, filters, fixed }, context, abort),
+        (async () => {
+          const { fixed, viewerId } = await authorize(context);
+          abort.throwIfAborted();
+          const output = await execute(
+            { ...parsed.data, filters, fixed },
+            context,
+            abort,
+          );
+          abort.throwIfAborted();
+          if (host.recheckAccess) {
+            const next = await authorize(context);
+            if (
+              viewerId !== next.viewerId ||
+              fixed.some((f, i) => f.value !== next.fixed[i].value)
+            )
+              throw denied();
+          }
+          return output;
+        })(),
         aborted,
       ]);
       abort.throwIfAborted();

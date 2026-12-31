@@ -162,6 +162,19 @@ test("workspace slug is only a selector for verified Prisma membership", async (
 model Workspace { slug String }
 model Member { workspaceId String userId String role Role }`,
   );
+  await put(
+    "lib/usage.ts",
+    `export function listMembers({workspaceId,limit}:{limit:number;workspaceId:string}){
+    return db.member.findMany({where:{workspaceId},take:limit,select:{id:true,workspaceId:true,role:true}})
+  }`,
+  );
+  const generated = run("plan", "--query", "auto", "--diff").generated;
+  assert.match(
+    generated["flashboard/server.ts"],
+    /readRows\(\{ limit, workspaceId: scope.workspaceId \}\)/,
+  );
+  assert.match(generated["flashboard/server.ts"], /viewerId: session.user.id/);
+  assert.match(generated["app/api/flashboard/route.ts"], /slugs.length === 1/);
   const result = run("plan", "--diff");
   assert.equal(result.url, "/dashboard/[slug]/analytics");
   assert.match(result.generated["flashboard/server.ts"], /"role"::text = /);
@@ -187,7 +200,7 @@ test("existing business load binding takes precedence and cannot mix executors",
   assert.equal(plan.profile.db.driver, "business");
   assert.match(
     plan.generated["flashboard/server.ts"],
-    /createQueryDashboard\(model, \{ authorize, load \}\)/,
+    /createQueryDashboard\(model, \{ authorize, load, recheckAccess: true \}\)/,
   );
   assert.doesNotMatch(
     plan.generated["flashboard/server.ts"],
@@ -236,4 +249,77 @@ test("inspect finds static candidates without running, following links or printi
   assert.ok(result.authentication.some((c) => c.name === "getTeamForUser"));
   assert.deepEqual(result.skipped, ["services/broken.ts"]);
   assert.equal(run("plan").digest, before.digest);
+});
+
+const scoped = `export async function listEvents(userId:number, limit:number, teamId:number) {
+  return db.select({id:t.id, action:t.action, userId:t.userId, teamId:t.teamId})
+    .from(t).where(and(eq(t.teamId,teamId),eq(t.userId,userId))).limit(limit);
+}`;
+
+test("review a scoped query, bind in parameter order, pin the source and undo", async (t) => {
+  const { run, put } = await project(t);
+  await put("lib/events.ts", scoped);
+  const ref = "lib/events.ts#listEvents";
+  assert.deepEqual(
+    run("inspect").bindings.map((b) => b.reference),
+    [ref],
+  );
+  const plan = run("plan", "--query", "auto", "--diff");
+  assert.equal(plan.profile.query.dimension, "action");
+  const code = plan.generated["flashboard/server.ts"];
+  assert.match(code, /readRows\(scope.userId, limit, scope.teamId\)/);
+  assert.match(code, /recheckAccess: true/);
+  assert.doesNotMatch(code, /unsafe|createDashboard\(/);
+  assert.equal(run("add", "--query", "auto").error.code, "REVIEW_REQUIRED");
+  await put("lib/events.ts", scoped + "\n");
+  assert.equal(
+    run("add", "--query", "auto", "--expect", plan.digest).error.code,
+    "STALE_PLAN",
+  );
+  await put("lib/events.ts", scoped);
+  await put("lib/other.ts", scoped);
+  assert.equal(run("plan", "--query", "auto").error.code, "AMBIGUOUS_QUERY");
+  assert.equal(
+    run("add", "--query", ref, "--expect", plan.digest).state,
+    "installed",
+  );
+  assert.equal(run("status").profile.query.reference, ref);
+  assert.equal(run("undo").state, "removed");
+  assert.equal(
+    run("add", "--query", "../private.ts#listEvents").error.code,
+    "QUERY_REQUIRED",
+  );
+});
+
+test("reject incomplete filters, projections, unbounded reads, mutation and uncertain access", async (t) => {
+  const { run, put } = await project(t);
+  for (const [i, body] of [
+    scoped.replace("and(", "or("),
+    scoped.replace("userId:t.userId,", ""),
+    scoped.replace(".limit(limit)", ".limit(10)"),
+    scoped.replace("return", "await db.delete(t); return"),
+    scoped.replace("action:t.action", "action:t.action,status:t.status"),
+    scoped.replace("id:t.id", "id:t.userId"),
+    '"use client";' + scoped,
+  ].entries())
+    await put("lib/unsafe" + i + ".ts", body);
+  assert.equal(run("plan", "--query", "auto").error.code, "QUERY_REQUIRED");
+  const query = `export const listMembers = (workspaceId:string,limit:number)=>db.member.findMany({
+   take:limit,where:{workspaceId},select:{id:true,workspaceId:true,role:true}
+ })`;
+  await put("lib/list.ts", query);
+  assert.equal(run("plan", "--query", "auto").error.code, "SCOPE_MISMATCH");
+  await put("lib/db/queries.ts", "");
+  assert.equal(run("plan", "--query", "auto").error.code, "BINDING_REQUIRED");
+  await put(
+    "lib/list.ts",
+    "export async function authorize(){ return session() }\n" + query,
+  );
+  assert.equal(run("plan", "--query", "auto").profile.id, "scoped");
+  await put("lib/broken.ts", "const a = ;");
+  assert.equal(run("plan", "--query", "auto").error.code, "INCOMPLETE_SCAN");
+  assert.equal(
+    run("plan", "--query", "lib/list.ts#listMembers").profile.query.dimension,
+    "role",
+  );
 });

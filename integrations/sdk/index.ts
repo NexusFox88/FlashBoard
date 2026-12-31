@@ -72,6 +72,8 @@ export type Statement = {
   signal: AbortSignal;
 };
 export type DashboardHost<C> = {
+  /** Re-read live access before returning a result. */
+  recheckAccess?: boolean;
   authorize: (
     context: C,
   ) =>
