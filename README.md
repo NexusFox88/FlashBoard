@@ -4,7 +4,7 @@
 
 # FlashBoard · Open-source embedded BI for coding agents
 
-Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-host embedded analytics with React or an iframe. Your app signs each viewer in. FlashBoard enforces tenant row filters on the server.
+Build dashboards with Codex or Claude Code via MCP, or write them in code. Run metrics inside your Node.js app with its existing database pool and login, or serve a saved dashboard via React or an iframe. Tenant filters stay on the server.
 
 [**Compare three MCP servers**](https://nexusfox88.github.io/FlashBoard/agent-friendly-embedded-bi/) · [**中文选型实测**](https://nexusfox88.github.io/FlashBoard/zh/agent-friendly-embedded-bi/) · [Reproduce the PostgreSQL queries](examples/tenant-query/)
 
@@ -18,6 +18,19 @@ Build dashboards with Codex or Claude Code via MCP, or write them in code. Self-
 [![License: MIT](https://img.shields.io/badge/license-MIT-00a3a6)](LICENSE)
 
 </div>
+
+## Run inside your app
+
+[**Node.js SDK**](integrations/sdk/README.md) · [中文接入指南](integrations/sdk/README.zh-CN.md) · [PostgreSQL model](integrations/sdk/example.mjs)
+
+Use your existing database connection, check membership on every request and render interactive reports in React. No separate BI server required. Try the included in-memory example with Node 24 in a new directory.
+
+```sh
+npm install @flash_board/sdk@0.1.0
+node node_modules/@flash_board/sdk/demo.mjs
+```
+
+Expect 11 requests and a 30% automation rate. Select Slack for 2 requests and 100%. Revoke access and the next query returns 403.
 
 ## Built with FlashBoard
 
@@ -53,6 +66,8 @@ When the clocks go back, two readings start at 1 a.m. Pulsix Grid [adapted the R
 
 ## Start building
 
+Already have a login and SQL pool? [Run queries in your application](#run-inside-your-app).
+
 [Try your CSV, JSON or a public API](https://nexusfox88.github.io/FlashBoard/playground/#workbench) in the browser. Map fields and export a React chart that reloads from your own authorized route.
 
 **Already have model usage events?** [Install the standalone React dashboard](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#install) to count retries once and compare estimated costs by model. The [npm component](https://www.npmjs.com/package/@flash_board/ai-usage) needs only React.
@@ -66,7 +81,7 @@ npm install @flash_board/ai-usage@0.1.1
 - **Use shadcn.** Install an [AI usage dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/ai-usage/#shadcn) or a [multi-tenant dashboard for React](https://nexusfox88.github.io/FlashBoard/templates/customer-portal/#install) directly from this [GitHub registry](registry.json). Try duplicate requests and late tenant responses in the browser.
 - **I have an app.** [Embed one React chart](https://nexusfox88.github.io/FlashBoard/react-embedded-analytics/#example), [add an iframe](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#run) or [run the Next.js template](https://nexusfox88.github.io/FlashBoard/nextjs-postgres-embedded-analytics/#run). Your backend signs access for the logged-in customer.
 - **I have data.** [Browse 19 React components](https://nexusfox88.github.io/FlashBoard/components/) with your own rows, [query a saved metric](https://nexusfox88.github.io/FlashBoard/headless-embedded-analytics/#query) or [try Recharts and shadcn/ui](https://nexusfox88.github.io/FlashBoard/sales-demo/). A single result can drive both a chart and a table.
-- **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Only the service enforces access.
+- **I want to try it first.** [Switch tenants and export orders](https://nexusfox88.github.io/FlashBoard/multi-tenant-analytics/#example) in the browser or run the service below. The browser sample uses synthetic data. Enforce access in your backend with the SDK or the service.
 
 [React components](https://www.npmjs.com/package/@flash_board/react) · [Viewer client](https://www.npmjs.com/package/@flash_board/client) · [iframe controls](https://flashboard.mintlify.app/iframe-events) · [HTTP in curl, Python and Node](https://flashboard.mintlify.app/viewer-http)
 

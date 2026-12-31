@@ -1,5 +1,7 @@
 # Architecture and trust boundaries
 
+The [Node.js SDK](COMPONENTS.md) runs in the host backend. It reuses semantic validation and the structured SQL compiler. The host supplies the current authorization scope and executes bound statements on its own connection. The React entry point consumes results separately. The hosted API, catalog and session model described below apply to service deployments.
+
 SQL authoring: author-only SQL validation/preview reuses SQLGlot in a disposable Python process and the existing native execution adapters. `executeStatement` is a trusted internal interface, never a raw HTTP statement input. Identity-simulation values are separate from user values; embed tokens cannot access SQL authoring. Saved SQL datasets reuse the structured outer-query compiler and driver binding; viewer identity is derived only from the backend-issued session. Temporary validation identities are not persisted. See [SQL authoring](SQL_AUTHORING.md) for commands, scopes, runtime setup and verification boundaries.
 
 ![FlashBoard ecosystem](brand/architecture.svg)

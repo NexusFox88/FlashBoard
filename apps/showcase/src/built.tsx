@@ -198,6 +198,58 @@ export function Built({ zh }: { zh: boolean }) {
             · <a href={base + "relay/relay.tar.gz.sha256"}>SHA-256</a>
           </p>
         </article>
+        <article id="node-sdk" aria-labelledby="node-sdk-title">
+          <div className="built-label">
+            <span>Node.js SDK · {t("Support analytics", "工单分析")}</span>
+            <a
+              href={base + builtPaths[zh ? 0 : 1] + "#node-sdk"}
+              hrefLang={zh ? "en" : "zh-Hans"}
+            >
+              {t("中文 SDK 示例", "SDK example in English")} ↗
+            </a>
+          </div>
+          <h2 id="node-sdk-title">
+            {t(
+              "What share of requests did we automate?",
+              "有多少工单由系统自动处理？",
+            )}
+          </h2>
+          <p>
+            {t(
+              "Discord had one automated reply in eight assessed requests. Slack had two in two. One widget request is still waiting for assessment. Across all 11 requests, the automation rate is 3 out of 10, or 30%.",
+              "Discord 的 8 条已评估工单里有 1 条自动处理，Slack 的两条均自动处理。另有一条来自网站的工单尚未评估。共收到 11 条，自动处理率按已评估的工单计算，为 3 ÷ 10 = 30%。",
+            )}
+          </p>
+          <p>
+            {t(
+              "Run this sample with Node 24 in an empty folder. It opens SQLite in memory, filters to Slack and revokes the viewer’s access. The last request should return 403.",
+              "在空目录用 Node 24 试跑。示例用内存 SQLite 计算指标，筛选 Slack，再撤销查看权限。最后一次请求应返回 403。",
+            )}
+          </p>
+          <pre>
+            <code>
+              {
+                "npm install @flash_board/sdk@0.1.0\nnode node_modules/@flash_board/sdk/demo.mjs"
+              }
+            </code>
+          </pre>
+          <p>
+            {t(
+              "In your app, connect your existing pool and membership check to a server route. React receives only the results. No separate BI service is required.",
+              "在应用后端接入已有连接池和成员权限检查。React 只接收查询结果，无需单独部署 BI 服务。",
+            )}
+          </p>
+          <p>
+            <a
+              href={
+                "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/" +
+                t("README.md", "README.zh-CN.md")
+              }
+            >
+              {t("Connect PostgreSQL and React", "接入 PostgreSQL 和 React")} →
+            </a>
+          </p>
+        </article>
         <article id="chatwoot" aria-labelledby="chatwoot-title">
           <div className="built-label">
             <span>

@@ -105,3 +105,30 @@ test("Chatwoot connects both guides to an installable order dashboard", async ({
     if (!zh) await app.locator('a[hreflang="zh-Hans"]').click();
   }
 });
+
+test("Node SDK links the local report to both setup guides", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator('#start a[href$="#node-sdk"]').click();
+  const sample = page.locator("#node-sdk");
+  for (const zh of [false, true]) {
+    await expect(sample.getByRole("heading")).toBeInViewport();
+    await expect(sample.locator("code")).toContainText(
+      "npm install @flash_board/sdk@0.1.0",
+    );
+    await expect(sample).toContainText("30%");
+    await expect(sample.locator("a[href*='github.com']")).toHaveAttribute(
+      "href",
+      "https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README" +
+        (zh ? ".zh-CN" : "") +
+        ".md",
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (!zh) await sample.locator('[hreflang="zh-Hans"]').click();
+  }
+});

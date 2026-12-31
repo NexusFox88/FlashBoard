@@ -1,0 +1,77 @@
+{
+  "name": "@flash_board/sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "In-process analytics for Node.js. Define metrics on your existing SQL connection, apply host permissions and embed interactive React dashboards.",
+  "keywords": [
+    "embedded-analytics",
+    "business-intelligence",
+    "multi-tenant",
+    "semantic-layer",
+    "in-process",
+    "dashboard",
+    "react",
+    "sql",
+    "postgresql",
+    "sqlite"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusFox88/FlashBoard.git",
+    "directory": "integrations/sdk"
+  },
+  "homepage": "https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk",
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "dist/*.css",
+    "LICENSE",
+    "README.zh-CN.md",
+    "example.mjs",
+    "example.d.mts",
+    "demo.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./example": {
+      "types": "./example.d.mts",
+      "import": "./example.mjs"
+    }
+  },
+  "dependencies": {
+    "@flash_board/schema": "0.8.1",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@flash_board/react": "^0.8.1",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@flash_board/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  }
+}

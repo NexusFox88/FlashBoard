@@ -1,6 +1,9 @@
 # Architecture
 
-FlashBoard sits between your coding agent, your data and your application. The agent creates the analytics; the service runs queries; your app decides who can see them.
+Your application owns login and workspace permissions. Choose where to run each report.
+
+- **Inside a Node.js app** use the [in-process SDK](../COMPONENTS.md). Keep the model in code, check membership for every request and pass SQL with its bindings to your own database driver. React receives chart results. This path needs no catalog, session issuer or FlashBoard service.
+- **With the FlashBoard service** use saved dashboards, iframe sessions and publication controls. The diagram below follows this deployment.
 
 ![FlashBoard data architecture](../brand/architecture.svg)
 

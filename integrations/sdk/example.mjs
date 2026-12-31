@@ -1,0 +1,76 @@
+export const model = {
+  dialect: "postgres",
+  source: {
+    schema: "public",
+    table: "support_daily",
+    columns: [
+      "workspace",
+      "day",
+      "channel",
+      "received",
+      "assessed",
+      "automated",
+    ],
+  },
+  scope: ["workspace"],
+  grain: { kind: "rows", keys: ["workspace", "day", "channel"] },
+  dimensions: [
+    { field: "channel", label: "Channel", type: "string", filterable: true },
+    { field: "day", label: "Received on", type: "date", filterable: true },
+  ],
+  metrics: [
+    {
+      id: "tickets",
+      label: "Requests",
+      kind: "aggregate",
+      op: "sum",
+      field: "received",
+    },
+    {
+      id: "reviewed",
+      label: "Assessed",
+      kind: "aggregate",
+      op: "sum",
+      field: "assessed",
+    },
+    {
+      id: "resolved",
+      label: "Automated",
+      kind: "aggregate",
+      op: "sum",
+      field: "automated",
+    },
+    {
+      id: "rate",
+      label: "Automation rate",
+      kind: "ratio",
+      numerator: "resolved",
+      denominator: "reviewed",
+      format: { style: "percent", precision: 1 },
+    },
+  ],
+  charts: [
+    { id: "received", type: "metric", title: "Requests", metric: "tickets" },
+    { id: "automated", type: "metric", title: "Automated", metric: "resolved" },
+    {
+      id: "share",
+      type: "metric",
+      title: "Of assessed requests",
+      metric: "rate",
+    },
+    {
+      id: "source",
+      type: "bar",
+      title: "Requests by channel",
+      dimension: "channel",
+      metric: "tickets",
+    },
+    {
+      id: "trend",
+      type: "line",
+      title: "Daily requests",
+      dimension: "day",
+      metric: "tickets",
+    },
+  ],
+};

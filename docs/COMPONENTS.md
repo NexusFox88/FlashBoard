@@ -2,6 +2,58 @@
 
 If your app already returns the right rows for the signed-in customer, start there. The [component catalog](https://nexusfox88.github.io/FlashBoard/components/) has 19 React components. Each page includes a working example, data shape, dependencies and source. You can use them without a FlashBoard server, model key or agent.
 
+## Run queries in your backend
+
+When your app already verifies membership and owns a database connection, use the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk). Run this example with Node 24 in an empty directory.
+
+```sh
+npm install @flash_board/sdk@0.1.0
+node node_modules/@flash_board/sdk/demo.mjs
+```
+
+It computes 3 automated replies across 10 assessed requests. The eleventh has no assessment. Filtering to Slack changes 30% to 100%. Deleting the viewer’s membership denies the next query.
+
+To use your own data, keep the [metric definitions](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/example.mjs) on the server. Bind the database and access functions in a route that handles JSON POST requests.
+
+```ts
+import { createDashboard } from "@flash_board/sdk";
+import { model } from "@flash_board/sdk/example";
+import { pool } from "@/db";
+import { getReportMembership } from "@/auth";
+
+const report = createDashboard<Request>(model, {
+  async authorize(request) {
+    const user = await getReportMembership(request);
+    return user?.canReadReports ? { workspace: user.workspaceId } : null;
+  },
+  async execute({ text, values, signal }) {
+    signal.throwIfAborted();
+    return (await pool.query(text, values)).rows;
+  },
+});
+
+export function POST(request: Request) {
+  return report.handle(request, request);
+}
+```
+
+Replace the two local imports with your app’s node-postgres pool and current membership check. Use a read-only transaction and a database timeout. Pass the generated bindings separately. The host must handle cancellation of active statements. The SDK stops waiting after five seconds by default.
+
+Install `@flash_board/react@0.8.1` alongside the SDK in a React 19 project. Use the same origin as your app.
+
+```tsx
+import { Dashboard } from "@flash_board/sdk/react";
+import "@flash_board/sdk/styles.css";
+
+export function Report({ viewerKey }: { viewerKey: string }) {
+  return <Dashboard endpoint="/api/support" viewerKey={viewerKey} />;
+}
+```
+
+Change `viewerKey` whenever the user, workspace or permissions change. This resets local state. Authorization comes from the server on every request. Select a bar, remove the filter and switch to the table. Check a second workspace and revoke access while the report is open. On refresh, the previous numbers must disappear.
+
+For the source table, filters, error handling and limits, see the [English guide](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.md) or [中文接入指南](https://github.com/NexusFox88/FlashBoard/blob/main/integrations/sdk/README.zh-CN.md).
+
 ## Use a public API or your own backend
 
 Open the [playground](https://nexusfox88.github.io/FlashBoard/playground/#workbench) and select **JSON API**. To try a real feed, paste `https://api.npmjs.org/downloads/range/last-week/@flash_board/react`. Under **Map nested JSON**, set **Rows path** to `downloads`. Load the data, group by `day` and sum `downloads`. The chart should match the daily counts in that response. Package downloads include automated installs.

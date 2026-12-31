@@ -467,7 +467,13 @@ export function Showcase() {
               <div className="route-list">
                 <div>
                   <h3>I have an app</h3>
-                  <p>Use your existing login and issue a scoped session.</p>
+                  <p>
+                    Keep your login and database. Run reports in your app or
+                    embed a saved dashboard.
+                  </p>
+                  <a href="./built-with-flashboard/#node-sdk">
+                    Node.js SDK · no BI server
+                  </a>
                   <a href="./nextjs-postgres-embedded-analytics/#existing-app">
                     Add to Next.js or Vite
                   </a>

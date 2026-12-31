@@ -220,6 +220,27 @@ export function Directory({
             <List items={items.map((s) => [s.name, s.path, s.intro])} />
             {path === "integrations/" && (
               <section>
+                <h2>In-process analytics</h2>
+                <p>
+                  <a href="../built-with-flashboard/#node-sdk">
+                    Node.js and React ↗
+                  </a>
+                  {" · "}
+                  <a
+                    lang="zh-Hans"
+                    href="../zh/built-with-flashboard/#node-sdk"
+                  >
+                    中文
+                  </a>
+                </p>
+                <p>
+                  Reuse the application’s SQL pool and workspace permissions.
+                  Try a support dashboard without deploying a BI server.
+                </p>
+              </section>
+            )}
+            {path === "integrations/" && (
+              <section>
                 <h2>Customer support</h2>
                 <p>
                   <a href="../built-with-flashboard/#chatwoot">

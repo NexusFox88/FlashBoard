@@ -9,6 +9,8 @@ description: Set up or troubleshoot an explicitly named FlashBoard installation,
 
 Build a verified dashboard or a single chart in the user's app. You author the definitions. FlashBoard runs the queries and renders the result. The application backend owns login and tenant permissions. Keep changes reviewable in Git.
 
+For an existing Node.js app with a SQL pool, prefer the [in-process SDK](https://github.com/NexusFox88/FlashBoard/tree/main/integrations/sdk) when no separate BI service is wanted. Use `@flash_board/sdk` on the backend and `@flash_board/sdk/react` with `@flash_board/react` in the browser. Define the grain and metrics server-side, verify membership on every request and bind the generated SQL values through the existing driver. Check two tenants, an independent total, filtering and revocation. Skip the service and CLI steps for this path.
+
 For [MCP setup and specialist Skills](https://nexusfox88.github.io/FlashBoard/embedded-analytics-mcp/), pick the task that fits. If MCP is already configured, follow the [MCP workflow](references/mcp.md) for schema discovery, private artifacts and conflict recovery. Otherwise use the CLI. No separate model is required.
 
 For an app that already has authorized rows, start from the [dashboard templates](https://nexusfox88.github.io/FlashBoard/components/#templates). Choose a revenue, conversion, usage or customer report. Check the sample totals before wiring real data. Sample account selection is display-only.

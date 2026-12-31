@@ -20,7 +20,7 @@ const root = resolve(".");
 const out = resolve("docs/site");
 const descriptions = {
   components:
-    "Copy React components or install them with shadcn. Start with authorized rows and add the Viewer SDK when your app needs tenant-scoped queries.",
+    "Render authorized rows or run tenant-scoped queries in your Node.js application with the SDK. Reuse your database connection and existing login.",
   "analytics-catalog":
     "Build an authorized field picker. Read the current viewer’s metrics, dimensions and filters before running a dashboard query.",
   "viewer-http":
