@@ -342,9 +342,9 @@ export function Showcase() {
             </h1>
             <div>
               <p>
-                Turn existing queries into interactive dashboards. <br />
-                Keep your login and permissions. Build{" "}
-                <a href="#agent">with your agent</a>. Open source.
+                Turn existing queries into dashboards with{" "}
+                <a href="#agent">Codex or Claude Code</a>. <br />
+                Keep your login and permissions. Open source.
               </p>
               <div className="sdk-try">
                 <a href="./nextjs-embedded-analytics/">Next.js SDK ↗</a>
