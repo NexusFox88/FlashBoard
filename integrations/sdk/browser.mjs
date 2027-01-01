@@ -330,6 +330,64 @@ try {
   await other.evaluate(() => window.notify());
   await page.locator("output").filter({ hasText: "52" }).waitFor();
   await other.close();
+  // Hold an already parsed success so network cancellation cannot save us.
+  // A second request from the same viewer loses access before the first settles.
+  for (const status of [401, 403]) {
+    await page.evaluate(() => window.custom("same-viewer"));
+    await page.getByText("Reload").click();
+    await page.locator("output").filter({ hasText: "52" }).waitFor();
+    await page.evaluate((status) => {
+      const fetch = window.fetch;
+      window.fetch = async (...args) => {
+        window.fetch = async () => {
+          window.fetch = fetch;
+          return new Response(null, { status });
+        };
+        const response = await fetch(...args);
+        const data = await response.json();
+        if (!response.ok || !data.charts.length) throw Error("Missing report");
+        response.json = () =>
+          new Promise((resolve) => {
+            window.releaseSuccess = () => resolve(data);
+          });
+        return response;
+      };
+    }, status);
+    await page.getByText("Reload").click();
+    await page.waitForFunction(() => !!window.releaseSuccess);
+    await page.getByText("Reload").click();
+    await page
+      .getByRole("alert")
+      .filter({ hasText: "Access denied" })
+      .waitFor();
+    const painted = await page.evaluate(async () => {
+      const leaked = [];
+      const observer = new MutationObserver(() => {
+        if (
+          document.querySelector("output") ||
+          /East|West/.test(document.body.innerText)
+        )
+          leaked.push(document.body.innerText);
+      });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      window.releaseSuccess();
+      delete window.releaseSuccess;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      observer.disconnect();
+      return leaked;
+    });
+    assert.deepEqual(painted, []);
+    assert.equal(await page.locator("output").count(), 0);
+    assert.match(await page.getByRole("alert").innerText(), /Access denied/);
+  }
+  await page.getByText("Reload").click();
+  await page.locator("output").filter({ hasText: "52" }).waitFor();
   let delayed, release;
   const received = new Promise((r) => {
     delayed = r;
