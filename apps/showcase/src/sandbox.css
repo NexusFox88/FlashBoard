@@ -416,7 +416,11 @@
 .rank-pick button[aria-pressed="true"] i {
   background: #145fc0;
 }
-.rank-pick button:hover i {
+.rank-pick button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.rank-pick button:enabled:hover i {
   box-shadow: 0 0 0 2px #145fc055;
 }
 .rank-boards {

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import scores from "../../../examples/platform-ranking/scores.json";
-import { Copy } from "./showcase";
+import { Copy, useHydrated } from "./showcase";
 
 const platforms = ["Forum", "Video", "Social"] as const;
 type Person = (typeof scores)[number];
@@ -26,6 +26,7 @@ function rank(pool: Person[], pick: Filter) {
 
 export function PlatformRanking({ zh, base }: { zh: boolean; base: string }) {
   const t = (en: string, cn: string) => (zh ? cn : en);
+  const ready = useHydrated();
   const [filter, choose] = useState<Filter>("Forum");
   const global = rank(scores, "All");
   const restricted = rank(global, filter);
@@ -53,11 +54,12 @@ export function PlatformRanking({ zh, base }: { zh: boolean; base: string }) {
         <a href={source}>{t("Source on GitHub", "查看源码")} ↗</a>
       </div>
       <figure className="rank-lab sb-frame">
-        <div className="rank-pick">
+        <div className="rank-pick" aria-busy={!ready}>
           <div>
             <strong>{t("Engagement", "互动量")}</strong>
             <button
               type="button"
+              disabled={!ready}
               onClick={() => choose("All")}
               aria-pressed={filter === "All"}
             >
@@ -68,6 +70,7 @@ export function PlatformRanking({ zh, base }: { zh: boolean; base: string }) {
             {platforms.map((p, i) => (
               <button
                 type="button"
+                disabled={!ready}
                 key={p}
                 onClick={() => choose(p)}
                 aria-pressed={filter === p}

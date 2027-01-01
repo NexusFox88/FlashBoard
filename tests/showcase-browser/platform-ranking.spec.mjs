@@ -57,3 +57,32 @@ for (const lang of ["en", "zh-Hans"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Ranking controls wait for the script before accepting the first click", async ({
+  page,
+}) => {
+  let release;
+  const loading = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/*.js", async (route) => {
+    await loading;
+    await route.continue();
+  });
+  const controls = page.locator(".rank-pick");
+  try {
+    await page.goto("./recharts-platform-ranking/", { waitUntil: "commit" });
+    await expect(controls).toHaveAttribute("aria-busy", "true");
+    await expect(controls.locator("button:disabled")).toHaveCount(4);
+    await expect(
+      page.locator(".rank-lab ol").last().locator("li").first(),
+    ).toContainText("Mina");
+  } finally {
+    release();
+  }
+  await controls.getByRole("button", { name: "Video" }).click();
+  await expect(controls).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.locator(".rank-lab ol").last().locator("li").first(),
+  ).toContainText("Bea");
+});
