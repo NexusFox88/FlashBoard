@@ -365,3 +365,147 @@
     margin-top: 14px;
   }
 }
+
+.rank-story .rank-lab {
+  margin: 28px 0;
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  color: #19344b;
+}
+.rank-pick {
+  background: #f7fafd;
+  padding: 24px 18px;
+}
+.rank-pick > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+}
+.rank-pick > div:first-child button {
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.rank-pick [role="group"] {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 20px;
+}
+.rank-pick [role="group"] button {
+  display: grid;
+  flex: 1;
+  padding: 4px 0;
+  gap: 4px;
+  justify-items: center;
+  font-size: 13px;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+}
+.rank-pick i {
+  display: block;
+  width: 55%;
+  background: #acc9e4;
+  border-radius: 3px 3px 0 0;
+}
+.rank-pick button[aria-pressed="true"] {
+  color: #0c59af;
+  font-weight: 600;
+}
+.rank-pick button[aria-pressed="true"] i {
+  background: #145fc0;
+}
+.rank-pick button:hover i {
+  box-shadow: 0 0 0 2px #145fc055;
+}
+.rank-boards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+.rank-boards strong {
+  font-weight: 570;
+  font-size: 16px;
+}
+.rank-boards ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  counter-reset: position;
+}
+.rank-boards li {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 9px 0;
+  font-size: 15px;
+  border-top: 1px solid var(--sb-line);
+  counter-increment: position;
+}
+.rank-boards li::before {
+  content: counter(position);
+  color: #697f90;
+  font-size: 13px;
+}
+.rank-boards b {
+  margin-left: auto;
+  font-weight: 550;
+}
+.rank-new {
+  color: #0f62c2;
+  font-weight: 600;
+}
+.rank-lab figcaption {
+  grid-column: 1/-1;
+  padding: 14px 22px;
+  border-top: 1px solid var(--sb-line);
+  font-size: 15px;
+}
+.rank-story pre {
+  white-space: pre;
+  overflow-x: auto;
+  line-height: 1.65;
+}
+.rank-story > ol li {
+  margin: 0.6em 0;
+}
+.rank-copy {
+  position: relative;
+}
+.rank-copy pre {
+  padding-top: 44px;
+}
+.rank-copy .copy {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: var(--sb-blue);
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .rank-story .rank-lab {
+    grid-template-columns: 1fr;
+  }
+  .rank-boards {
+    padding: 16px;
+    gap: 16px;
+  }
+  .rank-boards strong {
+    font-size: 14px;
+  }
+  .rank-boards li {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .rank-lab figcaption {
+    padding: 12px 16px;
+  }
+  .rank-pick {
+    padding: 14px;
+  }
+}

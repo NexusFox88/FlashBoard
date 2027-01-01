@@ -5,6 +5,7 @@ on:
     paths:
       [
         "apps/showcase/**",
+        "examples/platform-ranking/**",
         "examples/customer-usage/**",
         "tests/customer-usage.test.mjs",
         "server.json",
@@ -12,7 +13,7 @@ on:
         "registry.json",
         "examples/embedded-orders/**",
         "examples/next-postgres/**",
-        \n        "examples/nextjs-drizzle-comparison/**",
+        "examples/nextjs-drizzle-comparison/**",
         "examples/task-analytics/**",
         "examples/components/**",
         "examples/starters/**",
@@ -88,6 +89,14 @@ jobs:
           npm test --prefix examples/customer-usage/verify
           node --test tests/customer-usage.test.mjs
       - run: npx playwright install --with-deps chromium
+      - name: Check the published SDK with the downloadable platform ranking example
+        run: |
+          work=$(mktemp -d)
+          tar -xzf apps/showcase/dist/platform-ranking.tar.gz -C "$work"
+          cd "$work"
+          npm ci --no-audit --no-fund
+          npm test
+          npm run test:browser
       - name: Verify both Relay npm archives and the new project installer
         run: |
           node scripts/relay/package.mjs "$RUNNER_TEMP/relay"

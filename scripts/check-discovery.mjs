@@ -136,6 +136,8 @@ await check("product", async () => {
     site + "zh/sdk-sandbox/",
     site + "flashboard-vs-drizzle-cube/",
     site + "zh/flashboard-vs-drizzle-cube/",
+    site + "recharts-platform-ranking/",
+    site + "zh/recharts-platform-ranking/",
     site + "agent-friendly-embedded-bi/",
     site + "zh/agent-friendly-embedded-bi/",
     ...studio.map((s) => site + s),
@@ -174,14 +176,20 @@ await check("product", async () => {
     ["en", ""],
     ["zh-Hans", "zh/"],
   ]) {
-    for (const slug of ["sdk-sandbox/", "flashboard-vs-drizzle-cube/"]) {
+    for (const slug of [
+      "sdk-sandbox/",
+      "flashboard-vs-drizzle-cube/",
+      "recharts-platform-ranking/",
+    ]) {
       const url = site + prefix + slug;
       const doc = html(await product(prefix + slug), url);
       canonical(doc, url);
       const targets =
         slug === "sdk-sandbox/"
           ? ["tools/", "components/"]
-          : ["compare/", "compare/in-house/"];
+          : slug === "recharts-platform-ranking/"
+            ? ["blog/", "platform-ranking.tar.gz"]
+            : ["compare/", "compare/in-house/"];
       for (const target of targets)
         assert(
           [...doc.querySelectorAll("main a[href]")].some(

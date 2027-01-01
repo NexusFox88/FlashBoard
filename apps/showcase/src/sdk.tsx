@@ -4,6 +4,7 @@ import { Header, Footer, Copy, useHydrated } from "./showcase";
 import { QueryDemo } from "./query-demo";
 import { Sandbox } from "./sdk-sandbox";
 import { Comparison } from "./sdk-comparison";
+import { PlatformRanking } from "./platform-ranking";
 export const sdkPaths = [
   "nextjs-embedded-analytics/",
   "zh/nextjs-embedded-analytics/",
@@ -11,6 +12,8 @@ export const sdkPaths = [
   "zh/sdk-sandbox/",
   "flashboard-vs-drizzle-cube/",
   "zh/flashboard-vs-drizzle-cube/",
+  "recharts-platform-ranking/",
+  "zh/recharts-platform-ranking/",
 ];
 export const sdkTitles = [
   "Embedded analytics in Next.js with Drizzle or Prisma",
@@ -19,6 +22,8 @@ export const sdkTitles = [
   "多租户看板沙盒，在线验证 SQL 与租户隔离",
   "FlashBoard vs Drizzle Cube on one Next.js app",
   "FlashBoard 与 Drizzle Cube 在同一个 Next.js 项目中的对照实测",
+  "Recharts and PostgreSQL: filter before ranking the top 10",
+  "Recharts 与 PostgreSQL，先筛选再计算前十名",
 ];
 export const sdkDescriptions = [
   "Add a multi-tenant dashboard to your Next.js app. Reuse your PostgreSQL connection and login with FlashBoard’s open-source SDK. No separate BI server.",
@@ -27,6 +32,8 @@ export const sdkDescriptions = [
   "直接运行 SQLite 查询，查看参数绑定，筛选 204 个分类并模拟撤权。无需注册或安装数据库。",
   "Run two embedded analytics engines on the same Next.js SaaS Starter, Drizzle ORM connection and PostgreSQL activity log. Reproduce tenant isolation, revocation and SQL counts.",
   "在同一个 Next.js SaaS Starter 上复用 Drizzle ORM 和 PostgreSQL 活动表，实测两种嵌入式分析方案的权限隔离、撤权和 SQL 条数。",
+  "Filter a Recharts leaderboard, preserve the right top 10 and reject stale results. A runnable Express and PostgreSQL example with bearer and cookie access.",
+  "点击 Recharts 柱形图，按平台重算前十名。用可运行的 Express 和 PostgreSQL 示例复现排序错误、旧请求覆盖与访问权限变化。",
 ];
 export const sdkVersion = "0.7.0";
 const cli = "npx --yes @flash_board/sdk@" + sdkVersion;
@@ -67,6 +74,8 @@ export function SdkPage({
         </div>
         {section === 2 ? (
           <Sandbox zh={zh} base={base} />
+        ) : section === 6 ? (
+          <PlatformRanking zh={zh} base={base} />
         ) : (
           <Comparison zh={zh} base={base} />
         )}

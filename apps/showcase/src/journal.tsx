@@ -283,6 +283,23 @@ export function Blog() {
           <a href="../guides.atom">Atom feed ↗</a>
         </div>
         <div className="note-link">
+          <span>Recharts · PostgreSQL</span>
+          <div>
+            <h2>
+              <a href="../recharts-platform-ranking/">
+                The winner your top 10 left out
+              </a>
+            </h2>
+            <p>
+              Mina ranks eleventh overall and first on Forum. Switch platforms
+              to see when a working filter gives you the wrong leaderboard.
+            </p>
+          </div>
+          <a href="../zh/recharts-platform-ranking/" lang="zh-Hans">
+            中文 ↗
+          </a>
+        </div>
+        <div className="note-link">
           <span>Next.js · PostgreSQL</span>
           <div>
             <h2>

@@ -1,0 +1,74 @@
+[
+  {
+    "user": "Ari",
+    "Social": 580,
+    "Video": 350,
+    "Forum": 70
+  },
+  {
+    "user": "Bea",
+    "Social": 220,
+    "Video": 630,
+    "Forum": 50
+  },
+  {
+    "user": "Cal",
+    "Social": 360,
+    "Video": 380,
+    "Forum": 60
+  },
+  {
+    "user": "Dee",
+    "Social": 300,
+    "Video": 320,
+    "Forum": 80
+  },
+  {
+    "user": "Eli",
+    "Social": 295,
+    "Video": 335,
+    "Forum": 20
+  },
+  {
+    "user": "Fay",
+    "Social": 270,
+    "Video": 220,
+    "Forum": 110
+  },
+  {
+    "user": "Gus",
+    "Social": 260,
+    "Video": 200,
+    "Forum": 90
+  },
+  {
+    "user": "Ivy",
+    "Social": 200,
+    "Video": 195,
+    "Forum": 105
+  },
+  {
+    "user": "Jay",
+    "Social": 170,
+    "Video": 185,
+    "Forum": 95
+  },
+  {
+    "user": "Kai",
+    "Social": 180,
+    "Video": 145,
+    "Forum": 75
+  },
+  {
+    "user": "Mina",
+    "Social": 0,
+    "Video": 0,
+    "Forum": 360
+  },
+  {
+    "user": "Noa",
+    "Social": 55,
+    "Video": 195,
+    "Forum": 110
+  }
+]

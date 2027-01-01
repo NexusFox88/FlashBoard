@@ -1,0 +1,28 @@
+{
+  "name": "recharts-platform-ranking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test ranking.test.mjs",
+    "test:browser": "node browser.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@flash_board/sdk": "0.7.0",
+    "esbuild": "0.28.2",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "recharts": "3.8.0"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

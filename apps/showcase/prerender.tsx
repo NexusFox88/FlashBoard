@@ -343,7 +343,8 @@ async function page(
           ? "WebApplication"
           : directories.some((p) => p.path === slug) || slug === "blog/"
             ? "CollectionPage"
-            : slug.startsWith("learn/")
+            : slug.startsWith("learn/") ||
+                slug.endsWith("recharts-platform-ranking/")
               ? "BlogPosting"
               : "TechArticle",
         ...(slug.startsWith("learn/") || updatedExamples.has(slug)
@@ -387,7 +388,7 @@ async function page(
           : sdkPaths.includes(slug)
             ? {
                 inLanguage: language,
-                dateModified: sdkDate,
+                dateModified: sdkUpdated(slug),
                 about: {
                   "@type": "SoftwareApplication",
                   name: "FlashBoard SDK",
@@ -666,6 +667,9 @@ for (const item of registry) {
 const guides: string[] = [];
 // Only advance these timestamps when the corresponding public content changes.
 const sdkDate = "2026-12-31T13:53:01Z";
+const rankingDate = "2027-01-01T11:16:00Z";
+const sdkUpdated = (path: string) =>
+  path.endsWith("recharts-platform-ranking/") ? rankingDate : sdkDate;
 const builtDate = sdkDate;
 const studyDate = "2026-12-29T08:19:00Z";
 await buildRelay(out);
@@ -723,6 +727,28 @@ execFileSync(
   ],
   { env: { ...process.env, COPYFILE_DISABLE: "1" } },
 );
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    resolve(out, "platform-ranking.tar.gz"),
+    "-C",
+    "examples/platform-ranking",
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "app.jsx",
+    "server.mjs",
+    "style.css",
+    "ranking.mjs",
+    "fixture.mjs",
+    "scores.json",
+    "bearer.mjs",
+    "ranking.test.mjs",
+    "browser.mjs",
+  ],
+  { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+);
 for (const [i, path] of sdkPaths.entries()) {
   const body = renderToString(
     <SdkPage zh={i % 2 === 1} section={i - (i % 2)} />,
@@ -734,7 +760,7 @@ for (const [i, path] of sdkPaths.entries()) {
     body,
     true,
   );
-  guides.push(articleEntry(site + path, body, sdkDate));
+  guides.push(articleEntry(site + path, body, sdkUpdated(path)));
 }
 for (const [i, path] of guidePaths.entries()) {
   const body = renderToStaticMarkup(<BiGuide zh={i === 1} />);
@@ -843,7 +869,7 @@ await writeFile(
 <feed xmlns="http://www.w3.org/2005/Atom">
 <id>${site}guides.atom</id><title>FlashBoard embedded BI guides</title>
 <link rel="self" href="${site}guides.atom"/><link href="${site}blog/"/>
-<author><name>FlashBoard</name></author><updated>${[sdkDate, builtDate, studyDate, guideDate, caseUpdated].sort().at(-1)}</updated>
+<author><name>FlashBoard</name></author><updated>${[rankingDate, sdkDate, builtDate, studyDate, guideDate, caseUpdated].sort().at(-1)}</updated>
 ${guides.join("\n")}
 </feed>`,
 );
@@ -859,20 +885,20 @@ await writeFile(
           (url === site + "open-metrics/"
             ? "<lastmod>" + snapshot.capturedAt + "</lastmod>"
             : url === site || sdkPaths.includes(url.slice(site.length))
-              ? "<lastmod>" + sdkDate + "</lastmod>"
-              : builtPaths.includes(url.slice(site.length))
-                ? "<lastmod>" + builtDate + "</lastmod>"
-                : [
-                      "blog/",
-                      "open-source-embedded-analytics/",
-                      ...guidePaths,
-                    ].includes(url.slice(site.length))
-                  ? "<lastmod>" + studyDate + "</lastmod>"
-                  : updatedExamples.has(url.slice(site.length))
-                    ? "<lastmod>" + guideDate + "</lastmod>"
-                    : caseUrls.has(url)
-                      ? "<lastmod>" + caseUpdated + "</lastmod>"
-                      : "") +
+              ? "<lastmod>" + sdkUpdated(url.slice(site.length)) + "</lastmod>"
+              : url === site + "blog/"
+                ? "<lastmod>" + rankingDate + "</lastmod>"
+                : builtPaths.includes(url.slice(site.length))
+                  ? "<lastmod>" + builtDate + "</lastmod>"
+                  : ["open-source-embedded-analytics/", ...guidePaths].includes(
+                        url.slice(site.length),
+                      )
+                    ? "<lastmod>" + studyDate + "</lastmod>"
+                    : updatedExamples.has(url.slice(site.length))
+                      ? "<lastmod>" + guideDate + "</lastmod>"
+                      : caseUrls.has(url)
+                        ? "<lastmod>" + caseUpdated + "</lastmod>"
+                        : "") +
           "</url>",
       )
       .join("\n") +
