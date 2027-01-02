@@ -1,0 +1,17 @@
+{
+  "name": "@flashboard/design-tokens",
+  "version": "0.1.0",
+  "description": "Design tokens for FlashBoard — minimalist Silicon Valley DevOps style inspired by the brand logo",
+  "main": "tokens.css",
+  "files": [
+    "tokens.css",
+    "README.md"
+  ],
+  "keywords": [
+    "design-tokens",
+    "css",
+    "theming",
+    "flashboard"
+  ],
+  "license": "MIT"
+}
